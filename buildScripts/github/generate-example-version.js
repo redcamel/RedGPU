@@ -233,9 +233,13 @@ try {
                     const keywords = [...new Set([...baseKeywords, ...specificKeywords, title])].map(escapeHtml).join(', ');
 
                     const hasThumb = fs.existsSync(path.join(dirPath, 'thumb.webp'));
-                    let socialImage = 'https://redcamel.github.io/RedGPU/examples/assets/logo/logo-512.png';
+                    let socialImage = 'https://redcamel.github.io/RedGPU/examples/assets/og-image.png';
+                    let socialImageWidth = '1200';
+                    let socialImageHeight = '630';
                     if (hasThumb) {
                         socialImage = baseUrl + relPath + '/thumb.webp';
+                        socialImageWidth = '600';
+                        socialImageHeight = '450';
                     }
 
                     const cssPath = path.join(targetFolder, 'assets/css/example.css');
@@ -332,6 +336,8 @@ try {
                         `    <meta property="og:title" content="${pageTitle}">`,
                         `    <meta property="og:description" content="${cleanDescription}">`,
                         `    <meta property="og:image" content="${socialImage}">`,
+                        `    <meta property="og:image:width" content="${socialImageWidth}">`,
+                        `    <meta property="og:image:height" content="${socialImageHeight}">`,
                         `    <meta property="og:image:alt" content="${pageTitle}">`,
                         '',
                         '    <!-- Twitter -->',

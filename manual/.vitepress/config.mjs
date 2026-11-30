@@ -393,13 +393,16 @@ export default withMermaid(defineConfig({
         ['meta', { property: 'og:site_name', content: 'RedGPU Documentation' }],
         ['meta', {
             property: 'og:image',
-            content: 'https://repository-images.githubusercontent.com/223094122/6961ab82-4546-4854-aed9-10a020b28d67'
+            content: 'https://redcamel.github.io/RedGPU/examples/assets/og-image.png'
         }],
+        ['meta', {property: 'og:image:type', content: 'image/png'}],
+        ['meta', {property: 'og:image:width', content: '1200'}],
+        ['meta', {property: 'og:image:height', content: '630'}],
         ['meta', {property: 'og:image:alt', content: 'RedGPU WebGPU Documentation'}],
         ['meta', {name: 'twitter:card', content: 'summary_large_image'}],
         ['meta', {
             name: 'twitter:image',
-            content: 'https://repository-images.githubusercontent.com/223094122/6961ab82-4546-4854-aed9-10a020b28d67'
+            content: 'https://redcamel.github.io/RedGPU/examples/assets/og-image.png'
         }],
         ['meta', {name: 'twitter:image:alt', content: 'RedGPU WebGPU Documentation'}],
     ],
