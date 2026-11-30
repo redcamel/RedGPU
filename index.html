@@ -47,7 +47,7 @@
                 "@id": "https://redcamel.github.io/RedGPU/#website",
                 "url": "https://redcamel.github.io/RedGPU/",
                 "name": "RedGPU",
-                "description": "RedGPU is a high-performance JavaScript & TypeScript WebGPU 3D/2D graphics library for building next-generation web graphics applications.",
+                "description": "RedGPU is a high-performance TypeScript & JavaScript WebGPU 3D/2D graphics engine featuring PBR, glTF 2.0 (23 extensions), TAA, post-effects, and physics.",
                 "inLanguage": "en",
                 "publisher": {
                     "@id": "https://redcamel.github.io/RedGPU/#author"
@@ -68,7 +68,7 @@
                 "@id": "https://redcamel.github.io/RedGPU/#software",
                 "name": "RedGPU",
                 "alternateName": "redgpu",
-                "description": "High-performance JavaScript & TypeScript WebGPU 3D/2D graphics library for next-generation web graphics.",
+                "description": "High-performance TypeScript & JavaScript WebGPU 3D/2D graphics engine featuring PBR, glTF 2.0 (23 extensions), TAA, post-effects, and physics.",
                 "url": "https://redcamel.github.io/RedGPU/",
                 "codeRepository": "https://github.com/redcamel/RedGPU",
                 "programmingLanguage": [
@@ -100,6 +100,28 @@
                 },
                 "isPartOf": {
                     "@id": "https://redcamel.github.io/RedGPU/#website"
+                }
+            },
+            {
+                "@type": "VideoObject",
+                "name": "RedGPU Open World WebGPU Showcase",
+                "description": "Real-time WebGPU terrain, physically-based sky atmosphere, water reflection/refraction, wind-driven foliage, and directional shadows powered by RedGPU.",
+                "thumbnailUrl": "https://repository-images.githubusercontent.com/223094122/6961ab82-4546-4854-aed9-10a020b28d67",
+                "uploadDate": "2026-10-26T00:00:00Z",
+                "contentUrl": "https://github.com/user-attachments/assets/e46b2e21-3173-43fb-948f-a68f6fcfb424",
+                "publisher": {
+                    "@id": "https://redcamel.github.io/RedGPU/#author"
+                }
+            },
+            {
+                "@type": "VideoObject",
+                "name": "RedGPU V4.6.0 glTF 2.0 & PBR Showcase",
+                "description": "23 official glTF 2.0 extensions, on-demand WASM decoders (Draco, Meshopt, KTX2), real-time material variants, and stabilized TAA transmission in RedGPU.",
+                "thumbnailUrl": "https://repository-images.githubusercontent.com/223094122/6961ab82-4546-4854-aed9-10a020b28d67",
+                "uploadDate": "2026-11-27T00:00:00Z",
+                "contentUrl": "https://github.com/user-attachments/assets/a6c7c451-56a9-402f-9479-23b01be71861",
+                "publisher": {
+                    "@id": "https://redcamel.github.io/RedGPU/#author"
                 }
             }
         ]
@@ -905,28 +927,45 @@
     <section class="section">
         <h2 class="section-title">Visual Showcase</h2>
         <div class="video-card">
-            <video class="lazy-video" controls loop muted playsinline preload="none" style="aspect-ratio: auto;">
+            <video aria-label="RedGPU Landscape and Water WebGPU Showcase"
+                   class="lazy-video"
+                   controls loop muted playsinline
+                   poster="examples/3d/landscape/landscapeAndWater/thumb.webp"
+                   preload="none"
+                   style="aspect-ratio: auto;">
                 <source src="https://github.com/user-attachments/assets/b077eca0-81e3-47f5-a710-49033f3219b4"
                         type="video/mp4">
                 Your browser does not support the video tag.
             </video>
         </div>
         <div class="video-card">
-            <video class="lazy-video" controls loop muted playsinline preload="none">
+            <video aria-label="RedGPU Open World WebGPU Showcase"
+                   class="lazy-video"
+                   controls loop muted playsinline
+                   poster="examples/3d/landscape/openWorldIntegration/thumb.webp"
+                   preload="none">
                 <source src="https://github.com/user-attachments/assets/e46b2e21-3173-43fb-948f-a68f6fcfb424"
                         type="video/mp4">
                 Your browser does not support the video tag.
             </video>
         </div>
         <div class="video-card">
-            <video class="lazy-video" controls loop muted playsinline preload="none">
+            <video aria-label="RedGPU PBR and Post-Effects Showcase"
+                   class="lazy-video"
+                   controls loop muted playsinline
+                   poster="https://repository-images.githubusercontent.com/223094122/6961ab82-4546-4854-aed9-10a020b28d67"
+                   preload="none">
                 <source src="https://github.com/user-attachments/assets/3115b699-9b3e-45f2-9e3b-682db04bcc03"
                         type="video/mp4">
                 Your browser does not support the video tag.
             </video>
         </div>
         <div class="video-card">
-            <video class="lazy-video" controls loop muted playsinline preload="none">
+            <video aria-label="RedGPU WebGPU Rendering Showcase"
+                   class="lazy-video"
+                   controls loop muted playsinline
+                   poster="https://repository-images.githubusercontent.com/223094122/6961ab82-4546-4854-aed9-10a020b28d67"
+                   preload="none">
                 <source src="https://github.com/user-attachments/assets/2bb100e7-fb48-43c8-8144-963cec280de9" type="video/mp4">
                 Your browser does not support the video tag.
             </video>
