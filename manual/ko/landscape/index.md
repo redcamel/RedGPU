@@ -1,5 +1,6 @@
 ---
 title: Landscape & Ecosystem
+description: RedGPU에서 타일 스트리밍 하이트맵 지형, 멀티레이어 PBR 스플랫, GPU 절차적 잔디 및 원거리 수목 LOD 임포스터로 대규모 오픈월드를 구축하는 방법을 안내합니다.
 order: 12
 ---
 

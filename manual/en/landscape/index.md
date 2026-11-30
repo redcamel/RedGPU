@@ -1,5 +1,6 @@
 ---
 title: Landscape & Ecosystem
+description: Build large-scale open-world WebGPU environments in RedGPU with streaming heightmap terrain, multi-layer PBR splatting, procedural grass, and tree LOD impostors.
 order: 12
 ---
 

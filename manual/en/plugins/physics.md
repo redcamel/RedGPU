@@ -1,5 +1,6 @@
 ---
 title: Physics (Rapier)
+description: Integrate Rapier 3D rigid-body physics into RedGPU WebGPU scenes with colliders, collision events, character controllers, raycasting, and WASM cleanup.
 order: 1
 ---
 

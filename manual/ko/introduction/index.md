@@ -1,5 +1,6 @@
 ---
 title: Getting Started
+description: TypeScript 및 JavaScript 기반 WebGPU 3D/2D 그래픽스 엔진 RedGPU 시작 가이드입니다. 초기 설정, 아키텍처, 첫 번째 WebGPU 씬 구성을 안내합니다.
 order: 1
 ---
 <script setup>

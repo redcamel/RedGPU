@@ -1,5 +1,6 @@
 ---
 title: GLTF Loader
+description: RedGPU GLTFLoader로 glTF 2.0 및 GLB 모델을 로드하는 방법, 23종 공식 확장, 온디맨드 Draco·Meshopt·KTX2 WASM 디코더, loadAsync, Material Variants를 안내합니다.
 order: 1
 ---
 

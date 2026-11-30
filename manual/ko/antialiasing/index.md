@@ -1,5 +1,6 @@
 ---
 title: Antialiasing
+description: RedGPU에서 모션 벡터 기반 TAA(Temporal Anti-Aliasing), MSAA, FXAA 안티앨리어싱을 비교하고 프로젝트에 맞게 설정하는 방법을 안내합니다.
 order: 10
 ---
 

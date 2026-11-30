@@ -1,5 +1,6 @@
 ---
 title: Post-Effect Overview
+description: Enhance WebGPU visuals with RedGPU post-processing effects including Bloom, Auto Exposure, SSAO, SSR, Depth of Field, Fog, Tone Mapping, and custom shaders.
 order: 9
 ---
 

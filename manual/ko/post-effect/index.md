@@ -1,5 +1,6 @@
 ---
 title: Post-Effect
+description: RedGPU WebGPU 포스트 이펙트 가이드입니다. Bloom, Auto Exposure, SSAO, SSR, 피사계 심도(DoF), 안개(Fog), 톤 매핑 및 커스텀 후처리 효과를 소개합니다.
 order: 9
 ---
 

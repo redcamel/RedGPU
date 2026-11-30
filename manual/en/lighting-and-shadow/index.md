@@ -1,5 +1,6 @@
 ---
 title: Lighting & Shadow
+description: Master WebGPU lighting and shadows in RedGPU, including DirectionalLight, clustered PointLight and SpotLight, AmbientLight, and real-time shadow mapping.
 order: 5
 ---
 
