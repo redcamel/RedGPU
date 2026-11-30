@@ -14,7 +14,7 @@ jobs:
     steps:
       # 1. 소스 코드 체크아웃
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # 2. Node.js 환경 설정
       - name: Set up Node.js

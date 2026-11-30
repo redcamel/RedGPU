@@ -16,7 +16,7 @@ jobs:
     steps:
       # 1. 소스 코드 체크아웃 (master 브랜치 기준, sitemap git lastmod 계산용 전체 히스토리)
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: master
           fetch-depth: 0
