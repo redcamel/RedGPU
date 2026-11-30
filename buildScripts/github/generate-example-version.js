@@ -86,6 +86,42 @@ function getAllFiles(dir, fileList = []) {
     return fileList;
 }
 
+function buildHubModulePreloads() {
+    const helperDistDir = path.join(targetFolder, 'exampleHelper/dist');
+    const entryFile = path.join(helperDistDir, 'examples.js');
+    if (!fs.existsSync(entryFile)) return '';
+
+    const visited = new Set();
+    const queue = ['examples.js'];
+    const chunks = [];
+
+    while (queue.length > 0) {
+        const current = queue.shift();
+        if (visited.has(current)) continue;
+        visited.add(current);
+
+        const fullPath = path.join(helperDistDir, current);
+        if (!fs.existsSync(fullPath)) continue;
+        if (current !== 'examples.js') {
+            chunks.push(current);
+        }
+
+        const jsContent = fs.readFileSync(fullPath, 'utf8');
+        const importMatches = jsContent.matchAll(/from\s*["']\.\/([^"']+\.js)["']/g);
+        for (const match of importMatches) {
+            const dep = match[1];
+            if (!visited.has(dep) && fs.existsSync(path.join(helperDistDir, dep))) {
+                queue.push(dep);
+            }
+        }
+    }
+
+    chunks.sort();
+    return chunks
+        .map(file => `    <link href="./exampleHelper/dist/${file}" rel="modulepreload">`)
+        .join('\n');
+}
+
 function buildHubStaticHtml() {
     const grouped = new Map();
     for (const ex of allExamples) {
@@ -111,12 +147,14 @@ function buildHubStaticHtml() {
         ].join('\n');
     }).join('\n');
 
+    const exampleCountLabel = `${Math.floor(allExamples.length / 10) * 10}+`;
+
     return [
         '<main id="seo-static-content" class="seo-hub-fallback">',
         '    <article>',
         '        <h1>RedGPU WebGPU Examples</h1>',
-        '        <p>Explore 280+ interactive WebGPU 3D &amp; 2D graphics examples built with RedGPU, including PBR materials, glTF 2.0 animation, atmospheric scattering, terrain, water, post-processing, and Rapier physics.</p>',
-        '        <p lang="ko">RedGPU 기반의 280개 이상 인터랙티브 WebGPU 3D/2D 그래픽스 예제 모음입니다.</p>',
+        `        <p>Explore ${exampleCountLabel} interactive WebGPU 3D &amp; 2D graphics examples built with RedGPU, including PBR materials, glTF 2.0 animation, atmospheric scattering, terrain, water, post-processing, and Rapier physics.</p>`,
+        `        <p lang="ko">RedGPU 기반의 ${exampleCountLabel} 인터랙티브 WebGPU 3D/2D 그래픽스 예제 모음입니다.</p>`,
         '        <nav aria-label="RedGPU Main Navigation">',
         '            <ul>',
         '                <li><a href="https://redcamel.github.io/RedGPU/">RedGPU Home</a></li>',
@@ -187,6 +225,13 @@ try {
 
             if (fileRelPath === 'index.html') {
                 // Hub page (examples/index.html)
+                const hubPreloads = buildHubModulePreloads();
+                if (hubPreloads) {
+                    content = content.replace(
+                        /(<!-- JS Module Preloading \(Resolve Critical Request Chain\) -->\r?\n)(?:\s*<link[^>]+rel="modulepreload"[^>]*>\r?\n?)+/i,
+                        `$1${hubPreloads}\n`
+                    );
+                }
                 const hubSeoHtml = buildHubStaticHtml();
                 content = content.replace(/<main id="seo-static-content"[\s\S]*?<\/main>\s*/gi, '');
                 content = content.replace(
