@@ -1,13 +1,34 @@
 const fs = require('fs');
 const path = require('path');
+const {execFileSync} = require('child_process');
 
 // 기본 URL 설정
 const baseUrl = 'https://redcamel.github.io/RedGPU/examples';
 // 대상 디렉토리 경로
-const examplesDir = path.join(__dirname, '../../examples');
+const projectRoot = path.join(__dirname, '../../');
+const examplesDir = path.join(projectRoot, 'examples');
 
-// 현재 날짜 가져오기 (lastmod용)
+// 현재 날짜 가져오기 (폴백 lastmod용)
 const today = new Date().toISOString().split('T')[0];
+
+const getGitLastMod = (absPath) => {
+    try {
+        const rel = path.relative(projectRoot, absPath).replace(/\\/g, '/');
+        const out = execFileSync('git', ['log', '-1', '--format=%cs', '--', rel], {
+            cwd: projectRoot,
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'ignore']
+        }).trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(out)) return out;
+    } catch {
+        // fallback to filesystem mtime
+    }
+    try {
+        return fs.statSync(absPath).mtime.toISOString().split('T')[0];
+    } catch {
+        return today;
+    }
+};
 
 // 1. exampleList.ts에서 정식 등록된 예제 경로 목록 추출
 const registeredPaths = new Set();
@@ -40,19 +61,18 @@ if (fs.existsSync(listPath)) {
 let urlCount = 0;
 
 // 2. Examples Sitemap 생성 (sitemap-examples.xml)
+const homeLastMod = getGitLastMod(path.join(projectRoot, 'index.html'));
+const hubLastMod = getGitLastMod(path.join(examplesDir, 'index.html'));
+
 let examplesSitemapXML = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://redcamel.github.io/RedGPU/</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <lastmod>${homeLastMod}</lastmod>
   </url>
   <url>
     <loc>https://redcamel.github.io/RedGPU/examples/</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <lastmod>${hubLastMod}</lastmod>
   </url>
 `;
 
@@ -64,14 +84,12 @@ for (const relPath of sortedPaths) {
     if (fs.existsSync(indexHtmlPath)) {
         const indexJsPath = path.join(dirPath, 'index.js');
         const targetPath = fs.existsSync(indexJsPath) ? indexJsPath : indexHtmlPath;
-        const lastModDate = fs.statSync(targetPath).mtime.toISOString().split('T')[0];
+        const lastModDate = getGitLastMod(targetPath);
         const urlPath = `${baseUrl}/${relPath}`;
 
         examplesSitemapXML += `  <url>
     <loc>${urlPath}/</loc>
     <lastmod>${lastModDate}</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
   </url>
 `;
         urlCount++;

@@ -1,5 +1,6 @@
 ---
 title: Antialiasing
+description: Compare and configure TAA (Temporal Anti-Aliasing with motion vectors), MSAA, and FXAA in RedGPU for sharp, flicker-free WebGPU rendering.
 order: 10
 ---
 

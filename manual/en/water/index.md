@@ -1,5 +1,6 @@
 ---
 title: Water
+description: Create realistic WebGPU water and Lake surfaces in RedGPU with underwater refraction, depth fade, caustics, SSR reflections, and real-time ripple physics.
 order: 13
 ---
 

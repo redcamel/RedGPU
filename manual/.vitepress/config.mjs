@@ -375,29 +375,36 @@ export default withMermaid(defineConfig({
     sitemap: {
         hostname: 'https://redcamel.github.io/RedGPU/manual/',
         transformItems: (items) => {
-            return items.map((item) => ({
-                ...item,
-                url: encodeURI(item.url)
-            }));
+            return items
+                .filter((item) => item.url !== '' && item.url !== 'index.html')
+                .map((item) => ({
+                    ...item,
+                    url: encodeURI(item.url)
+                }));
         }
     },
     head: [
         ['link', {rel: 'icon', type: 'image/x-icon', href: '/RedGPU/manual/favicon.ico'}],
         ['link', {rel: 'icon', type: 'image/png', sizes: '32x32', href: '/RedGPU/manual/favicon-32x32.png'}],
         ['link', {rel: 'apple-touch-icon', sizes: '180x180', href: '/RedGPU/manual/apple-touch-icon.png'}],
-        ['meta', { name: 'keywords', content: 'WebGPU, RedGPU, 3D Engine, Graphics, Javascript, Typescript' }],
+        ['meta', {name: 'keywords', content: 'WebGPU, RedGPU, 3D Engine, WGSL, glTF 2.0, PBR, JavaScript, TypeScript'}],
         ['meta', { name: 'author', content: 'RedCamel' }],
         ['meta', { property: 'og:type', content: 'website' }],
         ['meta', { property: 'og:site_name', content: 'RedGPU Documentation' }],
         ['meta', {
             property: 'og:image',
-            content: 'https://repository-images.githubusercontent.com/223094122/6961ab82-4546-4854-aed9-10a020b28d67'
+            content: 'https://redcamel.github.io/RedGPU/examples/assets/og-image.png'
         }],
+        ['meta', {property: 'og:image:type', content: 'image/png'}],
+        ['meta', {property: 'og:image:width', content: '1200'}],
+        ['meta', {property: 'og:image:height', content: '630'}],
+        ['meta', {property: 'og:image:alt', content: 'RedGPU WebGPU Documentation'}],
         ['meta', {name: 'twitter:card', content: 'summary_large_image'}],
         ['meta', {
             name: 'twitter:image',
-            content: 'https://repository-images.githubusercontent.com/223094122/6961ab82-4546-4854-aed9-10a020b28d67'
+            content: 'https://redcamel.github.io/RedGPU/examples/assets/og-image.png'
         }],
+        ['meta', {name: 'twitter:image:alt', content: 'RedGPU WebGPU Documentation'}],
     ],
     transformHead({pageData}) {
         const toPublicUrl = (relPath) =>
@@ -407,7 +414,11 @@ export default withMermaid(defineConfig({
                     .replace(/\.md$/, '.html')
             );
 
-        const canonicalUrl = toPublicUrl(pageData.relativePath);
+        const relPath = (pageData.relativePath || '').replace(/\\/g, '/');
+        const isRootRedirectHome = relPath === 'index.md';
+        const canonicalUrl = isRootRedirectHome
+            ? 'https://redcamel.github.io/RedGPU/manual/en/'
+            : toPublicUrl(relPath);
         const pageTitle = pageData.title ? `${pageData.title} | RedGPU` : 'RedGPU Documentation';
         const pageDescription = pageData.description || 'RedGPU - WebGPU based 3D Graphics Engine';
 
@@ -420,9 +431,22 @@ export default withMermaid(defineConfig({
             ['meta', {name: 'twitter:description', content: pageDescription}],
         ];
 
-        const relPath = (pageData.relativePath || '').replace(/\\/g, '/');
+        if (isRootRedirectHome) {
+            headTags.push(
+                ['link', {rel: 'alternate', hreflang: 'ko', href: 'https://redcamel.github.io/RedGPU/manual/ko/'}],
+                ['link', {rel: 'alternate', hreflang: 'en', href: 'https://redcamel.github.io/RedGPU/manual/en/'}],
+                ['link', {
+                    rel: 'alternate',
+                    hreflang: 'x-default',
+                    href: 'https://redcamel.github.io/RedGPU/manual/en/'
+                }]
+            );
+            return headTags;
+        }
+
         const langMatch = relPath.match(/^(ko|en)\/(.+)$/);
         if (langMatch) {
+            const lang = langMatch[1];
             const subPath = langMatch[2];
             const koRelPath = `ko/${subPath}`;
             const enRelPath = `en/${subPath}`;
@@ -438,6 +462,70 @@ export default withMermaid(defineConfig({
                     ['link', {rel: 'alternate', hreflang: 'x-default', href: enUrl}]
                 );
             }
+
+            // Structured Data (TechArticle + BreadcrumbList)
+            const segments = subPath.replace(/index\.md$/, '').replace(/\.md$/, '').split('/').filter(Boolean);
+            const breadcrumbItems = [
+                {
+                    '@type': 'ListItem',
+                    position: 1,
+                    name: 'RedGPU',
+                    item: 'https://redcamel.github.io/RedGPU/'
+                },
+                {
+                    '@type': 'ListItem',
+                    position: 2,
+                    name: lang === 'ko' ? '매뉴얼' : 'Manual',
+                    item: `https://redcamel.github.io/RedGPU/manual/${lang}/`
+                }
+            ];
+
+            if (segments.length > 0) {
+                breadcrumbItems.push({
+                    '@type': 'ListItem',
+                    position: 3,
+                    name: pageData.title || segments[segments.length - 1],
+                    item: canonicalUrl
+                });
+            }
+
+            const articleNode = {
+                '@type': 'TechArticle',
+                headline: pageData.title || 'RedGPU Documentation',
+                description: pageDescription,
+                url: canonicalUrl,
+                inLanguage: lang,
+                author: {
+                    '@type': 'Person',
+                    name: 'redcamel',
+                    url: 'https://github.com/redcamel'
+                },
+                isPartOf: {
+                    '@type': 'WebSite',
+                    name: 'RedGPU',
+                    url: 'https://redcamel.github.io/RedGPU/'
+                }
+            };
+            if (pageData.lastUpdated) {
+                articleNode.dateModified = new Date(pageData.lastUpdated).toISOString();
+            }
+
+            const jsonLd = {
+                '@context': 'https://schema.org',
+                '@graph': [
+                    articleNode,
+                    {
+                        '@type': 'BreadcrumbList',
+                        itemListElement: breadcrumbItems
+                    }
+                ]
+            };
+
+            headTags.push([
+                'script',
+                {type: 'application/ld+json'},
+                JSON.stringify(jsonLd)
+            ]);
         }
 
         return headTags;

@@ -3,24 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DistanceCulling - RedGPU WebGPU Example</title>
+    <meta content="#0a0a0b" name="theme-color">
+    <title>DistanceCulling | RedGPU Examples</title>
     <meta name="description" content="Excludes distant objects from rendering based on camera distance.">
     <meta name="keywords" content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, frustumCulling, distanceCulling, DistanceCulling">
     <link rel="canonical" href="https://redcamel.github.io/RedGPU/examples/3d/frustumCulling/distanceCulling/">
+    <link href="../../../assets/logo/favicon.ico" rel="icon" type="image/x-icon">
+    <link href="../../../assets/logo/favicon-32x32.png" rel="icon" sizes="32x32" type="image/png">
+    <link href="../../../assets/logo/favicon-16x16.png" rel="icon" sizes="16x16" type="image/png">
+    <link href="../../../assets/logo/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180">
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
+    <meta content="RedGPU" property="og:site_name">
     <meta property="og:url" content="https://redcamel.github.io/RedGPU/examples/3d/frustumCulling/distanceCulling/">
-    <meta property="og:title" content="DistanceCulling - RedGPU WebGPU Example">
+    <meta content="DistanceCulling | RedGPU Examples" property="og:title">
     <meta property="og:description" content="Excludes distant objects from rendering based on camera distance.">
     <meta property="og:image" content="https://redcamel.github.io/RedGPU/examples/3d/frustumCulling/distanceCulling/thumb.webp">
+    <meta content="600" property="og:image:width">
+    <meta content="450" property="og:image:height">
+    <meta content="DistanceCulling | RedGPU Examples" property="og:image:alt">
 
     <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image">
-    <meta property="twitter:url" content="https://redcamel.github.io/RedGPU/examples/3d/frustumCulling/distanceCulling/">
-    <meta property="twitter:title" content="DistanceCulling - RedGPU WebGPU Example">
-    <meta property="twitter:description" content="Excludes distant objects from rendering based on camera distance.">
-    <meta property="twitter:image" content="https://redcamel.github.io/RedGPU/examples/3d/frustumCulling/distanceCulling/thumb.webp">
+    <meta content="summary_large_image" name="twitter:card">
+    <meta content="https://redcamel.github.io/RedGPU/examples/3d/frustumCulling/distanceCulling/" name="twitter:url">
+    <meta content="DistanceCulling | RedGPU Examples" name="twitter:title">
+    <meta content="Excludes distant objects from rendering based on camera distance." name="twitter:description">
+    <meta content="https://redcamel.github.io/RedGPU/examples/3d/frustumCulling/distanceCulling/thumb.webp"
+          name="twitter:image">
+    <meta content="DistanceCulling | RedGPU Examples" name="twitter:image:alt">
 
     <!-- Structured Data -->
     <script type="application/ld+json">{
@@ -62,22 +73,26 @@
         {
           "@type": "ListItem",
           "position": 3,
-          "name": "3D"
+            "name": "3D",
+            "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D"
         },
         {
           "@type": "ListItem",
           "position": 4,
-          "name": "Lighting & Environment"
+            "name": "Lighting & Environment",
+            "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D&q=Lighting%20%26%20Environment"
         },
         {
           "@type": "ListItem",
           "position": 5,
-          "name": "SkyBox & IBL"
+            "name": "SkyBox & IBL",
+            "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D&q=SkyBox%20%26%20IBL"
         },
         {
           "@type": "ListItem",
           "position": 6,
-          "name": "FrustumCulling"
+            "name": "FrustumCulling",
+            "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D&q=FrustumCulling"
         },
         {
           "@type": "ListItem",
@@ -91,25 +106,25 @@
 }</script>
 
     <!-- Module Preload -->
-    <link rel="modulepreload" href="../../../../dist/index.js?t=1794646734270">
-    <link rel="modulepreload" href="../../../exampleHelper/dist/index.js?t=1794646734270">
+    <link href="../../../../dist/index.js?t=1796020228458" rel="modulepreload">
+    <link href="../../../exampleHelper/dist/index.js?t=1796020228458" rel="modulepreload">
 
     <!-- Assets -->
-    <link rel="stylesheet" href="../../../assets/css/example.css?t=1794646734270">
-    <script src="index.js?t=1794646734270" type="module"></script>
+    <link href="../../../assets/css/example.css?t=1796020228458" rel="stylesheet">
+    <script src="index.js?t=1796020228458" type="module"></script>
 </head>
 <body>
 <main id="seo-static-content" class="seo-static-content">
     <article>
         <p>3D Lighting &amp; Environment SkyBox &amp; IBL FrustumCulling</p>
-        <h1>DistanceCulling - RedGPU WebGPU Example</h1>
+        <h1>DistanceCulling | RedGPU Examples</h1>
         <p>Excludes distant objects from rendering based on camera distance.</p>
         <p lang="ko">카메라와의 거리에 따라 원거리 객체를 렌더링에서 제외하는 거리 컬링입니다.</p>
-        <img src="thumb.webp" alt="DistanceCulling - RedGPU WebGPU Example" width="600" height="450" loading="eager">
+        <img alt="DistanceCulling — RedGPU Example" height="450" loading="eager" src="thumb.webp" width="600">
         <nav aria-label="Example Navigation">
             <ul>
                 <li><a href="/RedGPU/examples/">All RedGPU Examples</a></li>
-                <li><a href="/RedGPU/manual/">RedGPU Manual</a></li>
+                <li><a href="/RedGPU/manual/en/">RedGPU Manual</a></li>
                     <li><a href="/RedGPU/examples/3d/frustumCulling/frustumCulling/">FrustumCulling</a></li>
             </ul>
         </nav>

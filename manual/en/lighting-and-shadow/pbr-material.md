@@ -1,5 +1,6 @@
 ---
 title: PBR Material
+description: Configure physically-based PBRMaterial in RedGPU WebGPU with Metallic-Roughness, Clearcoat, Sheen, Iridescence, Anisotropy, Transmission, and HDR IBL.
 order: 3
 ---
 

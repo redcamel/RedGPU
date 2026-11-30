@@ -3,9 +3,139 @@
 <head>
     <meta charset="UTF-8">
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
-    <link href="../../../../assets/css/example.css" rel="stylesheet">
-    <script src="index.js" type="module"></script>
+    <meta content="#0a0a0b" name="theme-color">
+    <title>Stained Glass Lamp (KTX2 + Variants) | RedGPU Examples</title>
+    <meta content="Loads the official Khronos StainedGlassLamp (glTF-KTX-BasisU) model to verify automatic KTX2 loading and real-time KHR_materials_variants switching."
+          name="description">
+    <meta content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, gltf, gltfExtensions, textureBasisu, stainedGlassLamp, Stained Glass Lamp (KTX2 + Variants)"
+          name="keywords">
+    <link href="https://redcamel.github.io/RedGPU/examples/gltf/gltfExtensions/textureBasisu/stainedGlassLamp/"
+          rel="canonical">
+    <link href="../../../../assets/logo/favicon.ico" rel="icon" type="image/x-icon">
+    <link href="../../../../assets/logo/favicon-32x32.png" rel="icon" sizes="32x32" type="image/png">
+    <link href="../../../../assets/logo/favicon-16x16.png" rel="icon" sizes="16x16" type="image/png">
+    <link href="../../../../assets/logo/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180">
+
+    <!-- Open Graph / Facebook -->
+    <meta content="website" property="og:type">
+    <meta content="RedGPU" property="og:site_name">
+    <meta content="https://redcamel.github.io/RedGPU/examples/gltf/gltfExtensions/textureBasisu/stainedGlassLamp/"
+          property="og:url">
+    <meta content="Stained Glass Lamp (KTX2 + Variants) | RedGPU Examples" property="og:title">
+    <meta content="Loads the official Khronos StainedGlassLamp (glTF-KTX-BasisU) model to verify automatic KTX2 loading and real-time KHR_materials_variants switching."
+          property="og:description">
+    <meta content="https://redcamel.github.io/RedGPU/examples/gltf/gltfExtensions/textureBasisu/stainedGlassLamp/thumb.webp"
+          property="og:image">
+    <meta content="600" property="og:image:width">
+    <meta content="450" property="og:image:height">
+    <meta content="Stained Glass Lamp (KTX2 + Variants) | RedGPU Examples" property="og:image:alt">
+
+    <!-- Twitter -->
+    <meta content="summary_large_image" name="twitter:card">
+    <meta content="https://redcamel.github.io/RedGPU/examples/gltf/gltfExtensions/textureBasisu/stainedGlassLamp/"
+          name="twitter:url">
+    <meta content="Stained Glass Lamp (KTX2 + Variants) | RedGPU Examples" name="twitter:title">
+    <meta content="Loads the official Khronos StainedGlassLamp (glTF-KTX-BasisU) model to verify automatic KTX2 loading and real-time KHR_materials_variants switching."
+          name="twitter:description">
+    <meta content="https://redcamel.github.io/RedGPU/examples/gltf/gltfExtensions/textureBasisu/stainedGlassLamp/thumb.webp"
+          name="twitter:image">
+    <meta content="Stained Glass Lamp (KTX2 + Variants) | RedGPU Examples" name="twitter:image:alt">
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">{
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "SoftwareApplication",
+                "name": "Stained Glass Lamp (KTX2 + Variants)",
+                "applicationCategory": "DeveloperApplication",
+                "operatingSystem": "Web",
+                "description": "Loads the official Khronos StainedGlassLamp (glTF-KTX-BasisU) model to verify automatic KTX2 loading and real-time KHR_materials_variants switching.",
+                "url": "https://redcamel.github.io/RedGPU/examples/gltf/gltfExtensions/textureBasisu/stainedGlassLamp/",
+                "screenshot": "https://redcamel.github.io/RedGPU/examples/gltf/gltfExtensions/textureBasisu/stainedGlassLamp/thumb.webp",
+                "isPartOf": {
+                    "@type": "CollectionPage",
+                    "name": "RedGPU Examples",
+                    "url": "https://redcamel.github.io/RedGPU/examples/"
+                },
+                "author": {
+                    "@type": "Person",
+                    "name": "redcamel"
+                }
+            },
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": 1,
+                        "name": "RedGPU",
+                        "item": "https://redcamel.github.io/RedGPU/"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 2,
+                        "name": "Examples",
+                        "item": "https://redcamel.github.io/RedGPU/examples/"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 3,
+                        "name": "GLTF",
+                        "item": "https://redcamel.github.io/RedGPU/examples/?tab=GLTF"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 4,
+                        "name": "GLTF Extensions",
+                        "item": "https://redcamel.github.io/RedGPU/examples/?tab=GLTF&q=GLTF%20Extensions"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 5,
+                        "name": "KHR_texture_basisu & KHR_materials_variants",
+                        "item": "https://redcamel.github.io/RedGPU/examples/?tab=GLTF&q=KHR_texture_basisu%20%26%20KHR_materials_variants"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 6,
+                        "name": "Stained Glass Lamp (KTX2 + Variants)",
+                        "item": "https://redcamel.github.io/RedGPU/examples/gltf/gltfExtensions/textureBasisu/stainedGlassLamp/"
+                    }
+                ]
+            }
+        ]
+    }</script>
+
+    <!-- Module Preload -->
+    <link href="../../../../../dist/index.js?t=1796020228458" rel="modulepreload">
+    <link href="../../../../exampleHelper/dist/index.js?t=1796020228458" rel="modulepreload">
+
+    <!-- Assets -->
+    <link href="../../../../assets/css/example.css?t=1796020228458" rel="stylesheet">
+    <script src="index.js?t=1796020228458" type="module"></script>
 </head>
 <body>
+<main class="seo-static-content" id="seo-static-content">
+    <article>
+        <p>GLTF GLTF Extensions KHR_texture_basisu &amp; KHR_materials_variants</p>
+        <h1>Stained Glass Lamp (KTX2 + Variants) | RedGPU Examples</h1>
+        <p>Loads the official Khronos StainedGlassLamp (glTF-KTX-BasisU) model to verify automatic KTX2 loading and
+            real-time KHR_materials_variants switching.</p>
+        <p lang="ko">Khronos 공식 StainedGlassLamp (glTF-KTX-BasisU) 모델로 다중 KTX2 텍스처 자동 로딩과 KHR_materials_variants 실시간 전환을
+            검증합니다.</p>
+        <img alt="Stained Glass Lamp (KTX2 + Variants) — RedGPU Example" height="450" loading="eager" src="thumb.webp"
+             width="600">
+        <nav aria-label="Example Navigation">
+            <ul>
+                <li><a href="/RedGPU/examples/">All RedGPU Examples</a></li>
+                <li><a href="/RedGPU/manual/en/">RedGPU Manual</a></li>
+                <li><a href="/RedGPU/examples/gltf/gltfExtensions/textureBasisu/chronographWatch/">Chronograph Watch
+                    (KTX2)</a></li>
+                <li><a href="/RedGPU/examples/gltf/gltfExtensions/materialsVariants/">Materials Variants Shoe</a></li>
+            </ul>
+        </nav>
+    </article>
+</main>
 </body>
 </html>

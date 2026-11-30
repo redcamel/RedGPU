@@ -1,5 +1,6 @@
 ---
 title: PBR Material
+description: RedGPU WebGPU PBRMaterial의 Metallic-Roughness, Clearcoat, Sheen, Iridescence, Anisotropy, 투과(Transmission) 및 HDR IBL 설정 방법을 설명합니다.
 order: 3
 ---
 

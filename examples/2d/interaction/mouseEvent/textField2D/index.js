@@ -1,8 +1,8 @@
-import * as RedGPU from "../../../../../dist/index.js?t=1794646734270";
+import * as RedGPU from "../../../../../dist/index.js?t=1796020228458";
 import {
-    createEventInfoBox,
-    updateEventInfo
-} from "../../../../3d/interaction/mouseEvent/eventInfoBox.js?t=1794646734270";
+	createEventInfoBox,
+	updateEventInfo
+} from "../../../../3d/interaction/mouseEvent/eventInfoBox.js?t=1796020228458";
 
 /**
  * [KO] TextField2D 마우스 이벤트 예제

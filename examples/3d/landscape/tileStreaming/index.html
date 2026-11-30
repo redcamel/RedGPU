@@ -3,24 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tile Streaming - RedGPU WebGPU Example</title>
+    <meta content="#0a0a0b" name="theme-color">
+    <title>Tile Streaming | RedGPU Examples</title>
     <meta name="description" content="Asynchronously streams high-res heightmap tiles across a 16×16 terrain.">
     <meta name="keywords" content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, landscape, tileStreaming, Tile Streaming">
     <link rel="canonical" href="https://redcamel.github.io/RedGPU/examples/3d/landscape/tileStreaming/">
+    <link href="../../../assets/logo/favicon.ico" rel="icon" type="image/x-icon">
+    <link href="../../../assets/logo/favicon-32x32.png" rel="icon" sizes="32x32" type="image/png">
+    <link href="../../../assets/logo/favicon-16x16.png" rel="icon" sizes="16x16" type="image/png">
+    <link href="../../../assets/logo/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180">
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
+    <meta content="RedGPU" property="og:site_name">
     <meta property="og:url" content="https://redcamel.github.io/RedGPU/examples/3d/landscape/tileStreaming/">
-    <meta property="og:title" content="Tile Streaming - RedGPU WebGPU Example">
+    <meta content="Tile Streaming | RedGPU Examples" property="og:title">
     <meta property="og:description" content="Asynchronously streams high-res heightmap tiles across a 16×16 terrain.">
     <meta property="og:image" content="https://redcamel.github.io/RedGPU/examples/3d/landscape/tileStreaming/thumb.webp">
+    <meta content="600" property="og:image:width">
+    <meta content="450" property="og:image:height">
+    <meta content="Tile Streaming | RedGPU Examples" property="og:image:alt">
 
     <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image">
-    <meta property="twitter:url" content="https://redcamel.github.io/RedGPU/examples/3d/landscape/tileStreaming/">
-    <meta property="twitter:title" content="Tile Streaming - RedGPU WebGPU Example">
-    <meta property="twitter:description" content="Asynchronously streams high-res heightmap tiles across a 16×16 terrain.">
-    <meta property="twitter:image" content="https://redcamel.github.io/RedGPU/examples/3d/landscape/tileStreaming/thumb.webp">
+    <meta content="summary_large_image" name="twitter:card">
+    <meta content="https://redcamel.github.io/RedGPU/examples/3d/landscape/tileStreaming/" name="twitter:url">
+    <meta content="Tile Streaming | RedGPU Examples" name="twitter:title">
+    <meta content="Asynchronously streams high-res heightmap tiles across a 16×16 terrain." name="twitter:description">
+    <meta content="https://redcamel.github.io/RedGPU/examples/3d/landscape/tileStreaming/thumb.webp"
+          name="twitter:image">
+    <meta content="Tile Streaming | RedGPU Examples" name="twitter:image:alt">
 
     <!-- Structured Data -->
     <script type="application/ld+json">{
@@ -62,17 +73,20 @@
         {
           "@type": "ListItem",
           "position": 3,
-          "name": "3D"
+            "name": "3D",
+            "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D"
         },
         {
           "@type": "ListItem",
           "position": 4,
-          "name": "World & Simulation"
+            "name": "World & Simulation",
+            "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D&q=World%20%26%20Simulation"
         },
         {
           "@type": "ListItem",
           "position": 5,
-          "name": "Landscape"
+            "name": "Landscape",
+            "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D&q=Landscape"
         },
         {
           "@type": "ListItem",
@@ -86,25 +100,25 @@
 }</script>
 
     <!-- Module Preload -->
-    <link rel="modulepreload" href="../../../../dist/index.js?t=1794646734270">
-    <link rel="modulepreload" href="../../../exampleHelper/dist/index.js?t=1794646734270">
+    <link href="../../../../dist/index.js?t=1796020228458" rel="modulepreload">
+    <link href="../../../exampleHelper/dist/index.js?t=1796020228458" rel="modulepreload">
 
     <!-- Assets -->
-    <link rel="stylesheet" href="../../../assets/css/example.css?t=1794646734270">
-    <script src="index.js?t=1794646734270" type="module"></script>
+    <link href="../../../assets/css/example.css?t=1796020228458" rel="stylesheet">
+    <script src="index.js?t=1796020228458" type="module"></script>
 </head>
 <body>
 <main id="seo-static-content" class="seo-static-content">
     <article>
         <p>3D World &amp; Simulation Landscape</p>
-        <h1>Tile Streaming - RedGPU WebGPU Example</h1>
+        <h1>Tile Streaming | RedGPU Examples</h1>
         <p>Asynchronously streams high-res heightmap tiles across a 16×16 terrain.</p>
         <p lang="ko">16×16 분할 지형에서 카메라 위치에 맞춰 고해상도 타일을 비동기 스트리밍합니다.</p>
-        <img src="thumb.webp" alt="Tile Streaming - RedGPU WebGPU Example" width="600" height="450" loading="eager">
+        <img alt="Tile Streaming — RedGPU Example" height="450" loading="eager" src="thumb.webp" width="600">
         <nav aria-label="Example Navigation">
             <ul>
                 <li><a href="/RedGPU/examples/">All RedGPU Examples</a></li>
-                <li><a href="/RedGPU/manual/">RedGPU Manual</a></li>
+                <li><a href="/RedGPU/manual/en/">RedGPU Manual</a></li>
                     <li><a href="/RedGPU/examples/3d/landscape/basicTerrain/">Basic Terrain</a></li>
                     <li><a href="/RedGPU/examples/3d/landscape/multiLayerSplatting/">Multi-Layer Splatting</a></li>
                     <li><a href="/RedGPU/examples/3d/landscape/proceduralGrass/">Procedural Grass Field</a></li>

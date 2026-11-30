@@ -1,5 +1,6 @@
 ---
 title: Water
+description: RedGPU 수체(Lake) 시스템으로 수중 굴절, 깊이 페이드, 코스틱스, SSR 반사 및 실시간 보행·오브젝트 물결 시뮬레이션을 구현하는 방법을 설명합니다.
 order: 13
 ---
 

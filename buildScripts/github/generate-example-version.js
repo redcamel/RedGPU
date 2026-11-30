@@ -86,6 +86,42 @@ function getAllFiles(dir, fileList = []) {
     return fileList;
 }
 
+function buildHubModulePreloads() {
+    const helperDistDir = path.join(targetFolder, 'exampleHelper/dist');
+    const entryFile = path.join(helperDistDir, 'examples.js');
+    if (!fs.existsSync(entryFile)) return '';
+
+    const visited = new Set();
+    const queue = ['examples.js'];
+    const chunks = [];
+
+    while (queue.length > 0) {
+        const current = queue.shift();
+        if (visited.has(current)) continue;
+        visited.add(current);
+
+        const fullPath = path.join(helperDistDir, current);
+        if (!fs.existsSync(fullPath)) continue;
+        if (current !== 'examples.js') {
+            chunks.push(current);
+        }
+
+        const jsContent = fs.readFileSync(fullPath, 'utf8');
+        const importMatches = jsContent.matchAll(/from\s*["']\.\/([^"']+\.js)["']/g);
+        for (const match of importMatches) {
+            const dep = match[1];
+            if (!visited.has(dep) && fs.existsSync(path.join(helperDistDir, dep))) {
+                queue.push(dep);
+            }
+        }
+    }
+
+    chunks.sort();
+    return chunks
+        .map(file => `    <link href="./exampleHelper/dist/${file}" rel="modulepreload">`)
+        .join('\n');
+}
+
 function buildHubStaticHtml() {
     const grouped = new Map();
     for (const ex of allExamples) {
@@ -111,17 +147,19 @@ function buildHubStaticHtml() {
         ].join('\n');
     }).join('\n');
 
+    const exampleCountLabel = `${Math.floor(allExamples.length / 10) * 10}+`;
+
     return [
-        '<main id="seo-static-content" style="position:fixed;inset:0;z-index:-2;overflow:hidden;opacity:0;pointer-events:none;user-select:none;">',
+        '<main id="seo-static-content" class="seo-hub-fallback">',
         '    <article>',
         '        <h1>RedGPU WebGPU Examples</h1>',
-        '        <p>Explore 280+ interactive WebGPU 3D &amp; 2D graphics examples built with RedGPU, including PBR materials, glTF 2.0 animation, atmospheric scattering, terrain, water, post-processing, and Rapier physics.</p>',
-        '        <p lang="ko">RedGPU 기반의 280개 이상 인터랙티브 WebGPU 3D/2D 그래픽스 예제 모음입니다.</p>',
+        `        <p>Explore ${exampleCountLabel} interactive WebGPU 3D &amp; 2D graphics examples built with RedGPU, including PBR materials, glTF 2.0 animation, atmospheric scattering, terrain, water, post-processing, and Rapier physics.</p>`,
+        `        <p lang="ko">RedGPU 기반의 ${exampleCountLabel} 인터랙티브 WebGPU 3D/2D 그래픽스 예제 모음입니다.</p>`,
         '        <nav aria-label="RedGPU Main Navigation">',
         '            <ul>',
         '                <li><a href="https://redcamel.github.io/RedGPU/">RedGPU Home</a></li>',
-        '                <li><a href="https://redcamel.github.io/RedGPU/manual/">Documentation (Manual)</a></li>',
-        '                <li><a href="https://redcamel.github.io/RedGPU/manual/ko/api/RedGPU-API/README.html">API Reference</a></li>',
+        '                <li><a href="https://redcamel.github.io/RedGPU/manual/en/">Documentation (Manual)</a></li>',
+        '                <li><a href="https://redcamel.github.io/RedGPU/manual/en/api/RedGPU-API/namespaces/RedGPU/README.html">API Reference</a></li>',
         '            </ul>',
         '        </nav>',
         sectionsHtml,
@@ -143,8 +181,8 @@ function buildExampleStaticBody(entry, relPath, hasThumb) {
     const lines = [
         '<main id="seo-static-content" class="seo-static-content">',
         '    <article>',
-        `        <p>${safeCategory || 'RedGPU WebGPU Example'}</p>`,
-        `        <h1>${safeTitle} - RedGPU WebGPU Example</h1>`,
+        `        <p>${safeCategory || 'RedGPU Examples'}</p>`,
+        `        <h1>${safeTitle} | RedGPU Examples</h1>`,
         `        <p>${safeDescEn}</p>`
     ];
 
@@ -153,14 +191,14 @@ function buildExampleStaticBody(entry, relPath, hasThumb) {
     }
 
     if (hasThumb) {
-        lines.push(`        <img src="thumb.webp" alt="${safeTitle} - RedGPU WebGPU Example" width="600" height="450" loading="eager">`);
+        lines.push(`        <img src="thumb.webp" alt="${safeTitle} — RedGPU Example" width="600" height="450" loading="eager">`);
     }
 
     lines.push(
         '        <nav aria-label="Example Navigation">',
         '            <ul>',
         '                <li><a href="/RedGPU/examples/">All RedGPU Examples</a></li>',
-        '                <li><a href="/RedGPU/manual/">RedGPU Manual</a></li>',
+        '                <li><a href="/RedGPU/manual/en/">RedGPU Manual</a></li>',
         ...(relatedLinks ? [relatedLinks] : []),
         '            </ul>',
         '        </nav>',
@@ -187,8 +225,15 @@ try {
 
             if (fileRelPath === 'index.html') {
                 // Hub page (examples/index.html)
+                const hubPreloads = buildHubModulePreloads();
+                if (hubPreloads) {
+                    content = content.replace(
+                        /(<!-- JS Module Preloading \(Resolve Critical Request Chain\) -->\r?\n)(?:\s*<link[^>]+rel="modulepreload"[^>]*>\r?\n?)+/i,
+                        `$1${hubPreloads}\n`
+                    );
+                }
                 const hubSeoHtml = buildHubStaticHtml();
-                content = content.replace(/<main id="seo-static-content"[\s\S]*?<\/main>\s*/gi, '');
+                content = content.replace(/<main\b[^>]*\bid="seo-static-content"[^>]*>[\s\S]*?<\/main>\s*/gi, '');
                 content = content.replace(
                     /(<canvas id="bg-canvas"><\/canvas>)/i,
                     `$1\n${hubSeoHtml}`
@@ -225,7 +270,7 @@ try {
 
                 if (entry && entry.title) {
                     const title = entry.title;
-                    const pageTitle = `${escapeHtml(title)} - RedGPU WebGPU Example`;
+                    const pageTitle = `${escapeHtml(title)} | RedGPU Examples`;
                     const cleanDescription = escapeHtml(entry.descriptionEn);
 
                     const baseKeywords = ['RedGPU', 'WebGPU', 'Graphics', '3D', '2D', 'JavaScript', 'TypeScript', 'Computer Graphics'];
@@ -233,13 +278,19 @@ try {
                     const keywords = [...new Set([...baseKeywords, ...specificKeywords, title])].map(escapeHtml).join(', ');
 
                     const hasThumb = fs.existsSync(path.join(dirPath, 'thumb.webp'));
-                    let socialImage = 'https://redcamel.github.io/RedGPU/examples/assets/documentBody.png';
+                    let socialImage = 'https://redcamel.github.io/RedGPU/examples/assets/og-image.png';
+                    let socialImageWidth = '1200';
+                    let socialImageHeight = '630';
                     if (hasThumb) {
                         socialImage = baseUrl + relPath + '/thumb.webp';
+                        socialImageWidth = '600';
+                        socialImageHeight = '450';
                     }
 
                     const cssPath = path.join(targetFolder, 'assets/css/example.css');
                     const cssRelPath = path.relative(dirPath, cssPath).replace(/\\/g, '/');
+                    const logoDirPath = path.join(targetFolder, 'assets/logo');
+                    const logoRelPath = path.relative(dirPath, logoDirPath).replace(/\\/g, '/');
                     const distPath = path.join(process.cwd(), 'dist/index.js');
                     const distRelPath = path.relative(dirPath, distPath).replace(/\\/g, '/');
                     const helperPath = path.join(targetFolder, 'exampleHelper/dist/index.js');
@@ -320,24 +371,34 @@ try {
                     const standardTags = [
                         '    <meta charset="UTF-8">',
                         '    <meta name="viewport" content="width=device-width, initial-scale=1.0">',
+                        '    <meta name="theme-color" content="#0a0a0b">',
                         `    <title>${pageTitle}</title>`,
                         `    <meta name="description" content="${cleanDescription}">`,
                         `    <meta name="keywords" content="${keywords}">`,
                         `    <link rel="canonical" href="${canonicalUrl}">`,
+                        `    <link rel="icon" type="image/x-icon" href="${logoRelPath}/favicon.ico">`,
+                        `    <link rel="icon" type="image/png" sizes="32x32" href="${logoRelPath}/favicon-32x32.png">`,
+                        `    <link rel="icon" type="image/png" sizes="16x16" href="${logoRelPath}/favicon-16x16.png">`,
+                        `    <link rel="apple-touch-icon" sizes="180x180" href="${logoRelPath}/apple-touch-icon.png">`,
                         '',
                         '    <!-- Open Graph / Facebook -->',
                         '    <meta property="og:type" content="website">',
+                        '    <meta property="og:site_name" content="RedGPU">',
                         `    <meta property="og:url" content="${canonicalUrl}">`,
                         `    <meta property="og:title" content="${pageTitle}">`,
                         `    <meta property="og:description" content="${cleanDescription}">`,
                         `    <meta property="og:image" content="${socialImage}">`,
+                        `    <meta property="og:image:width" content="${socialImageWidth}">`,
+                        `    <meta property="og:image:height" content="${socialImageHeight}">`,
+                        `    <meta property="og:image:alt" content="${pageTitle}">`,
                         '',
                         '    <!-- Twitter -->',
-                        '    <meta property="twitter:card" content="summary_large_image">',
-                        `    <meta property="twitter:url" content="${canonicalUrl}">`,
-                        `    <meta property="twitter:title" content="${pageTitle}">`,
-                        `    <meta property="twitter:description" content="${cleanDescription}">`,
-                        `    <meta property="twitter:image" content="${socialImage}">`,
+                        '    <meta name="twitter:card" content="summary_large_image">',
+                        `    <meta name="twitter:url" content="${canonicalUrl}">`,
+                        `    <meta name="twitter:title" content="${pageTitle}">`,
+                        `    <meta name="twitter:description" content="${cleanDescription}">`,
+                        `    <meta name="twitter:image" content="${socialImage}">`,
+                        `    <meta name="twitter:image:alt" content="${pageTitle}">`,
                         '',
                         '    <!-- Structured Data -->',
                         `    <script type="application/ld+json">${JSON.stringify(jsonLd, null, 2)}</script>`,
@@ -360,7 +421,7 @@ try {
                     const bodyMatch = content.match(/<body>([\s\S]*?)<\/body>/i);
                     const customBodyContent = bodyMatch
                         ? bodyMatch[1]
-                            .replace(/<main id="seo-static-content"[\s\S]*?<\/main>/gi, '')
+                            .replace(/<main\b[^>]*\bid="seo-static-content"[^>]*>[\s\S]*?<\/main>\s*/gi, '')
                             .replace(/<h1 style="position:\s*absolute[\s\S]*?<\/h1>/gi, '')
                             .trim()
                         : '';

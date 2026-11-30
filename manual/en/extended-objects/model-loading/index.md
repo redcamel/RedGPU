@@ -1,5 +1,6 @@
 ---
 title: GLTF Loader
+description: Load glTF 2.0 and GLB models in RedGPU with 23 official Khronos extensions, on-demand Draco/Meshopt/KTX2 WASM decoders, loadAsync, and Material Variants.
 order: 1
 ---
 

@@ -1,5 +1,6 @@
 ---
 title: Lighting & Shadow
+description: RedGPU의 DirectionalLight, 클러스터드 PointLight·SpotLight, AmbientLight 및 실시간 그림자 매핑 구성 방법을 안내합니다.
 order: 5
 ---
 

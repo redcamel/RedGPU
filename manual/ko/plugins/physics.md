@@ -1,5 +1,6 @@
 ---
 title: Physics (Rapier)
+description: RedGPU WebGPU 씬에 Rapier 3D 물리 엔진을 연동해 강체, 콜라이더, 충돌 이벤트, 캐릭터 컨트롤러, 레이캐스팅 및 WASM 메모리 해제를 구현하는 가이드입니다.
 order: 1
 ---
 

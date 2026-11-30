@@ -14,11 +14,12 @@ jobs:
     env:
       NODE_OPTIONS: "--max-old-space-size=8192"
     steps:
-      # 1. 소스 코드 체크아웃 (master 브랜치 기준)
+      # 1. 소스 코드 체크아웃 (master 브랜치 기준, sitemap git lastmod 계산용 전체 히스토리)
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           ref: master
+          fetch-depth: 0
 
       # 2. Node.js 환경 설정
       - name: Set up Node.js
@@ -78,8 +79,8 @@ jobs:
           # docs 폴더 및 기존 sitemap_v2.xml 삭제 반영 (존재할 경우에만)
           git rm -rf --ignore-unmatch docs/ sitemap/ sitemap_v2.xml
           
-          # 빌드 결과물 및 사이트맵 파일 추가
-          git add dist/ inspector/dist/ manual/ examples/ sitemap.xml sitemap-examples.xml -f
+          # 빌드 결과물, 사이트맵, 404 및 llms.txt 파일 추가
+          git add dist/ inspector/dist/ manual/ examples/ sitemap.xml sitemap-examples.xml llms.txt 404.html -f
           
           # 변경사항이 있는 경우 커밋 생성
           git diff --staged --quiet || git commit -m "chore: auto-build dist and docs with cache bursting [skip ci]"

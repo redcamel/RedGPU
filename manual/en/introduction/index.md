@@ -1,5 +1,6 @@
 ---
 title: Getting Started
+description: Get started with RedGPU, a TypeScript & JavaScript WebGPU 3D/2D graphics engine. Learn setup, architecture, and build your first WebGPU scene.
 order: 1
 ---
 <script setup>

@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RedGPU - WebGPU 3D Engine for JavaScript &amp; TypeScript</title>
-    <meta content="RedGPU is a high-performance JavaScript & TypeScript WebGPU 3D/2D graphics library for building next-generation web graphics applications."
+    <title>RedGPU - WebGPU 3D/2D Graphics Engine for TypeScript &amp; JavaScript</title>
+    <meta content="RedGPU is a high-performance TypeScript & JavaScript WebGPU 3D/2D graphics engine featuring PBR, glTF 2.0 (23 extensions), TAA, post-effects, and physics."
           name="description">
-    <meta content="RedGPU, WebGPU, 3D Engine, Graphics, JavaScript, TypeScript, WebGL, Computer Graphics"
+    <meta content="RedGPU, WebGPU, 3D Engine, 2D Engine, WGSL, glTF 2.0, PBR, KTX2, Draco, JavaScript, TypeScript, Computer Graphics"
           name="keywords">
     <meta content="index, follow, max-image-preview:large" name="robots">
     <meta content="#0a0a0b" name="theme-color">
@@ -24,19 +24,22 @@
     <meta content="RedGPU - WebGPU 3D Engine for JavaScript &amp; TypeScript" property="og:title">
     <meta content="RedGPU is a high-performance JavaScript & TypeScript WebGPU 3D/2D graphics library for building next-generation web graphics applications."
           property="og:description">
-    <meta content="https://repository-images.githubusercontent.com/223094122/6961ab82-4546-4854-aed9-10a020b28d67"
+    <meta content="https://redcamel.github.io/RedGPU/examples/assets/og-image.png"
           property="og:image">
-    <meta content="RedGPU - WebGPU 3D Engine for JavaScript &amp; TypeScript" property="og:image:alt">
+    <meta content="image/png" property="og:image:type">
+    <meta content="1200" property="og:image:width">
+    <meta content="630" property="og:image:height">
+    <meta content="RedGPU - WebGPU 3D/2D Graphics Engine for TypeScript &amp; JavaScript" property="og:image:alt">
 
     <!-- Twitter -->
     <meta content="summary_large_image" name="twitter:card">
     <meta content="https://redcamel.github.io/RedGPU/" name="twitter:url">
-    <meta content="RedGPU - WebGPU 3D Engine for JavaScript &amp; TypeScript" name="twitter:title">
-    <meta content="RedGPU is a high-performance JavaScript & TypeScript WebGPU 3D/2D graphics library for building next-generation web graphics applications."
+    <meta content="RedGPU - WebGPU 3D/2D Graphics Engine for TypeScript &amp; JavaScript" name="twitter:title">
+    <meta content="RedGPU is a high-performance TypeScript & JavaScript WebGPU 3D/2D graphics engine featuring PBR, glTF 2.0 (23 extensions), TAA, post-effects, and physics."
           name="twitter:description">
-    <meta content="https://repository-images.githubusercontent.com/223094122/6961ab82-4546-4854-aed9-10a020b28d67"
+    <meta content="https://redcamel.github.io/RedGPU/examples/assets/og-image.png"
           name="twitter:image">
-    <meta content="RedGPU - WebGPU 3D Engine for JavaScript &amp; TypeScript" name="twitter:image:alt">
+    <meta content="RedGPU - WebGPU 3D/2D Graphics Engine for TypeScript &amp; JavaScript" name="twitter:image:alt">
 
     <!-- Structured Data -->
     <script type="application/ld+json">{
@@ -47,7 +50,7 @@
                 "@id": "https://redcamel.github.io/RedGPU/#website",
                 "url": "https://redcamel.github.io/RedGPU/",
                 "name": "RedGPU",
-                "description": "RedGPU is a high-performance JavaScript & TypeScript WebGPU 3D/2D graphics library for building next-generation web graphics applications.",
+                "description": "RedGPU is a high-performance TypeScript & JavaScript WebGPU 3D/2D graphics engine featuring PBR, glTF 2.0 (23 extensions), TAA, post-effects, and physics.",
                 "inLanguage": "en",
                 "publisher": {
                     "@id": "https://redcamel.github.io/RedGPU/#author"
@@ -68,7 +71,7 @@
                 "@id": "https://redcamel.github.io/RedGPU/#software",
                 "name": "RedGPU",
                 "alternateName": "redgpu",
-                "description": "High-performance JavaScript & TypeScript WebGPU 3D/2D graphics library for next-generation web graphics.",
+                "description": "High-performance TypeScript & JavaScript WebGPU 3D/2D graphics engine featuring PBR, glTF 2.0 (23 extensions), TAA, post-effects, and physics.",
                 "url": "https://redcamel.github.io/RedGPU/",
                 "codeRepository": "https://github.com/redcamel/RedGPU",
                 "programmingLanguage": [
@@ -77,16 +80,51 @@
                     "WGSL"
                 ],
                 "runtimePlatform": "Web browser with WebGPU support",
+                "softwareVersion": "4.6.0",
                 "license": "https://opensource.org/licenses/MIT",
-                "keywords": "WebGPU, 3D Engine, JavaScript, TypeScript, WGSL, glTF, PBR, Computer Graphics",
+                "offers": {
+                    "@type": "Offer",
+                    "price": "0",
+                    "priceCurrency": "USD"
+                },
+                "featureList": [
+                    "Native WebGPU & WGSL Rendering Pipeline",
+                    "glTF 2.0 with 23 Official Extensions & On-Demand WASM Decoders (Draco, Meshopt, KTX2)",
+                    "Physically Based Rendering (PBR) & HDR IBL",
+                    "TAA, MSAA, FXAA, Bloom, Auto Exposure, SSAO, SSR & Post-Effects",
+                    "Terrain, Sky Atmosphere, Water/Lake & Rapier 3D Physics"
+                ],
+                "keywords": "WebGPU, 3D Engine, JavaScript, TypeScript, WGSL, glTF 2.0, PBR, KTX2, Draco, Computer Graphics",
                 "logo": "https://redcamel.github.io/RedGPU/examples/assets/logo/logo-512.png",
-                "image": "https://repository-images.githubusercontent.com/223094122/6961ab82-4546-4854-aed9-10a020b28d67",
+                "image": "https://redcamel.github.io/RedGPU/examples/assets/og-image.png",
                 "copyrightYear": 2019,
                 "author": {
                     "@id": "https://redcamel.github.io/RedGPU/#author"
                 },
                 "isPartOf": {
                     "@id": "https://redcamel.github.io/RedGPU/#website"
+                }
+            },
+            {
+                "@type": "VideoObject",
+                "name": "RedGPU Open World WebGPU Showcase",
+                "description": "Real-time WebGPU terrain, physically-based sky atmosphere, water reflection/refraction, wind-driven foliage, and directional shadows powered by RedGPU.",
+                "thumbnailUrl": "https://redcamel.github.io/RedGPU/examples/assets/og-image.png",
+                "uploadDate": "2026-10-26T00:00:00Z",
+                "contentUrl": "https://github.com/user-attachments/assets/e46b2e21-3173-43fb-948f-a68f6fcfb424",
+                "publisher": {
+                    "@id": "https://redcamel.github.io/RedGPU/#author"
+                }
+            },
+            {
+                "@type": "VideoObject",
+                "name": "RedGPU V4.6.0 glTF 2.0 & PBR Showcase",
+                "description": "23 official glTF 2.0 extensions, on-demand WASM decoders (Draco, Meshopt, KTX2), real-time material variants, and stabilized TAA transmission in RedGPU.",
+                "thumbnailUrl": "https://redcamel.github.io/RedGPU/examples/assets/og-image.png",
+                "uploadDate": "2026-11-27T00:00:00Z",
+                "contentUrl": "https://github.com/user-attachments/assets/a6c7c451-56a9-402f-9479-23b01be71861",
+                "publisher": {
+                    "@id": "https://redcamel.github.io/RedGPU/#author"
                 }
             }
         ]
@@ -512,6 +550,72 @@
             color: var(--brand-coral-light);
         }
 
+        .capabilities-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.25rem;
+        }
+
+        .capability-card {
+            background: rgba(255, 255, 255, 0.035);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-radius: 16px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            transition: border-color 0.25s ease, transform 0.25s ease;
+        }
+
+        .capability-card:hover {
+            border-color: rgba(248, 144, 106, 0.45);
+            transform: translateY(-2px);
+        }
+
+        .capability-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #ffffff;
+            letter-spacing: -0.01em;
+        }
+
+        .capability-summary {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.68);
+            line-height: 1.5;
+        }
+
+        .capability-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            margin-top: auto;
+            padding-top: 0.35rem;
+            list-style: none;
+        }
+
+        .capability-tags li {
+            font-size: 0.76rem;
+            font-weight: 500;
+            color: var(--brand-coral-light);
+            background: rgba(248, 144, 106, 0.1);
+            border: 1px solid rgba(248, 144, 106, 0.24);
+            border-radius: 999px;
+            padding: 0.22rem 0.65rem;
+        }
+
+        @media (max-width: 960px) {
+            .capabilities-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .capabilities-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
         .release-section {
             text-align: center;
             margin-bottom: 4rem;
@@ -826,20 +930,22 @@
         <div class="hero-content-left">
             <a class="hero-version" hidden href="https://github.com/redcamel/RedGPU/releases" id="heroVersion"><span
                     class="hero-version-number"></span></a>
-            <h1 class="hero-title"><span class="hero-title-main"><img alt="" class="hero-logo" height="96"
+            <h1 class="hero-title"><span class="hero-title-main"><img alt="" class="hero-logo" decoding="async"
+                                                                      fetchpriority="high" height="96"
                                                                       src="examples/assets/logo/logo-256.png"
                                                                       width="96"><span
                     class="hero-title-text">RedGPU</span></span><span
-                    class="hero-title-sub">WebGPU 3D Engine for JavaScript &amp; TypeScript</span></h1>
-            <p class="hero-subtitle">A powerful JavaScript WebGPU library for creating stunning 2D/3D graphics and
-                high-performance web applications. Experience the next generation of web graphics today.</p>
+                    class="hero-title-sub">WebGPU 3D/2D Graphics Engine for TypeScript &amp; JavaScript</span></h1>
+            <p class="hero-subtitle">A high-performance TypeScript &amp; JavaScript WebGPU 3D/2D graphics engine built
+                natively on WGSL — featuring PBR, 23 glTF 2.0 extensions, TAA, post-effects, terrain, water, and
+                physics.</p>
 
             <div class="hero-buttons">
                 <a href="/RedGPU/examples/" class="cta-button">
-                    <img alt="" src="manual/public/icon-showcase-dark.svg"> Explore Examples
+                    <img alt="" height="20" src="manual/public/icon-showcase-dark.svg" width="20"> Explore Examples
                 </a>
                 <a href="https://github.com/redcamel/RedGPU" class="cta-button cta-button-secondary">
-                    <img alt="" src="manual/public/readme-dark.svg"> View on GitHub
+                    <img alt="" height="20" src="manual/public/readme-dark.svg" width="20"> View on GitHub
                 </a>
             </div>
         </div>
@@ -852,23 +958,23 @@
         <div class="feature-grid">
             <a href="/RedGPU/examples/" class="feature-card">
                 <div class="feature-icon">
-                    <img alt="" src="manual/public/icon-showcase-dark.svg">
+                    <img alt="" height="28" src="manual/public/icon-showcase-dark.svg" width="28">
                 </div>
                 <h3 class="feature-title">Examples</h3>
-                <p class="feature-description">Explore a wide variety of interactive examples showcasing the power of
-                    WebGPU rendering capabilities.</p>
+                <p class="feature-description">Explore 300+ interactive examples showcasing WebGPU PBR, glTF 2.0,
+                    post-effects, open-world terrain, water, and physics.</p>
                 <span class="feature-link">
                     View Examples →
                 </span>
             </a>
 
-            <a class="feature-card" data-href-ko="/RedGPU/manual/ko/" href="/RedGPU/manual/">
+            <a class="feature-card" data-href-ko="/RedGPU/manual/ko/" href="/RedGPU/manual/en/">
                 <div class="feature-icon">
-                    <img alt="" src="manual/public/readme-dark.svg">
+                    <img alt="" height="28" src="manual/public/readme-dark.svg" width="28">
                 </div>
                 <h3 class="feature-title">Documentation</h3>
-                <p class="feature-description">Learn how to build powerful WebGPU applications with our step-by-step
-                    guides and comprehensive documentation.</p>
+                <p class="feature-description">Learn how to build WebGPU applications with step-by-step guides covering
+                    Context, Scene, Materials, glTF 2.0, and Physics.</p>
                 <span class="feature-link">
                     Start Learning →
                 </span>
@@ -877,11 +983,11 @@
             <a class="feature-card"
                data-href-ko="/RedGPU/manual/ko/api/RedGPU-API/namespaces/RedGPU/README.html" href="/RedGPU/manual/en/api/RedGPU-API/namespaces/RedGPU/README.html">
                 <div class="feature-icon">
-                    <img alt="" src="manual/public/icon-api-dark.svg">
+                    <img alt="" height="28" src="manual/public/icon-api-dark.svg" width="28">
                 </div>
                 <h3 class="feature-title">API Reference</h3>
-                <p class="feature-description">Deep dive into the complete API specification. Find detailed information
-                    about classes, methods, and properties.</p>
+                <p class="feature-description">Deep dive into the complete TypeScript API specification for every
+                    class, method, shader utility, and property.</p>
                 <span class="feature-link">
                     Browse API →
                 </span>
@@ -890,30 +996,119 @@
     </section>
 
     <section class="section">
+        <h2 class="section-title">Core Capabilities</h2>
+        <div class="capabilities-grid">
+            <article class="capability-card">
+                <h3 class="capability-title">glTF 2.0 &amp; On-Demand WASM</h3>
+                <p class="capability-summary">23 official Khronos extensions with Zero-Copy GLB parsing and +0 KB core
+                    overhead.</p>
+                <ul class="capability-tags">
+                    <li>Draco</li>
+                    <li>Meshopt</li>
+                    <li>KTX2 BasisU</li>
+                    <li>Material Variants</li>
+                </ul>
+            </article>
+            <article class="capability-card">
+                <h3 class="capability-title">PBR Materials &amp; HDR IBL</h3>
+                <p class="capability-summary">Full physically-based shading with clustered lights and 2-pass
+                    transmission.</p>
+                <ul class="capability-tags">
+                    <li>Clearcoat</li>
+                    <li>Sheen</li>
+                    <li>Iridescence</li>
+                    <li>Transmission</li>
+                </ul>
+            </article>
+            <article class="capability-card">
+                <h3 class="capability-title">TAA &amp; Post-Effects</h3>
+                <p class="capability-summary">Motion-vector TAA, directional shadows, and real-time screen-space
+                    effects.</p>
+                <ul class="capability-tags">
+                    <li>TAA / MSAA / FXAA</li>
+                    <li>Bloom</li>
+                    <li>SSAO / SSR</li>
+                    <li>Tone Mapping</li>
+                </ul>
+            </article>
+            <article class="capability-card">
+                <h3 class="capability-title">Open World Terrain &amp; Water</h3>
+                <p class="capability-summary">Streaming heightmap terrain, sky scattering, and interactive water
+                    ripples.</p>
+                <ul class="capability-tags">
+                    <li>Tile Streaming</li>
+                    <li>SkyAtmosphere</li>
+                    <li>Procedural Grass</li>
+                    <li>Lake Water</li>
+                </ul>
+            </article>
+            <article class="capability-card">
+                <h3 class="capability-title">Unified 3D/2D &amp; Instancing</h3>
+                <p class="capability-summary">GPU-driven LOD instancing, Zero-GC skinning, and 2D/3D text &amp;
+                    sprites.</p>
+                <ul class="capability-tags">
+                    <li>GPU LOD</li>
+                    <li>Skinning &amp; Morph</li>
+                    <li>Particles</li>
+                    <li>View2D / View3D</li>
+                </ul>
+            </article>
+            <article class="capability-card">
+                <h3 class="capability-title">Single ESM &amp; Rapier Physics</h3>
+                <p class="capability-summary">Browser-ready TypeScript &amp; WGSL module with optional 3D rigid-body
+                    physics.</p>
+                <ul class="capability-tags">
+                    <li>TypeScript</li>
+                    <li>WGSL</li>
+                    <li>ESM Bundle</li>
+                    <li>Rapier 3D</li>
+                </ul>
+            </article>
+        </div>
+    </section>
+
+    <section class="section">
         <h2 class="section-title">Visual Showcase</h2>
         <div class="video-card">
-            <video class="lazy-video" controls loop muted playsinline preload="none" style="aspect-ratio: auto;">
+            <video aria-label="RedGPU Landscape and Water WebGPU Showcase"
+                   class="lazy-video"
+                   controls loop muted playsinline
+                   poster="examples/3d/landscape/landscapeAndWater/thumb.webp"
+                   preload="none"
+                   style="aspect-ratio: auto;">
                 <source src="https://github.com/user-attachments/assets/b077eca0-81e3-47f5-a710-49033f3219b4"
                         type="video/mp4">
                 Your browser does not support the video tag.
             </video>
         </div>
         <div class="video-card">
-            <video class="lazy-video" controls loop muted playsinline preload="none">
+            <video aria-label="RedGPU Open World WebGPU Showcase"
+                   class="lazy-video"
+                   controls loop muted playsinline
+                   poster="examples/3d/landscape/openWorldIntegration/thumb.webp"
+                   preload="none">
                 <source src="https://github.com/user-attachments/assets/e46b2e21-3173-43fb-948f-a68f6fcfb424"
                         type="video/mp4">
                 Your browser does not support the video tag.
             </video>
         </div>
         <div class="video-card">
-            <video class="lazy-video" controls loop muted playsinline preload="none">
+            <video aria-label="RedGPU PBR and Post-Effects Showcase"
+                   class="lazy-video"
+                   controls loop muted playsinline
+                   poster="https://redcamel.github.io/RedGPU/examples/assets/og-image.png"
+                   preload="none">
                 <source src="https://github.com/user-attachments/assets/3115b699-9b3e-45f2-9e3b-682db04bcc03"
                         type="video/mp4">
                 Your browser does not support the video tag.
             </video>
         </div>
         <div class="video-card">
-            <video class="lazy-video" controls loop muted playsinline preload="none">
+            <video aria-label="RedGPU WebGPU Rendering Showcase"
+                   class="lazy-video"
+                   controls loop muted playsinline
+                   poster="https://redcamel.github.io/RedGPU/examples/assets/og-image.png"
+                   preload="none">
                 <source src="https://github.com/user-attachments/assets/2bb100e7-fb48-43c8-8144-963cec280de9" type="video/mp4">
                 Your browser does not support the video tag.
             </video>
@@ -927,8 +1122,8 @@
     <div class="footer-content">
         <div class="footer-section">
             <h3>RedGPU</h3>
-            <p>A powerful JavaScript WebGPU library for creating stunning 2D/3D graphics and high-performance web
-                applications. Built for the next generation of web graphics.</p>
+            <p>A high-performance TypeScript &amp; JavaScript WebGPU 3D/2D graphics engine built natively on WGSL for
+                next-generation web graphics.</p>
             <div class="footer-social">
                 <a aria-label="GitHub" href="https://github.com/redcamel/RedGPU" title="GitHub">
                     <svg aria-hidden="true" fill="#fff" focusable="false" height="20" viewBox="0 0 24 24" width="20">
@@ -947,17 +1142,20 @@
             <h3>Resources</h3>
             <nav aria-label="Resources" class="footer-links">
                 <a href="/RedGPU/examples/">
-                    <img alt="" class="link-icon" src="manual/public/icon-showcase-dark.svg"> Examples
+                    <img alt="" class="link-icon" height="16" src="manual/public/icon-showcase-dark.svg" width="16">
+                    Examples
                 </a>
-                <a data-href-ko="/RedGPU/manual/ko/" href="/RedGPU/manual/">
-                    <img alt="" class="link-icon" src="manual/public/readme-dark.svg"> Documentation
+                <a data-href-ko="/RedGPU/manual/ko/" href="/RedGPU/manual/en/">
+                    <img alt="" class="link-icon" height="16" src="manual/public/readme-dark.svg" width="16">
+                    Documentation
                 </a>
                 <a data-href-ko="/RedGPU/manual/ko/api/RedGPU-API/namespaces/RedGPU/README.html"
                    href="/RedGPU/manual/en/api/RedGPU-API/namespaces/RedGPU/README.html">
-                    <img alt="" class="link-icon" src="manual/public/icon-api-dark.svg"> API Reference
+                    <img alt="" class="link-icon" height="16" src="manual/public/icon-api-dark.svg" width="16"> API
+                    Reference
                 </a>
                 <a href="https://github.com/redcamel/RedGPU/releases">
-                    <img alt="" class="link-icon" src="manual/public/readme-dark.svg"> Releases
+                    <img alt="" class="link-icon" height="16" src="manual/public/readme-dark.svg" width="16"> Releases
                 </a>
                 <a href="https://github.com/redcamel/RedGPU/issues">
                     🐛 Issues
