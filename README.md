@@ -34,6 +34,7 @@
   <a href="https://github.com/redcamel/RedGPU/releases"><strong>🚀 Releases</strong></a>
 </p>
 
+<video controls src="https://github.com/user-attachments/assets/b077eca0-81e3-47f5-a710-49033f3219b4" width="100%"></video>
 <video controls src="https://github.com/user-attachments/assets/a6c7c451-56a9-402f-9479-23b01be71861" width="100%"></video>
 
 ---
@@ -91,38 +92,28 @@ RedGPU ships as a single ES module that runs directly in any WebGPU-enabled brow
 ### Loading a glTF / GLB Model (`async/await`)
 
 ```javascript
-const controller = new AbortController();
-const loader = await RedGPU.GLTFLoader.loadAsync(redGPUContext, 'model.glb', {
-    signal: controller.signal
-});
-
+const loader = await RedGPU.GLTFLoader.loadAsync(redGPUContext, 'model.glb');
 scene.addChild(loader.resultMesh);
 ```
 
 ---
 
-## 🎮 Featured Live Examples
+## 🎮 Live Examples
 
-- [**glTF 6-Format Comparison (glTF · GLB · Draco ·
-  Meshopt)**](https://redcamel.github.io/RedGPU/examples/gltf/formats/brainStemAllFormats/)
-- [**`KHR_materials_variants` Real-Time Material
-  Switching**](https://redcamel.github.io/RedGPU/examples/gltf/gltfExtensions/materialsVariants/)
-- [**`KHR_animation_pointer` Keyframe Material & UV
-  Animation**](https://redcamel.github.io/RedGPU/examples/gltf/gltfExtensions/animationPointer/potOfCoalsAnimationPointer/)
-- [**2-Pass Transmission + TAA
-  Stabilization**](https://redcamel.github.io/RedGPU/examples/gltf/gltfExtensions/transmission/commercialRefrigerator/)
-- [**500× Skinned Characters Performance
-  Benchmark**](https://redcamel.github.io/RedGPU/examples/gltf/animation/performance/mediumLoadSkinning/)
-- [**Browse All Examples →**](https://redcamel.github.io/RedGPU/examples/)
+Explore hundreds of interactive WebGPU examples covering 3D/2D rendering, PBR, glTF 2.0, post-effects, atmosphere,
+water, and physics.
+
+- [**Browse Live Examples →**](https://redcamel.github.io/RedGPU/examples/)
+- [**Read User Manual →**](https://redcamel.github.io/RedGPU/manual/)
+- [**API Reference →**](https://redcamel.github.io/RedGPU/manual/en/api/RedGPU-API/namespaces/RedGPU/README.html)
 
 ---
 
 ## 🎬 More Showcase Videos
 
 <details>
-<summary>Click to expand showcase videos (4)</summary>
+<summary>Click to expand showcase videos (3)</summary>
 <br/>
-<video controls src="https://github.com/user-attachments/assets/b077eca0-81e3-47f5-a710-49033f3219b4" width="100%"></video>
 <video controls src="https://github.com/user-attachments/assets/e46b2e21-3173-43fb-948f-a68f6fcfb424" width="100%"></video>
 <video controls src="https://github.com/user-attachments/assets/3115b699-9b3e-45f2-9e3b-682db04bcc03" width="100%"></video>
 <video controls src="https://github.com/user-attachments/assets/2bb100e7-fb48-43c8-8144-963cec280de9" width="100%"></video>
