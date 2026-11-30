@@ -14,11 +14,12 @@ jobs:
     env:
       NODE_OPTIONS: "--max-old-space-size=8192"
     steps:
-      # 1. 소스 코드 체크아웃 (master 브랜치 기준)
+      # 1. 소스 코드 체크아웃 (master 브랜치 기준, sitemap git lastmod 계산용 전체 히스토리)
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           ref: master
+          fetch-depth: 0
 
       # 2. Node.js 환경 설정
       - name: Set up Node.js

@@ -39,17 +39,28 @@ html, body {
     background: #70020c;
 }
 
+@keyframes seoFallbackReveal {
+    from {
+        opacity: 0;
+        pointer-events: none;
+    }
+    to {
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
+
 .seo-static-content {
     position: fixed;
     inset: 0;
-    z-index: -1;
+    z-index: 1;
     padding: 32px;
     color: #e4e4e7;
-    background: transparent;
-    overflow: hidden;
+    background: #0a0a0b;
+    overflow-y: auto;
     opacity: 0;
     pointer-events: none;
-    user-select: none;
+    animation: seoFallbackReveal 0.2s ease 1.5s forwards;
 }
 
 .seo-static-content article {

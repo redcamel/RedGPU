@@ -12,19 +12,22 @@
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
+    <meta content="RedGPU" property="og:site_name">
     <meta property="og:url" content="https://redcamel.github.io/RedGPU/examples/">
     <meta property="og:title" content="RedGPU Examples">
     <meta property="og:description" content="Explore high-performance WebGPU examples in RedGPU.">
     <meta property="og:image"
           content="https://repository-images.githubusercontent.com/223094122/6961ab82-4546-4854-aed9-10a020b28d67">
+    <meta content="RedGPU WebGPU Examples" property="og:image:alt">
 
     <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image">
-    <meta property="twitter:url" content="https://redcamel.github.io/RedGPU/examples/">
-    <meta property="twitter:title" content="RedGPU Examples">
-    <meta property="twitter:description" content="Explore high-performance WebGPU examples in RedGPU.">
-    <meta property="twitter:image"
+    <meta content="summary_large_image" name="twitter:card">
+    <meta content="https://redcamel.github.io/RedGPU/examples/" name="twitter:url">
+    <meta content="RedGPU Examples" name="twitter:title">
+    <meta content="Explore high-performance WebGPU examples in RedGPU." name="twitter:description">
+    <meta name="twitter:image"
           content="https://repository-images.githubusercontent.com/223094122/6961ab82-4546-4854-aed9-10a020b28d67">
+    <meta content="RedGPU WebGPU Examples" name="twitter:image:alt">
 
     <link href="https://redcamel.github.io/RedGPU/examples/" rel="canonical">
 
@@ -70,11 +73,39 @@
             height: 100%;
             z-index: -1;
         }
+
+        @keyframes seoHubReveal {
+            from {
+                opacity: 0;
+                pointer-events: none;
+            }
+            to {
+                opacity: 1;
+                pointer-events: auto;
+            }
+        }
+
+        .seo-hub-fallback {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            padding: 32px;
+            background: #0a0a0b;
+            color: #e4e4e7;
+            overflow-y: auto;
+            opacity: 0;
+            pointer-events: none;
+            animation: seoHubReveal 0.2s ease 1.5s forwards;
+        }
+
+        .seo-hub-fallback a {
+            color: #fdb48d;
+        }
     </style>
 </head>
 <body>
 <canvas id="bg-canvas"></canvas>
-<main id="seo-static-content" style="position:fixed;inset:0;z-index:-2;overflow:hidden;opacity:0;pointer-events:none;user-select:none;">
+<main class="seo-hub-fallback" id="seo-static-content">
     <article>
         <h1>RedGPU WebGPU Examples</h1>
         <p>Explore 280+ interactive WebGPU 3D &amp; 2D graphics examples built with RedGPU, including PBR materials, glTF 2.0 animation, atmospheric scattering, terrain, water, post-processing, and Rapier physics.</p>
@@ -82,8 +113,9 @@
         <nav aria-label="RedGPU Main Navigation">
             <ul>
                 <li><a href="https://redcamel.github.io/RedGPU/">RedGPU Home</a></li>
-                <li><a href="https://redcamel.github.io/RedGPU/manual/">Documentation (Manual)</a></li>
-                <li><a href="https://redcamel.github.io/RedGPU/manual/ko/api/RedGPU-API/README.html">API Reference</a></li>
+                <li><a href="https://redcamel.github.io/RedGPU/manual/en/">Documentation (Manual)</a></li>
+                <li><a href="https://redcamel.github.io/RedGPU/manual/en/api/RedGPU-API/namespaces/RedGPU/README.html">API
+                    Reference</a></li>
             </ul>
         </nav>
         <section>

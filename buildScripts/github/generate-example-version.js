@@ -112,7 +112,7 @@ function buildHubStaticHtml() {
     }).join('\n');
 
     return [
-        '<main id="seo-static-content" style="position:fixed;inset:0;z-index:-2;overflow:hidden;opacity:0;pointer-events:none;user-select:none;">',
+        '<main id="seo-static-content" class="seo-hub-fallback">',
         '    <article>',
         '        <h1>RedGPU WebGPU Examples</h1>',
         '        <p>Explore 280+ interactive WebGPU 3D &amp; 2D graphics examples built with RedGPU, including PBR materials, glTF 2.0 animation, atmospheric scattering, terrain, water, post-processing, and Rapier physics.</p>',
@@ -120,8 +120,8 @@ function buildHubStaticHtml() {
         '        <nav aria-label="RedGPU Main Navigation">',
         '            <ul>',
         '                <li><a href="https://redcamel.github.io/RedGPU/">RedGPU Home</a></li>',
-        '                <li><a href="https://redcamel.github.io/RedGPU/manual/">Documentation (Manual)</a></li>',
-        '                <li><a href="https://redcamel.github.io/RedGPU/manual/ko/api/RedGPU-API/README.html">API Reference</a></li>',
+        '                <li><a href="https://redcamel.github.io/RedGPU/manual/en/">Documentation (Manual)</a></li>',
+        '                <li><a href="https://redcamel.github.io/RedGPU/manual/en/api/RedGPU-API/namespaces/RedGPU/README.html">API Reference</a></li>',
         '            </ul>',
         '        </nav>',
         sectionsHtml,
@@ -233,7 +233,7 @@ try {
                     const keywords = [...new Set([...baseKeywords, ...specificKeywords, title])].map(escapeHtml).join(', ');
 
                     const hasThumb = fs.existsSync(path.join(dirPath, 'thumb.webp'));
-                    let socialImage = 'https://redcamel.github.io/RedGPU/examples/assets/documentBody.png';
+                    let socialImage = 'https://redcamel.github.io/RedGPU/examples/assets/logo/logo-512.png';
                     if (hasThumb) {
                         socialImage = baseUrl + relPath + '/thumb.webp';
                     }
@@ -327,17 +327,20 @@ try {
                         '',
                         '    <!-- Open Graph / Facebook -->',
                         '    <meta property="og:type" content="website">',
+                        '    <meta property="og:site_name" content="RedGPU">',
                         `    <meta property="og:url" content="${canonicalUrl}">`,
                         `    <meta property="og:title" content="${pageTitle}">`,
                         `    <meta property="og:description" content="${cleanDescription}">`,
                         `    <meta property="og:image" content="${socialImage}">`,
+                        `    <meta property="og:image:alt" content="${pageTitle}">`,
                         '',
                         '    <!-- Twitter -->',
-                        '    <meta property="twitter:card" content="summary_large_image">',
-                        `    <meta property="twitter:url" content="${canonicalUrl}">`,
-                        `    <meta property="twitter:title" content="${pageTitle}">`,
-                        `    <meta property="twitter:description" content="${cleanDescription}">`,
-                        `    <meta property="twitter:image" content="${socialImage}">`,
+                        '    <meta name="twitter:card" content="summary_large_image">',
+                        `    <meta name="twitter:url" content="${canonicalUrl}">`,
+                        `    <meta name="twitter:title" content="${pageTitle}">`,
+                        `    <meta name="twitter:description" content="${cleanDescription}">`,
+                        `    <meta name="twitter:image" content="${socialImage}">`,
+                        `    <meta name="twitter:image:alt" content="${pageTitle}">`,
                         '',
                         '    <!-- Structured Data -->',
                         `    <script type="application/ld+json">${JSON.stringify(jsonLd, null, 2)}</script>`,
