@@ -181,8 +181,8 @@ function buildExampleStaticBody(entry, relPath, hasThumb) {
     const lines = [
         '<main id="seo-static-content" class="seo-static-content">',
         '    <article>',
-        `        <p>${safeCategory || 'RedGPU WebGPU Example'}</p>`,
-        `        <h1>${safeTitle} - RedGPU WebGPU Example</h1>`,
+        `        <p>${safeCategory || 'RedGPU Examples'}</p>`,
+        `        <h1>${safeTitle} | RedGPU Examples</h1>`,
         `        <p>${safeDescEn}</p>`
     ];
 
@@ -191,14 +191,14 @@ function buildExampleStaticBody(entry, relPath, hasThumb) {
     }
 
     if (hasThumb) {
-        lines.push(`        <img src="thumb.webp" alt="${safeTitle} - RedGPU WebGPU Example" width="600" height="450" loading="eager">`);
+        lines.push(`        <img src="thumb.webp" alt="${safeTitle} — RedGPU Example" width="600" height="450" loading="eager">`);
     }
 
     lines.push(
         '        <nav aria-label="Example Navigation">',
         '            <ul>',
         '                <li><a href="/RedGPU/examples/">All RedGPU Examples</a></li>',
-        '                <li><a href="/RedGPU/manual/">RedGPU Manual</a></li>',
+        '                <li><a href="/RedGPU/manual/en/">RedGPU Manual</a></li>',
         ...(relatedLinks ? [relatedLinks] : []),
         '            </ul>',
         '        </nav>',
@@ -233,7 +233,7 @@ try {
                     );
                 }
                 const hubSeoHtml = buildHubStaticHtml();
-                content = content.replace(/<main id="seo-static-content"[\s\S]*?<\/main>\s*/gi, '');
+                content = content.replace(/<main\b[^>]*\bid="seo-static-content"[^>]*>[\s\S]*?<\/main>\s*/gi, '');
                 content = content.replace(
                     /(<canvas id="bg-canvas"><\/canvas>)/i,
                     `$1\n${hubSeoHtml}`
@@ -270,7 +270,7 @@ try {
 
                 if (entry && entry.title) {
                     const title = entry.title;
-                    const pageTitle = `${escapeHtml(title)} - RedGPU WebGPU Example`;
+                    const pageTitle = `${escapeHtml(title)} | RedGPU Examples`;
                     const cleanDescription = escapeHtml(entry.descriptionEn);
 
                     const baseKeywords = ['RedGPU', 'WebGPU', 'Graphics', '3D', '2D', 'JavaScript', 'TypeScript', 'Computer Graphics'];
@@ -289,6 +289,8 @@ try {
 
                     const cssPath = path.join(targetFolder, 'assets/css/example.css');
                     const cssRelPath = path.relative(dirPath, cssPath).replace(/\\/g, '/');
+                    const logoDirPath = path.join(targetFolder, 'assets/logo');
+                    const logoRelPath = path.relative(dirPath, logoDirPath).replace(/\\/g, '/');
                     const distPath = path.join(process.cwd(), 'dist/index.js');
                     const distRelPath = path.relative(dirPath, distPath).replace(/\\/g, '/');
                     const helperPath = path.join(targetFolder, 'exampleHelper/dist/index.js');
@@ -369,10 +371,15 @@ try {
                     const standardTags = [
                         '    <meta charset="UTF-8">',
                         '    <meta name="viewport" content="width=device-width, initial-scale=1.0">',
+                        '    <meta name="theme-color" content="#0a0a0b">',
                         `    <title>${pageTitle}</title>`,
                         `    <meta name="description" content="${cleanDescription}">`,
                         `    <meta name="keywords" content="${keywords}">`,
                         `    <link rel="canonical" href="${canonicalUrl}">`,
+                        `    <link rel="icon" type="image/x-icon" href="${logoRelPath}/favicon.ico">`,
+                        `    <link rel="icon" type="image/png" sizes="32x32" href="${logoRelPath}/favicon-32x32.png">`,
+                        `    <link rel="icon" type="image/png" sizes="16x16" href="${logoRelPath}/favicon-16x16.png">`,
+                        `    <link rel="apple-touch-icon" sizes="180x180" href="${logoRelPath}/apple-touch-icon.png">`,
                         '',
                         '    <!-- Open Graph / Facebook -->',
                         '    <meta property="og:type" content="website">',
@@ -414,7 +421,7 @@ try {
                     const bodyMatch = content.match(/<body>([\s\S]*?)<\/body>/i);
                     const customBodyContent = bodyMatch
                         ? bodyMatch[1]
-                            .replace(/<main id="seo-static-content"[\s\S]*?<\/main>/gi, '')
+                            .replace(/<main\b[^>]*\bid="seo-static-content"[^>]*>[\s\S]*?<\/main>\s*/gi, '')
                             .replace(/<h1 style="position:\s*absolute[\s\S]*?<\/h1>/gi, '')
                             .trim()
                         : '';

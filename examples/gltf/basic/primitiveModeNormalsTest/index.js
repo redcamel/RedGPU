@@ -1,5 +1,5 @@
-import * as RedGPU from "../../../../dist/index.js";
-import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js";
+import * as RedGPU from "../../../../dist/index.js?t=1796020228458";
+import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js?t=1796020228458";
 
 /**
  * [KO] Primitive Mode Normals Test 예제

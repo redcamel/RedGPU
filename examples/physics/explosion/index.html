@@ -4,24 +4,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Impulse Explosion - RedGPU WebGPU Example</title>
+    <meta content="#0a0a0b" name="theme-color">
+    <title>Impulse Explosion | RedGPU Examples</title>
     <meta name="description" content="Applies radial explosion impulses to blast away surrounding rigid bodies.">
     <meta name="keywords" content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, physics, explosion, Impulse Explosion">
     <link rel="canonical" href="https://redcamel.github.io/RedGPU/examples/physics/explosion/">
+    <link href="../../assets/logo/favicon.ico" rel="icon" type="image/x-icon">
+    <link href="../../assets/logo/favicon-32x32.png" rel="icon" sizes="32x32" type="image/png">
+    <link href="../../assets/logo/favicon-16x16.png" rel="icon" sizes="16x16" type="image/png">
+    <link href="../../assets/logo/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180">
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
+    <meta content="RedGPU" property="og:site_name">
     <meta property="og:url" content="https://redcamel.github.io/RedGPU/examples/physics/explosion/">
-    <meta property="og:title" content="Impulse Explosion - RedGPU WebGPU Example">
+    <meta content="Impulse Explosion | RedGPU Examples" property="og:title">
     <meta property="og:description" content="Applies radial explosion impulses to blast away surrounding rigid bodies.">
     <meta property="og:image" content="https://redcamel.github.io/RedGPU/examples/physics/explosion/thumb.webp">
+    <meta content="600" property="og:image:width">
+    <meta content="450" property="og:image:height">
+    <meta content="Impulse Explosion | RedGPU Examples" property="og:image:alt">
 
     <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image">
-    <meta property="twitter:url" content="https://redcamel.github.io/RedGPU/examples/physics/explosion/">
-    <meta property="twitter:title" content="Impulse Explosion - RedGPU WebGPU Example">
-    <meta property="twitter:description" content="Applies radial explosion impulses to blast away surrounding rigid bodies.">
-    <meta property="twitter:image" content="https://redcamel.github.io/RedGPU/examples/physics/explosion/thumb.webp">
+    <meta content="summary_large_image" name="twitter:card">
+    <meta content="https://redcamel.github.io/RedGPU/examples/physics/explosion/" name="twitter:url">
+    <meta content="Impulse Explosion | RedGPU Examples" name="twitter:title">
+    <meta content="Applies radial explosion impulses to blast away surrounding rigid bodies."
+          name="twitter:description">
+    <meta content="https://redcamel.github.io/RedGPU/examples/physics/explosion/thumb.webp" name="twitter:image">
+    <meta content="Impulse Explosion | RedGPU Examples" name="twitter:image:alt">
 
     <!-- Structured Data -->
     <script type="application/ld+json">{
@@ -63,12 +74,14 @@
         {
           "@type": "ListItem",
           "position": 3,
-          "name": "Physics"
+            "name": "Physics",
+            "item": "https://redcamel.github.io/RedGPU/examples/?tab=Physics"
         },
         {
           "@type": "ListItem",
           "position": 4,
-          "name": "Performance & Stress Test"
+            "name": "Performance & Stress Test",
+            "item": "https://redcamel.github.io/RedGPU/examples/?tab=Physics&q=Performance%20%26%20Stress%20Test"
         },
         {
           "@type": "ListItem",
@@ -82,25 +95,25 @@
 }</script>
 
     <!-- Module Preload -->
-    <link rel="modulepreload" href="../../../dist/index.js?t=1794646734270">
-    <link rel="modulepreload" href="../../exampleHelper/dist/index.js?t=1794646734270">
+    <link href="../../../dist/index.js?t=1796020228458" rel="modulepreload">
+    <link href="../../exampleHelper/dist/index.js?t=1796020228458" rel="modulepreload">
 
     <!-- Assets -->
-    <link rel="stylesheet" href="../../assets/css/example.css?t=1794646734270">
-    <script src="index.js?t=1794646734270" type="module"></script>
+    <link href="../../assets/css/example.css?t=1796020228458" rel="stylesheet">
+    <script src="index.js?t=1796020228458" type="module"></script>
 </head>
 <body>
 <main id="seo-static-content" class="seo-static-content">
     <article>
         <p>Physics Performance &amp; Stress Test</p>
-        <h1>Impulse Explosion - RedGPU WebGPU Example</h1>
+        <h1>Impulse Explosion | RedGPU Examples</h1>
         <p>Applies radial explosion impulses to blast away surrounding rigid bodies.</p>
         <p lang="ko">폭발 중심으로부터 주변 강체들에 방사형 충격량을 가하는 물리 예제입니다.</p>
-        <img src="thumb.webp" alt="Impulse Explosion - RedGPU WebGPU Example" width="600" height="450" loading="eager">
+        <img alt="Impulse Explosion — RedGPU Example" height="450" loading="eager" src="thumb.webp" width="600">
         <nav aria-label="Example Navigation">
             <ul>
                 <li><a href="/RedGPU/examples/">All RedGPU Examples</a></li>
-                <li><a href="/RedGPU/manual/">RedGPU Manual</a></li>
+                <li><a href="/RedGPU/manual/en/">RedGPU Manual</a></li>
                     <li><a href="/RedGPU/examples/physics/galton/">Galton Board</a></li>
                     <li><a href="/RedGPU/examples/physics/bowling/">Physics Bowling</a></li>
                     <li><a href="/RedGPU/examples/physics/stressTest/">Ultimate Stress Test</a></li>

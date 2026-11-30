@@ -3,24 +3,36 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Medium load Skinning - RedGPU WebGPU Example</title>
+    <meta content="#0a0a0b" name="theme-color">
+    <title>Medium load Skinning | RedGPU Examples</title>
     <meta name="description" content="Benchmarks multi-instance skinning with 19 joints and 57 anim channels.">
     <meta name="keywords" content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, gltf, animation, performance, mediumLoadSkinning, Medium load Skinning">
     <link rel="canonical" href="https://redcamel.github.io/RedGPU/examples/gltf/animation/performance/mediumLoadSkinning/">
+    <link href="../../../../assets/logo/favicon.ico" rel="icon" type="image/x-icon">
+    <link href="../../../../assets/logo/favicon-32x32.png" rel="icon" sizes="32x32" type="image/png">
+    <link href="../../../../assets/logo/favicon-16x16.png" rel="icon" sizes="16x16" type="image/png">
+    <link href="../../../../assets/logo/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180">
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
+    <meta content="RedGPU" property="og:site_name">
     <meta property="og:url" content="https://redcamel.github.io/RedGPU/examples/gltf/animation/performance/mediumLoadSkinning/">
-    <meta property="og:title" content="Medium load Skinning - RedGPU WebGPU Example">
+    <meta content="Medium load Skinning | RedGPU Examples" property="og:title">
     <meta property="og:description" content="Benchmarks multi-instance skinning with 19 joints and 57 anim channels.">
     <meta property="og:image" content="https://redcamel.github.io/RedGPU/examples/gltf/animation/performance/mediumLoadSkinning/thumb.webp">
+    <meta content="600" property="og:image:width">
+    <meta content="450" property="og:image:height">
+    <meta content="Medium load Skinning | RedGPU Examples" property="og:image:alt">
 
     <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image">
-    <meta property="twitter:url" content="https://redcamel.github.io/RedGPU/examples/gltf/animation/performance/mediumLoadSkinning/">
-    <meta property="twitter:title" content="Medium load Skinning - RedGPU WebGPU Example">
-    <meta property="twitter:description" content="Benchmarks multi-instance skinning with 19 joints and 57 anim channels.">
-    <meta property="twitter:image" content="https://redcamel.github.io/RedGPU/examples/gltf/animation/performance/mediumLoadSkinning/thumb.webp">
+    <meta content="summary_large_image" name="twitter:card">
+    <meta content="https://redcamel.github.io/RedGPU/examples/gltf/animation/performance/mediumLoadSkinning/"
+          name="twitter:url">
+    <meta content="Medium load Skinning | RedGPU Examples" name="twitter:title">
+    <meta content="Benchmarks multi-instance skinning with 19 joints and 57 anim channels." name="twitter:description">
+    <meta content="https://redcamel.github.io/RedGPU/examples/gltf/animation/performance/mediumLoadSkinning/thumb.webp"
+          name="twitter:image">
+    <meta content="Medium load Skinning | RedGPU Examples" name="twitter:image:alt">
 
     <!-- Structured Data -->
     <script type="application/ld+json">{
@@ -62,17 +74,20 @@
         {
           "@type": "ListItem",
           "position": 3,
-          "name": "GLTF"
+            "name": "GLTF",
+            "item": "https://redcamel.github.io/RedGPU/examples/?tab=GLTF"
         },
         {
           "@type": "ListItem",
           "position": 4,
-          "name": "Animation"
+            "name": "Animation",
+            "item": "https://redcamel.github.io/RedGPU/examples/?tab=GLTF&q=Animation"
         },
         {
           "@type": "ListItem",
           "position": 5,
-          "name": "Animation Performance Test"
+            "name": "Animation Performance Test",
+            "item": "https://redcamel.github.io/RedGPU/examples/?tab=GLTF&q=Animation%20Performance%20Test"
         },
         {
           "@type": "ListItem",
@@ -86,25 +101,25 @@
 }</script>
 
     <!-- Module Preload -->
-    <link rel="modulepreload" href="../../../../../dist/index.js?t=1794646734270">
-    <link rel="modulepreload" href="../../../../exampleHelper/dist/index.js?t=1794646734270">
+    <link href="../../../../../dist/index.js?t=1796020228458" rel="modulepreload">
+    <link href="../../../../exampleHelper/dist/index.js?t=1796020228458" rel="modulepreload">
 
     <!-- Assets -->
-    <link rel="stylesheet" href="../../../../assets/css/example.css?t=1794646734270">
-    <script src="index.js?t=1794646734270" type="module"></script>
+    <link href="../../../../assets/css/example.css?t=1796020228458" rel="stylesheet">
+    <script src="index.js?t=1796020228458" type="module"></script>
 </head>
 <body>
 <main id="seo-static-content" class="seo-static-content">
     <article>
         <p>GLTF Animation Animation Performance Test</p>
-        <h1>Medium load Skinning - RedGPU WebGPU Example</h1>
+        <h1>Medium load Skinning | RedGPU Examples</h1>
         <p>Benchmarks multi-instance skinning with 19 joints and 57 anim channels.</p>
         <p lang="ko">다수의 관절과 애니메이션 채널을 가진 스키닝 모델의 다중 렌더링 성능 데모입니다.</p>
-        <img src="thumb.webp" alt="Medium load Skinning - RedGPU WebGPU Example" width="600" height="450" loading="eager">
+        <img alt="Medium load Skinning — RedGPU Example" height="450" loading="eager" src="thumb.webp" width="600">
         <nav aria-label="Example Navigation">
             <ul>
                 <li><a href="/RedGPU/examples/">All RedGPU Examples</a></li>
-                <li><a href="/RedGPU/manual/">RedGPU Manual</a></li>
+                <li><a href="/RedGPU/manual/en/">RedGPU Manual</a></li>
                     <li><a href="/RedGPU/examples/gltf/animation/performance/highVertexLoadSkinning/">High vertex load Skinning</a></li>
                     <li><a href="/RedGPU/examples/gltf/animation/performance/highMorphTarget/">Morph target load Test</a></li>
             </ul>

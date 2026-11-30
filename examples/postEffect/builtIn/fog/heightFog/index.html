@@ -3,24 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Height Fog - RedGPU WebGPU Example</title>
+    <meta content="#0a0a0b" name="theme-color">
+    <title>Height Fog | RedGPU Examples</title>
     <meta name="description" content="An example demonstrating height-based fog effects.">
     <meta name="keywords" content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, postEffect, builtIn, fog, heightFog, Height Fog">
     <link rel="canonical" href="https://redcamel.github.io/RedGPU/examples/postEffect/builtIn/fog/heightFog/">
+    <link href="../../../../assets/logo/favicon.ico" rel="icon" type="image/x-icon">
+    <link href="../../../../assets/logo/favicon-32x32.png" rel="icon" sizes="32x32" type="image/png">
+    <link href="../../../../assets/logo/favicon-16x16.png" rel="icon" sizes="16x16" type="image/png">
+    <link href="../../../../assets/logo/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180">
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
+    <meta content="RedGPU" property="og:site_name">
     <meta property="og:url" content="https://redcamel.github.io/RedGPU/examples/postEffect/builtIn/fog/heightFog/">
-    <meta property="og:title" content="Height Fog - RedGPU WebGPU Example">
+    <meta content="Height Fog | RedGPU Examples" property="og:title">
     <meta property="og:description" content="An example demonstrating height-based fog effects.">
     <meta property="og:image" content="https://redcamel.github.io/RedGPU/examples/postEffect/builtIn/fog/heightFog/thumb.webp">
+    <meta content="600" property="og:image:width">
+    <meta content="450" property="og:image:height">
+    <meta content="Height Fog | RedGPU Examples" property="og:image:alt">
 
     <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image">
-    <meta property="twitter:url" content="https://redcamel.github.io/RedGPU/examples/postEffect/builtIn/fog/heightFog/">
-    <meta property="twitter:title" content="Height Fog - RedGPU WebGPU Example">
-    <meta property="twitter:description" content="An example demonstrating height-based fog effects.">
-    <meta property="twitter:image" content="https://redcamel.github.io/RedGPU/examples/postEffect/builtIn/fog/heightFog/thumb.webp">
+    <meta content="summary_large_image" name="twitter:card">
+    <meta content="https://redcamel.github.io/RedGPU/examples/postEffect/builtIn/fog/heightFog/" name="twitter:url">
+    <meta content="Height Fog | RedGPU Examples" name="twitter:title">
+    <meta content="An example demonstrating height-based fog effects." name="twitter:description">
+    <meta content="https://redcamel.github.io/RedGPU/examples/postEffect/builtIn/fog/heightFog/thumb.webp"
+          name="twitter:image">
+    <meta content="Height Fog | RedGPU Examples" name="twitter:image:alt">
 
     <!-- Structured Data -->
     <script type="application/ld+json">{
@@ -62,17 +73,20 @@
         {
           "@type": "ListItem",
           "position": 3,
-          "name": "PostEffect"
+            "name": "PostEffect",
+            "item": "https://redcamel.github.io/RedGPU/examples/?tab=PostEffect"
         },
         {
           "@type": "ListItem",
           "position": 4,
-          "name": "BuiltInEffect"
+            "name": "BuiltInEffect",
+            "item": "https://redcamel.github.io/RedGPU/examples/?tab=PostEffect&q=BuiltInEffect"
         },
         {
           "@type": "ListItem",
           "position": 5,
-          "name": "Fog"
+            "name": "Fog",
+            "item": "https://redcamel.github.io/RedGPU/examples/?tab=PostEffect&q=Fog"
         },
         {
           "@type": "ListItem",
@@ -86,25 +100,25 @@
 }</script>
 
     <!-- Module Preload -->
-    <link rel="modulepreload" href="../../../../../dist/index.js?t=1794646734270">
-    <link rel="modulepreload" href="../../../../exampleHelper/dist/index.js?t=1794646734270">
+    <link href="../../../../../dist/index.js?t=1796020228458" rel="modulepreload">
+    <link href="../../../../exampleHelper/dist/index.js?t=1796020228458" rel="modulepreload">
 
     <!-- Assets -->
-    <link rel="stylesheet" href="../../../../assets/css/example.css?t=1794646734270">
-    <script src="index.js?t=1794646734270" type="module"></script>
+    <link href="../../../../assets/css/example.css?t=1796020228458" rel="stylesheet">
+    <script src="index.js?t=1796020228458" type="module"></script>
 </head>
 <body>
 <main id="seo-static-content" class="seo-static-content">
     <article>
         <p>PostEffect BuiltInEffect Fog</p>
-        <h1>Height Fog - RedGPU WebGPU Example</h1>
+        <h1>Height Fog | RedGPU Examples</h1>
         <p>An example demonstrating height-based fog effects.</p>
         <p lang="ko">높이 기반 안개 효과를 시연하는 예제입니다.</p>
-        <img src="thumb.webp" alt="Height Fog - RedGPU WebGPU Example" width="600" height="450" loading="eager">
+        <img alt="Height Fog — RedGPU Example" height="450" loading="eager" src="thumb.webp" width="600">
         <nav aria-label="Example Navigation">
             <ul>
                 <li><a href="/RedGPU/examples/">All RedGPU Examples</a></li>
-                <li><a href="/RedGPU/manual/">RedGPU Manual</a></li>
+                <li><a href="/RedGPU/manual/en/">RedGPU Manual</a></li>
                     <li><a href="/RedGPU/examples/postEffect/builtIn/fog/fog/">Fog</a></li>
             </ul>
         </nav>
