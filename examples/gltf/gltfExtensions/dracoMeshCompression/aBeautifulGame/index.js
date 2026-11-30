@@ -1,5 +1,5 @@
-import * as RedGPU from "../../../../../dist/index.js?t=1796020228458";
-import RedGPUExampleHelper from "../../../../exampleHelper/dist/index.js?t=1796020228458";
+import * as RedGPU from "../../../../../dist/index.js?t=1796021585531";
+import RedGPUExampleHelper from "../../../../exampleHelper/dist/index.js?t=1796021585531";
 
 /**
  * [KO] ABeautifulGame (GLB + KHR_draco_mesh_compression + KHR_texture_basisu) 예제

@@ -2,130 +2,122 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta content="width=device-width, initial-scale=1.0" name="viewport">
-    <meta content="#0a0a0b" name="theme-color">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0a0b">
     <title>Primitive Mode Normals Test | RedGPU Examples</title>
-    <meta content="Verifies normal/tangent handling and flat normal generation across primitive modes."
-          name="description">
-    <meta content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, gltf, basic, primitiveModeNormalsTest, Primitive Mode Normals Test"
-          name="keywords">
-    <link href="https://redcamel.github.io/RedGPU/examples/gltf/basic/primitiveModeNormalsTest/" rel="canonical">
-    <link href="../../../assets/logo/favicon.ico" rel="icon" type="image/x-icon">
-    <link href="../../../assets/logo/favicon-32x32.png" rel="icon" sizes="32x32" type="image/png">
-    <link href="../../../assets/logo/favicon-16x16.png" rel="icon" sizes="16x16" type="image/png">
-    <link href="../../../assets/logo/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180">
+    <meta name="description" content="Verifies normal/tangent handling and flat normal generation across primitive modes.">
+    <meta name="keywords" content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, gltf, basic, primitiveModeNormalsTest, Primitive Mode Normals Test">
+    <link rel="canonical" href="https://redcamel.github.io/RedGPU/examples/gltf/basic/primitiveModeNormalsTest/">
+    <link rel="icon" type="image/x-icon" href="../../../assets/logo/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../../assets/logo/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../../assets/logo/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="../../../assets/logo/apple-touch-icon.png">
 
     <!-- Open Graph / Facebook -->
-    <meta content="website" property="og:type">
-    <meta content="RedGPU" property="og:site_name">
-    <meta content="https://redcamel.github.io/RedGPU/examples/gltf/basic/primitiveModeNormalsTest/" property="og:url">
-    <meta content="Primitive Mode Normals Test | RedGPU Examples" property="og:title">
-    <meta content="Verifies normal/tangent handling and flat normal generation across primitive modes."
-          property="og:description">
-    <meta content="https://redcamel.github.io/RedGPU/examples/gltf/basic/primitiveModeNormalsTest/thumb.webp"
-          property="og:image">
-    <meta content="600" property="og:image:width">
-    <meta content="450" property="og:image:height">
-    <meta content="Primitive Mode Normals Test | RedGPU Examples" property="og:image:alt">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="RedGPU">
+    <meta property="og:url" content="https://redcamel.github.io/RedGPU/examples/gltf/basic/primitiveModeNormalsTest/">
+    <meta property="og:title" content="Primitive Mode Normals Test | RedGPU Examples">
+    <meta property="og:description" content="Verifies normal/tangent handling and flat normal generation across primitive modes.">
+    <meta property="og:image" content="https://redcamel.github.io/RedGPU/examples/gltf/basic/primitiveModeNormalsTest/thumb.webp">
+    <meta property="og:image:width" content="600">
+    <meta property="og:image:height" content="450">
+    <meta property="og:image:alt" content="Primitive Mode Normals Test | RedGPU Examples">
 
     <!-- Twitter -->
-    <meta content="summary_large_image" name="twitter:card">
-    <meta content="https://redcamel.github.io/RedGPU/examples/gltf/basic/primitiveModeNormalsTest/" name="twitter:url">
-    <meta content="Primitive Mode Normals Test | RedGPU Examples" name="twitter:title">
-    <meta content="Verifies normal/tangent handling and flat normal generation across primitive modes."
-          name="twitter:description">
-    <meta content="https://redcamel.github.io/RedGPU/examples/gltf/basic/primitiveModeNormalsTest/thumb.webp"
-          name="twitter:image">
-    <meta content="Primitive Mode Normals Test | RedGPU Examples" name="twitter:image:alt">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://redcamel.github.io/RedGPU/examples/gltf/basic/primitiveModeNormalsTest/">
+    <meta name="twitter:title" content="Primitive Mode Normals Test | RedGPU Examples">
+    <meta name="twitter:description" content="Verifies normal/tangent handling and flat normal generation across primitive modes.">
+    <meta name="twitter:image" content="https://redcamel.github.io/RedGPU/examples/gltf/basic/primitiveModeNormalsTest/thumb.webp">
+    <meta name="twitter:image:alt" content="Primitive Mode Normals Test | RedGPU Examples">
 
     <!-- Structured Data -->
     <script type="application/ld+json">{
-        "@context": "https://schema.org",
-        "@graph": [
-            {
-                "@type": "SoftwareApplication",
-                "name": "Primitive Mode Normals Test",
-                "applicationCategory": "DeveloperApplication",
-                "operatingSystem": "Web",
-                "description": "Verifies normal/tangent handling and flat normal generation across primitive modes.",
-                "url": "https://redcamel.github.io/RedGPU/examples/gltf/basic/primitiveModeNormalsTest/",
-                "screenshot": "https://redcamel.github.io/RedGPU/examples/gltf/basic/primitiveModeNormalsTest/thumb.webp",
-                "isPartOf": {
-                    "@type": "CollectionPage",
-                    "name": "RedGPU Examples",
-                    "url": "https://redcamel.github.io/RedGPU/examples/"
-                },
-                "author": {
-                    "@type": "Person",
-                    "name": "redcamel"
-                }
-            },
-            {
-                "@type": "BreadcrumbList",
-                "itemListElement": [
-                    {
-                        "@type": "ListItem",
-                        "position": 1,
-                        "name": "RedGPU",
-                        "item": "https://redcamel.github.io/RedGPU/"
-                    },
-                    {
-                        "@type": "ListItem",
-                        "position": 2,
-                        "name": "Examples",
-                        "item": "https://redcamel.github.io/RedGPU/examples/"
-                    },
-                    {
-                        "@type": "ListItem",
-                        "position": 3,
-                        "name": "GLTF",
-                        "item": "https://redcamel.github.io/RedGPU/examples/?tab=GLTF"
-                    },
-                    {
-                        "@type": "ListItem",
-                        "position": 4,
-                        "name": "Basic",
-                        "item": "https://redcamel.github.io/RedGPU/examples/?tab=GLTF&q=Basic"
-                    },
-                    {
-                        "@type": "ListItem",
-                        "position": 5,
-                        "name": "Primitive Mode Normals Test",
-                        "item": "https://redcamel.github.io/RedGPU/examples/gltf/basic/primitiveModeNormalsTest/"
-                    }
-                ]
-            }
-        ]
-    }</script>
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Primitive Mode Normals Test",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Web",
+      "description": "Verifies normal/tangent handling and flat normal generation across primitive modes.",
+      "url": "https://redcamel.github.io/RedGPU/examples/gltf/basic/primitiveModeNormalsTest/",
+      "screenshot": "https://redcamel.github.io/RedGPU/examples/gltf/basic/primitiveModeNormalsTest/thumb.webp",
+      "isPartOf": {
+        "@type": "CollectionPage",
+        "name": "RedGPU Examples",
+        "url": "https://redcamel.github.io/RedGPU/examples/"
+      },
+      "author": {
+        "@type": "Person",
+        "name": "redcamel"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "RedGPU",
+          "item": "https://redcamel.github.io/RedGPU/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Examples",
+          "item": "https://redcamel.github.io/RedGPU/examples/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "GLTF",
+          "item": "https://redcamel.github.io/RedGPU/examples/?tab=GLTF"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Basic",
+          "item": "https://redcamel.github.io/RedGPU/examples/?tab=GLTF&q=Basic"
+        },
+        {
+          "@type": "ListItem",
+          "position": 5,
+          "name": "Primitive Mode Normals Test",
+          "item": "https://redcamel.github.io/RedGPU/examples/gltf/basic/primitiveModeNormalsTest/"
+        }
+      ]
+    }
+  ]
+}</script>
 
     <!-- Module Preload -->
-    <link href="../../../../dist/index.js?t=1796020228458" rel="modulepreload">
-    <link href="../../../exampleHelper/dist/index.js?t=1796020228458" rel="modulepreload">
+    <link rel="modulepreload" href="../../../../dist/index.js?t=1796021585531">
+    <link rel="modulepreload" href="../../../exampleHelper/dist/index.js?t=1796021585531">
 
     <!-- Assets -->
-    <link href="../../../assets/css/example.css?t=1796020228458" rel="stylesheet">
-    <script src="index.js?t=1796020228458" type="module"></script>
+    <link rel="stylesheet" href="../../../assets/css/example.css?t=1796021585531">
+    <script src="index.js?t=1796021585531" type="module"></script>
 </head>
 <body>
-<main class="seo-static-content" id="seo-static-content">
+<main id="seo-static-content" class="seo-static-content">
     <article>
         <p>GLTF Basic</p>
         <h1>Primitive Mode Normals Test | RedGPU Examples</h1>
         <p>Verifies normal/tangent handling and flat normal generation across primitive modes.</p>
         <p lang="ko">토폴로지별 NORMAL·TANGENT 유무 및 플랫 노멀 전개 정확도를 검증합니다.</p>
-        <img alt="Primitive Mode Normals Test — RedGPU Example" height="450" loading="eager" src="thumb.webp"
-             width="600">
+        <img src="thumb.webp" alt="Primitive Mode Normals Test — RedGPU Example" width="600" height="450" loading="eager">
         <nav aria-label="Example Navigation">
             <ul>
                 <li><a href="/RedGPU/examples/">All RedGPU Examples</a></li>
                 <li><a href="/RedGPU/manual/en/">RedGPU Manual</a></li>
-                <li><a href="/RedGPU/examples/gltf/basic/textureEncodingTest/">Texture Encoding Test</a></li>
-                <li><a href="/RedGPU/examples/gltf/basic/textureLinearInterpolationTest/">Texture Linear Interpolation
-                    Test</a></li>
-                <li><a href="/RedGPU/examples/gltf/basic/vertexColorTest/">Vertex Color Test</a></li>
-                <li><a href="/RedGPU/examples/gltf/basic/boxVertexColors/">Box Vertex Colors</a></li>
-                <li><a href="/RedGPU/examples/gltf/basic/orientationTest/">Orientation Test</a></li>
-                <li><a href="/RedGPU/examples/gltf/basic/textureCoordinateTest/">Texture Coordinate Test</a></li>
+                    <li><a href="/RedGPU/examples/gltf/basic/textureEncodingTest/">Texture Encoding Test</a></li>
+                    <li><a href="/RedGPU/examples/gltf/basic/textureLinearInterpolationTest/">Texture Linear Interpolation Test</a></li>
+                    <li><a href="/RedGPU/examples/gltf/basic/vertexColorTest/">Vertex Color Test</a></li>
+                    <li><a href="/RedGPU/examples/gltf/basic/boxVertexColors/">Box Vertex Colors</a></li>
+                    <li><a href="/RedGPU/examples/gltf/basic/orientationTest/">Orientation Test</a></li>
+                    <li><a href="/RedGPU/examples/gltf/basic/textureCoordinateTest/">Texture Coordinate Test</a></li>
             </ul>
         </nav>
     </article>

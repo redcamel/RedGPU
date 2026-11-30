@@ -3,35 +3,34 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta content="#0a0a0b" name="theme-color">
+    <meta name="theme-color" content="#0a0a0b">
     <title>Auto Exposure | RedGPU Examples</title>
     <meta name="description" content="Demonstrates histogram-based AutoExposure and eye adaptation effects.">
     <meta name="keywords" content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, postEffect, builtIn, lens, autoExposure, Auto Exposure">
     <link rel="canonical" href="https://redcamel.github.io/RedGPU/examples/postEffect/builtIn/lens/autoExposure/">
-    <link href="../../../../assets/logo/favicon.ico" rel="icon" type="image/x-icon">
-    <link href="../../../../assets/logo/favicon-32x32.png" rel="icon" sizes="32x32" type="image/png">
-    <link href="../../../../assets/logo/favicon-16x16.png" rel="icon" sizes="16x16" type="image/png">
-    <link href="../../../../assets/logo/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180">
+    <link rel="icon" type="image/x-icon" href="../../../../assets/logo/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../../../assets/logo/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../../../assets/logo/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="../../../../assets/logo/apple-touch-icon.png">
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
-    <meta content="RedGPU" property="og:site_name">
+    <meta property="og:site_name" content="RedGPU">
     <meta property="og:url" content="https://redcamel.github.io/RedGPU/examples/postEffect/builtIn/lens/autoExposure/">
-    <meta content="Auto Exposure | RedGPU Examples" property="og:title">
+    <meta property="og:title" content="Auto Exposure | RedGPU Examples">
     <meta property="og:description" content="Demonstrates histogram-based AutoExposure and eye adaptation effects.">
     <meta property="og:image" content="https://redcamel.github.io/RedGPU/examples/postEffect/builtIn/lens/autoExposure/thumb.webp">
-    <meta content="600" property="og:image:width">
-    <meta content="450" property="og:image:height">
-    <meta content="Auto Exposure | RedGPU Examples" property="og:image:alt">
+    <meta property="og:image:width" content="600">
+    <meta property="og:image:height" content="450">
+    <meta property="og:image:alt" content="Auto Exposure | RedGPU Examples">
 
     <!-- Twitter -->
-    <meta content="summary_large_image" name="twitter:card">
-    <meta content="https://redcamel.github.io/RedGPU/examples/postEffect/builtIn/lens/autoExposure/" name="twitter:url">
-    <meta content="Auto Exposure | RedGPU Examples" name="twitter:title">
-    <meta content="Demonstrates histogram-based AutoExposure and eye adaptation effects." name="twitter:description">
-    <meta content="https://redcamel.github.io/RedGPU/examples/postEffect/builtIn/lens/autoExposure/thumb.webp"
-          name="twitter:image">
-    <meta content="Auto Exposure | RedGPU Examples" name="twitter:image:alt">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://redcamel.github.io/RedGPU/examples/postEffect/builtIn/lens/autoExposure/">
+    <meta name="twitter:title" content="Auto Exposure | RedGPU Examples">
+    <meta name="twitter:description" content="Demonstrates histogram-based AutoExposure and eye adaptation effects.">
+    <meta name="twitter:image" content="https://redcamel.github.io/RedGPU/examples/postEffect/builtIn/lens/autoExposure/thumb.webp">
+    <meta name="twitter:image:alt" content="Auto Exposure | RedGPU Examples">
 
     <!-- Structured Data -->
     <script type="application/ld+json">{
@@ -73,20 +72,20 @@
         {
           "@type": "ListItem",
           "position": 3,
-            "name": "PostEffect",
-            "item": "https://redcamel.github.io/RedGPU/examples/?tab=PostEffect"
+          "name": "PostEffect",
+          "item": "https://redcamel.github.io/RedGPU/examples/?tab=PostEffect"
         },
         {
           "@type": "ListItem",
           "position": 4,
-            "name": "BuiltInEffect",
-            "item": "https://redcamel.github.io/RedGPU/examples/?tab=PostEffect&q=BuiltInEffect"
+          "name": "BuiltInEffect",
+          "item": "https://redcamel.github.io/RedGPU/examples/?tab=PostEffect&q=BuiltInEffect"
         },
         {
           "@type": "ListItem",
           "position": 5,
-            "name": "Camera & Lens",
-            "item": "https://redcamel.github.io/RedGPU/examples/?tab=PostEffect&q=Camera%20%26%20Lens"
+          "name": "Camera & Lens",
+          "item": "https://redcamel.github.io/RedGPU/examples/?tab=PostEffect&q=Camera%20%26%20Lens"
         },
         {
           "@type": "ListItem",
@@ -100,12 +99,12 @@
 }</script>
 
     <!-- Module Preload -->
-    <link href="../../../../../dist/index.js?t=1796020228458" rel="modulepreload">
-    <link href="../../../../exampleHelper/dist/index.js?t=1796020228458" rel="modulepreload">
+    <link rel="modulepreload" href="../../../../../dist/index.js?t=1796021585531">
+    <link rel="modulepreload" href="../../../../exampleHelper/dist/index.js?t=1796021585531">
 
     <!-- Assets -->
-    <link href="../../../../assets/css/example.css?t=1796020228458" rel="stylesheet">
-    <script src="index.js?t=1796020228458" type="module"></script>
+    <link rel="stylesheet" href="../../../../assets/css/example.css?t=1796021585531">
+    <script src="index.js?t=1796021585531" type="module"></script>
 </head>
 <body>
 <main id="seo-static-content" class="seo-static-content">
@@ -114,7 +113,7 @@
         <h1>Auto Exposure | RedGPU Examples</h1>
         <p>Demonstrates histogram-based AutoExposure and eye adaptation effects.</p>
         <p lang="ko">히스토그램 기반 자동 노출(AutoExposure)과 명암 순응 효과를 시연합니다.</p>
-        <img alt="Auto Exposure — RedGPU Example" height="450" loading="eager" src="thumb.webp" width="600">
+        <img src="thumb.webp" alt="Auto Exposure — RedGPU Example" width="600" height="450" loading="eager">
         <nav aria-label="Example Navigation">
             <ul>
                 <li><a href="/RedGPU/examples/">All RedGPU Examples</a></li>

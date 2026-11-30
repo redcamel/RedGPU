@@ -1,6 +1,6 @@
-import RedGPUExampleHelper from "../../exampleHelper/dist/index.js?t=1796020228458";
-import * as RedGPU from "../../../dist/index.js?t=1796020228458";
-import {RapierPhysics} from "../../../dist/plugins/physics/rapier/index.js?t=1796020228458";
+import RedGPUExampleHelper from "../../exampleHelper/dist/index.js?t=1796021585531";
+import * as RedGPU from "../../../dist/index.js?t=1796021585531";
+import {RapierPhysics} from "../../../dist/plugins/physics/rapier/index.js?t=1796021585531";
 
 const canvas = document.createElement('canvas');
 document.body.appendChild(canvas);
