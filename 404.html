@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>404 - Page Not Found | RedGPU</title>
+    <meta content="noindex, follow" name="robots">
+    <meta content="#0a0a0b" name="theme-color">
+    <link href="/RedGPU/examples/assets/logo/favicon.ico" rel="icon" type="image/x-icon">
+    <link href="/RedGPU/examples/assets/logo/favicon-32x32.png" rel="icon" sizes="32x32" type="image/png">
+    <style>
+        :root {
+            --brand-coral: #f8906a;
+            --brand-coral-light: #fca887;
+            --brand-ruby: #df4b44;
+            --brand-deep: #a81c2e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            background: #0a0a0b;
+            color: #ffffff;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 25% 25%, rgba(248, 144, 106, 0.14), transparent 50%),
+            radial-gradient(circle at 80% 75%, rgba(168, 28, 46, 0.16), transparent 55%);
+            pointer-events: none;
+        }
+
+        main {
+            position: relative;
+            z-index: 1;
+            max-width: 560px;
+            width: 100%;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.035);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 3rem 2.25rem;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+        }
+
+        .logo {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 1.25rem;
+        }
+
+        .code {
+            font-size: 4.5rem;
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: -0.04em;
+            background: linear-gradient(135deg, #ffffff 25%, var(--brand-coral-light) 70%, var(--brand-ruby) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.75rem;
+        }
+
+        h1 {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+        }
+
+        p {
+            font-size: 0.95rem;
+            color: rgba(255, 255, 255, 0.68);
+            line-height: 1.6;
+            margin-bottom: 1.75rem;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.75rem;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.7rem 1.25rem;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-decoration: none;
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease;
+        }
+
+        .btn:hover {
+            border-color: var(--brand-coral);
+            background: rgba(248, 144, 106, 0.14);
+            transform: translateY(-2px);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--brand-coral) 0%, var(--brand-ruby) 100%);
+            border-color: transparent;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, var(--brand-coral-light) 0%, var(--brand-ruby) 100%);
+            border-color: transparent;
+        }
+    </style>
+</head>
+<body>
+<main>
+    <img alt="RedGPU Logo" class="logo" height="64" src="/RedGPU/examples/assets/logo/logo-256.png" width="64">
+    <div class="code">404</div>
+    <h1>Page Not Found</h1>
+    <p>The page you are looking for may have been moved or removed. Use the links below to explore RedGPU.</p>
+    <nav aria-label="RedGPU Navigation" class="actions">
+        <a class="btn btn-primary" href="/RedGPU/">Home</a>
+        <a class="btn" href="/RedGPU/examples/">Live Examples</a>
+        <a class="btn" data-href-ko="/RedGPU/manual/ko/" href="/RedGPU/manual/en/">Manual</a>
+        <a class="btn" data-href-ko="/RedGPU/manual/ko/api/RedGPU-API/namespaces/RedGPU/README.html"
+           href="/RedGPU/manual/en/api/RedGPU-API/namespaces/RedGPU/README.html">API Reference</a>
+        <a class="btn" href="https://github.com/redcamel/RedGPU">GitHub</a>
+    </nav>
+</main>
+<script>
+    if ((navigator.language || '').toLowerCase().startsWith('ko')) {
+        document.querySelectorAll('a[data-href-ko]').forEach((link) => {
+            link.href = link.dataset.hrefKo;
+        });
+    }
+</script>
+</body>
+</html>
