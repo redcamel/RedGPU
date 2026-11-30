@@ -1,0 +1,84 @@
+# RedGPU
+
+> RedGPU is a TypeScript WebGPU 3D/2D graphics engine built from the ground up for native WebGPU and WGSL. It ships as a single self-contained ES module (`dist/index.js`) with PBR materials, 23 official glTF 2.0 extensions (including on-demand WASM decoders for Draco, Meshopt, and KTX2 BasisU with +0 KB core bundle overhead), TAA/MSAA/FXAA, post-effects, terrain, sky atmosphere, water/lake, and an optional Rapier 3D physics plugin.
+
+- **Latest Version**: V4.6.0
+- **License**: MIT
+- **Repository**: https://github.com/redcamel/RedGPU
+- **Homepage**: https://redcamel.github.io/RedGPU/
+- **ES Module Entry**: https://redcamel.github.io/RedGPU/dist/index.js
+- **Live Examples (300+)**: https://redcamel.github.io/RedGPU/examples/
+- **User Manual (EN)**: https://redcamel.github.io/RedGPU/manual/en/
+- **User Manual (KO)**: https://redcamel.github.io/RedGPU/manual/ko/
+- **API Reference (EN)**: https://redcamel.github.io/RedGPU/manual/en/api/RedGPU-API/namespaces/RedGPU/README.html
+
+## Quick Start (Browser ESM)
+
+```html
+<canvas id="redgpu-canvas" style="width: 100vw; height: 100vh; display: block;"></canvas>
+<script type="module">
+  import * as RedGPU from 'https://redcamel.github.io/RedGPU/dist/index.js';
+
+  const canvas = document.getElementById('redgpu-canvas');
+
+  RedGPU.init(canvas, (redGPUContext) => {
+    const scene = new RedGPU.Display.Scene();
+    const light = new RedGPU.Light.DirectionalLight();
+    scene.lightManager.addDirectionalLight(light);
+
+    const controller = new RedGPU.Camera.OrbitController(redGPUContext);
+    controller.distance = 5;
+
+    const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+    redGPUContext.addView(view);
+
+    const mesh = new RedGPU.Display.Mesh(
+      redGPUContext,
+      new RedGPU.Primitive.Box(redGPUContext),
+      new RedGPU.Material.PhongMaterial(redGPUContext, '#4fc3f7')
+    );
+    scene.addChild(mesh);
+
+    const renderer = new RedGPU.Renderer();
+    renderer.start(redGPUContext, () => {
+      mesh.rotationX += 0.5;
+      mesh.rotationY += 0.8;
+    });
+  });
+</script>
+```
+
+## Loading glTF 2.0 / GLB Models
+
+```javascript
+const loader = await RedGPU.GLTFLoader.loadAsync(redGPUContext, 'model.glb');
+scene.addChild(loader.resultMesh);
+
+// Optional KHR_materials_variants switching:
+// loader.applyMaterialVariant(loader.materialVariants[0]);
+```
+
+## Core Architecture & Namespaces
+
+- `RedGPU.init(canvas, onInit, onFail)`: Initializes `RedGPUContext` on a WebGPU-enabled canvas.
+- `RedGPU.Display`: `Scene`, `View3D`, `View2D`, `Mesh`, `InstancingMesh`, `Group3D`, `Group2D`, `SkyBox`, `Sprite3D`, `Sprite2D`, `TextField3D`, `TextField2D`, `ParticleEmitter`, `SkyAtmosphere`.
+- `RedGPU.Camera`: `OrbitController`, `FreeController`, `FollowController`, `IsometricController`, `PerspectiveCamera`, `OrthographicCamera`, `Camera2D`.
+- `RedGPU.Material`: `PBRMaterial`, `PhongMaterial`, `BitmapMaterial`, `ColorMaterial`.
+- `RedGPU.Primitive`: `Box`, `RoundedBox`, `Sphere`, `Plane`, `Ground`, `Cylinder`, `Cone`, `Torus`, `TorusKnot`, `Circle`, `Capsule`, `Ring`.
+- `RedGPU.Light`: `DirectionalLight`, `PointLight`, `SpotLight`, `AmbientLight`.
+- `RedGPU.Resource`: `BitmapTexture`, `CubeTexture`, `HDRTexture`, `IBL`, `Sampler`, `VertexBuffer`, `IndexBuffer`.
+- `RedGPU.GLTFLoader`: glTF 2.0 / GLB loader supporting 23 Khronos extensions (`KHR_draco_mesh_compression`, `KHR`/`EXT_meshopt_compression`, `KHR_texture_basisu`, `KHR_materials_variants`, `KHR_animation_pointer`, `KHR_node_visibility`, `KHR_mesh_quantization`, `KHR_lights_punctual`, `KHR_texture_transform`, `EXT_texture_webp`, and 13 PBR material extensions) with Zero-Copy GLB parsing and Zero-GC animation updates.
+- `RedGPU.PostEffect`: Built-in Bloom, Auto Exposure, SSAO, SSR, DoF, Fog, HeightFog, Chromatic Aberration, Film Grain, and custom post-effects.
+- `RedGPU.ToneMapping`: `ToneMappingManager`, `TONE_MAPPING_MODE` (`KHRONOS_PBR_NEUTRAL`, `ACES_FILMIC_HILL`, `ACES_FILMIC_NARKOWICZ`, `LINEAR`).
+- `RedGPU.Antialiasing`: `AntialiasingManager` (`useTAA`, `useMSAA`, `useFXAA`), `TAA`, `FXAA`.
+- `RedGPU.Landscape` / `RedGPU.Water` / `RedGPU.Wind`: Streaming terrain, splatting, procedural grass/foliage, Lake water optics/ripples, and global wind.
+- `RedGPU.Physics` (+ `dist/plugins/physics/rapier/index.js`): Optional Rapier 3D physics integration.
+
+## Documentation & Guides
+
+- [Introduction](https://redcamel.github.io/RedGPU/manual/en/introduction/): Overview and setup guide
+- [Context & Lifecycle](https://redcamel.github.io/RedGPU/manual/en/context/): `RedGPUContext`, resizing, `destroy()`, `onDestroy`, and BFCache handling
+- [glTF Model Loading](https://redcamel.github.io/RedGPU/manual/en/extended-objects/model-loading/): `GLTFLoader`, `loadAsync()`, `abort()`, `KHR_materials_variants`, and 23 supported extensions
+- [Physics Plugin (Rapier)](https://redcamel.github.io/RedGPU/manual/en/plugins/physics.html): Rigid bodies, colliders, raycasting, and WASM cleanup
+- [API Reference](https://redcamel.github.io/RedGPU/manual/en/api/RedGPU-API/namespaces/RedGPU/README.html): Full TypeDoc API documentation
+- [Release Notes](https://github.com/redcamel/RedGPU/releases): Version history and changelogs
