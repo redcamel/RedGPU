@@ -1,7 +1,40 @@
 {
   "name": "redgpu",
   "version": "4.6.0",
-  "description": "RedGPU",
+  "description": "Self-contained WebGPU 3D/2D graphics engine written in TypeScript with PBR, glTF 2.0 (23 extensions), TAA, post-processing, landscape, water, and physics.",
+  "keywords": [
+    "webgpu",
+    "3d",
+    "2d",
+    "graphics",
+    "engine",
+    "rendering",
+    "pbr",
+    "gltf",
+    "wgsl",
+    "typescript",
+    "redgpu"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./physics/rapier": {
+      "types": "./dist/types/plugins/rapier/index.d.ts",
+      "import": "./dist/plugins/physics/rapier/index.js",
+      "default": "./dist/plugins/physics/rapier/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENCE.md"
+  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/redcamel/RedGPU"
@@ -13,6 +46,7 @@
   "scripts": {
     "build": "rollup -c",
     "rollup watch": "rollup -wc",
+    "prepublishOnly": "npm run build",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
@@ -20,6 +54,14 @@
   },
   "author": "RedCamel",
   "license": "MIT",
+  "peerDependencies": {
+    "@webgpu/types": ">=0.1.40"
+  },
+  "peerDependenciesMeta": {
+    "@webgpu/types": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@dimforge/rapier3d-compat": "^0.19.3",
     "@playwright/test": "^1.65.1",
