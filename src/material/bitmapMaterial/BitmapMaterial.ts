@@ -1,10 +1,9 @@
 import RedGPUContext from "../../context/RedGPUContext";
 import Sampler from "../../resources/sampler/Sampler";
-import BitmapTexture from "../../resources/texture/BitmapTexture";
 import fragmentModuleSource from './fragment.wgsl';
 import AUVTransformBaseMaterial from "../core/AUVTransformBaseMaterial";
 import defineSampler from "../../defineProperty/funcs/texture/defineSampler";
-import defineTexture from "../../defineProperty/funcs/texture/defineTexture";
+import defineTexture, {Texture2DSource} from "../../defineProperty/funcs/texture/defineTexture";
 
 /**
  * [KO] BitmapMaterial의 동적 텍스처 및 샘플러 속성 인터페이스입니다.
@@ -13,10 +12,10 @@ import defineTexture from "../../defineProperty/funcs/texture/defineTexture";
  */
 interface BitmapMaterial {
     /**
-     * [KO] 머티리얼에 적용할 디퓨즈 비트맵 텍스처
-     * [EN] Diffuse bitmap texture to apply to the material
+     * [KO] 머티리얼에 적용할 디퓨즈 2D 텍스처
+     * [EN] Diffuse 2D texture to apply to the material
      */
-    diffuseTexture: BitmapTexture
+    diffuseTexture: Texture2DSource
     /**
      * [KO] 디퓨즈 텍스처 샘플러
      * [EN] Diffuse texture sampler
@@ -66,7 +65,7 @@ class BitmapMaterial extends AUVTransformBaseMaterial {
      * [KO] 머티리얼 이름 (선택)
      * [EN] Material name (optional)
      */
-    constructor(redGPUContext: RedGPUContext, diffuseTexture?: BitmapTexture, name?: string) {
+    constructor(redGPUContext: RedGPUContext, diffuseTexture?: Texture2DSource, name?: string) {
         super(
             redGPUContext,
             'BITMAP_MATERIAL',

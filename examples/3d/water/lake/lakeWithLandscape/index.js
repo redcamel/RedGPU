@@ -124,20 +124,10 @@ RedGPU.init(
         lake.waterLevel = 6.5;
         lake.material.normalTexture = new RedGPU.Resource.BitmapTexture(
             redGPUContext,
-            '../../../../assets/water/lake_normal.png',
-            true,
-            null,
-            null,
-            'rgba8unorm'
-        );
+            '../../../../assets/water/lake_normal.png', {format: 'rgba8unorm'});
         lake.material.normalDetailTexture = new RedGPU.Resource.BitmapTexture(
             redGPUContext,
-            '../../../../assets/water/lake_normal_detail.png',
-            true,
-            null,
-            null,
-            'rgba8unorm'
-        );
+            '../../../../assets/water/lake_normal_detail.png', {format: 'rgba8unorm'});
         scene.addWater(lake);
 
         // [KO] 호숫가 절차적 잔디(GrassManager) 및 소나무(Pine Trees) Multi-LOD 식생 시스템 구성

@@ -34,6 +34,39 @@ export type BitmapSrcInfo = string | { src: string, cacheKey?: string, mimeType?
  * @see [KTX2 basic example](/RedGPU/examples/3d/texture/ktx2/basic/)
  * @category Texture
  */
+/**
+ * [KO] `BitmapTexture` 생성자 옵션 인터페이스입니다.
+ * [EN] Options interface for the `BitmapTexture` constructor.
+ * @category Texture
+ */
+export interface BitmapTextureOptions {
+    /**
+     * [KO] 밉맵 생성 여부 (기본값: `true`)
+     * [EN] Whether to generate mipmaps (default: `true`)
+     */
+    useMipMap?: boolean;
+    /**
+     * [KO] 로드 완료 콜백
+     * [EN] Load completion callback
+     */
+    onLoad?: (textureInstance?: BitmapTexture) => void;
+    /**
+     * [KO] 로드 실패 콜백
+     * [EN] Load error callback
+     */
+    onError?: (error: Error) => void;
+    /**
+     * [KO] GPU 텍스처 픽셀 포맷 (기본값: 선호 캔버스 포맷의 `-srgb` 변형)
+     * [EN] GPU texture pixel format (default: `-srgb` variant of preferred canvas format)
+     */
+    format?: GPUTextureFormat;
+    /**
+     * [KO] 프리멀티플 알파 사용 여부 (기본값: `false`)
+     * [EN] Whether to use premultiplied alpha (default: `false`)
+     */
+    usePremultiplyAlpha?: boolean;
+}
+
 class BitmapTexture extends ManagementResourceBase {
     #gpuTexture: GPUTexture
     #src: string
@@ -91,13 +124,16 @@ class BitmapTexture extends ManagementResourceBase {
     constructor(
         redGPUContext: RedGPUContext,
         src?: BitmapSrcInfo,
-        useMipMap: boolean = true,
-        onLoad?: (textureInstance?: BitmapTexture) => void,
-        onError?: (error: Error) => void,
-        format?: GPUTextureFormat,
-        usePremultiplyAlpha: boolean = false
+        options?: BitmapTextureOptions
     ) {
         super(redGPUContext, MANAGED_STATE_KEY);
+        const {
+            useMipMap = true,
+            onLoad,
+            onError,
+            format,
+            usePremultiplyAlpha = false
+        } = options || {};
         if (onLoad) this.#onLoadListeners.push(onLoad);
         if (onError) this.#onErrorListeners.push(onError);
         this.#usePremultiplyAlpha = usePremultiplyAlpha

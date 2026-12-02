@@ -31,11 +31,9 @@ lake.waveWavelength = 16.0;   // Vertex wave wavelength (default: 16.0)
 
 // 3. Assign linear ('rgba8unorm') normal textures
 lake.material.normalTexture = new RedGPU.Resource.BitmapTexture(
-    redGPUContext, './assets/water/lake_normal.png', true, null, null, 'rgba8unorm'
-);
+    redGPUContext, './assets/water/lake_normal.png', { format: 'rgba8unorm' });
 lake.material.normalDetailTexture = new RedGPU.Resource.BitmapTexture(
-    redGPUContext, './assets/water/lake_normal_detail.png', true, null, null, 'rgba8unorm'
-);
+    redGPUContext, './assets/water/lake_normal_detail.png', { format: 'rgba8unorm' });
 
 // 4. Register lake to the scene
 scene.addWater(lake);

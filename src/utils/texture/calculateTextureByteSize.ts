@@ -84,4 +84,5 @@ function getTextureFormatByteSize(format: GPUTextureFormat): number {
     }
 }
 
+export {getTextureFormatByteSize};
 export default calculateTextureByteSize

@@ -45,9 +45,9 @@ class UniformBuffer extends AUniformBaseBuffer {
         cacheKey: string = ''
     ) {
         const usage: GPUBufferUsageFlags = GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC
-        super(redGPUContext, MANAGED_STATE_KEY, usage, uniformData, label)
+        super(redGPUContext, MANAGED_STATE_KEY, usage, uniformData, label, cacheKey)
         const {table} = this.targetResourceManagedState
-        const cacheBuffer = table.get(cacheKey)
+        const cacheBuffer = cacheKey ? table.get(cacheKey) : undefined
         if (cacheBuffer) {
             return cacheBuffer.buffer
         } else {

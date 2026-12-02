@@ -354,17 +354,18 @@ class InstancingMesh extends Mesh {
     }
 
     #updateTransformMatrix(): void {
+        const toRad = Math.PI / 180;
         mat4.identity(this.localMatrix);
         mat4.translate(this.localMatrix, this.localMatrix, [this.x, this.y, this.z]);
-        mat4.rotateX(this.localMatrix, this.localMatrix, this.rotationX);
-        mat4.rotateY(this.localMatrix, this.localMatrix, this.rotationY);
-        mat4.rotateZ(this.localMatrix, this.localMatrix, this.rotationZ);
+        mat4.rotateX(this.localMatrix, this.localMatrix, this.rotationX * toRad);
+        mat4.rotateY(this.localMatrix, this.localMatrix, this.rotationY * toRad);
+        mat4.rotateZ(this.localMatrix, this.localMatrix, this.rotationZ * toRad);
         mat4.scale(this.localMatrix, this.localMatrix, [this.scaleX, this.scaleY, this.scaleZ]);
         const parent = this.parent;
         if (parent?.modelMatrix) {
             mat4.multiply(this.modelMatrix, parent.modelMatrix, this.localMatrix);
         } else {
-            this.modelMatrix = mat4.clone(this.localMatrix);
+            mat4.copy(this.modelMatrix, this.localMatrix);
         }
     }
 

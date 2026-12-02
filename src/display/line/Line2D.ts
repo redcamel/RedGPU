@@ -2,7 +2,6 @@ import RedGPUContext from "../../context/RedGPUContext";
 import Geometry from "../../geometry/Geometry";
 import Primitive from "../../primitive/core/Primitive";
 import consoleAndThrowError from "../../utils/consoleAndThrowError";
-import LineMaterial from "./core/LineMaterial";
 import Line3D from "./Line3D";
 import LINE_TYPE from "./LINE_TYPE";
 import vertexModuleSource from "./shader/lineVertex.wgsl";
@@ -50,7 +49,6 @@ class Line2D extends Line3D {
      */
     constructor(redGPUContext: RedGPUContext, type: LINE_TYPE = LINE_TYPE.LINEAR, baseColor: string = '#fff') {
         super(redGPUContext, type, baseColor)
-        this._material = new LineMaterial(redGPUContext)
     }
 
     /**

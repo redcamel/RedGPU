@@ -192,9 +192,10 @@ class TAA extends ASingleComputePassPostEffect {
      */
     clear() {
         super.clear();
+        const {commandEncoderManager} = this.redGPUContext;
         for (let i = 0; i < 2; i++) {
             if (this.#historyTextures[i]) {
-                this.#historyTextures[i].destroy();
+                commandEncoderManager.addDeferredDestroy(this.#historyTextures[i]);
                 this.#historyTextures[i] = null;
                 this.#historyTextureViews[i] = null;
                 this.#historyResults[i] = null;
@@ -216,10 +217,9 @@ class TAA extends ASingleComputePassPostEffect {
 
     #updateHistoryTextures(width: number, height: number) {
         if (this.#prevWidth !== width || this.#prevHeight !== height || !this.#historyTextures[0]) {
-            if (this.#historyTextures[0]) this.#historyTextures[0].destroy();
-            if (this.#historyTextures[1]) this.#historyTextures[1].destroy();
-
-            const {resourceManager} = this.redGPUContext;
+            const {commandEncoderManager, resourceManager} = this.redGPUContext;
+            if (this.#historyTextures[0]) commandEncoderManager.addDeferredDestroy(this.#historyTextures[0]);
+            if (this.#historyTextures[1]) commandEncoderManager.addDeferredDestroy(this.#historyTextures[1]);
             for (let i = 0; i < 2; i++) {
                 const texture = resourceManager.createManagedTexture({
                     size: {width, height},

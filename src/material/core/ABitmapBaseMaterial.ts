@@ -22,6 +22,7 @@ abstract class ABitmapBaseMaterial extends ABaseMaterial {
      * [EN] List of texture packing callback functions executed when updating fragment state
      */
     __packingList: any[]
+    #boundResources: Set<any> = new Set()
 
     /**
      * [KO] ABitmapBaseMaterial 인스턴스를 초기화합니다.
@@ -61,8 +62,14 @@ abstract class ABitmapBaseMaterial extends ABaseMaterial {
      * [EN] New texture object to bind
      */
     updateTexture(prevTexture: any, texture: any) {
-        if (prevTexture) prevTexture.__removeDirtyPipelineListener(this.#updateFragmentState);
-        if (texture) texture.__addDirtyPipelineListener(this.#updateFragmentState);
+        if (prevTexture) {
+            prevTexture.__removeDirtyPipelineListener(this.#updateFragmentState);
+            this.#boundResources.delete(prevTexture);
+        }
+        if (texture) {
+            texture.__addDirtyPipelineListener(this.#updateFragmentState);
+            this.#boundResources.add(texture);
+        }
         this.#updateFragmentState()
     }
 
@@ -78,15 +85,34 @@ abstract class ABitmapBaseMaterial extends ABaseMaterial {
      * [EN] New Sampler instance to bind
      */
     updateSampler(prevSampler: Sampler, newSampler: Sampler) {
-        if (prevSampler) prevSampler.__removeDirtyPipelineListener(this.#updateFragmentState);
-        if (newSampler) newSampler.__addDirtyPipelineListener(this.#updateFragmentState);
+        if (prevSampler) {
+            prevSampler.__removeDirtyPipelineListener(this.#updateFragmentState);
+            this.#boundResources.delete(prevSampler);
+        }
+        if (newSampler) {
+            newSampler.__addDirtyPipelineListener(this.#updateFragmentState);
+            this.#boundResources.add(newSampler);
+        }
         this.#updateFragmentState()
+    }
+
+    /**
+     * [KO] 바인딩된 텍스처 및 샘플러 리스너를 모두 해제하고 머티리얼을 파기합니다.
+     * [EN] Removes all bound texture and sampler listeners and destroys the material.
+     */
+    destroy() {
+        this.#boundResources.forEach((resource) => {
+            resource.__removeDirtyPipelineListener?.(this.#updateFragmentState);
+        });
+        this.#boundResources.clear();
+        this.__packingList = null;
+        super.destroy();
     }
 
     #updateFragmentState = () => {
         this.dirtyPipeline = true;
-        {
-            let i = (this.__packingList || []).length
+        if (this.__packingList) {
+            let i = this.__packingList.length
             while (i--) {
                 this.__packingList[i]()
             }

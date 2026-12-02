@@ -32,6 +32,34 @@ export type CubeSrcInfo = string[] | { srcList: string[], cacheKey: string }
  * @see [SkyBox transition example](/RedGPU/examples/3d/skybox/transition/skyboxTransition/)
  * @category Texture
  */
+/**
+ * [KO] `CubeTexture` 생성자 옵션 인터페이스입니다.
+ * [EN] Options interface for the `CubeTexture` constructor.
+ * @category Texture
+ */
+export interface CubeTextureOptions {
+    /**
+     * [KO] 밉맵 생성 여부 (기본값: `true`)
+     * [EN] Whether to generate mipmaps (default: `true`)
+     */
+    useMipMap?: boolean;
+    /**
+     * [KO] 로드 완료 콜백
+     * [EN] Load completion callback
+     */
+    onLoad?: (cubeTextureInstance?: CubeTexture) => void;
+    /**
+     * [KO] 로드 실패 콜백
+     * [EN] Load error callback
+     */
+    onError?: (error: Error) => void;
+    /**
+     * [KO] GPU 텍스처 픽셀 포맷 (기본값: 선호 캔버스 포맷의 `-srgb`)
+     * [EN] GPU texture pixel format (default: preferred canvas format with `-srgb`)
+     */
+    format?: GPUTextureFormat;
+}
+
 class CubeTexture extends ManagementResourceBase {
     /**
      * [KO] 큐브 텍스처의 기본 `GPUTextureViewDescriptor` 설정입니다.
@@ -92,12 +120,15 @@ class CubeTexture extends ManagementResourceBase {
     constructor(
         redGPUContext: RedGPUContext,
         srcList: CubeSrcInfo,
-        useMipMap: boolean = true,
-        onLoad?: (cubeTextureInstance?: CubeTexture) => void,
-        onError?: (error: Error) => void,
-        format?: GPUTextureFormat
+        options?: CubeTextureOptions
     ) {
         super(redGPUContext, MANAGED_STATE_KEY);
+        const {
+            useMipMap = true,
+            onLoad,
+            onError,
+            format
+        } = options || {};
         this.#onLoad = onLoad
         this.#onError = onError
         this.#useMipmap = useMipMap

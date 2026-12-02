@@ -281,7 +281,13 @@ abstract class ANoiseTexture extends ManagementResourceBase {
         const temp = this.#gpuTexture;
         this.notifyUpdate(true);
         this.#unregisterResource();
-        if (temp) temp.destroy();
+        if (temp) {
+            this.redGPUContext.commandEncoderManager.addDeferredDestroy(temp);
+        }
+        if (this.#uniformBuffer) {
+            this.#uniformBuffer.destroy();
+            this.#uniformBuffer = null;
+        }
         this.src = null;
         this.cacheKey = null;
         this.#gpuTexture = null;

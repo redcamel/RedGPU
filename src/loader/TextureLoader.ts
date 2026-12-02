@@ -269,12 +269,23 @@ export default class TextureLoader extends RedGPUObject {
                     src: srcInfo.src,
                     cacheKey: srcInfo.cacheKey,
                     mimeType: srcInfo.mimeType
-                }, srcInfo.useMipmap, onLoadHandler, onErrorHandler, srcInfo.format, false);
+                }, {
+                    useMipMap: srcInfo.useMipmap,
+                    onLoad: onLoadHandler,
+                    onError: onErrorHandler,
+                    format: srcInfo.format,
+                    usePremultiplyAlpha: false
+                });
             } else {
                 targetTexture.texture = new targetClass(redGPUContext, {
                     src: srcInfo.src,
                     cacheKey: srcInfo.cacheKey
-                }, srcInfo.useMipmap, onLoadHandler, onErrorHandler, srcInfo.format);
+                }, {
+                    useMipMap: srcInfo.useMipmap,
+                    onLoad: onLoadHandler,
+                    onError: onErrorHandler,
+                    format: srcInfo.format
+                });
             }
         } catch {
             onSettled(false);

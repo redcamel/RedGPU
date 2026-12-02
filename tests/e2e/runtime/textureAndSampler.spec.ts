@@ -37,11 +37,11 @@ test.describe('BitmapTexture & Sampler GPU Lifecycle', () => {
                 new Promise<any>((resolve, reject) => {
                     new RedGPU.Resource.BitmapTexture(
                         ctx,
-                        srcInfo,
-                        useMipMap,
-                        (tex: any) => resolve(tex),
-                        (err: any) => reject(err)
-                    );
+                        srcInfo, {
+                            useMipMap: useMipMap,
+                            onLoad: (tex: any) => resolve(tex),
+                            onError: (err: any) => reject(err)
+                        });
                 });
 
             const memBefore = rm.managedBitmapTextureState.videoMemory;

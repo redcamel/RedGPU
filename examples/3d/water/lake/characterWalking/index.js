@@ -59,20 +59,10 @@ RedGPU.init(
         lake.waterLevel = 0.5;
         lake.material.normalTexture = new RedGPU.Resource.BitmapTexture(
             redGPUContext,
-            '../../../../assets/water/lake_normal.png',
-            true,
-            null,
-            null,
-            'rgba8unorm'
-        );
+            '../../../../assets/water/lake_normal.png', {format: 'rgba8unorm'});
         lake.material.normalDetailTexture = new RedGPU.Resource.BitmapTexture(
             redGPUContext,
-            '../../../../assets/water/lake_normal_detail.png',
-            true,
-            null,
-            null,
-            'rgba8unorm'
-        );
+            '../../../../assets/water/lake_normal_detail.png', {format: 'rgba8unorm'});
         scene.addWater(lake);
 
         const floatingRocks = beachEnvironment.floatingRocks;
@@ -210,12 +200,12 @@ const createBeachEnvironment = (redGPUContext, scene) => {
     const floatingRocks = [];
 
     const gravelAlbedo = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/terrain/terrainTest_001/layer/gravel.jpg');
-    const gravelNormal = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/terrain/terrainTest_001/layer/gravel_normal.jpg', true, null, null, 'rgba8unorm');
-    const gravelOrm = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/terrain/terrainTest_001/layer/gravel_orm.jpg', true, null, null, 'rgba8unorm');
+    const gravelNormal = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/terrain/terrainTest_001/layer/gravel_normal.jpg', {format: 'rgba8unorm'});
+    const gravelOrm = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/terrain/terrainTest_001/layer/gravel_orm.jpg', {format: 'rgba8unorm'});
 
     const rockAlbedo = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/terrain/terrainTest_001/layer/rock.jpg');
-    const rockNormal = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/terrain/terrainTest_001/layer/rock_normal.jpg', true, null, null, 'rgba8unorm');
-    const rockOrm = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/terrain/terrainTest_001/layer/rock_orm.jpg', true, null, null, 'rgba8unorm');
+    const rockNormal = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/terrain/terrainTest_001/layer/rock_normal.jpg', {format: 'rgba8unorm'});
+    const rockOrm = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/terrain/terrainTest_001/layer/rock_orm.jpg', {format: 'rgba8unorm'});
 
     const terrainRepeatSampler = new RedGPU.Resource.Sampler(redGPUContext, {
         addressModeU: RedGPU.GPU_ADDRESS_MODE.REPEAT,

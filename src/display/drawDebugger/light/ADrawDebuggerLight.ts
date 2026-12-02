@@ -69,6 +69,7 @@ abstract class ADrawDebuggerLight<T extends ABaseLight> extends RedGPUObject {
         debuggerLabelMaterial.transparent = true;
         debuggerLabelMaterial.diffuseTextureSampler = prevLabelMaterial.diffuseTextureSampler;
         this.#label['_material'] = debuggerLabelMaterial;
+        prevLabelMaterial?.destroy();
         this.#label.usePixelSize = true
         this.#label.fontSize = 40
         this.#label.text = labelIcon
@@ -165,6 +166,23 @@ abstract class ADrawDebuggerLight<T extends ABaseLight> extends RedGPUObject {
      * [EN] Render state data of the current view
      */
     abstract render(renderViewStateData: RenderViewStateData): void;
+
+    /**
+     * [KO] 조명 디버거의 메시, 레이블 및 GPU 리소스를 파괴합니다.
+     * [EN] Destroys the light debugger's mesh, label, and GPU resources.
+     */
+    destroy(): void {
+        if (this.#label) {
+            this.#label.destroy();
+            this.#label = null;
+        }
+        if (this.#lightDebugMesh) {
+            this.#lightDebugMesh.destroy();
+            this.#lightDebugMesh = null;
+        }
+        this.#lightMaterial = null;
+        this.#target = null;
+    }
 
     #createLightDebugGeometry(redGPUContext: RedGPUContext, maxLines: number): Geometry {
         const vertices = new Float32Array(maxLines * 2 * 12);

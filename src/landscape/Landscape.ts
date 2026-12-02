@@ -1062,6 +1062,7 @@ class Landscape extends RedGPUObject {
             this.#instanceBuffer.destroy();
         }
         this.#renderer?.destroy();
+        this.#material?.destroy();
         this.#currentRenderViewStateData = null;
     }
 

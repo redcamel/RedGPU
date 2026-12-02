@@ -26,6 +26,24 @@ export type HDRSrcInfo = string | { src: string, cacheKey: string }
  * ```
  * @category Texture
  */
+/**
+ * [KO] `HDRTexture` 생성자 옵션 인터페이스입니다.
+ * [EN] Options interface for the `HDRTexture` constructor.
+ * @category Texture
+ */
+export interface HDRTextureOptions {
+    /**
+     * [KO] 로드 완료 콜백
+     * [EN] Load completion callback
+     */
+    onLoad?: (textureInstance?: HDRTexture) => void;
+    /**
+     * [KO] 에러 콜백
+     * [EN] Error callback
+     */
+    onError?: (error: Error) => void;
+}
+
 class HDRTexture extends ManagementResourceBase {
     #gpuTexture: GPUTexture
     #src: string
@@ -64,10 +82,10 @@ class HDRTexture extends ManagementResourceBase {
     constructor(
         redGPUContext: RedGPUContext,
         src: HDRSrcInfo,
-        onLoad?: (textureInstance?: HDRTexture) => void,
-        onError?: (error: Error) => void
+        options?: HDRTextureOptions
     ) {
         super(redGPUContext, MANAGED_STATE_KEY);
+        const {onLoad, onError} = options || {};
         this.#onLoad = onLoad
         this.#onError = onError
 

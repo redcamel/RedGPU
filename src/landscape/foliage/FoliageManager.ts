@@ -49,8 +49,8 @@ class FoliageManager extends AScatterManager<Foliage, FoliageOptions> {
 
     #roundRobinIndex: number = 0;
 
-    #dirtyUboMask: number = 0;
-    #needsRepopulateMask: number = 0;
+    #dirtyUboTypes: Set<number> = new Set();
+    #needsRepopulateTypes: Set<number> = new Set();
     #lastUpdateFrameIndex: number = -1;
 
     /**
@@ -263,28 +263,24 @@ class FoliageManager extends AScatterManager<Foliage, FoliageOptions> {
 
         const count = types.length;
 
-        const repopMask = this.#needsRepopulateMask;
-        if (repopMask !== 0) {
+        if (this.#needsRepopulateTypes.size > 0) {
             for (let i = 0; i < count; i++) {
                 const foliage = types[i];
-                const typeId = foliage.typeId;
-                if ((repopMask & (1 << typeId)) !== 0) {
+                if (this.#needsRepopulateTypes.has(foliage.typeId)) {
                     this.#repopulateFoliage(foliage);
                 }
             }
-            this.#needsRepopulateMask = 0;
+            this.#needsRepopulateTypes.clear();
         }
 
-        const uboMask = this.#dirtyUboMask;
-        if (uboMask !== 0) {
+        if (this.#dirtyUboTypes.size > 0) {
             for (let i = 0; i < count; i++) {
                 const foliage = types[i];
-                const typeId = foliage.typeId;
-                if ((uboMask & (1 << typeId)) !== 0) {
+                if (this.#dirtyUboTypes.has(foliage.typeId)) {
                     foliage.flushAllRenderUnitUBOs();
                 }
             }
-            this.#dirtyUboMask = 0;
+            this.#dirtyUboTypes.clear();
         }
 
         const {view} = renderViewStateData;
@@ -386,9 +382,8 @@ class FoliageManager extends AScatterManager<Foliage, FoliageOptions> {
         if (!removed) return false;
 
         const {typeId} = removed;
-        const bit = 1 << typeId;
-        this.#dirtyUboMask &= ~bit;
-        this.#needsRepopulateMask &= ~bit;
+        this.#dirtyUboTypes.delete(typeId);
+        this.#needsRepopulateTypes.delete(typeId);
 
         removed.destroy();
         this.#renderer.markAllBundlesDirty();
@@ -400,8 +395,8 @@ class FoliageManager extends AScatterManager<Foliage, FoliageOptions> {
      * [EN] Removes all registered foliage types and resets internal dirty masks.
      */
     override clearTypes(): void {
-        this.#dirtyUboMask = 0;
-        this.#needsRepopulateMask = 0;
+        this.#dirtyUboTypes.clear();
+        this.#needsRepopulateTypes.clear();
         super.clearTypes();
     }
 
@@ -451,8 +446,8 @@ class FoliageManager extends AScatterManager<Foliage, FoliageOptions> {
         for (let i = 0; i < count; i++) {
             const foliage = types[i];
             const typeId = foliage.typeId;
-            this.#needsRepopulateMask |= (1 << typeId);
-            this.#dirtyUboMask |= (1 << typeId);
+            this.#needsRepopulateTypes.add(typeId);
+            this.#dirtyUboTypes.add(typeId);
             this.#repopulateFoliage(foliage);
         }
     }
@@ -471,7 +466,7 @@ class FoliageManager extends AScatterManager<Foliage, FoliageOptions> {
     }
 
     #onFoliageUniformDirty = (typeId: number): void => {
-        this.#dirtyUboMask |= (1 << typeId);
+        this.#dirtyUboTypes.add(typeId);
     };
 
     /**
@@ -508,8 +503,8 @@ class FoliageManager extends AScatterManager<Foliage, FoliageOptions> {
     }
 
     #onFoliageRepopulateRequired = ({typeId}: Foliage): void => {
-        this.#needsRepopulateMask |= (1 << typeId);
-        this.#dirtyUboMask |= (1 << typeId);
+        this.#needsRepopulateTypes.add(typeId);
+        this.#dirtyUboTypes.add(typeId);
     };
 
 }

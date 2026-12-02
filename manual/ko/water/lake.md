@@ -29,11 +29,9 @@ lake.waveWavelength = 16.0;   // 정점 파동 파장 (기본값: 16.0)
 
 // 3. 선형('rgba8unorm') 노멀 텍스처 설정
 lake.material.normalTexture = new RedGPU.Resource.BitmapTexture(
-    redGPUContext, './assets/water/lake_normal.png', true, null, null, 'rgba8unorm'
-);
+    redGPUContext, './assets/water/lake_normal.png', { format: 'rgba8unorm' });
 lake.material.normalDetailTexture = new RedGPU.Resource.BitmapTexture(
-    redGPUContext, './assets/water/lake_normal_detail.png', true, null, null, 'rgba8unorm'
-);
+    redGPUContext, './assets/water/lake_normal_detail.png', { format: 'rgba8unorm' });
 
 // 4. 씬에 호수 등록
 scene.addWater(lake);

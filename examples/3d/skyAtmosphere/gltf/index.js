@@ -253,7 +253,7 @@ const renderTestPane = (targetView, skyAtmosphere, sunLight) => {
                     const isHDR = typeof imageInfo.path === 'string' && imageInfo.path.toLowerCase().endsWith('.hdr');
                     const newTexture = isHDR
                         ? new RedGPU.Resource.IBL(targetView.redGPUContext, imageInfo.path, imageInfo.luminance).environmentTexture
-                        : new RedGPU.Resource.CubeTexture(targetView.redGPUContext, imageInfo.path, true);
+                        : new RedGPU.Resource.CubeTexture(targetView.redGPUContext, imageInfo.path);
                     currentSkybox.texture = newTexture;
                     currentSkybox.luminance = imageInfo.luminance;
                 }

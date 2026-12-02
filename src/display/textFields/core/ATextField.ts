@@ -266,7 +266,7 @@ class ATextField extends Mesh {
             }
             this.#svg = null;
         }
-
+        super.destroy();
     }
 
     #processText(input: string): string {
@@ -355,17 +355,20 @@ class ATextField extends Mesh {
                         URL.revokeObjectURL(prevSrc);
                     }
                 }
-                this.material.diffuseTexture = new BitmapTexture(this.#redGPUContext, URL.createObjectURL(blob), true, () => {
-                    if (requestVersion !== this.#updateVersion) {
-                        if (this.#needsUpdate) this.#updateTexture();
-                        return;
-                    }
-                    this.#renderWidth = width;
-                    this.#renderHeight = height;
-                    if (this.#needsUpdate) {
-                        this.#updateTexture();
-                    }
-                }, null, null, true);
+                this.material.diffuseTexture = new BitmapTexture(this.#redGPUContext, URL.createObjectURL(blob), {
+                    onLoad: () => {
+                        if (requestVersion !== this.#updateVersion) {
+                            if (this.#needsUpdate) this.#updateTexture();
+                            return;
+                        }
+                        this.#renderWidth = width;
+                        this.#renderHeight = height;
+                        if (this.#needsUpdate) {
+                            this.#updateTexture();
+                        }
+                    },
+                    usePremultiplyAlpha: true
+                });
             };
             if (this.#textureCvs instanceof OffscreenCanvas) {
                 this.#textureCvs.convertToBlob({type: 'image/png'}).then(callback);

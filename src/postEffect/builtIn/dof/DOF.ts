@@ -558,7 +558,7 @@ class DOF extends AMultiPassPostEffect {
     #ensurePersistentCoCTexture(halfW: number, halfH: number): IPostEffectResult {
         if (!this.#persistentCoCTexture || this.#prevCoCHalfW !== halfW || this.#prevCoCHalfH !== halfH) {
             if (this.#persistentCoCTexture) {
-                this.#persistentCoCTexture.destroy();
+                this.redGPUContext.commandEncoderManager.addDeferredDestroy(this.#persistentCoCTexture);
             }
             const {resourceManager} = this;
             const texture = resourceManager.createManagedTexture({
@@ -582,7 +582,7 @@ class DOF extends AMultiPassPostEffect {
 
     #releasePersistentFocusTexture(): void {
         if (this.#persistentFocusTexture) {
-            this.#persistentFocusTexture.destroy();
+            this.redGPUContext.commandEncoderManager.addDeferredDestroy(this.#persistentFocusTexture);
             this.#persistentFocusTexture = null;
             this.#persistentFocusResult = null;
             this.#copySrcInfo.texture = null;
@@ -593,7 +593,7 @@ class DOF extends AMultiPassPostEffect {
 
     #releasePersistentCoCTexture(): void {
         if (this.#persistentCoCTexture) {
-            this.#persistentCoCTexture.destroy();
+            this.redGPUContext.commandEncoderManager.addDeferredDestroy(this.#persistentCoCTexture);
             this.#persistentCoCTexture = null;
             this.#persistentCoCResult = null;
             this.#copyCoCSrcInfo.texture = null;

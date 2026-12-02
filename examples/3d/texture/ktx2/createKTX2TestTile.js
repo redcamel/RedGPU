@@ -202,7 +202,10 @@ export function createKTX2TestTile(redGPUContext, scene, geometry, linearSampler
         </div>`;
     };
 
-    const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, item.path, true, handleSuccess, handleError);
+    const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, item.path, {
+        onLoad: handleSuccess,
+        onError: handleError
+    });
     const material = new RedGPU.Material.BitmapMaterial(redGPUContext, texture);
     material.diffuseTextureSampler = linearSampler;
 

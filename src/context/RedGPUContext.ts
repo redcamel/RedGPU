@@ -671,10 +671,28 @@ class RedGPUContext extends RedGPUContextViewContainer {
                         view.pickingManager.mouseX = e.offsetX - view.pixelRectObject.x;
                         view.pickingManager.mouseY = e.offsetY - view.pixelRectObject.y;
                     }
+                    const eventPayload: any = {
+                        type: eventTypeForDevice,
+                        nativeEvent: e,
+                        clientX: e instanceof MouseEvent ? e.clientX : (e.touches?.[0]?.clientX ?? 0),
+                        clientY: e instanceof MouseEvent ? e.clientY : (e.touches?.[0]?.clientY ?? 0),
+                        offsetX: e instanceof MouseEvent ? e.offsetX : 0,
+                        offsetY: e instanceof MouseEvent ? e.offsetY : 0,
+                        screenX: e instanceof MouseEvent ? e.screenX : (e.touches?.[0]?.screenX ?? 0),
+                        screenY: e instanceof MouseEvent ? e.screenY : (e.touches?.[0]?.screenY ?? 0),
+                        pageX: e instanceof MouseEvent ? e.pageX : (e.touches?.[0]?.pageX ?? 0),
+                        pageY: e instanceof MouseEvent ? e.pageY : (e.touches?.[0]?.pageY ?? 0),
+                        button: e instanceof MouseEvent ? e.button : 0,
+                        buttons: e instanceof MouseEvent ? e.buttons : 0,
+                        ctrlKey: e.ctrlKey,
+                        shiftKey: e.shiftKey,
+                        altKey: e.altKey,
+                        metaKey: e.metaKey,
+                    };
                     if (eventTypeForDevice === PICKING_EVENT_TYPE.CLICK) {
-                        view.pickingManager.lastMouseClickEvent = {...e, type: eventTypeForDevice}
+                        view.pickingManager.lastMouseClickEvent = eventPayload
                     } else {
-                        view.pickingManager.lastMouseEvent = {...e, type: eventTypeForDevice}
+                        view.pickingManager.lastMouseEvent = eventPayload
                     }
                 })
             }

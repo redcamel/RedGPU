@@ -60,6 +60,10 @@ interface Mesh {
     isInstanceofMesh: boolean
 }
 
+const LOOKAT_EYE = new Float32Array(3);
+const LOOKAT_TARGET = new Float32Array(3);
+const LOOKAT_ROT = [0, 0, 0];
+
 interface LODGPURenderInfo {
     vertexUniformBindGroup: GPUBindGroup;
     pipeline: GPURenderPipeline;
@@ -906,17 +910,24 @@ class Mesh extends MeshBase {
      * [EN] Target Z coordinate (ignored if targetX is an array)
      */
     lookAt(targetX: number | [number, number, number], targetY?: number, targetZ?: number): void {
-        let tPosition = [];
-        let tRotation = [];
-        tPosition[0] = targetX;
-        tPosition[1] = targetY;
-        tPosition[2] = targetZ;
+        if (Array.isArray(targetX)) {
+            LOOKAT_TARGET[0] = targetX[0];
+            LOOKAT_TARGET[1] = targetX[1];
+            LOOKAT_TARGET[2] = targetX[2];
+        } else {
+            LOOKAT_TARGET[0] = targetX;
+            LOOKAT_TARGET[1] = targetY ?? 0;
+            LOOKAT_TARGET[2] = targetZ ?? 0;
+        }
+        LOOKAT_EYE[0] = this.#x;
+        LOOKAT_EYE[1] = this.#y;
+        LOOKAT_EYE[2] = this.#z;
         mat4.identity(this.localMatrix);
-        mat4.targetTo(this.localMatrix, [this.#x, this.#y, this.#z], tPosition, up);
-        tRotation = mat4ToEuler(this.localMatrix, []);
-        this.rotationX = tRotation[0] * 180 / Math.PI;
-        this.rotationY = tRotation[1] * 180 / Math.PI;
-        this.rotationZ = tRotation[2] * 180 / Math.PI;
+        mat4.targetTo(this.localMatrix, LOOKAT_EYE, LOOKAT_TARGET, up);
+        mat4ToEuler(this.localMatrix, LOOKAT_ROT);
+        this.rotationX = LOOKAT_ROT[0] * 180 / Math.PI;
+        this.rotationY = LOOKAT_ROT[1] * 180 / Math.PI;
+        this.rotationZ = LOOKAT_ROT[2] * 180 / Math.PI;
     }
 
     /**
@@ -1161,7 +1172,7 @@ class Mesh extends MeshBase {
                                 ? (
                                     parent?.modelMatrix
                                         ? (b0 = -this.#pivotX, b1 = -this.#pivotY, b2 = -this.#pivotZ, b3 = 1)
-                                        : (b0 = -this.#pivotX / aX, b1 = -this.#pivotY / aY, b2 = -this.#pivotZ, b3 = 1)
+                                        : (b0 = sX !== 0 ? -this.#pivotX / sX : 0, b1 = sY !== 0 ? -this.#pivotY / sY : 0, b2 = -this.#pivotZ, b3 = 1)
                                 )
                                 :
                                 (b0 = -this.#pivotX, b1 = -this.#pivotY, b2 = -this.#pivotZ, b3 = 1)),
@@ -1250,7 +1261,7 @@ class Mesh extends MeshBase {
                 const {rawCamera} = view
                 const combinedAABB = aabb;
 
-                const isIsometricController = rawCamera.constructor.name === 'IsometricController';
+                const isIsometricController = view.camera?.constructor?.name === 'IsometricController';
 
                 if (isIsometricController) {
                     const {centerX, centerY, centerZ, geometryRadius: radius} = combinedAABB;
@@ -1750,6 +1761,11 @@ class Mesh extends MeshBase {
      * [EN] Destroys the Mesh instance and immediately releases the allocated draw command slots, global buffer slots, and resources.
      */
     destroy() {
+        if (this.#drawDebugger) {
+            this.#drawDebugger.destroy();
+            this.#drawDebugger = null;
+            this.#enableDebugger = false;
+        }
         if (this.#enableWaterInteraction) {
             LakeInteractionRegistry.unregister(this);
             this.#enableWaterInteraction = false;

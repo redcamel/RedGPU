@@ -3,6 +3,7 @@ import getAbsoluteURL from "../../utils/file/getAbsoluteURL";
 import loadImageToImageBitmap from "../../utils/texture/textureParser/imageBitmap/loadImageToImageBitmap";
 import imageBitmapToGPUTexture from "../../utils/texture/textureParser/imageBitmap/imageBitmapToGPUTexture";
 import getMipLevelCount from "../../utils/texture/getMipLevelCount";
+import calculateTextureByteSize from "../../utils/texture/calculateTextureByteSize";
 import ManagementResourceBase from "../core/ManagementResourceBase";
 import ResourceStateBitmapTexture from "../core/resourceManager/resourceState/texture/ResourceStateBitmapTexture";
 import {COMMAND_ENCODER_TYPE} from "../../commandEncoderManager/COMMAND_ENCODER_TYPE";
@@ -28,6 +29,34 @@ const MANAGED_STATE_KEY = 'managedTextureArrayState'
  *
  * @category Texture
  */
+/**
+ * [KO] `TextureArray` 생성자 옵션 인터페이스입니다.
+ * [EN] Options interface for the `TextureArray` constructor.
+ * @category Texture
+ */
+export interface TextureArrayOptions {
+    /**
+     * [KO] 밉맵 생성 여부 (기본값: `true`)
+     * [EN] Whether to generate mipmaps (default: `true`)
+     */
+    useMipMap?: boolean;
+    /**
+     * [KO] 로드 완료 콜백
+     * [EN] Load completion callback
+     */
+    onLoad?: (textureInstance?: TextureArray) => void;
+    /**
+     * [KO] 로드 실패 콜백
+     * [EN] Load error callback
+     */
+    onError?: (error: Error) => void;
+    /**
+     * [KO] 텍스처 포맷 (기본값: 선호 캔버스 포맷의 `-srgb` 변형)
+     * [EN] Texture format (default: `-srgb` variant of preferred canvas format)
+     */
+    format?: GPUTextureFormat;
+}
+
 class TextureArray extends ManagementResourceBase {
     #gpuTexture: GPUTexture
     #srcList: string[] = []
@@ -38,6 +67,7 @@ class TextureArray extends ManagementResourceBase {
     #height: number = 0;
     #mipLevelCount: number = 1;
     #useMipmap: boolean = true;
+    #videoMemorySize: number = 0;
 
     /**
      * [KO] 이미지 목록을 비동기로 로드하여 텍스처 배열을 생성합니다. 동일 소스 목록이 캐시되어 있으면 기존 인스턴스를 반환합니다.
@@ -65,12 +95,15 @@ class TextureArray extends ManagementResourceBase {
     constructor(
         redGPUContext: RedGPUContext,
         srcList: string[],
-        useMipMap: boolean = true,
-        onLoad?: (textureInstance?: TextureArray) => void,
-        onError?: (error: Error) => void,
-        format?: GPUTextureFormat
+        options?: TextureArrayOptions
     ) {
         super(redGPUContext, MANAGED_STATE_KEY);
+        const {
+            useMipMap = true,
+            onLoad,
+            onError,
+            format
+        } = options || {};
         this.#useMipmap = useMipMap;
         this.#onLoad = onLoad
         this.#onError = onError
@@ -149,6 +182,30 @@ class TextureArray extends ManagementResourceBase {
         return this.#useMipmap
     }
 
+    /**
+     * [KO] 텍스처 배열의 비디오 메모리 사용량(바이트 단위)을 반환합니다.
+     * [EN] Returns the video memory size of this texture array in bytes.
+     */
+    get videoMemorySize(): number {
+        return this.#videoMemorySize;
+    }
+
+    /**
+     * [KO] 텍스처 배열의 GPU 리소스를 파괴합니다.
+     * [EN] Destroys the GPU texture resource of this texture array.
+     */
+    destroy() {
+        const temp = this.#gpuTexture;
+        this.#gpuTexture = null as any;
+        this.notifyUpdate(true);
+        this.redGPUContext.resourceManager.unregisterManagementResource(this);
+        this.cacheKey = null;
+        this.#videoMemorySize = 0;
+        if (temp) {
+            this.redGPUContext.commandEncoderManager.addDeferredDestroy(temp);
+        }
+    }
+
     async #registerResource() {
         const {redGPUContext} = this
         const {gpuDevice} = redGPUContext
@@ -208,8 +265,11 @@ class TextureArray extends ManagementResourceBase {
                 }
             });
 
-            const {table} = this.targetResourceManagedState
-            table.set(this.cacheKey, new ResourceStateBitmapTexture(this as any));
+            this.#videoMemorySize = calculateTextureByteSize(this.#gpuTexture);
+            this.redGPUContext.resourceManager.registerManagementResource(
+                this,
+                new ResourceStateBitmapTexture(this as any)
+            );
 
             this.notifyUpdate(true);
             this.#onLoad?.(this);
@@ -217,17 +277,6 @@ class TextureArray extends ManagementResourceBase {
             console.error("Failed to create TextureArray:", err);
             this.#onError?.(err);
         });
-    }
-
-    /**
-     * [KO] 텍스처 배열의 GPU 리소스를 파괴합니다.
-     * [EN] Destroys the GPU texture resource of this texture array.
-     */
-    destroy() {
-        if (this.#gpuTexture) {
-            this.#gpuTexture.destroy();
-            this.#gpuTexture = null as any;
-        }
     }
 }
 

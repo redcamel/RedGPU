@@ -407,6 +407,10 @@ class Line3D extends Mesh {
 
     #update() {
         if (this._geometry) {
+            if ('destroy' in this._geometry && typeof this._geometry.destroy === 'function') {
+                this._geometry.destroy();
+            }
+            this._geometry = null;
         }
         if (this.#originalPoints.length) {
             const {redGPUContext} = this
@@ -423,7 +427,6 @@ class Line3D extends Mesh {
                     )
                 ),
             );
-        } else {
         }
         this.dirtyPipeline = true
     }

@@ -3,7 +3,15 @@ import defineProperty_SETTING from "../../core/defineProperty_SETTING";
 import BitmapTexture from "../../../resources/texture/BitmapTexture";
 import ANoiseTexture from "../../../resources/texture/noiseTexture/core/ANoiseTexture";
 import HDRTexture from "../../../resources/texture/hdr/HDRTexture";
+import ADirectTexture from "../../../resources/texture/core/ADirectTexture";
 import updateTargetUniform from "../../core/updateTargetUniform";
+
+/**
+ * [KO] 머티리얼의 2D 텍스처 슬롯에 바인딩 가능한 공용 2D 텍스처 타입입니다.
+ * [EN] Common 2D texture union type bindable to material 2D texture slots.
+ * @category DefineProperty
+ */
+export type Texture2DSource = BitmapTexture | ANoiseTexture | HDRTexture | ADirectTexture;
 
 /**
  * [KO] `defineTexture` 함수에 전달할 속성 정의 옵션 인터페이스입니다.
@@ -21,8 +29,8 @@ export interface DefineTextureInfo {
 
 function createSetter(propertyKey: string, symbol: symbol) {
     const useKey = `use${propertyKey.charAt(0).toUpperCase()}${propertyKey.substring(1)}`;
-    return function (texture: BitmapTexture | ANoiseTexture | HDRTexture) {
-        const prevTexture: BitmapTexture | ANoiseTexture | HDRTexture = this[symbol];
+    return function (texture: Texture2DSource) {
+        const prevTexture: Texture2DSource = this[symbol];
         this[symbol] = texture;
         this.updateTexture(prevTexture, texture);
 
@@ -37,7 +45,7 @@ function defineTexture_func(propertyInfo: DefineTextureInfo) {
     const {key} = propertyInfo;
     const symbol = Symbol(key);
     return {
-        get: function (): BitmapTexture | ANoiseTexture | HDRTexture {
+        get: function (): Texture2DSource {
             return this[symbol];
         },
         set: createSetter(key, symbol),

@@ -24,13 +24,13 @@ RedGPU.init(
         // [EN] Convert HDR texture to cubemap, generate Irradiance map, and apply to skybox
         const hdrTexture = new RedGPU.Resource.HDRTexture(
             redGPUContext,
-            '../../../../assets/hdr/pisa.hdr',
-            async (hdrResource) => {
+            '../../../../assets/hdr/pisa.hdr', {
+                onLoad: async (hdrResource) => {
                 const sourceCube = await redGPUContext.resourceManager.equirectangularToCubeGenerator.generate(hdrResource.gpuTexture);
                 const irradianceCube = await redGPUContext.resourceManager.irradianceGenerator.generate(sourceCube.gpuTexture);
                 view.skybox = new RedGPU.Display.SkyBox(redGPUContext, irradianceCube);
-            }
-        );
+                }
+            });
 
         // [KO] 원본 HDR 미리보기용 Sprite3D 배치
         // [EN] Place Sprite3D for original HDR preview
