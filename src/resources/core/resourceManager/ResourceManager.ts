@@ -878,7 +878,8 @@ class ResourceManager extends RedGPUObject {
             textureViewMap = new Map();
             this.#bitmapTextureViewCache.set(targetGPUTexture, textureViewMap);
         }
-        let effectiveDescriptor: GPUTextureViewDescriptor | undefined = viewDescriptor;
+        let effectiveDescriptor: GPUTextureViewDescriptor | undefined =
+            viewDescriptor || (!(texture instanceof GPUTexture) ? texture?.viewDescriptor : undefined);
         if (!effectiveDescriptor && targetGPUTexture) {
             if (targetGPUTexture.depthOrArrayLayers > 1) {
                 effectiveDescriptor = {

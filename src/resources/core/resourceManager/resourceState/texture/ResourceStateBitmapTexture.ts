@@ -1,5 +1,5 @@
 import BitmapTexture from "../../../../texture/BitmapTexture";
-import DirectTexture from "../../../../texture/DirectTexture";
+import ADirectTexture from "../../../../texture/core/ADirectTexture";
 import ANoiseTexture from "../../../../texture/noiseTexture/core/ANoiseTexture";
 
 /**
@@ -18,7 +18,7 @@ class ResourceStateBitmapTexture {
      * [KO] 관리 대상 텍스처 인스턴스
      * [EN] Managed texture instance
      */
-    texture: BitmapTexture | ANoiseTexture | DirectTexture
+    texture: BitmapTexture | ANoiseTexture | ADirectTexture
     /**
      * [KO] 텍스처 소스 경로
      * [EN] Texture source path
@@ -48,7 +48,7 @@ class ResourceStateBitmapTexture {
      * [KO] 관리할 텍스처 인스턴스
      * [EN] Texture instance to manage
      */
-    constructor(texture: BitmapTexture | ANoiseTexture | DirectTexture) {
+    constructor(texture: BitmapTexture | ANoiseTexture | ADirectTexture) {
         this.texture = texture
         this.src = (texture as any).src
         this.cacheKey = texture.cacheKey

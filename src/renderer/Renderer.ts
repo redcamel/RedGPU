@@ -11,6 +11,7 @@ import processAnimationsAndSkinning from "./helperFunc/processAnimationsAndSkinn
 import updateJitter from "./helperFunc/updateJitter";
 import updateViewportAndScissor from "./helperFunc/updateViewportAndScissor";
 import GBUFFER_TYPE from "../display/view/core/GBUFFER_TYPE";
+import RenderTargetTexture from "../resources/renderTarget/RenderTargetTexture";
 
 
 /**
@@ -35,6 +36,8 @@ class Renderer {
     #debuggerRenderer: DebuggerRenderer = new DebuggerRenderer()
     #gltfAnimationLooperManager: GltfAnimationLooperManager = new GltfAnimationLooperManager()
     #HD_render
+    #screenViews: View3D[] = []
+    #screenRenderPassDescriptors: GPURenderPassDescriptor[] = []
 
     constructor() {
     }
@@ -123,32 +126,78 @@ class Renderer {
     renderFrame(redGPUContext: RedGPUContext, time: number) {
         if (!this.#finalRender) this.#finalRender = new FinalRender()
 
+        const {viewList, commandEncoderManager} = redGPUContext;
+        const len = viewList.length;
 
-        const viewList_renderPassDescriptorList: GPURenderPassDescriptor[] = []
-        {
-            let i = 0
-            const len = redGPUContext.viewList.length
-            for (i; i < len; i++) {
-                const targetView = redGPUContext.viewList[i];
-                const {renderPassDescriptor} = this.renderView(targetView);
-                viewList_renderPassDescriptorList.push(renderPassDescriptor);
-
-                const {commandEncoderManager} = redGPUContext;
-                targetView.renderViewStateData.commandBatchStats = commandEncoderManager.submitAll()
+        // 1. 오프스크린 RenderTarget 뷰 선행 렌더링 (동일 프레임 Read/Write Hazard 방지)
+        for (let i = 0; i < len; i++) {
+            const targetView = viewList[i];
+            if (targetView.renderTarget && !targetView.renderTarget.destroyed) {
+                this.renderToTarget(targetView, targetView.renderTarget);
             }
         }
 
-        const {commandEncoderManager} = redGPUContext;
-        this.#finalRender.render(redGPUContext, viewList_renderPassDescriptorList);
-        commandEncoderManager.submit(COMMAND_ENCODER_TYPE.MAIN);
+        // 2. 메인 화면(스왑체인) 뷰 렌더링
+        const screenViews = this.#screenViews;
+        const screenDescriptors = this.#screenRenderPassDescriptors;
+        screenViews.length = 0;
+        screenDescriptors.length = 0;
 
-        viewList_renderPassDescriptorList.forEach((v, index) => {
-            const targetView = redGPUContext.viewList[index];
+        for (let i = 0; i < len; i++) {
+            const targetView = viewList[i];
+            if (targetView.renderTarget) continue;
+            const {renderPassDescriptor} = this.renderView(targetView);
+            screenViews.push(targetView);
+            screenDescriptors.push(renderPassDescriptor);
+            targetView.renderViewStateData.commandBatchStats = commandEncoderManager.submitAll();
+        }
+
+        if (screenDescriptors.length > 0) {
+            this.#finalRender.render(redGPUContext, screenDescriptors, screenViews);
+            commandEncoderManager.submit(COMMAND_ENCODER_TYPE.MAIN);
+        }
+
+        for (let i = 0, sLen = screenViews.length; i < sLen; i++) {
+            const targetView = screenViews[i];
             targetView.pickingManager?.checkEvents(targetView, time);
             if (targetView.rawCamera.useAutoExposure && targetView.builtInEffectManager.hasAutoExposure) {
                 targetView.builtInEffectManager.autoExposure.resolveReadback();
             }
-        });
+        }
+    }
+
+    /**
+     * [KO] 지정한 `View3D`를 화면이 아닌 오프스크린 `RenderTargetTexture`으로 즉시 렌더링합니다.
+     * [EN] Immediately renders the specified `View3D` into an offscreen `RenderTargetTexture` instead of the screen.
+     *
+     * @param view -
+     * [KO] 오프스크린 렌더링할 `View3D` 인스턴스
+     * [EN] `View3D` instance to render offscreen
+     * @param renderTarget -
+     * [KO] 출력 대상 `RenderTargetTexture` 인스턴스
+     * [EN] Destination `RenderTargetTexture` instance
+     */
+    renderToTarget(view: View3D, renderTarget: RenderTargetTexture): void {
+        if (!view || !renderTarget || renderTarget.destroyed || view.redGPUContext?.destroyed) return;
+        if (!this.#finalRender) this.#finalRender = new FinalRender();
+
+        const {redGPUContext} = view;
+        const {commandEncoderManager} = redGPUContext;
+        const ownsTarget = view.renderTarget === renderTarget;
+
+        view.syncRenderTargetSize(renderTarget);
+        const {renderPassDescriptor} = this.renderView(view);
+        this.#finalRender.renderToTarget(redGPUContext, view, renderPassDescriptor, renderTarget);
+        view.renderViewStateData.commandBatchStats = commandEncoderManager.submitAll();
+
+        if (!ownsTarget) {
+            if (view.renderTarget) {
+                view.syncRenderTargetSize(view.renderTarget);
+            } else {
+                view.setPosition(view.x, view.y);
+                view.setSize(view.width, view.height);
+            }
+        }
     }
 
     /**
