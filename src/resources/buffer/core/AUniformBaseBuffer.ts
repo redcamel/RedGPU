@@ -177,13 +177,17 @@ abstract class AUniformBaseBuffer extends ABaseBuffer {
      * [EN] Value to write (number, boolean, or array)
      */
     writeOnlyBuffer(target: any, value: any) {
+        if (this.#destroyed || !this.gpuBuffer || this.redGPUContext?.destroyed) return;
         if (typeof value === "boolean") {
             value = value ? 1 : 0
         }
+        const view = value instanceof target.View
+            ? value
+            : new target.View(typeof value === "number" ? [value] : value);
         this.redGPUContext.gpuDevice.queue.writeBuffer(
             this.gpuBuffer,
             target.uniformOffset,
-            new target.View(typeof value === "number" ? [value] : value),
+            view,
         )
     }
 }

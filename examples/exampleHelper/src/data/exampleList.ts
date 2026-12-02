@@ -480,6 +480,35 @@ export const ExampleList: ExampleListType = [
                                     en: `An example testing fragment variants of shaders.`
                                 },
                             },
+                            {
+                                name: 'ShaderMaterial',
+                                list: [
+                                    {
+                                        name: 'Toon Shading',
+                                        path: '3d/material/shaderMaterial/toonShading',
+                                        description: {
+                                            ko: 'ShaderMaterial의 fragmentBody로 단계별 툰 셰이딩과 림 라이트를 구현합니다.',
+                                            en: 'Implements stepped toon shading and rim lighting with ShaderMaterial fragmentBody.'
+                                        },
+                                    },
+                                    {
+                                        name: 'Hologram',
+                                        path: '3d/material/shaderMaterial/hologram',
+                                        description: {
+                                            ko: '반투명 ShaderMaterial로 프레넬 발광과 애니메이션 스캔라인 홀로그램을 구현합니다.',
+                                            en: 'Creates a transparent hologram with Fresnel glow and animated scanlines using ShaderMaterial.'
+                                        },
+                                    },
+                                    {
+                                        name: 'Dissolve',
+                                        path: '3d/material/shaderMaterial/dissolve',
+                                        description: {
+                                            ko: 'SimplexTexture 노이즈를 ShaderMaterial에 바인딩해 발광 디졸브 효과를 구현합니다.',
+                                            en: 'Binds a SimplexTexture noise map to ShaderMaterial for a glowing dissolve effect.'
+                                        },
+                                    },
+                                ]
+                            },
 
                         ]
                     },

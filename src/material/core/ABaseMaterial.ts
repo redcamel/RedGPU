@@ -477,21 +477,26 @@ abstract class ABaseMaterial extends ResourceBase {
     _updateBaseProperty() {
         if (this.redGPUContext.destroyed) return;
         const {resourceManager} = this
-        const {members} = this['isPBRMaterial'] ? resourceManager.GLOBAL_FRAGMENT_STRUCT_PBR : this['isBuiltInMaterial'] ? resourceManager.GLOBAL_FRAGMENT_STRUCT_BUILT_IN : this.gpuRenderInfo.fragmentUniformInfo
-        for (const k in members) {
-            const property = this[k]
-            if (property instanceof ColorRGBA) {
-                updateTargetUniform(this, k, property.rgbaNormalLinear);
-            } else if (property instanceof ColorRGB) {
-                updateTargetUniform(this, k, property.rgbNormalLinear);
-            } else {
-                if (!pattern.test(k)) this[k] = property
+        const uniformInfo = this['isPBRMaterial'] ? resourceManager.GLOBAL_FRAGMENT_STRUCT_PBR : this['isBuiltInMaterial'] ? resourceManager.GLOBAL_FRAGMENT_STRUCT_BUILT_IN : this.gpuRenderInfo?.fragmentUniformInfo
+        const members = uniformInfo?.members
+        if (members) {
+            for (const k in members) {
+                if (!(k in this)) continue;
+                const property = this[k]
+                if (property instanceof ColorRGBA) {
+                    updateTargetUniform(this, k, property.rgbaNormalLinear);
+                } else if (property instanceof ColorRGB) {
+                    updateTargetUniform(this, k, property.rgbNormalLinear);
+                } else {
+                    if (!pattern.test(k)) this[k] = property
+                }
             }
         }
 
         const localMembers = this.gpuRenderInfo?.fragmentUniformInfo?.members;
         if (localMembers) {
             for (const k in localMembers) {
+                if (!(k in this)) continue;
                 const property = this[k];
                 if (property instanceof ColorRGBA) {
                     updateTargetUniform(this, k, property.rgbaNormalLinear);
