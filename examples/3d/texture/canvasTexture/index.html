@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <link href="../../../assets/css/example.css" rel="stylesheet">
+    <style>
+        .draw-pad-wrap {
+            position: fixed;
+            top: 84px;
+            left: 20px;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 8px;
+            border-radius: 10px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            backdrop-filter: blur(8px);
+            user-select: none;
+        }
+
+        .draw-pad-title {
+            font: 600 12px/1 system-ui, sans-serif;
+            color: #e2e8f0;
+            letter-spacing: 0.03em;
+        }
+
+        .draw-pad-canvas {
+            width: 200px;
+            height: 200px;
+            border-radius: 6px;
+            cursor: crosshair;
+            display: block;
+            touch-action: none;
+        }
+    </style>
+    <script src="index.js" type="module"></script>
+</head>
+<body>
+</body>
+</html>

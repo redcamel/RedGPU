@@ -553,6 +553,14 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
+                                name: 'CanvasTexture',
+                                path: '3d/texture/canvasTexture',
+                                description: {
+                                    ko: '2D HTMLCanvasElement 드로잉과 실시간 그래픽을 CanvasTexture로 3D 메쉬에 즉시 반영합니다.',
+                                    en: 'Uploads live 2D HTMLCanvasElement drawings and graphics directly onto 3D meshes via CanvasTexture.'
+                                },
+                            },
+                            {
                                 name: 'VideoTexture',
                                 path: '3d/texture/videoTexture',
                                 description: {

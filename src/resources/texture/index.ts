@@ -4,6 +4,7 @@
  * @packageDocumentation
  */
 import BitmapTexture, {BitmapSrcInfo, BitmapTextureOptions} from "./BitmapTexture";
+import CanvasTexture, {CanvasTextureOptions, CanvasTextureSource} from "./CanvasTexture";
 import CubeTexture, {CubeSrcInfo, CubeTextureOptions} from "./CubeTexture";
 import DirectCubeTexture from "./DirectCubeTexture";
 import DirectTexture from "./DirectTexture";
@@ -20,6 +21,9 @@ export {
     BitmapTexture,
     BitmapSrcInfo,
     BitmapTextureOptions,
+    CanvasTexture,
+    CanvasTextureOptions,
+    CanvasTextureSource,
     CubeTexture,
     CubeSrcInfo,
     CubeTextureOptions,
