@@ -553,6 +553,14 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
+                                name: 'VideoTexture',
+                                path: '3d/texture/videoTexture',
+                                description: {
+                                    ko: 'HTMLVideoElement 및 MediaStream을 VideoTexture로 3D 미디어월에 실시간 재생합니다.',
+                                    en: 'Streams an HTMLVideoElement or MediaStream onto a 3D media wall using VideoTexture.'
+                                },
+                            },
+                            {
                                 name: 'Sampler Combination',
                                 path: '3d/texture/samplerCombination',
                                 description: {

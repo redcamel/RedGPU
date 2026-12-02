@@ -12,6 +12,7 @@ import PackedTexture, {ComponentMapping} from "./packedTexture/PackedTexture";
 import DownSampleCubeMapGenerator from "./core/downSampleCubeMapGenerator/DownSampleCubeMapGenerator";
 import MipmapGenerator from "./core/mipmapGenerator/MipmapGenerator";
 import TextureArray, {TextureArrayOptions} from "./TextureArray";
+import VideoTexture, {VideoTextureOptions, VideoTextureSource} from "./VideoTexture";
 
 export * from "./noiseTexture";
 export * from "./ibl";
@@ -32,5 +33,8 @@ export {
     DownSampleCubeMapGenerator,
     MipmapGenerator,
     TextureArray,
-    TextureArrayOptions
+    TextureArrayOptions,
+    VideoTexture,
+    VideoTextureOptions,
+    VideoTextureSource,
 }
