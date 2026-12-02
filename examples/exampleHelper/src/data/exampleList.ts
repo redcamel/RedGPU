@@ -564,8 +564,16 @@ export const ExampleList: ExampleListType = [
                                 name: 'VideoTexture',
                                 path: '3d/texture/videoTexture',
                                 description: {
-                                    ko: 'HTMLVideoElement 및 MediaStream을 VideoTexture로 3D 미디어월에 실시간 재생합니다.',
-                                    en: 'Streams an HTMLVideoElement or MediaStream onto a 3D media wall using VideoTexture.'
+                                    ko: '공개 CC0 비디오 URL 또는 로컬 비디오 파일을 VideoTexture로 3D 미디어월에 재생합니다.',
+                                    en: 'Plays a public CC0 video URL or local video file on a 3D media wall using VideoTexture.'
+                                },
+                            },
+                            {
+                                name: 'VideoTexture (MediaStream)',
+                                path: '3d/texture/videoTextureStream',
+                                description: {
+                                    ko: '2D 캔버스에서 캡처한 실시간 MediaStream을 VideoTexture로 3D 미디어월에 스트리밍합니다.',
+                                    en: 'Streams a live MediaStream captured from a 2D canvas onto a 3D media wall using VideoTexture.'
                                 },
                             },
                             {
