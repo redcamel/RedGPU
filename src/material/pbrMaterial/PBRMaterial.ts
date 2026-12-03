@@ -603,7 +603,7 @@ interface PBRMaterial {
      * [KO] 발광 강도 배율 (`KHR_materials_emissive_strength`)
      * [EN] Emissive strength multiplier (`KHR_materials_emissive_strength`)
      */
-    emissiveStrength: number[]
+    emissiveStrength: number
     /**
      * [KO] 오클루전(AO) 텍스처
      * [EN] Occlusion (AO) texture
@@ -663,7 +663,7 @@ interface PBRMaterial {
      * [KO] `KHR_materials_dispersion` 색분산 강도
      * [EN] `KHR_materials_dispersion` dispersion strength
      */
-    KHR_dispersion: boolean
+    KHR_dispersion: number
 }
 
 /**

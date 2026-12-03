@@ -1,20 +1,17 @@
 import keepLog from "../../../utils/keepLog";
-import {Buffer, BufferView, GLTF} from "../GLTF";
+import {
+    Buffer,
+    BufferView,
+    GLTF,
+    KHRMeshoptCompressionBufferView,
+    MeshoptCompressionFilter,
+    MeshoptCompressionMode
+} from "../GLTF";
 
 const MESHOPT_DECODER_CDN_URL = 'https://cdn.jsdelivr.net/npm/meshoptimizer/meshopt_decoder.module.js';
 
-export type MeshoptCompressionMode = 'ATTRIBUTES' | 'TRIANGLES' | 'INDICES';
-export type MeshoptCompressionFilter = 'NONE' | 'OCTAHEDRAL' | 'QUATERNION' | 'EXPONENTIAL' | 'COLOR';
-
-export interface MeshoptBufferViewExtension {
-    buffer: number;
-    byteOffset?: number;
-    byteLength: number;
-    byteStride: number;
-    count: number;
-    mode: MeshoptCompressionMode;
-    filter?: MeshoptCompressionFilter;
-}
+export type {MeshoptCompressionMode, MeshoptCompressionFilter};
+export type MeshoptBufferViewExtension = KHRMeshoptCompressionBufferView;
 
 export interface MeshoptDecoderLike {
     ready: Promise<void>;
@@ -65,8 +62,7 @@ export const isMeshoptFallbackBuffer = (buffer: Buffer): boolean => {
 export const getMeshoptExtension = (bufferView: BufferView): MeshoptBufferViewExtension | null => {
     const ext = bufferView?.extensions;
     if (!ext) return null;
-    const meshoptExt = ext.KHR_meshopt_compression || ext.EXT_meshopt_compression;
-    return meshoptExt ? (meshoptExt as MeshoptBufferViewExtension) : null;
+    return ext.KHR_meshopt_compression ?? ext.EXT_meshopt_compression ?? null;
 };
 
 /**
