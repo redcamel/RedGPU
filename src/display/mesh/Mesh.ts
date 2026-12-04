@@ -1587,16 +1587,17 @@ class Mesh extends MeshBase {
                     }
 
                     renderViewStateData.renderResults.numDrawCalls++
+                    const particleInstanceCount = this['isInstanceofParticle'] ? (this['maxParticles'] || 1) : 1
                     if (currentGeometry.indexBuffer) {
                         const {indexBuffer} = currentGeometry
                         const {indexCount, triangleCount} = indexBuffer
-                        renderViewStateData.renderResults.numTriangles += triangleCount
-                        renderViewStateData.renderResults.numPoints += indexCount
+                        renderViewStateData.renderResults.numTriangles += triangleCount * particleInstanceCount
+                        renderViewStateData.renderResults.numPoints += indexCount * particleInstanceCount
                     } else {
                         const {vertexBuffer} = currentGeometry
                         const {vertexCount, triangleCount} = vertexBuffer
-                        renderViewStateData.renderResults.numTriangles += triangleCount;
-                        renderViewStateData.renderResults.numPoints += vertexCount
+                        renderViewStateData.renderResults.numTriangles += triangleCount * particleInstanceCount;
+                        renderViewStateData.renderResults.numPoints += vertexCount * particleInstanceCount
                     }
                     let renderBundle = this.#renderBundleList[viewIndex];
                     {
@@ -1954,6 +1955,10 @@ class Mesh extends MeshBase {
 
         bundleEncoder.setPipeline(pipeline)
         bundleEncoder.setVertexBuffer(0, gpuBuffer)
+        const particleInstanceBuffer: GPUBuffer | null | undefined = this['particleInstanceBuffer']
+        if (particleInstanceBuffer) {
+            bundleEncoder.setVertexBuffer(1, particleInstanceBuffer)
+        }
         bundleEncoder.setBindGroup(0, material.isDebuggerMaterial ? view.systemUniform_Debugger_UniformBindGroup : view.systemUniform_Vertex_UniformBindGroup);
         bundleEncoder.setBindGroup(1, vertexUniformBindGroup);
         bundleEncoder.setBindGroup(2, fragmentUniformBindGroup)
@@ -1993,12 +1998,15 @@ class Mesh extends MeshBase {
             drawCommandSlot = this.#drawCommandSlot_LODList[lodIndex]
         }
         this.#checkDrawCommandSlot()
+        const isParticle = Boolean(this['isInstanceofParticle'])
+        const instanceCount = isParticle ? (this['maxParticles'] || 1) : 1
+        const firstInstance = isParticle ? 0 : this.#globalVertexSlotIndex
         if (indexBuffer) {
             const {indexCount} = indexBuffer
-            drawBufferManager.setIndexedIndirectCommand(drawCommandSlot, indexCount, 1, 0, 0, this.#globalVertexSlotIndex)
+            drawBufferManager.setIndexedIndirectCommand(drawCommandSlot, indexCount, instanceCount, 0, 0, firstInstance)
         } else {
             const {vertexCount} = vertexBuffer
-            drawBufferManager.setIndirectCommand(drawCommandSlot, vertexCount, 1, 0, this.#globalVertexSlotIndex)
+            drawBufferManager.setIndirectCommand(drawCommandSlot, vertexCount, instanceCount, 0, firstInstance)
         }
     }
 

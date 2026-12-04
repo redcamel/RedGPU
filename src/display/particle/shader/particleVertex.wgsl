@@ -1,0 +1,123 @@
+#redgpu_include SYSTEM_UNIFORM;
+
+struct ParticleVertexUniforms {
+    renderConfig0: vec4<u32>, // x: renderMode (0=billboard, 1=stretched, 2=mesh), y: simulationSpace (0=world, 1=local), z: globalVertexSlotIndex, w: flags
+    renderConfig1: vec4<f32>, // x: startAlpha, y: endAlpha, z: stretchLengthScale, w: stretchSpeedScale
+};
+
+@group(1) @binding(0) var<uniform> vertexUniforms: ParticleVertexUniforms;
+
+struct InputData {
+    @location(0) a_position: vec3<f32>,
+    @location(1) a_normal: vec3<f32>,
+    @location(2) a_uv: vec2<f32>,
+    @location(3) a_tangent: vec4<f32>,
+    @location(4) p_posAge: vec4<f32>,  // xyz: position, w: age
+    @location(5) p_velLife: vec4<f32>, // xyz: velocity, w: life
+    @location(6) p_rotSize: vec4<f32>, // xyz: rotation, w: size
+};
+
+struct VertexOutput {
+    @builtin(position) position: vec4<f32>,
+    @location(0) vertexPosition: vec3<f32>,
+    @location(1) vertexNormal: vec3<f32>,
+    @location(2) uv: vec2<f32>,
+    @location(7) currentClipPos: vec4<f32>,
+    @location(8) prevClipPos: vec4<f32>,
+    @location(9) @interpolate(flat) globalFragmentSlotIndex: u32,
+    @location(11) combinedOpacity: f32,
+    @location(14) @interpolate(flat) receiveShadow: f32,
+    @location(15) @interpolate(flat) pickingId: vec4<f32>,
+};
+
+fn rotationMat3(t: vec3<f32>) -> mat3x3<f32> {
+    let sx = sin(t.x); let cx = cos(t.x);
+    let sy = sin(t.y); let cy = cos(t.y);
+    let sz = sin(t.z); let cz = cos(t.z);
+
+    let mx = mat3x3<f32>(
+        1.0, 0.0, 0.0,
+        0.0, cx, -sx,
+        0.0, sx, cx
+    );
+    let my = mat3x3<f32>(
+        cy, 0.0, sy,
+        0.0, 1.0, 0.0,
+        -sy, 0.0, cy
+    );
+    let mz = mat3x3<f32>(
+        cz, -sz, 0.0,
+        sz, cz, 0.0,
+        0.0, 0.0, 1.0
+    );
+    return mx * my * mz;
+}
+
+@vertex
+fn main(inputData: InputData) -> VertexOutput {
+    var output: VertexOutput;
+
+    let age = inputData.p_posAge.w;
+    let life = inputData.p_velLife.w;
+    let size = inputData.p_rotSize.w;
+
+    // Dead 또는 크기 0 파티클 즉시 클리핑 (Fragment 비용 0)
+    if (life <= 0.0 || age >= life || size <= 0.0) {
+        output.position = vec4<f32>(0.0, 0.0, 0.0, 0.0);
+        return output;
+    }
+
+    let u_projectionViewMatrix = systemUniforms.projection.projectionViewMatrix;
+    let u_viewMatrix = systemUniforms.camera.viewMatrix;
+
+    let globalVertexData = globalVertexSSBO[vertexUniforms.renderConfig0.z];
+    let u_modelMatrix = globalVertexData.matrixList.modelMatrix;
+
+    let renderMode = vertexUniforms.renderConfig0.x;
+    let isLocalSpace = vertexUniforms.renderConfig0.y == 1u;
+
+    var worldCenter = inputData.p_posAge.xyz;
+    if (isLocalSpace) {
+        worldCenter = (u_modelMatrix * vec4<f32>(worldCenter, 1.0)).xyz;
+    }
+
+    var worldVertexPos: vec3<f32>;
+    var worldNormal: vec3<f32>;
+
+    if (renderMode == 2u) {
+        // 3D Mesh 모드 (정규직교 3x3 회전 행렬 — mat4_inverse 불필요)
+        let rotMat = rotationMat3(inputData.p_rotSize.xyz);
+        worldVertexPos = worldCenter + rotMat * (inputData.a_position * size);
+        worldNormal = rotMat * inputData.a_normal;
+    } else {
+        // Billboard 모드 (카메라 View 행렬에서 Right/Up/Forward 직접 추출)
+        let camRight = vec3<f32>(u_viewMatrix[0][0], u_viewMatrix[1][0], u_viewMatrix[2][0]);
+        let camUp = vec3<f32>(u_viewMatrix[0][1], u_viewMatrix[1][1], u_viewMatrix[2][1]);
+        let camForward = vec3<f32>(u_viewMatrix[0][2], u_viewMatrix[1][2], u_viewMatrix[2][2]);
+
+        let rotZ = inputData.p_rotSize.z;
+        let c = cos(rotZ);
+        let s = sin(rotZ);
+        let rx = inputData.a_position.x * c - inputData.a_position.y * s;
+        let ry = inputData.a_position.x * s + inputData.a_position.y * c;
+
+        worldVertexPos = worldCenter + (camRight * rx + camUp * ry) * size;
+        worldNormal = camForward;
+    }
+
+    let clipPos = u_projectionViewMatrix * vec4<f32>(worldVertexPos, 1.0);
+    let lifeRatio = clamp(age / max(life, 1e-5), 0.0, 1.0);
+    let alphaFactor = mix(vertexUniforms.renderConfig1.x, vertexUniforms.renderConfig1.y, lifeRatio);
+
+    output.position = clipPos;
+    output.vertexPosition = worldVertexPos;
+    output.vertexNormal = worldNormal;
+    output.uv = inputData.a_uv;
+    output.currentClipPos = clipPos;
+    output.prevClipPos = clipPos;
+    output.globalFragmentSlotIndex = globalVertexData.globalFragmentSlotIndex;
+    output.combinedOpacity = globalVertexData.combinedOpacity * alphaFactor;
+    output.receiveShadow = 0.0;
+    output.pickingId = vec4<f32>(0.0);
+    return output;
+}
