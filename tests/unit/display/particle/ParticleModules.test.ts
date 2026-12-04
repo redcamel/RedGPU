@@ -1,5 +1,6 @@
 import {beforeAll, describe, expect, it} from 'vitest';
 import PARTICLE_SHAPE_TYPE from '../../../../src/display/particle/PARTICLE_SHAPE_TYPE';
+import {bakeColorGradientToLUT} from '../../../../src/display/particle/modules/ParticleColorOverLifetimeModule';
 import ParticleEmissionModule from '../../../../src/display/particle/modules/ParticleEmissionModule';
 import ParticleShapeModule from '../../../../src/display/particle/modules/ParticleShapeModule';
 
@@ -91,7 +92,7 @@ describe('Display.Particle Modules (Stage 1~2)', () => {
         expect(simParams[42]).toBe(1.0); // emitFromShell
     });
 
-    it('ParticleShapeModule.setSourceMesh builds exact area-proportional CDF and skips degenerate triangles', () => {
+    it('ParticleShapeModule.setSourceGeometry builds exact area-proportional CDF and skips degenerate triangles', () => {
         const {redGPUContext, uploadedBuffers, destroyedBuffers} = createMockContext();
         let notifyCount = 0;
         const shape = new ParticleShapeModule(redGPUContext as any, () => {
@@ -119,10 +120,10 @@ describe('Display.Particle Modules (Stage 1~2)', () => {
             indexBuffer: null,
         };
 
-        shape.setSourceMesh(mockGeometry as any);
+        shape.setSourceGeometry(mockGeometry as any);
 
         expect(notifyCount).toBe(1);
-        expect(shape.meshTriCount).toBe(2); // 퇴화 삼각형 1개 제외
+        expect(shape.meshTriangleCount).toBe(2); // 퇴화 삼각형 1개 제외
         expect(uploadedBuffers.length).toBe(1);
 
         const packed = uploadedBuffers[0];
@@ -139,6 +140,34 @@ describe('Display.Particle Modules (Stage 1~2)', () => {
         // destroy 시 버퍼 지연 해제 검증
         shape.destroy();
         expect(destroyedBuffers.length).toBe(1);
-        expect(shape.meshTriCount).toBe(0);
+        expect(shape.meshTriangleCount).toBe(0);
+    });
+
+    it('bakeColorGradientToLUT interpolates unsorted multi-stop RGBA8 gradients accurately', () => {
+        const lut = new Uint8Array(5 * 4); // width = 5 -> time = 0, 0.25, 0.5, 0.75, 1.0
+        bakeColorGradientToLUT(
+            [
+                {time: 1.0, color: [0.0, 0.0, 1.0, 0.0]},
+                {time: 0.0, color: [1.0, 0.0, 0.0, 1.0]},
+            ],
+            lut,
+            5
+        );
+
+        // t = 0.0 -> red, alpha 255
+        expect(lut[0]).toBe(255);
+        expect(lut[2]).toBe(0);
+        expect(lut[3]).toBe(255);
+
+        // t = 0.5 (index 2) -> purple (128, 0, 128, 128)
+        expect(lut[8]).toBe(128);
+        expect(lut[9]).toBe(0);
+        expect(lut[10]).toBe(128);
+        expect(lut[11]).toBe(128);
+
+        // t = 1.0 (index 4) -> blue, alpha 0
+        expect(lut[16]).toBe(0);
+        expect(lut[18]).toBe(255);
+        expect(lut[19]).toBe(0);
     });
 });

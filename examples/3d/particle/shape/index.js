@@ -26,7 +26,6 @@ RedGPU.init(
         redGPUContext.addView(view);
 
         view.grid = true;
-        view.axis = false;
 
         const emitter = createShapeEmitter(redGPUContext, scene);
 
@@ -44,32 +43,21 @@ RedGPU.init(
 );
 
 const createShapeEmitter = (redGPUContext, scene) => {
-    const emitter = new RedGPU.Display.ParticleEmitter(redGPUContext, {
-        maxParticles: 15000,
-        simulationSpace: RedGPU.Display.PARTICLE_SIMULATION_SPACE.WORLD,
-    });
+    const emitter = new RedGPU.Display.ParticleEmitter(redGPUContext, {maxParticles: 15000});
     emitter.y = 3;
     emitter.emission.rate = 3000;
-    emitter.lifeRange = [1.0, 2.0];
+    emitter.lifetimeRange = [1.0, 2.0];
     emitter.speedRange = [0.1, 0.35];
     emitter.startSizeRange = [0.1, 0.22];
     emitter.endSizeRange = [0.0, 0.04];
     emitter.gravity = [0, 0, 0];
     emitter.drag = 1.5;
-    emitter.startAlpha = 0.9;
-    emitter.endAlpha = 0.0;
 
     emitter.shape.type = RedGPU.Display.PARTICLE_SHAPE_TYPE.CONE;
-    emitter.shape.radius = 2.0;
     emitter.shape.innerRadius = 1.2;
-    emitter.shape.angle = 25;
-    emitter.shape.height = 3.0;
     emitter.shape.boxSize = [5, 5, 5];
-    emitter.shape.setSourceMesh(new RedGPU.Primitive.Torus(redGPUContext, 3.0, 0.8, 24, 36));
-
-    const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/particle/particle2.png');
-    emitter.material.diffuseTexture = texture;
-    emitter.material.blendColorState.dstFactor = RedGPU.GPU_BLEND_FACTOR.ONE;
+    emitter.shape.setSourceGeometry(new RedGPU.Primitive.Torus(redGPUContext, 3.0, 0.8, 24, 36));
+    emitter.material.diffuseTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/particle/particle2.png');
 
     scene.addChild(emitter);
     return emitter;
@@ -84,8 +72,8 @@ const renderTestPane = (redGPUContext, emitter) => {
                 speedMin: emitter.speedRange[0],
                 speedMax: emitter.speedRange[1],
                 gravityY: emitter.gravity[1],
-                lifeMin: emitter.lifeRange[0],
-                lifeMax: emitter.lifeRange[1],
+                lifeMin: emitter.lifetimeRange[0],
+                lifeMax: emitter.lifetimeRange[1],
                 startSizeMax: emitter.startSizeRange[1],
                 endSizeMax: emitter.endSizeRange[1],
                 texture: '../../../assets/particle/particle2.png',
@@ -116,11 +104,11 @@ const renderTestPane = (redGPUContext, emitter) => {
                 options: {Torus: 'Torus', Sphere: 'Sphere', Box: 'Box'},
             }).on('change', (ev) => {
                 if (ev.value === 'Torus') {
-                    emitter.shape.setSourceMesh(new RedGPU.Primitive.Torus(redGPUContext, 3.0, 0.8, 24, 36));
+                    emitter.shape.setSourceGeometry(new RedGPU.Primitive.Torus(redGPUContext, 3.0, 0.8, 24, 36));
                 } else if (ev.value === 'Sphere') {
-                    emitter.shape.setSourceMesh(new RedGPU.Primitive.Sphere(redGPUContext, 3.2, 24, 24));
+                    emitter.shape.setSourceGeometry(new RedGPU.Primitive.Sphere(redGPUContext, 3.2, 24, 24));
                 } else {
-                    emitter.shape.setSourceMesh(new RedGPU.Primitive.Box(redGPUContext, 4.5, 4.5, 4.5));
+                    emitter.shape.setSourceGeometry(new RedGPU.Primitive.Box(redGPUContext, 4.5, 4.5, 4.5));
                 }
             });
             shapeFolder.addBinding(emitter.shape, 'randomizeDirection', {min: 0, max: 1, step: 0.05});
@@ -160,10 +148,10 @@ const renderTestPane = (redGPUContext, emitter) => {
                 emitter.speedRange = [Math.min(state.speedMin, state.speedMax), state.speedMax];
             });
             physicsFolder.addBinding(state, 'lifeMin', {min: 0.1, max: 10, step: 0.1}).on('change', () => {
-                emitter.lifeRange = [state.lifeMin, Math.max(state.lifeMax, state.lifeMin)];
+                emitter.lifetimeRange = [state.lifeMin, Math.max(state.lifeMax, state.lifeMin)];
             });
             physicsFolder.addBinding(state, 'lifeMax', {min: 0.1, max: 10, step: 0.1}).on('change', () => {
-                emitter.lifeRange = [Math.min(state.lifeMin, state.lifeMax), state.lifeMax];
+                emitter.lifetimeRange = [Math.min(state.lifeMin, state.lifeMax), state.lifeMax];
             });
             physicsFolder.addBinding(state, 'startSizeMax', {min: 0.05, max: 2, step: 0.02}).on('change', (ev) => {
                 emitter.startSizeRange = [ev.value * 0.45, ev.value];

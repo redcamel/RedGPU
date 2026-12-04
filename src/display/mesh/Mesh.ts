@@ -1587,7 +1587,7 @@ class Mesh extends MeshBase {
                     }
 
                     renderViewStateData.renderResults.numDrawCalls++
-                    const particleInstanceCount = this['isInstanceofParticle'] ? (this['maxParticles'] || 1) : 1
+                    const particleInstanceCount = this['isParticleEmitter'] ? (this['maxParticles'] || 1) : 1
                     if (currentGeometry.indexBuffer) {
                         const {indexBuffer} = currentGeometry
                         const {indexCount, triangleCount} = indexBuffer
@@ -1668,7 +1668,7 @@ class Mesh extends MeshBase {
                         bundleListRender2PathLayer[bundleListRender2PathLayer.length] = renderBundle
                         // @ts-ignore
                         renderBundle.mesh = this
-                    } else if (this['isInstanceofParticle']) {
+                    } else if (this['isParticleEmitter']) {
                         bundleListParticleLayer[bundleListParticleLayer.length] = renderBundle
                     } else if (currentMaterial.transparent) {
                         bundleListTransparentLayer[bundleListTransparentLayer.length] = renderBundle
@@ -1998,7 +1998,7 @@ class Mesh extends MeshBase {
             drawCommandSlot = this.#drawCommandSlot_LODList[lodIndex]
         }
         this.#checkDrawCommandSlot()
-        const isParticle = Boolean(this['isInstanceofParticle'])
+        const isParticle = Boolean(this['isParticleEmitter'])
         const instanceCount = isParticle ? (this['maxParticles'] || 1) : 1
         const firstInstance = isParticle ? 0 : this.#globalVertexSlotIndex
         if (indexBuffer) {

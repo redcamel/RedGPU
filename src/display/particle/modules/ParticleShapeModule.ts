@@ -39,7 +39,7 @@ class ParticleShapeModule {
     #randomizeDirection: number = 0.0;
 
     #meshSurfaceBuffer: GPUBuffer | null = null;
-    #meshTriCount: number = 0;
+    #meshTriangleCount: number = 0;
 
     constructor(redGPUContext: RedGPUContext, onMeshBufferChanged: () => void) {
         this.#redGPUContext = redGPUContext;
@@ -158,8 +158,8 @@ class ParticleShapeModule {
      * [KO] 현재 `MeshSurface`에 등록된 유효 삼각형 개수를 반환합니다.
      * [EN] Returns the number of valid triangles currently uploaded for `MeshSurface` emission.
      */
-    get meshTriCount(): number {
-        return this.#meshTriCount;
+    get meshTriangleCount(): number {
+        return this.#meshTriangleCount;
     }
 
     /**
@@ -170,13 +170,13 @@ class ParticleShapeModule {
      * [KO] 표면 방출에 사용할 `Geometry` 또는 `Primitive` (`null` 전달 시 해제)
      * [EN] `Geometry` or `Primitive` to emit from (`null` to clear)
      */
-    setSourceMesh(geometry: Geometry | Primitive | null): void {
+    setSourceGeometry(geometry: Geometry | Primitive | null): void {
         const {gpuDevice, commandEncoderManager} = this.#redGPUContext;
         const prevBuffer = this.#meshSurfaceBuffer;
 
         if (!geometry || !geometry.vertexBuffer) {
             this.#meshSurfaceBuffer = null;
-            this.#meshTriCount = 0;
+            this.#meshTriangleCount = 0;
             if (prevBuffer) {
                 commandEncoderManager.addDeferredDestroy(prevBuffer);
             }
@@ -189,7 +189,7 @@ class ParticleShapeModule {
         const stride = vertexBuffer.stride;
         if (!vData || stride < 3) {
             this.#meshSurfaceBuffer = null;
-            this.#meshTriCount = 0;
+            this.#meshTriangleCount = 0;
             if (prevBuffer) {
                 commandEncoderManager.addDeferredDestroy(prevBuffer);
             }
@@ -201,7 +201,7 @@ class ParticleShapeModule {
         const rawTriCount = iData ? Math.floor(iData.length / 3) : Math.floor(vertexBuffer.vertexCount / 3);
         if (rawTriCount <= 0) {
             this.#meshSurfaceBuffer = null;
-            this.#meshTriCount = 0;
+            this.#meshTriangleCount = 0;
             if (prevBuffer) {
                 commandEncoderManager.addDeferredDestroy(prevBuffer);
             }
@@ -247,7 +247,7 @@ class ParticleShapeModule {
 
         if (validCount === 0 || totalArea2 <= 0) {
             this.#meshSurfaceBuffer = null;
-            this.#meshTriCount = 0;
+            this.#meshTriangleCount = 0;
             if (prevBuffer) {
                 commandEncoderManager.addDeferredDestroy(prevBuffer);
             }
@@ -315,7 +315,7 @@ class ParticleShapeModule {
         gpuDevice.queue.writeBuffer(nextBuffer, 0, packed);
 
         this.#meshSurfaceBuffer = nextBuffer;
-        this.#meshTriCount = validCount;
+        this.#meshTriangleCount = validCount;
 
         if (prevBuffer) {
             commandEncoderManager.addDeferredDestroy(prevBuffer);
@@ -342,7 +342,7 @@ class ParticleShapeModule {
         }
 
         data[40] = Math.min(this.#innerRadius, this.#radius);
-        data[41] = this.#meshTriCount;
+        data[41] = this.#meshTriangleCount;
         data[42] = this.#emitFromShell ? 1.0 : 0.0;
         data[43] = this.#randomizeDirection;
     }
@@ -355,7 +355,7 @@ class ParticleShapeModule {
         if (this.#meshSurfaceBuffer) {
             this.#redGPUContext.commandEncoderManager.addDeferredDestroy(this.#meshSurfaceBuffer);
             this.#meshSurfaceBuffer = null;
-            this.#meshTriCount = 0;
+            this.#meshTriangleCount = 0;
         }
     }
 }

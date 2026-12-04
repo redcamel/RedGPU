@@ -1,7 +1,7 @@
 #redgpu_include SYSTEM_UNIFORM;
 
 struct ParticleVertexUniforms {
-    renderConfig0: vec4<u32>, // x: renderMode (0=billboard, 1=stretched, 2=mesh), y: simulationSpace (0=world, 1=local), z: globalVertexSlotIndex, w: flags
+    renderConfig0: vec4<u32>, // x: renderMode (0=billboard, 1=stretched, 2=mesh), y: simulationSpace (0=world, 1=local), z: globalVertexSlotIndex, w: flags (bit0: useColorLut)
     renderConfig1: vec4<f32>, // x: startAlpha, y: endAlpha, z: stretchLengthScale, w: stretchSpeedScale
 };
 
@@ -26,6 +26,7 @@ struct VertexOutput {
     @location(8) prevClipPos: vec4<f32>,
     @location(9) @interpolate(flat) globalFragmentSlotIndex: u32,
     @location(11) combinedOpacity: f32,
+    @location(12) particleLifeRatio: f32,
     @location(14) @interpolate(flat) receiveShadow: f32,
     @location(15) @interpolate(flat) pickingId: vec4<f32>,
 };
@@ -140,7 +141,12 @@ fn main(inputData: InputData) -> VertexOutput {
 
     let clipPos = u_projectionViewMatrix * vec4<f32>(worldVertexPos, 1.0);
     let lifeRatio = clamp(age / max(life, 1e-5), 0.0, 1.0);
-    let alphaFactor = mix(vertexUniforms.renderConfig1.x, vertexUniforms.renderConfig1.y, lifeRatio);
+    let useColorLut = (vertexUniforms.renderConfig0.w & 1u) != 0u;
+    let alphaFactor = select(
+        mix(vertexUniforms.renderConfig1.x, vertexUniforms.renderConfig1.y, lifeRatio),
+        1.0,
+        useColorLut
+    );
 
     output.position = clipPos;
     output.vertexPosition = worldVertexPos;
@@ -150,6 +156,7 @@ fn main(inputData: InputData) -> VertexOutput {
     output.prevClipPos = clipPos;
     output.globalFragmentSlotIndex = globalVertexData.globalFragmentSlotIndex;
     output.combinedOpacity = globalVertexData.combinedOpacity * alphaFactor;
+    output.particleLifeRatio = lifeRatio;
     output.receiveShadow = 0.0;
     output.pickingId = vec4<f32>(0.0);
     return output;

@@ -389,10 +389,20 @@ class DataTexture extends ADirectTexture {
     }
 
     #validateRegion(x: number, y: number, width: number, height: number): void {
-        validateUintRange(x, 0, this.#width - 1);
-        validateUintRange(y, 0, this.#height - 1);
-        validateUintRange(width, 1, this.#width);
-        validateUintRange(height, 1, this.#height);
+        if (this.#width === 1) {
+            if (x !== 0) consoleAndThrowError(`DataTexture: x must be 0 when width is 1. (received: ${x})`);
+            if (width !== 1) consoleAndThrowError(`DataTexture: region width must be 1 when texture width is 1. (received: ${width})`);
+        } else {
+            validateUintRange(x, 0, this.#width - 1);
+            validateUintRange(width, 1, this.#width);
+        }
+        if (this.#height === 1) {
+            if (y !== 0) consoleAndThrowError(`DataTexture: y must be 0 when height is 1. (received: ${y})`);
+            if (height !== 1) consoleAndThrowError(`DataTexture: region height must be 1 when texture height is 1. (received: ${height})`);
+        } else {
+            validateUintRange(y, 0, this.#height - 1);
+            validateUintRange(height, 1, this.#height);
+        }
         if (x + width > this.#width || y + height > this.#height) {
             consoleAndThrowError(
                 `DataTexture: updateData region (${x}, ${y}, ${width}x${height}) exceeds texture bounds (${this.#width}x${this.#height}).`

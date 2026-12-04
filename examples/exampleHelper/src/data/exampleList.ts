@@ -1097,6 +1097,14 @@ export const ExampleList: ExampleListType = [
                                     ko: '속도 벡터 방향으로 정렬되고 속력에 비례해 신장되는 Stretched Billboard 파티클(스파크 분수·폭우 프리셋)을 시연합니다.',
                                     en: 'Demonstrates velocity-aligned Stretched Billboard particles with Sparks Fountain and Rain presets.'
                                 }
+                            },
+                            {
+                                name: 'Particle Material & Color LUT',
+                                path: '3d/particle/particleMaterial',
+                                description: {
+                                    ko: 'ParticleMaterial의 3종 블렌드 프리셋(Additive, Alpha, Premultiplied)과 64×1 DataTexture 1D LUT 수명별 색상/알파 보간을 시연합니다.',
+                                    en: 'Demonstrates ParticleMaterial blend presets (Additive, Alpha, Premultiplied) and 64×1 DataTexture 1D LUT Color over Lifetime gradients.'
+                                }
                             }
                         ]
                     },

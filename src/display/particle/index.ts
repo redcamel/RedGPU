@@ -8,6 +8,11 @@ import PARTICLE_COLLISION_MODE from "./PARTICLE_COLLISION_MODE";
 import PARTICLE_RENDER_MODE from "./PARTICLE_RENDER_MODE";
 import PARTICLE_SHAPE_TYPE from "./PARTICLE_SHAPE_TYPE";
 import PARTICLE_SIMULATION_SPACE from "./PARTICLE_SIMULATION_SPACE";
+import ParticleMaterial from "./material/ParticleMaterial";
+import ParticleColorOverLifetimeModule, {
+    bakeColorGradientToLUT,
+    ParticleColorStop
+} from "./modules/ParticleColorOverLifetimeModule";
 import ParticleEmissionModule from "./modules/ParticleEmissionModule";
 import ParticleShapeModule from "./modules/ParticleShapeModule";
 import ParticleEmitter, {ParticleEmitterOptions} from "./ParticleEmitter";
@@ -18,8 +23,11 @@ export {
     PARTICLE_RENDER_MODE,
     PARTICLE_SHAPE_TYPE,
     PARTICLE_SIMULATION_SPACE,
+    ParticleMaterial,
+    ParticleColorOverLifetimeModule,
+    bakeColorGradientToLUT,
     ParticleEmissionModule,
     ParticleShapeModule,
     ParticleEmitter,
 };
-export type {ParticleEmitterOptions};
+export type {ParticleEmitterOptions, ParticleColorStop};

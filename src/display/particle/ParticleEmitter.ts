@@ -1,6 +1,5 @@
 import RedGPUContext from "../../context/RedGPUContext";
 import Geometry from "../../geometry/Geometry";
-import BitmapMaterial from "../../material/bitmapMaterial/BitmapMaterial";
 import Plane from "../../primitive/Plane";
 import Primitive from "../../primitive/core/Primitive";
 import validateUintRange from "../../runtimeChecker/validateFunc/validateUintRange";
@@ -8,6 +7,8 @@ import Mesh from "../mesh/Mesh";
 import RenderViewStateData from "../view/core/RenderViewStateData";
 import PARTICLE_RENDER_MODE from "./PARTICLE_RENDER_MODE";
 import PARTICLE_SIMULATION_SPACE from "./PARTICLE_SIMULATION_SPACE";
+import ParticleMaterial from "./material/ParticleMaterial";
+import ParticleColorOverLifetimeModule from "./modules/ParticleColorOverLifetimeModule";
 import ParticleEmissionModule from "./modules/ParticleEmissionModule";
 import ParticleShapeModule from "./modules/ParticleShapeModule";
 import computeModuleSource from "./shader/compute.wgsl";
@@ -115,7 +116,7 @@ interface ParticleEmitter {
      * [KO] `ParticleEmitter` 인스턴스 판별 식별자
      * [EN] Identifier for determining whether an object is a `ParticleEmitter` instance
      */
-    isInstanceofParticle: boolean;
+    isParticleEmitter: boolean;
 }
 
 /**
@@ -136,6 +137,7 @@ class ParticleEmitter extends Mesh {
 
     #emission: ParticleEmissionModule = new ParticleEmissionModule();
     #shape: ParticleShapeModule;
+    #colorOverLifetime: ParticleColorOverLifetimeModule;
     #isPlaying: boolean = true;
     #elapsedTime: number = 0;
     #pendingBurstCount: number = 0;
@@ -210,11 +212,23 @@ class ParticleEmitter extends Mesh {
         this.#shape = new ParticleShapeModule(redGPUContext, () => {
             this.#dirtyComputeBindGroup = true;
         });
+        this.#colorOverLifetime = new ParticleColorOverLifetimeModule(redGPUContext, () => {
+            this.#syncColorLutToMaterial();
+            this.#dirtyVertexUniform = true;
+        });
         this.#billboardGeometry = new Plane(redGPUContext);
         super.geometry = this.#billboardGeometry;
-        this.material = new BitmapMaterial(redGPUContext);
+        this.material = new ParticleMaterial(redGPUContext);
         this.depthStencilState.depthWriteEnabled = false;
         this.ignoreFrustumCulling = true;
+    }
+
+    /**
+     * [KO] 수명별 다중 색상/알파 그라디언트(1D LUT)를 제어하는 모듈을 반환합니다.
+     * [EN] Returns the Color over Lifetime (1D LUT) module.
+     */
+    get colorOverLifetime(): ParticleColorOverLifetimeModule {
+        return this.#colorOverLifetime;
     }
 
     /**
@@ -247,6 +261,17 @@ class ParticleEmitter extends Mesh {
         this.#meshGeometry = value;
         if (this.#renderMode === PARTICLE_RENDER_MODE.MESH) {
             super.geometry = value || this.#billboardGeometry;
+        }
+    }
+
+    get material(): any {
+        return super.material;
+    }
+
+    set material(value: any) {
+        super.material = value;
+        if (this.#colorOverLifetime) {
+            this.#syncColorLutToMaterial();
         }
     }
 
@@ -340,11 +365,11 @@ class ParticleEmitter extends Mesh {
      * [KO] 파티클 수명 범위 `[min, max]` (초)를 조회하거나 설정합니다.
      * [EN] Gets or sets the particle lifetime range `[min, max]` in seconds.
      */
-    get lifeRange(): [number, number] {
+    get lifetimeRange(): [number, number] {
         return [this.#lifeMin, this.#lifeMax];
     }
 
-    set lifeRange(value: [number, number]) {
+    set lifetimeRange(value: [number, number]) {
         this.#lifeMin = Math.max(value[0], 0.001);
         this.#lifeMax = Math.max(value[1], this.#lifeMin);
     }
@@ -600,6 +625,7 @@ class ParticleEmitter extends Mesh {
         this.#destroyed = true;
         const {commandEncoderManager} = this.redGPUContext;
         this.#shape.destroy();
+        this.#colorOverLifetime.destroy();
         if (this.#simParamBuffer) {
             commandEncoderManager.addDeferredDestroy(this.#simParamBuffer);
             this.#simParamBuffer = null;
@@ -621,6 +647,12 @@ class ParticleEmitter extends Mesh {
         computePass.setBindGroup(0, this.#computeBindGroup);
         computePass.dispatchWorkgroups(Math.ceil(this.#maxParticles / COMPUTE_WORKGROUP_SIZE));
     };
+
+    #syncColorLutToMaterial(): void {
+        if (this.material instanceof ParticleMaterial) {
+            this.material.colorLutTexture = this.#colorOverLifetime.dataTexture;
+        }
+    }
 
     #initGPUResources(): void {
         const {gpuDevice} = this.redGPUContext;
@@ -719,7 +751,7 @@ class ParticleEmitter extends Mesh {
         this.#vertexUniformU32[0] = renderModeCode;
         this.#vertexUniformU32[1] = this.#simulationSpace === PARTICLE_SIMULATION_SPACE.LOCAL ? 1 : 0;
         this.#vertexUniformU32[2] = this.globalVertexSlotIndex;
-        this.#vertexUniformU32[3] = 0;
+        this.#vertexUniformU32[3] = this.#colorOverLifetime.enabled ? 1 : 0;
 
         this.#vertexUniformF32[0] = this.#startAlpha;
         this.#vertexUniformF32[1] = this.#endAlpha;
@@ -850,7 +882,7 @@ class ParticleEmitter extends Mesh {
     }
 }
 
-Object.defineProperty(ParticleEmitter.prototype, 'isInstanceofParticle', {
+Object.defineProperty(ParticleEmitter.prototype, 'isParticleEmitter', {
     value: true,
     writable: false,
 });

@@ -25,7 +25,6 @@ RedGPU.init(
 
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
         view.grid = true;
-        view.axis = false;
         redGPUContext.addView(view);
 
         const emitter = createStretchedEmitter(redGPUContext, scene);
@@ -50,7 +49,7 @@ const applyPreset = (emitter, presetName) => {
         emitter.shape.boxSize = [24, 1, 24];
         emitter.shape.randomizeDirection = 0.0;
         emitter.emission.rate = 2500;
-        emitter.lifeRange = [0.9, 1.3];
+        emitter.lifetimeRange = [0.9, 1.3];
         emitter.speedRange = [0.0, 0.5];
         emitter.startSizeRange = [0.03, 0.05];
         emitter.endSizeRange = [0.03, 0.05];
@@ -58,8 +57,13 @@ const applyPreset = (emitter, presetName) => {
         emitter.drag = 0.0;
         emitter.stretchLengthScale = 2.0;
         emitter.stretchSpeedScale = 1.1;
-        emitter.startAlpha = 0.85;
-        emitter.endAlpha = 0.35;
+        emitter.material.blendMode = RedGPU.Display.PARTICLE_BLEND_MODE.ADDITIVE;
+        emitter.colorOverLifetime.setGradient([
+            {time: 0.0, color: [0.65, 0.85, 1.0, 0.0]},
+            {time: 0.15, color: [0.7, 0.9, 1.0, 0.85]},
+            {time: 0.85, color: [0.5, 0.75, 1.0, 0.6]},
+            {time: 1.0, color: [0.4, 0.65, 1.0, 0.0]},
+        ]);
     } else {
         // Sparks Fountain
         emitter.setPosition(0, 0.5, 0);
@@ -69,7 +73,7 @@ const applyPreset = (emitter, presetName) => {
         emitter.shape.height = 0;
         emitter.shape.randomizeDirection = 0.15;
         emitter.emission.rate = 1200;
-        emitter.lifeRange = [0.9, 1.8];
+        emitter.lifetimeRange = [0.9, 1.8];
         emitter.speedRange = [10.0, 20.0];
         emitter.startSizeRange = [0.06, 0.12];
         emitter.endSizeRange = [0.02, 0.04];
@@ -77,22 +81,21 @@ const applyPreset = (emitter, presetName) => {
         emitter.drag = 0.25;
         emitter.stretchLengthScale = 1.5;
         emitter.stretchSpeedScale = 1.3;
-        emitter.startAlpha = 1.0;
-        emitter.endAlpha = 0.0;
+        emitter.material.blendMode = RedGPU.Display.PARTICLE_BLEND_MODE.ADDITIVE;
+        emitter.colorOverLifetime.setGradient([
+            {time: 0.0, color: [1.0, 1.0, 0.9, 1.0]},
+            {time: 0.25, color: [1.0, 0.78, 0.2, 1.0]},
+            {time: 0.65, color: [1.0, 0.3, 0.04, 0.85]},
+            {time: 1.0, color: [0.4, 0.05, 0.0, 0.0]},
+        ]);
     }
     emitter.reset();
 };
 
 const createStretchedEmitter = (redGPUContext, scene) => {
-    const emitter = new RedGPU.Display.ParticleEmitter(redGPUContext, {
-        maxParticles: 10000,
-        simulationSpace: RedGPU.Display.PARTICLE_SIMULATION_SPACE.WORLD,
-    });
+    const emitter = new RedGPU.Display.ParticleEmitter(redGPUContext, {maxParticles: 10000});
     emitter.renderMode = RedGPU.Display.PARTICLE_RENDER_MODE.STRETCHED_BILLBOARD;
-
-    const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/particle/particle2.png');
-    emitter.material.diffuseTexture = texture;
-    emitter.material.blendColorState.dstFactor = RedGPU.GPU_BLEND_FACTOR.ONE;
+    emitter.material.diffuseTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/particle/particle2.png');
 
     applyPreset(emitter, 'Sparks Fountain');
     scene.addChild(emitter);
@@ -110,7 +113,7 @@ const renderTestPane = (redGPUContext, emitter) => {
                 speedRange: '',
                 gravity: '',
                 sizeRange: '',
-                lifeRange: '',
+                lifetimeRange: '',
             };
             const syncPresetInfo = () => {
                 const s = emitter.shape;
@@ -120,7 +123,7 @@ const renderTestPane = (redGPUContext, emitter) => {
                 presetInfo.speedRange = `${emitter.speedRange[0]} ~ ${emitter.speedRange[1]} m/s`;
                 presetInfo.gravity = `[${emitter.gravity.join(', ')}]`;
                 presetInfo.sizeRange = `${emitter.startSizeRange[0]}~${emitter.startSizeRange[1]} -> ${emitter.endSizeRange[0]}~${emitter.endSizeRange[1]}`;
-                presetInfo.lifeRange = `${emitter.lifeRange[0]} ~ ${emitter.lifeRange[1]} s`;
+                presetInfo.lifetimeRange = `${emitter.lifetimeRange[0]} ~ ${emitter.lifetimeRange[1]} s`;
             };
             syncPresetInfo();
 
@@ -153,7 +156,7 @@ const renderTestPane = (redGPUContext, emitter) => {
             infoFolder.addBinding(presetInfo, 'speedRange', {readonly: true});
             infoFolder.addBinding(presetInfo, 'gravity', {readonly: true});
             infoFolder.addBinding(presetInfo, 'sizeRange', {readonly: true});
-            infoFolder.addBinding(presetInfo, 'lifeRange', {readonly: true});
+            infoFolder.addBinding(presetInfo, 'lifetimeRange', {readonly: true});
         }
     });
 };
