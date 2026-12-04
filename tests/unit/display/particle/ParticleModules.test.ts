@@ -2,6 +2,7 @@ import {beforeAll, describe, expect, it} from 'vitest';
 import PARTICLE_SHAPE_TYPE from '../../../../src/display/particle/PARTICLE_SHAPE_TYPE';
 import {bakeColorGradientToLUT} from '../../../../src/display/particle/modules/ParticleColorOverLifetimeModule';
 import ParticleEmissionModule from '../../../../src/display/particle/modules/ParticleEmissionModule';
+import ParticleFlipbookModule from '../../../../src/display/particle/modules/ParticleFlipbookModule';
 import ParticleShapeModule from '../../../../src/display/particle/modules/ParticleShapeModule';
 
 beforeAll(() => {
@@ -169,5 +170,27 @@ describe('Display.Particle Modules (Stage 1~2)', () => {
         expect(lut[16]).toBe(0);
         expect(lut[18]).toBe(255);
         expect(lut[19]).toBe(0);
+    });
+
+    it('ParticleFlipbookModule validates columns/rows bounds and triggers change callback', () => {
+        let changeCount = 0;
+        const flipbook = new ParticleFlipbookModule(() => {
+            changeCount++;
+        });
+        expect(flipbook.columns).toBe(1);
+        expect(flipbook.rows).toBe(1);
+        expect(flipbook.cycles).toBe(1.0);
+        expect(flipbook.useFrameBlend).toBe(true);
+
+        flipbook.set(4, 4, false, 2.5);
+        expect(flipbook.columns).toBe(4);
+        expect(flipbook.rows).toBe(4);
+        expect(flipbook.useFrameBlend).toBe(false);
+        expect(flipbook.cycles).toBe(2.5);
+        expect(changeCount).toBe(1);
+
+        expect(() => {
+            flipbook.columns = 0;
+        }).toThrow();
     });
 });

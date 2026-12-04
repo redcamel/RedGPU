@@ -10,6 +10,7 @@ import PARTICLE_SIMULATION_SPACE from "./PARTICLE_SIMULATION_SPACE";
 import ParticleMaterial from "./material/ParticleMaterial";
 import ParticleColorOverLifetimeModule from "./modules/ParticleColorOverLifetimeModule";
 import ParticleEmissionModule from "./modules/ParticleEmissionModule";
+import ParticleFlipbookModule from "./modules/ParticleFlipbookModule";
 import ParticleShapeModule from "./modules/ParticleShapeModule";
 import computeModuleSource from "./shader/compute.wgsl";
 import vertexModuleSource from "./shader/particleVertex.wgsl";
@@ -138,6 +139,7 @@ class ParticleEmitter extends Mesh {
     #emission: ParticleEmissionModule = new ParticleEmissionModule();
     #shape: ParticleShapeModule;
     #colorOverLifetime: ParticleColorOverLifetimeModule;
+    #flipbook: ParticleFlipbookModule;
     #isPlaying: boolean = true;
     #elapsedTime: number = 0;
     #pendingBurstCount: number = 0;
@@ -177,9 +179,10 @@ class ParticleEmitter extends Mesh {
 
     // Zero-GC 사전 할당 버퍼
     #simParamData: Float32Array = new Float32Array(64); // 256 bytes (16 x vec4)
-    #vertexUniformBufferData: ArrayBuffer = new ArrayBuffer(32); // 32 bytes (2 x vec4)
+    #vertexUniformBufferData: ArrayBuffer = new ArrayBuffer(48); // 48 bytes (3 x vec4)
     #vertexUniformU32: Uint32Array = new Uint32Array(this.#vertexUniformBufferData, 0, 4);
     #vertexUniformF32: Float32Array = new Float32Array(this.#vertexUniformBufferData, 16, 4);
+    #vertexUniformFlipbookF32: Float32Array = new Float32Array(this.#vertexUniformBufferData, 32, 4);
     #dirtyVertexUniform: boolean = true;
     #lastSyncedVertexUniformBuffer: GPUBuffer | null = null;
 
@@ -216,6 +219,9 @@ class ParticleEmitter extends Mesh {
             this.#syncColorLutToMaterial();
             this.#dirtyVertexUniform = true;
         });
+        this.#flipbook = new ParticleFlipbookModule(() => {
+            this.#dirtyVertexUniform = true;
+        });
         this.#billboardGeometry = new Plane(redGPUContext);
         super.geometry = this.#billboardGeometry;
         this.material = new ParticleMaterial(redGPUContext);
@@ -229,6 +235,14 @@ class ParticleEmitter extends Mesh {
      */
     get colorOverLifetime(): ParticleColorOverLifetimeModule {
         return this.#colorOverLifetime;
+    }
+
+    /**
+     * [KO] 스프라이트 시트(Flipbook) 타일 애니메이션 및 2프레임 블렌딩을 제어하는 모듈을 반환합니다.
+     * [EN] Returns the Flipbook sprite sheet animation module.
+     */
+    get flipbook(): ParticleFlipbookModule {
+        return this.#flipbook;
     }
 
     /**
@@ -757,6 +771,11 @@ class ParticleEmitter extends Mesh {
         this.#vertexUniformF32[1] = this.#endAlpha;
         this.#vertexUniformF32[2] = this.#stretchLengthScale;
         this.#vertexUniformF32[3] = this.#stretchSpeedScale;
+
+        this.#vertexUniformFlipbookF32[0] = this.#flipbook.columns;
+        this.#vertexUniformFlipbookF32[1] = this.#flipbook.rows;
+        this.#vertexUniformFlipbookF32[2] = this.#flipbook.cycles;
+        this.#vertexUniformFlipbookF32[3] = this.#flipbook.useFrameBlend ? 1.0 : 0.0;
 
         this.redGPUContext.gpuDevice.queue.writeBuffer(
             vertexUniformBuffer,

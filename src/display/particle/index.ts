@@ -14,6 +14,7 @@ import ParticleColorOverLifetimeModule, {
     ParticleColorStop
 } from "./modules/ParticleColorOverLifetimeModule";
 import ParticleEmissionModule from "./modules/ParticleEmissionModule";
+import ParticleFlipbookModule from "./modules/ParticleFlipbookModule";
 import ParticleShapeModule from "./modules/ParticleShapeModule";
 import ParticleEmitter, {ParticleEmitterOptions} from "./ParticleEmitter";
 
@@ -27,6 +28,7 @@ export {
     ParticleColorOverLifetimeModule,
     bakeColorGradientToLUT,
     ParticleEmissionModule,
+    ParticleFlipbookModule,
     ParticleShapeModule,
     ParticleEmitter,
 };

@@ -1,8 +1,9 @@
 #redgpu_include SYSTEM_UNIFORM;
 
 struct ParticleVertexUniforms {
-    renderConfig0: vec4<u32>, // x: renderMode (0=billboard, 1=stretched, 2=mesh), y: simulationSpace (0=world, 1=local), z: globalVertexSlotIndex, w: flags (bit0: useColorLut)
-    renderConfig1: vec4<f32>, // x: startAlpha, y: endAlpha, z: stretchLengthScale, w: stretchSpeedScale
+    renderConfig0: vec4<u32>,  // x: renderMode (0=billboard, 1=stretched, 2=mesh), y: simulationSpace (0=world, 1=local), z: globalVertexSlotIndex, w: flags (bit0: useColorLut)
+    renderConfig1: vec4<f32>,  // x: startAlpha, y: endAlpha, z: stretchLengthScale, w: stretchSpeedScale
+    flipbookConfig: vec4<f32>, // x: columns, y: rows, z: cycles, w: useFrameBlend (0.0 | 1.0)
 };
 
 @group(1) @binding(0) var<uniform> vertexUniforms: ParticleVertexUniforms;
@@ -27,6 +28,7 @@ struct VertexOutput {
     @location(9) @interpolate(flat) globalFragmentSlotIndex: u32,
     @location(11) combinedOpacity: f32,
     @location(12) particleLifeRatio: f32,
+    @location(13) particleFlipbook: vec3<f32>, // xy: next frame UV, z: blend factor (0..1)
     @location(14) @interpolate(flat) receiveShadow: f32,
     @location(15) @interpolate(flat) pickingId: vec4<f32>,
 };
@@ -148,15 +150,41 @@ fn main(inputData: InputData) -> VertexOutput {
         useColorLut
     );
 
+    // Flipbook 스프라이트 시트 타일 UV 및 인접 프레임 블렌드 계수 계산
+    var uv0 = inputData.a_uv;
+    var flipbookData = vec3<f32>(0.0, 0.0, 0.0);
+    let fbCols = max(u32(vertexUniforms.flipbookConfig.x), 1u);
+    let fbRows = max(u32(vertexUniforms.flipbookConfig.y), 1u);
+    if (fbCols > 1u || fbRows > 1u) {
+        let totalFrames = fbCols * fbRows;
+        let f = lifeRatio * f32(totalFrames) * max(vertexUniforms.flipbookConfig.z, 0.01);
+        let frameFloor = u32(floor(f));
+        let idx0 = frameFloor % totalFrames;
+        let idx1 = (idx0 + 1u) % totalFrames;
+        let invGrid = vec2<f32>(1.0 / f32(fbCols), 1.0 / f32(fbRows));
+
+        let col0 = f32(idx0 % fbCols);
+        let row0 = f32(idx0 / fbCols);
+        uv0 = (vec2<f32>(col0, row0) + inputData.a_uv) * invGrid;
+
+        if (vertexUniforms.flipbookConfig.w >= 0.5) {
+            let col1 = f32(idx1 % fbCols);
+            let row1 = f32(idx1 / fbCols);
+            let uv1 = (vec2<f32>(col1, row1) + inputData.a_uv) * invGrid;
+            flipbookData = vec3<f32>(uv1, fract(f));
+        }
+    }
+
     output.position = clipPos;
     output.vertexPosition = worldVertexPos;
     output.vertexNormal = worldNormal;
-    output.uv = inputData.a_uv;
+    output.uv = uv0;
     output.currentClipPos = clipPos;
     output.prevClipPos = clipPos;
     output.globalFragmentSlotIndex = globalVertexData.globalFragmentSlotIndex;
     output.combinedOpacity = globalVertexData.combinedOpacity * alphaFactor;
     output.particleLifeRatio = lifeRatio;
+    output.particleFlipbook = flipbookData;
     output.receiveShadow = 0.0;
     output.pickingId = vec4<f32>(0.0);
     return output;

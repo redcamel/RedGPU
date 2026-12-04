@@ -1110,8 +1110,16 @@ export const ExampleList: ExampleListType = [
                                 name: 'Particle Material & Color LUT',
                                 path: '3d/particle/particleMaterial',
                                 description: {
-                                    ko: 'ParticleMaterial의 3종 블렌드 프리셋(Additive, Alpha, Premultiplied)과 64×1 DataTexture 1D LUT 수명별 색상/알파 보간을 시연합니다.',
-                                    en: 'Demonstrates ParticleMaterial blend presets (Additive, Alpha, Premultiplied) and 64×1 DataTexture 1D LUT Color over Lifetime gradients.'
+                                    ko: 'ParticleMaterial의 3종 블렌드 모드(Additive, Premultiplied, Alpha)와 64×1 DataTexture 1D LUT 수명별 색상·알파 그라디언트를 나란히 비교합니다.',
+                                    en: 'Compares the 3 ParticleMaterial blend modes (Additive, Premultiplied, Alpha) side-by-side with 64×1 DataTexture 1D LUT Color over Lifetime gradients.'
+                                }
+                            },
+                            {
+                                name: 'Particle Flipbook',
+                                path: '3d/particle/flipbook',
+                                description: {
+                                    ko: 'columns × rows 스프라이트 시트 타일 애니메이션과 인접 2프레임 블렌딩(useFrameBlend)을 시연합니다.',
+                                    en: 'Demonstrates columns × rows sprite sheet animation with adjacent 2-frame blending (useFrameBlend).'
                                 }
                             }
                         ]
