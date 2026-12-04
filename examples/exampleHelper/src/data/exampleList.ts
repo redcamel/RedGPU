@@ -1121,6 +1121,14 @@ export const ExampleList: ExampleListType = [
                                     ko: 'columns × rows 스프라이트 시트 타일 애니메이션과 인접 2프레임 블렌딩(useFrameBlend)을 시연합니다.',
                                     en: 'Demonstrates columns × rows sprite sheet animation with adjacent 2-frame blending (useFrameBlend).'
                                 }
+                            },
+                            {
+                                name: 'Soft Particle',
+                                path: '3d/particle/softParticle',
+                                description: {
+                                    ko: '씬 깊이 버퍼와 파티클 선형 뷰 깊이 차이를 이용해 지형·벽 교차 경계를 부드럽게 페이드합니다.',
+                                    en: 'Smoothly fades particle intersection edges against floors and walls using scene linear depth difference.'
+                                }
                             }
                         ]
                     },

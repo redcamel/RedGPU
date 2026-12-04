@@ -243,6 +243,12 @@ class RenderViewStateData {
     };
 
     /**
+     * [KO] 현재 프레임에 Soft Particle(`softParticleDistance > 0`)이 활성화된 파티클 존재 여부
+     * [EN] Whether any particle with Soft Particle (`softParticleDistance > 0`) is active in the current frame
+     */
+    hasSoftParticle: boolean = false;
+
+    /**
      * [KO] 프레임 내 처리할 스킨 메시 목록
      * [EN] List of skin meshes to process in the frame
      */
@@ -332,6 +338,7 @@ class RenderViewStateData {
         renderBundleResults.bundleListRender2PathLayer.length = 0;
         renderBundleResults.bundleListBasicList.length = 0;
         renderBundleResults.bundleListDebuggerLayer.length = 0;
+        this.hasSoftParticle = false;
         this.currentRenderPassEncoder = null;
         this.skinList.length = 0;
         this.animationList.length = 0;

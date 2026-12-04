@@ -20,7 +20,7 @@ struct InputData {
     @location(9) @interpolate(flat) globalFragmentSlotIndex: u32,
     @location(11) combinedOpacity: f32,
     @location(12) particleLifeRatio: f32,
-    @location(13) particleFlipbook: vec3<f32>,
+    @location(13) particleFlipbook: vec4<f32>,
     @location(15) @interpolate(flat) pickingId: vec4<f32>,
 };
 
@@ -47,6 +47,25 @@ fn main(inputData: InputData) -> OutputFragment {
     #redgpu_endIf
 
     finalColor.a = finalColor.a * globalFragmentData.opacity * inputData.combinedOpacity;
+
+    // Soft Particle: 씬 깊이 버퍼와 파티클 프래그먼트 깊이를 동일 함수(getLinearizeDepth)로 선형화해 경계 페이드
+    let softDist = inputData.particleFlipbook.w;
+    if (softDist > 0.0001) {
+        let depthDims = textureDimensions(renderPath1DepthTexture);
+        let depthCoord = clamp(
+            vec2<i32>(inputData.position.xy),
+            vec2<i32>(0),
+            vec2<i32>(depthDims) - vec2<i32>(1)
+        );
+        let cameraNear = systemUniforms.camera.nearClipping;
+        let cameraFar = systemUniforms.camera.farClipping;
+        let sceneRawDepth = textureLoad(renderPath1DepthTexture, depthCoord, 0);
+        let sceneLinearDepth = getLinearizeDepth(sceneRawDepth, cameraNear, cameraFar);
+        let particleLinearDepth = getLinearizeDepth(inputData.position.z, cameraNear, cameraFar);
+        let depthDiff = sceneLinearDepth - particleLinearDepth;
+        let softFade = clamp(depthDiff / softDist, 0.0, 1.0);
+        finalColor.a = finalColor.a * (softFade * softFade * (3.0 - 2.0 * softFade));
+    }
 
     #redgpu_if useTint
     finalColor = getTintBlendMode(finalColor, globalFragmentData.tintBlendMode, globalFragmentData.tint);

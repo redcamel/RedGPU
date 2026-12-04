@@ -12,6 +12,7 @@ import updateJitter from "./helperFunc/updateJitter";
 import updateViewportAndScissor from "./helperFunc/updateViewportAndScissor";
 import GBUFFER_TYPE from "../display/view/core/GBUFFER_TYPE";
 import RenderTargetTexture from "../resources/renderTarget/RenderTargetTexture";
+import SoftParticleRenderPass from "./SoftParticleRenderPass";
 
 
 /**
@@ -35,6 +36,7 @@ class Renderer {
     #finalRender: FinalRender
     #debuggerRenderer: DebuggerRenderer = new DebuggerRenderer()
     #gltfAnimationLooperManager: GltfAnimationLooperManager = new GltfAnimationLooperManager()
+    #softParticleRenderPass: SoftParticleRenderPass = new SoftParticleRenderPass()
     #HD_render
     #screenViews: View3D[] = []
     #screenRenderPassDescriptors: GPURenderPassDescriptor[] = []
@@ -90,6 +92,8 @@ class Renderer {
         this.#finalRender = null
         this.#debuggerRenderer = null
         this.#gltfAnimationLooperManager = null
+        this.#softParticleRenderPass?.destroy()
+        this.#softParticleRenderPass = null
         this.#HD_render = null
     }
 
@@ -296,6 +300,7 @@ class Renderer {
 
             this.#renderPassViewBasicLayer(view, renderPassDescriptor)
             this.#renderPassView2PathLayer(view, renderPassDescriptor, depthStencilAttachment)
+            this.#softParticleRenderPass.render(view, renderPassDescriptor, depthStencilAttachment)
             pickingManager.render(view)
         } else {
             const {
@@ -401,7 +406,7 @@ class Renderer {
             if (bundleListTransparentLayer.length) {
                 viewRenderPassEncoder.executeBundles(sortTransparentObjects(view.rawCamera, bundleListTransparentLayer));
             }
-            if (bundleListParticleLayer.length) {
+            if (bundleListParticleLayer.length && !renderViewStateData.hasSoftParticle) {
                 viewRenderPassEncoder.executeBundles(bundleListParticleLayer);
             }
         });
@@ -411,6 +416,7 @@ class Renderer {
         const {redGPUContext, renderViewStateData} = view
         const {antialiasingManager, commandEncoderManager} = redGPUContext
         const {useMSAA} = antialiasingManager
+        const hasSoftParticlePass = renderViewStateData.hasSoftParticle && renderViewStateData.renderBundleResults.bundleListParticleLayer.length > 0;
 
         if (view.renderViewStateData.renderBundleResults.bundleListRender2PathLayer.length) {
             const {mipmapGenerator} = redGPUContext.resourceManager
@@ -443,7 +449,7 @@ class Renderer {
                 colorAttachments: [...renderPassDescriptor.colorAttachments].map(v => ({
                     ...v,
                     loadOp: v.storeOp === GPU_STORE_OP.DISCARD ? GPU_LOAD_OP.CLEAR : GPU_LOAD_OP.LOAD,
-                    storeOp: useMSAA ? GPU_STORE_OP.DISCARD : v.storeOp
+                    storeOp: (useMSAA && !hasSoftParticlePass) ? GPU_STORE_OP.DISCARD : v.storeOp
                 })),
                 depthStencilAttachment: {
                     ...depthStencilAttachment,
@@ -465,12 +471,12 @@ class Renderer {
                 }
             });
 
-            if (useMSAA && this.#needSingleSampleDepthResolve(view)) {
+            if (useMSAA && this.#needSingleSampleDepthResolve(view) && !hasSoftParticlePass) {
                 commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.MAIN, encoder => {
                     view.viewRenderTextureManager.copyDepthToRenderPath1(encoder);
                 });
             }
-        } else if (useMSAA && this.#needSingleSampleDepthResolve(view)) {
+        } else if (useMSAA && this.#needSingleSampleDepthResolve(view) && !hasSoftParticlePass) {
             commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.MAIN, encoder => {
                 view.viewRenderTextureManager.copyDepthToRenderPath1(encoder);
             });
@@ -501,16 +507,18 @@ class Renderer {
         const needNormal = Boolean(builtInEffectManager?.useSSAO || builtInEffectManager?.useSSR);
         const needMotionVector = Boolean(useTAA || builtInEffectManager?.useDOF);
         const has2PathRender = renderViewStateData.renderBundleResults.bundleListRender2PathLayer.length > 0;
+        const hasSoftParticlePass = renderViewStateData.hasSoftParticle && renderViewStateData.renderBundleResults.bundleListParticleLayer.length > 0;
+        const needMultiPassStore = has2PathRender || hasSoftParticlePass;
 
         const colorStoreOp = useMSAA
-            ? (has2PathRender ? GPU_STORE_OP.STORE : GPU_STORE_OP.DISCARD)
+            ? (needMultiPassStore ? GPU_STORE_OP.STORE : GPU_STORE_OP.DISCARD)
             : GPU_STORE_OP.STORE;
         const normalStoreOp = !needNormal
             ? GPU_STORE_OP.DISCARD
-            : (useMSAA ? (has2PathRender ? GPU_STORE_OP.STORE : GPU_STORE_OP.DISCARD) : GPU_STORE_OP.STORE);
+            : (useMSAA ? (needMultiPassStore ? GPU_STORE_OP.STORE : GPU_STORE_OP.DISCARD) : GPU_STORE_OP.STORE);
         const motionStoreOp = !needMotionVector
             ? GPU_STORE_OP.DISCARD
-            : (useMSAA ? (has2PathRender ? GPU_STORE_OP.STORE : GPU_STORE_OP.DISCARD) : GPU_STORE_OP.STORE);
+            : (useMSAA ? (needMultiPassStore ? GPU_STORE_OP.STORE : GPU_STORE_OP.DISCARD) : GPU_STORE_OP.STORE);
 
         const depthTextureView = viewRenderTextureManager.depthTextureView;
 

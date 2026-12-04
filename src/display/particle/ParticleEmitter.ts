@@ -179,12 +179,14 @@ class ParticleEmitter extends Mesh {
 
     // Zero-GC 사전 할당 버퍼
     #simParamData: Float32Array = new Float32Array(64); // 256 bytes (16 x vec4)
-    #vertexUniformBufferData: ArrayBuffer = new ArrayBuffer(48); // 48 bytes (3 x vec4)
+    #vertexUniformBufferData: ArrayBuffer = new ArrayBuffer(64); // 64 bytes (4 x vec4)
     #vertexUniformU32: Uint32Array = new Uint32Array(this.#vertexUniformBufferData, 0, 4);
     #vertexUniformF32: Float32Array = new Float32Array(this.#vertexUniformBufferData, 16, 4);
     #vertexUniformFlipbookF32: Float32Array = new Float32Array(this.#vertexUniformBufferData, 32, 4);
+    #vertexUniformConfig2F32: Float32Array = new Float32Array(this.#vertexUniformBufferData, 48, 4);
     #dirtyVertexUniform: boolean = true;
     #lastSyncedVertexUniformBuffer: GPUBuffer | null = null;
+    #lastSoftParticleDistance: number = 0;
 
     #simParamBuffer: GPUBuffer | null = null;
     #particleBuffer: GPUBuffer | null = null;
@@ -243,6 +245,21 @@ class ParticleEmitter extends Mesh {
      */
     get flipbook(): ParticleFlipbookModule {
         return this.#flipbook;
+    }
+
+    /**
+     * [KO] 지형·메쉬 교차 경계를 부드럽게 페이드할 Soft Particle 거리(월드 단위, `0`이면 비활성화)를 조회하거나 설정합니다.
+     * [EN] Gets or sets the Soft Particle depth fade distance (in world units, `0` disables soft particles).
+     */
+    get softParticleDistance(): number {
+        return this.material instanceof ParticleMaterial ? this.material.softParticleDistance : 0;
+    }
+
+    set softParticleDistance(value: number) {
+        if (this.material instanceof ParticleMaterial) {
+            this.material.softParticleDistance = value;
+            this.#dirtyVertexUniform = true;
+        }
     }
 
     /**
@@ -751,6 +768,12 @@ class ParticleEmitter extends Mesh {
         const vertexUniformBuffer = this.gpuRenderInfo?.vertexUniformBuffer?.gpuBuffer;
         if (!vertexUniformBuffer) return;
 
+        const softDist = this.material instanceof ParticleMaterial ? this.material.softParticleDistance : 0;
+        if (softDist !== this.#lastSoftParticleDistance) {
+            this.#lastSoftParticleDistance = softDist;
+            this.#dirtyVertexUniform = true;
+        }
+
         if (!this.#dirtyVertexUniform && this.#lastSyncedVertexUniformBuffer === vertexUniformBuffer) {
             return;
         }
@@ -776,6 +799,11 @@ class ParticleEmitter extends Mesh {
         this.#vertexUniformFlipbookF32[1] = this.#flipbook.rows;
         this.#vertexUniformFlipbookF32[2] = this.#flipbook.cycles;
         this.#vertexUniformFlipbookF32[3] = this.#flipbook.useFrameBlend ? 1.0 : 0.0;
+
+        this.#vertexUniformConfig2F32[0] = softDist;
+        this.#vertexUniformConfig2F32[1] = 0;
+        this.#vertexUniformConfig2F32[2] = 0;
+        this.#vertexUniformConfig2F32[3] = 0;
 
         this.redGPUContext.gpuDevice.queue.writeBuffer(
             vertexUniformBuffer,

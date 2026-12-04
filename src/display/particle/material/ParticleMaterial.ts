@@ -40,6 +40,7 @@ interface ParticleMaterial {
  */
 class ParticleMaterial extends AUVTransformBaseMaterial {
     #blendMode: PARTICLE_BLEND_MODE = PARTICLE_BLEND_MODE.ADDITIVE;
+    #softParticleDistance: number = 0;
 
     /**
      * [KO] `ParticleMaterial` 인스턴스를 생성합니다.
@@ -83,6 +84,20 @@ class ParticleMaterial extends AUVTransformBaseMaterial {
         this.#blendMode = value;
         this.#applyBlendMode(value);
         this.dirtyPipeline = true;
+    }
+
+    /**
+     * [KO] 지형·메쉬와의 교차 경계를 부드럽게 페이드할 선형 깊이 거리(월드 단위, `0`이면 비활성화)를 조회하거나 설정합니다.
+     * [EN] Gets or sets the linear depth fade distance (in world units, `0` disables soft particles) for smooth intersection blending with scene geometry.
+     */
+    get softParticleDistance(): number {
+        return this.#softParticleDistance;
+    }
+
+    set softParticleDistance(value: number) {
+        const clamped = Number.isFinite(value) ? Math.max(0, value) : 0;
+        if (this.#softParticleDistance === clamped) return;
+        this.#softParticleDistance = clamped;
     }
 
     #applyBlendMode(mode: PARTICLE_BLEND_MODE): void {

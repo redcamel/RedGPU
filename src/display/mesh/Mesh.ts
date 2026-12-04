@@ -1670,6 +1670,9 @@ class Mesh extends MeshBase {
                         renderBundle.mesh = this
                     } else if (this['isParticleEmitter']) {
                         bundleListParticleLayer[bundleListParticleLayer.length] = renderBundle
+                        if (currentMaterial['softParticleDistance'] > 0) {
+                            renderViewStateData.hasSoftParticle = true
+                        }
                     } else if (currentMaterial.transparent) {
                         bundleListTransparentLayer[bundleListTransparentLayer.length] = renderBundle
                         // @ts-ignore

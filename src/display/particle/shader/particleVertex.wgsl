@@ -4,6 +4,7 @@ struct ParticleVertexUniforms {
     renderConfig0: vec4<u32>,  // x: renderMode (0=billboard, 1=stretched, 2=mesh), y: simulationSpace (0=world, 1=local), z: globalVertexSlotIndex, w: flags (bit0: useColorLut)
     renderConfig1: vec4<f32>,  // x: startAlpha, y: endAlpha, z: stretchLengthScale, w: stretchSpeedScale
     flipbookConfig: vec4<f32>, // x: columns, y: rows, z: cycles, w: useFrameBlend (0.0 | 1.0)
+    renderConfig2: vec4<f32>,  // x: softParticleDistance, yzw: reserved
 };
 
 @group(1) @binding(0) var<uniform> vertexUniforms: ParticleVertexUniforms;
@@ -28,7 +29,7 @@ struct VertexOutput {
     @location(9) @interpolate(flat) globalFragmentSlotIndex: u32,
     @location(11) combinedOpacity: f32,
     @location(12) particleLifeRatio: f32,
-    @location(13) particleFlipbook: vec3<f32>, // xy: next frame UV, z: blend factor (0..1)
+    @location(13) particleFlipbook: vec4<f32>, // xy: next frame UV, z: blend factor (0..1), w: softParticleDistance
     @location(14) @interpolate(flat) receiveShadow: f32,
     @location(15) @interpolate(flat) pickingId: vec4<f32>,
 };
@@ -184,7 +185,7 @@ fn main(inputData: InputData) -> VertexOutput {
     output.globalFragmentSlotIndex = globalVertexData.globalFragmentSlotIndex;
     output.combinedOpacity = globalVertexData.combinedOpacity * alphaFactor;
     output.particleLifeRatio = lifeRatio;
-    output.particleFlipbook = flipbookData;
+    output.particleFlipbook = vec4<f32>(flipbookData, vertexUniforms.renderConfig2.x);
     output.receiveShadow = 0.0;
     output.pickingId = vec4<f32>(0.0);
     return output;
