@@ -1954,13 +1954,6 @@ class Mesh extends MeshBase {
 
         bundleEncoder.setPipeline(pipeline)
         bundleEncoder.setVertexBuffer(0, gpuBuffer)
-        // @ts-ignore
-        if (this.particleBuffers?.length) {
-            // @ts-ignore
-            this.particleBuffers.forEach((v, index) => {
-                bundleEncoder.setVertexBuffer(index + 1, v)
-            })
-        }
         bundleEncoder.setBindGroup(0, material.isDebuggerMaterial ? view.systemUniform_Debugger_UniformBindGroup : view.systemUniform_Vertex_UniformBindGroup);
         bundleEncoder.setBindGroup(1, vertexUniformBindGroup);
         bundleEncoder.setBindGroup(2, fragmentUniformBindGroup)
@@ -2002,13 +1995,7 @@ class Mesh extends MeshBase {
         this.#checkDrawCommandSlot()
         if (indexBuffer) {
             const {indexCount} = indexBuffer
-            // @ts-ignore
-            if (this.particleBuffers) {
-                // @ts-ignore
-                drawBufferManager.setIndexedIndirectCommand(drawCommandSlot, indexCount, this.particleNum, 0, 0, this.#globalVertexSlotIndex)
-            } else {
-                drawBufferManager.setIndexedIndirectCommand(drawCommandSlot, indexCount, 1, 0, 0, this.#globalVertexSlotIndex)
-            }
+            drawBufferManager.setIndexedIndirectCommand(drawCommandSlot, indexCount, 1, 0, 0, this.#globalVertexSlotIndex)
         } else {
             const {vertexCount} = vertexBuffer
             drawBufferManager.setIndirectCommand(drawCommandSlot, vertexCount, 1, 0, this.#globalVertexSlotIndex)

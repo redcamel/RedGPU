@@ -1072,27 +1072,6 @@ export const ExampleList: ExampleListType = [
                 name: 'World & Simulation',
                 list: [
                     {
-                        name: 'ParticleSystem',
-                        list: [
-                            {
-                                name: 'Particle',
-                                path: '3d/particle/basic',
-                                description: {
-                                    ko: `기본적인 파티클 시스템을 시연하는 예제입니다.`,
-                                    en: `An example demonstrating a basic particle system.`
-                                }
-                            },
-                            {
-                                name: 'Multi Particle Performance',
-                                path: '3d/particle/performance',
-                                description: {
-                                    ko: `다수의 파티클 시스템을 동시에 렌더링하여 성능을 테스트하는 예제입니다.`,
-                                    en: `An example testing performance by rendering multiple particle systems simultaneously.`
-                                }
-                            }
-                        ]
-                    },
-                    {
                         name: 'Landscape',
                         experimental: true,
                         list: [

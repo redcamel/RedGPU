@@ -63,7 +63,7 @@ const createAtmosphereTestEnvironment = (redGPUContext, scene) => {
     const sphereColorMat = new RedGPU.Material.ColorMaterial(redGPUContext, '#ff0000');
     const spherePhongMat = new RedGPU.Material.PhongMaterial(redGPUContext, '#ff0000');
 
-    const GRID_X = 9;
+    const GRID_X = 8;
     const GRID_Z = 50;
     const STEP_X = 500;
     const STEP_Z = 2000;
@@ -71,7 +71,6 @@ const createAtmosphereTestEnvironment = (redGPUContext, scene) => {
 
     const testTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/UV_Grid_Sm.jpg');
     const spriteMat = new RedGPU.Material.BitmapMaterial(redGPUContext, testTexture);
-    const particleTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/particle/particle.png');
     const spriteSheetInfo = new RedGPU.Display.SpriteSheetInfo(redGPUContext, '../../../assets/spriteSheet/spriteSheet.png', 5, 3, 15, 0);
 
     const instanceMesh = new RedGPU.Display.InstancingMesh(redGPUContext, 250, 250, sphereGeo, spherePhongMat);
@@ -124,13 +123,6 @@ const createAtmosphereTestEnvironment = (redGPUContext, scene) => {
                 spriteSheet.worldSize = 300;
                 scene.addChild(spriteSheet);
             } else if (i === 7) {
-                const emitter = new RedGPU.Display.ParticleEmitter(redGPUContext);
-                emitter.material.diffuseTexture = particleTexture;
-                emitter.setPosition(posX, FIXED_Y, posZ);
-                emitter.particleNum = 200;
-                emitter.maxEndScale = 500;
-                scene.addChild(emitter);
-            } else if (i === 8) {
                 const line = new RedGPU.Display.Line3D(redGPUContext, RedGPU.Display.LINE_TYPE.LINEAR, '#00ff00');
                 line.addPoint(0, -100, 0);
                 line.addPoint(0, 100, 0);
