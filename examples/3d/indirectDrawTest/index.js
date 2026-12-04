@@ -5,8 +5,8 @@ import RedGPUExampleHelper from "../../exampleHelper/dist/index.js?t=17960202284
  * [KO] Indirect Draw 테스트 예제
  * [EN] Indirect Draw test example
  *
- * [KO] GPU 기반의 Indirect Draw 파이프라인에서 다양한 객체들(Mesh, GLTF, Sprite3D, SpriteSheet3D, TextField3D)이 정상적으로 렌더링되는지 검증합니다.
- * [EN] Verifies that various objects (Mesh, GLTF, Sprite3D, SpriteSheet3D, TextField3D) render properly in the GPU-based Indirect Draw pipeline.
+ * [KO] GPU 기반의 Indirect Draw 파이프라인에서 다양한 객체들(Mesh, GLTF, Sprite3D, SpriteSheet3D, TextField3D, ParticleEmitter)이 정상적으로 렌더링되는지 검증합니다.
+ * [EN] Verifies that various objects (Mesh, GLTF, Sprite3D, SpriteSheet3D, TextField3D, ParticleEmitter) render properly in the GPU-based Indirect Draw pipeline.
  */
 
 const canvas = document.createElement('canvas');
@@ -59,9 +59,16 @@ RedGPU.init(
 
         loadGLTFItems(view, gltfItems);
         createSampleObjects(redGPUContext, scene);
+        const testParticleWrap = createSampleParticle(redGPUContext, scene);
 
         const renderer = new RedGPU.Renderer();
-        renderer.start(redGPUContext);
+        renderer.start(redGPUContext, (time) => {
+            testParticleWrap.setPosition(
+                Math.sin(time / 700) * 5,
+                4.2 + Math.cos(time / 500) * 0.6,
+                Math.cos(time / 700) * 1.5
+            );
+        });
 
         renderTestPane(redGPUContext);
     },
@@ -114,6 +121,34 @@ const createSampleObjects = (redGPUContext, scene) => {
     textField3D.color = 'red';
     textField3D.setPosition(6, 1.5, -2.8);
     scene.addChild(textField3D);
+};
+
+const createSampleParticle = (redGPUContext, scene) => {
+    const testParticleWrap = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Sphere(redGPUContext, 0.3),
+        new RedGPU.Material.ColorMaterial(redGPUContext, '#ff0000')
+    );
+    scene.addChild(testParticleWrap);
+
+    const testParticle = new RedGPU.Display.ParticleEmitter(redGPUContext, {
+        maxParticles: 2000,
+    });
+    testParticle.emissionRate = 200;
+    testParticle.lifeRange = [1.0, 2.0];
+    testParticle.speedRange = [1.0, 3.0];
+    testParticle.startSizeRange = [0.3, 0.7];
+    testParticle.endSizeRange = [0.0, 0.1];
+    testParticle.gravity = [0, -2.5, 0];
+    testParticle.drag = 0.3;
+    testParticle.material.diffuseTexture = new RedGPU.Resource.BitmapTexture(
+        redGPUContext,
+        '../../assets/particle/particle2.png'
+    );
+    testParticle.material.blendColorState.dstFactor = RedGPU.GPU_BLEND_FACTOR.ONE;
+    testParticleWrap.addChild(testParticle);
+
+    return testParticleWrap;
 };
 
 const loadGLTFItems = (view, items) => {

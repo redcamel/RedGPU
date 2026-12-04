@@ -1072,6 +1072,19 @@ export const ExampleList: ExampleListType = [
                 name: 'World & Simulation',
                 list: [
                     {
+                        name: 'ParticleSystem',
+                        list: [
+                            {
+                                name: 'Particle Basic',
+                                path: '3d/particle/basic',
+                                description: {
+                                    ko: 'WebGPU Compute Shader 기반 Stateful GPU 파티클의 물리(중력·저항), 방출 제어(Rate·Burst), Billboard/Mesh 모드를 시연합니다.',
+                                    en: 'Demonstrates basic physics (gravity, drag), emission control (rate, burst), and Billboard/Mesh modes of the Stateful GPU ParticleEmitter.'
+                                }
+                            }
+                        ]
+                    },
+                    {
                         name: 'Landscape',
                         experimental: true,
                         list: [
