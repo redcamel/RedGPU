@@ -134,7 +134,7 @@ const createSampleParticle = (redGPUContext, scene) => {
     const testParticle = new RedGPU.Display.ParticleEmitter(redGPUContext, {
         maxParticles: 2000,
     });
-    testParticle.emissionRate = 200;
+    testParticle.emission.rate = 200;
     testParticle.lifeRange = [1.0, 2.0];
     testParticle.speedRange = [1.0, 3.0];
     testParticle.startSizeRange = [0.3, 0.7];

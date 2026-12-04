@@ -30,7 +30,7 @@ RedGPU.init(
         view.ibl = ibl;
         view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
         view.grid = true;
-        view.axis = true;
+        view.axis = false;
 
         const {emitter, emitterOrigin} = createParticleScene(redGPUContext, scene);
         const motionState = {moveOrigin: true};
@@ -68,7 +68,9 @@ const createParticleScene = (redGPUContext, scene) => {
         simulationSpace: RedGPU.Display.PARTICLE_SIMULATION_SPACE.WORLD,
     });
     emitter.geometry = new RedGPU.Primitive.Box(redGPUContext);
-    emitter.emissionRate = 300;
+    emitter.emission.rate = 300;
+    emitter.emission.duration = 5.0;
+    emitter.emission.loop = true;
     emitter.lifeRange = [1.5, 3.0];
     emitter.speedRange = [2.0, 5.5];
     emitter.startSizeRange = [0.4, 0.9];
@@ -102,8 +104,11 @@ const renderTestPane = (redGPUContext, emitter, motionState) => {
                 endSizeMax: emitter.endSizeRange[1],
             };
 
-            const playbackFolder = pane.addFolder({title: 'Playback & Burst', expanded: true});
+            const playbackFolder = pane.addFolder({title: 'Playback & Emission', expanded: true});
             playbackFolder.addBinding(motionState, 'moveOrigin');
+            playbackFolder.addBinding(emitter.emission, 'rate', {min: 0, max: 5000, step: 10});
+            playbackFolder.addBinding(emitter.emission, 'duration', {min: 0.5, max: 15, step: 0.5});
+            playbackFolder.addBinding(emitter.emission, 'loop');
             playbackFolder.addButton({title: 'Burst (500)'}).on('click', () => emitter.burst(500));
             playbackFolder.addButton({title: 'Play'}).on('click', () => emitter.play());
             playbackFolder.addButton({title: 'Pause'}).on('click', () => emitter.pause());
@@ -112,7 +117,6 @@ const renderTestPane = (redGPUContext, emitter, motionState) => {
 
             const coreFolder = pane.addFolder({title: 'Core Settings', expanded: true});
             coreFolder.addBinding(emitter, 'maxParticles', {min: 100, max: 50000, step: 100});
-            coreFolder.addBinding(emitter, 'emissionRate', {min: 0, max: 5000, step: 10});
             coreFolder.addBinding(emitter, 'simulationSpace', {
                 options: {
                     world: RedGPU.Display.PARTICLE_SIMULATION_SPACE.WORLD,

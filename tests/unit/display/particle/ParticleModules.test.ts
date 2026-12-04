@@ -1,0 +1,144 @@
+import {beforeAll, describe, expect, it} from 'vitest';
+import PARTICLE_SHAPE_TYPE from '../../../../src/display/particle/PARTICLE_SHAPE_TYPE';
+import ParticleEmissionModule from '../../../../src/display/particle/modules/ParticleEmissionModule';
+import ParticleShapeModule from '../../../../src/display/particle/modules/ParticleShapeModule';
+
+beforeAll(() => {
+    if (typeof (globalThis as any).GPUBufferUsage === 'undefined') {
+        (globalThis as any).GPUBufferUsage = {
+            COPY_DST: 0x0008,
+            STORAGE: 0x0080,
+            UNIFORM: 0x0040,
+            VERTEX: 0x0020,
+        };
+    }
+});
+
+const createMockContext = () => {
+    const uploadedBuffers: Float32Array[] = [];
+    const destroyedBuffers: GPUBuffer[] = [];
+    let bufferId = 0;
+
+    const redGPUContext = {
+        gpuDevice: {
+            createBuffer: (desc: GPUBufferDescriptor) => ({
+                label: desc.label,
+                size: desc.size,
+                usage: desc.usage,
+                id: ++bufferId,
+            }),
+            queue: {
+                writeBuffer: (_buffer: GPUBuffer, _offset: number, data: ArrayBufferView) => {
+                    uploadedBuffers.push(new Float32Array(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength)));
+                },
+            },
+        },
+        commandEncoderManager: {
+            addDeferredDestroy: (buffer: GPUBuffer) => {
+                destroyedBuffers.push(buffer);
+            },
+        },
+    };
+
+    return {redGPUContext, uploadedBuffers, destroyedBuffers};
+};
+
+describe('Display.Particle Modules (Stage 1~2)', () => {
+    it('ParticleEmissionModule clamps invalid rate/duration and toggles loop', () => {
+        const emission = new ParticleEmissionModule();
+        expect(emission.rate).toBe(120);
+        expect(emission.duration).toBe(5.0);
+        expect(emission.loop).toBe(true);
+
+        emission.rate = -50;
+        expect(emission.rate).toBe(0);
+
+        emission.duration = 0;
+        expect(emission.duration).toBeGreaterThan(0);
+
+        emission.loop = false;
+        expect(emission.loop).toBe(false);
+    });
+
+    it('ParticleShapeModule writes exact 16B-aligned SimParams offsets (36..43)', () => {
+        const {redGPUContext} = createMockContext();
+        const shape = new ParticleShapeModule(redGPUContext as any, () => {
+        });
+        const simParams = new Float32Array(64);
+
+        // Box 모드 검증
+        shape.type = PARTICLE_SHAPE_TYPE.BOX;
+        shape.boxSize = [3, 4, 5];
+        shape.randomizeDirection = 0.75;
+        shape.writeSimParams(simParams);
+
+        expect(simParams[36]).toBe(1); // BOX code
+        expect(simParams[37]).toBe(3);
+        expect(simParams[38]).toBe(4);
+        expect(simParams[39]).toBe(5);
+        expect(simParams[43]).toBeCloseTo(0.75, 5);
+
+        // Cone / Circle 모드 검증 (innerRadius는 radius 이하로 클램핑)
+        shape.type = PARTICLE_SHAPE_TYPE.CIRCLE;
+        shape.radius = 2.0;
+        shape.innerRadius = 5.0; // radius 초과 입력
+        shape.emitFromShell = true;
+        shape.writeSimParams(simParams);
+
+        expect(simParams[36]).toBe(5); // CIRCLE code
+        expect(simParams[37]).toBe(2.0);
+        expect(simParams[40]).toBe(2.0); // innerRadius clamped to radius
+        expect(simParams[42]).toBe(1.0); // emitFromShell
+    });
+
+    it('ParticleShapeModule.setSourceMesh builds exact area-proportional CDF and skips degenerate triangles', () => {
+        const {redGPUContext, uploadedBuffers, destroyedBuffers} = createMockContext();
+        let notifyCount = 0;
+        const shape = new ParticleShapeModule(redGPUContext as any, () => {
+            notifyCount++;
+        });
+
+        // 삼각형 3개:
+        // T0: 밑변 1, 높이 2 -> 넓이 1.0 (전체 4.0 중 25%)
+        // T1: 퇴화 삼각형 (일직선) -> 넓이 0.0 (스킵되어야 함)
+        // T2: 밑변 3, 높이 2 -> 넓이 3.0 (전체 4.0 중 75%)
+        const vertexData = new Float32Array([
+            // T0
+            0, 0, 0, 1, 0, 0, 0, 2, 0,
+            // T1 (degenerate)
+            0, 0, 0, 1, 0, 0, 2, 0, 0,
+            // T2
+            0, 0, 0, 3, 0, 0, 0, 2, 0,
+        ]);
+        const mockGeometry = {
+            vertexBuffer: {
+                data: vertexData,
+                stride: 3,
+                vertexCount: 9,
+            },
+            indexBuffer: null,
+        };
+
+        shape.setSourceMesh(mockGeometry as any);
+
+        expect(notifyCount).toBe(1);
+        expect(shape.meshTriCount).toBe(2); // 퇴화 삼각형 1개 제외
+        expect(uploadedBuffers.length).toBe(1);
+
+        const packed = uploadedBuffers[0];
+        expect(packed.length).toBe(2 * 16); // 유효 삼각형 2개 * 16 floats (64B)
+        // T0 CDF = 1 / (1 + 3) = 0.25
+        expect(packed[3]).toBeCloseTo(0.25, 5);
+        // T2 CDF = 1.0 (마지막 삼각형 정확히 1.0 고정)
+        expect(packed[16 + 3]).toBe(1.0);
+        // 면 법선 Z+ 확인: (1,0,0) x (0,2,0) = (0,0,2) -> normalized (0,0,1)
+        expect(packed[12]).toBeCloseTo(0, 5);
+        expect(packed[13]).toBeCloseTo(0, 5);
+        expect(packed[14]).toBeCloseTo(1, 5);
+
+        // destroy 시 버퍼 지연 해제 검증
+        shape.destroy();
+        expect(destroyedBuffers.length).toBe(1);
+        expect(shape.meshTriCount).toBe(0);
+    });
+});

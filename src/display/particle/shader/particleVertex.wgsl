@@ -87,8 +87,15 @@ fn main(inputData: InputData) -> VertexOutput {
     if (renderMode == 2u) {
         // 3D Mesh 모드 (정규직교 3x3 회전 행렬 — mat4_inverse 불필요)
         let rotMat = rotationMat3(inputData.p_rotSize.xyz);
-        worldVertexPos = worldCenter + rotMat * (inputData.a_position * size);
-        worldNormal = rotMat * inputData.a_normal;
+        let localOffset = rotMat * (inputData.a_position * size);
+        let localNormal = rotMat * inputData.a_normal;
+        if (isLocalSpace) {
+            worldVertexPos = worldCenter + (u_modelMatrix * vec4<f32>(localOffset, 0.0)).xyz;
+            worldNormal = normalize((u_modelMatrix * vec4<f32>(localNormal, 0.0)).xyz);
+        } else {
+            worldVertexPos = worldCenter + localOffset;
+            worldNormal = localNormal;
+        }
     } else {
         // Billboard 모드 (카메라 View 행렬에서 Right/Up/Forward 직접 추출)
         let camRight = vec3<f32>(u_viewMatrix[0][0], u_viewMatrix[1][0], u_viewMatrix[2][0]);

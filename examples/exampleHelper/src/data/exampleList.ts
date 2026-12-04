@@ -1081,6 +1081,14 @@ export const ExampleList: ExampleListType = [
                                     ko: 'WebGPU Compute Shader 기반 Stateful GPU 파티클의 물리(중력·저항), 방출 제어(Rate·Burst), Billboard/Mesh 모드를 시연합니다.',
                                     en: 'Demonstrates basic physics (gravity, drag), emission control (rate, burst), and Billboard/Mesh modes of the Stateful GPU ParticleEmitter.'
                                 }
+                            },
+                            {
+                                name: 'Particle Shapes',
+                                path: '3d/particle/shape',
+                                description: {
+                                    ko: 'Point, Box, Sphere, Hemisphere, Cone, Circle/Ring, Cylinder, MeshSurface(CDF) 8종 내장 방출 형상을 시연합니다.',
+                                    en: 'Demonstrates all 8 built-in emitter shapes including Point, Box, Sphere, Hemisphere, Cone, Circle/Ring, Cylinder, and MeshSurface (CDF).'
+                                }
                             }
                         ]
                     },

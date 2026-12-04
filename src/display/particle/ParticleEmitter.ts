@@ -8,6 +8,8 @@ import Mesh from "../mesh/Mesh";
 import RenderViewStateData from "../view/core/RenderViewStateData";
 import PARTICLE_RENDER_MODE from "./PARTICLE_RENDER_MODE";
 import PARTICLE_SIMULATION_SPACE from "./PARTICLE_SIMULATION_SPACE";
+import ParticleEmissionModule from "./modules/ParticleEmissionModule";
+import ParticleShapeModule from "./modules/ParticleShapeModule";
 import computeModuleSource from "./shader/compute.wgsl";
 import vertexModuleSource from "./shader/particleVertex.wgsl";
 
@@ -20,6 +22,7 @@ const MAX_DELTA_TIME_SEC = 0.05;
 interface CachedComputePipeline {
     bindGroupLayout: GPUBindGroupLayout;
     pipeline: GPUComputePipeline;
+    dummyMeshSurfaceBuffer: GPUBuffer;
 }
 
 const computePipelineCache = new WeakMap<GPUDevice, CachedComputePipeline>();
@@ -48,6 +51,11 @@ const getOrCreateComputePipeline = (redGPUContext: RedGPUContext): CachedCompute
                 visibility: GPUShaderStage.COMPUTE,
                 buffer: {type: 'storage'},
             },
+            {
+                binding: 2,
+                visibility: GPUShaderStage.COMPUTE,
+                buffer: {type: 'read-only-storage'},
+            },
         ],
     });
 
@@ -65,7 +73,14 @@ const getOrCreateComputePipeline = (redGPUContext: RedGPUContext): CachedCompute
         },
     });
 
-    const entry: CachedComputePipeline = {bindGroupLayout, pipeline};
+    // MeshSurface 미사용 이미터용 공용 64B 더미 스토리지 버퍼 (디바이스당 1개)
+    const dummyMeshSurfaceBuffer = gpuDevice.createBuffer({
+        label: 'PARTICLE_EMITTER_DUMMY_MESH_SURFACE',
+        size: 64,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+    });
+
+    const entry: CachedComputePipeline = {bindGroupLayout, pipeline, dummyMeshSurfaceBuffer};
     computePipelineCache.set(gpuDevice, entry);
     return entry;
 };
@@ -119,10 +134,13 @@ class ParticleEmitter extends Mesh {
     #billboardGeometry: Plane;
     #meshGeometry: Geometry | Primitive | null = null;
 
-    #emissionRate: number = 120;
+    #emission: ParticleEmissionModule = new ParticleEmissionModule();
+    #shape: ParticleShapeModule;
     #isPlaying: boolean = true;
+    #elapsedTime: number = 0;
     #pendingBurstCount: number = 0;
     #clearRequested: boolean = false;
+    #dirtyComputeBindGroup: boolean = false;
 
     #lifeMin: number = 1.5;
     #lifeMax: number = 3.0;
@@ -165,6 +183,7 @@ class ParticleEmitter extends Mesh {
     #particleBuffer: GPUBuffer | null = null;
     #computePipeline: GPUComputePipeline | null = null;
     #computeBindGroup: GPUBindGroup | null = null;
+    #destroyed: boolean = false;
 
     /**
      * [KO] `ParticleEmitter` 인스턴스를 생성합니다.
@@ -186,11 +205,30 @@ class ParticleEmitter extends Mesh {
         if (options?.simulationSpace !== undefined) {
             this.#simulationSpace = options.simulationSpace;
         }
+        this.#shape = new ParticleShapeModule(redGPUContext, () => {
+            this.#dirtyComputeBindGroup = true;
+        });
         this.#billboardGeometry = new Plane(redGPUContext);
         super.geometry = this.#billboardGeometry;
         this.material = new BitmapMaterial(redGPUContext);
         this.depthStencilState.depthWriteEnabled = false;
         this.ignoreFrustumCulling = true;
+    }
+
+    /**
+     * [KO] 방출 속도(`rate`), 지속 시간(`duration`), 반복(`loop`)을 제어하는 방출 모듈을 반환합니다.
+     * [EN] Returns the emission module controlling `rate`, `duration`, and `loop`.
+     */
+    get emission(): ParticleEmissionModule {
+        return this.#emission;
+    }
+
+    /**
+     * [KO] 8종 방출 형상 및 `MeshSurface`를 제어하는 형상 모듈을 반환합니다.
+     * [EN] Returns the shape module controlling the 8 emission shapes and `MeshSurface`.
+     */
+    get shape(): ParticleShapeModule {
+        return this.#shape;
     }
 
     /**
@@ -255,18 +293,6 @@ class ParticleEmitter extends Mesh {
         if (this.#simParamBuffer) {
             this.#rebuildParticleBuffer();
         }
-    }
-
-    /**
-     * [KO] 초당 연속 방출 파티클 개수를 조회하거나 설정합니다.
-     * [EN] Gets or sets the continuous emission rate (particles per second).
-     */
-    get emissionRate(): number {
-        return this.#emissionRate;
-    }
-
-    set emissionRate(value: number) {
-        this.#emissionRate = Math.max(value, 0);
     }
 
     /**
@@ -468,6 +494,7 @@ class ParticleEmitter extends Mesh {
      */
     stop(clear: boolean = false): void {
         this.#isPlaying = false;
+        this.#elapsedTime = 0;
         this.#spawnAccumulator = 0;
         this.#pendingBurstCount = 0;
         if (clear) {
@@ -485,6 +512,7 @@ class ParticleEmitter extends Mesh {
         this.#spawnCursor = 0;
         this.#spawnAccumulator = 0;
         this.#pendingBurstCount = 0;
+        this.#elapsedTime = 0;
         this.#totalTime = 0;
         this.#isPlaying = true;
     }
@@ -522,6 +550,7 @@ class ParticleEmitter extends Mesh {
      * [EN] Render view state data object
      */
     render(renderViewStateData: RenderViewStateData): void {
+        if (this.#destroyed) return;
         if (!this.#simParamBuffer) {
             this.#initGPUResources();
         }
@@ -535,7 +564,10 @@ class ParticleEmitter extends Mesh {
      * [EN] Safely releases all GPU buffers and resources owned by the particle emitter.
      */
     destroy(): void {
+        if (this.#destroyed) return;
+        this.#destroyed = true;
         const {commandEncoderManager} = this.redGPUContext;
+        this.#shape.destroy();
         if (this.#simParamBuffer) {
             commandEncoderManager.addDeferredDestroy(this.#simParamBuffer);
             this.#simParamBuffer = null;
@@ -593,7 +625,16 @@ class ParticleEmitter extends Mesh {
             commandEncoderManager.addDeferredDestroy(prevBuffer);
         }
 
-        const {bindGroupLayout, pipeline} = getOrCreateComputePipeline(this.redGPUContext);
+        this.#rebuildComputeBindGroup();
+        this.dirtyPipeline = true;
+    }
+
+    #rebuildComputeBindGroup(): void {
+        if (!this.#simParamBuffer || !this.#particleBuffer) return;
+        const {gpuDevice} = this.redGPUContext;
+        const {bindGroupLayout, pipeline, dummyMeshSurfaceBuffer} = getOrCreateComputePipeline(this.redGPUContext);
+        const meshBuffer = this.#shape.meshSurfaceBuffer || dummyMeshSurfaceBuffer;
+
         this.#computePipeline = pipeline;
         this.#computeBindGroup = gpuDevice.createBindGroup({
             label: 'PARTICLE_EMITTER_COMPUTE_BG',
@@ -602,7 +643,7 @@ class ParticleEmitter extends Mesh {
                 {
                     binding: 0,
                     resource: {
-                        buffer: this.#simParamBuffer as GPUBuffer,
+                        buffer: this.#simParamBuffer,
                         offset: 0,
                         size: this.#simParamData.byteLength,
                     },
@@ -610,15 +651,22 @@ class ParticleEmitter extends Mesh {
                 {
                     binding: 1,
                     resource: {
-                        buffer: nextBuffer,
+                        buffer: this.#particleBuffer,
                         offset: 0,
-                        size: byteLength,
+                        size: this.#maxParticles * PARTICLE_BYTE_STRIDE,
+                    },
+                },
+                {
+                    binding: 2,
+                    resource: {
+                        buffer: meshBuffer,
+                        offset: 0,
+                        size: meshBuffer.size,
                     },
                 },
             ],
         });
-
-        this.dirtyPipeline = true;
+        this.#dirtyComputeBindGroup = false;
     }
 
     #syncVertexUniforms(): void {
@@ -657,6 +705,9 @@ class ParticleEmitter extends Mesh {
     }
 
     #renderComputePass(timestamp: number): void {
+        if (this.#dirtyComputeBindGroup) {
+            this.#rebuildComputeBindGroup();
+        }
         if (!this.#simParamBuffer || !this.#computePipeline || !this.#computeBindGroup) return;
 
         const rawDt = this.#lastTimestamp > 0 ? (timestamp - this.#lastTimestamp) * 0.001 : 0.016;
@@ -667,12 +718,16 @@ class ParticleEmitter extends Mesh {
 
         let spawnCount = 0;
         if (!this.#clearRequested) {
-            if (this.#isPlaying && this.#emissionRate > 0) {
-                this.#spawnAccumulator += this.#emissionRate * dt;
-                const rateCount = Math.floor(this.#spawnAccumulator);
-                if (rateCount > 0) {
-                    this.#spawnAccumulator -= rateCount;
-                    spawnCount += rateCount;
+            if (this.#isPlaying) {
+                this.#elapsedTime += dt;
+                const inDuration = this.#emission.loop || this.#elapsedTime <= this.#emission.duration;
+                if (inDuration && this.#emission.rate > 0) {
+                    this.#spawnAccumulator += this.#emission.rate * dt;
+                    const rateCount = Math.floor(this.#spawnAccumulator);
+                    if (rateCount > 0) {
+                        this.#spawnAccumulator -= rateCount;
+                        spawnCount += rateCount;
+                    }
                 }
             }
             if (this.#pendingBurstCount > 0) {
@@ -747,6 +802,9 @@ class ParticleEmitter extends Mesh {
         data[33] = this.#startRotationMax;
         data[34] = this.#angularVelocityMin;
         data[35] = this.#angularVelocityMax;
+
+        // vec4[9..10]: shapeParams0, shapeParams1 (index 36..43)
+        this.#shape.writeSimParams(data);
 
         // vec4[11]: gravityAndDrag (index 44..47)
         data[44] = this.#gravityX;
