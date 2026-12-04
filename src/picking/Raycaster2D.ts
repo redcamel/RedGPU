@@ -62,15 +62,23 @@ class Raycaster2D {
      */
     setFromCamera(screenX: number, screenY: number, view: View2D): void {
         this.#view = view;
-        const {pixelRectObject} = view;
+        const {pixelRectArray, redGPUContext, rawCamera} = view;
+        const width = pixelRectArray[2];
+        const height = pixelRectArray[3];
+        const scale = (window.devicePixelRatio || 1) * (redGPUContext.renderScale || 1);
 
-        const ndcX = (screenX * devicePixelRatio / pixelRectObject.width) * 2 - 1;
-        const ndcY = 1 - (screenY * devicePixelRatio / pixelRectObject.height) * 2;
+        const ndcX = width > 0 ? (screenX * scale / width) * 2 - 1 : 0;
+        const ndcY = height > 0 ? 1 - (screenY * scale / height) * 2 : 0;
 
         vec3.set(this.#ndcPoint, ndcX, ndcY, 0);
 
-        const worldPoint = view.screenToWorld(screenX, screenY);
-        vec3.set(this.ray.origin, worldPoint[0], worldPoint[1], worldPoint[2]);
+        const pvMatrix = mat4.multiply(this.#tempMat4, view.noneJitterProjectionMatrix, rawCamera.viewMatrix);
+        const invPV = mat4.invert(this.#tempMat4_2, pvMatrix);
+        if (invPV) {
+            vec3.transformMat4(this.ray.origin, this.#ndcPoint, invPV);
+        } else {
+            vec3.set(this.ray.origin, 0, 0, 0);
+        }
         vec3.set(this.ray.direction, 0, 0, -1);
     }
 

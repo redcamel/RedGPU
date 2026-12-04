@@ -261,22 +261,13 @@ class ViewTransform extends RedGPUObject {
                 -100000,
                 100000
             );
-            mat4.scale(
-                this.#noneJitterProjectionMatrix,
-                this.#noneJitterProjectionMatrix,
-                [
-                    redGPUContext.renderScale,
-                    redGPUContext.renderScale,
-                    1
-                ]
-            )
             mat4.translate(this.#noneJitterProjectionMatrix, this.#noneJitterProjectionMatrix, [-0.5, 0.5, 0]);
             mat4.scale(
                 this.#noneJitterProjectionMatrix,
                 this.#noneJitterProjectionMatrix,
                 [
-                    1 / pixelRectObject.width * window.devicePixelRatio,
-                    -1 / pixelRectObject.height * window.devicePixelRatio,
+                    1 / pixelRectObject.width * window.devicePixelRatio * redGPUContext.renderScale,
+                    -1 / pixelRectObject.height * window.devicePixelRatio * redGPUContext.renderScale,
                     1
                 ]
             );

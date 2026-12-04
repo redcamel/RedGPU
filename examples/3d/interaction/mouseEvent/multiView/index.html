@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <link href="../../../../assets/css/example.css" rel="stylesheet">
+    <style>
+        .view-divider-h,
+        .view-divider-v {
+            position: fixed;
+            background: rgba(255, 255, 255, 0.2);
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .view-divider-h {
+            top: 50%;
+            left: 0;
+            width: 100%;
+            height: 1px;
+        }
+
+        .view-divider-v {
+            top: 0;
+            left: 50%;
+            width: 1px;
+            height: 100%;
+        }
+
+        .view-label {
+            position: fixed;
+            padding: 4px 8px;
+            font: 600 11px/1.2 system-ui, -apple-system, sans-serif;
+            color: #e5e7eb;
+            background: rgba(15, 23, 42, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 4px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .view-label-tl {
+            top: 68px;
+            left: 12px;
+        }
+
+        .view-label-tr {
+            top: 68px;
+            left: calc(50% + 12px);
+        }
+
+        .view-label-bl {
+            top: calc(50% + 12px);
+            left: 12px;
+        }
+
+        .view-label-br {
+            top: calc(50% + 12px);
+            left: calc(50% + 12px);
+        }
+    </style>
+    <script src="index.js" type="module"></script>
+</head>
+<body>
+</body>
+</html>

@@ -1,4 +1,5 @@
 import {mat4, vec2, vec3, vec4} from "gl-matrix";
+import OrthographicCamera from "../camera/camera/OrthographicCamera";
 import Ray from "../math/Ray";
 import View3D from "../display/view/View3D";
 import Mesh from "../display/mesh/Mesh";
@@ -43,6 +44,8 @@ class Raycaster3D {
     #tempMat4_2 = mat4.create();
     #tempMat4_3 = mat4.create();
     #tempVec3 = vec3.create();
+    #tempVec4 = vec4.create();
+    #tempVec4_2 = vec4.create();
     #view: View3D;
     #screenPoint: vec2 = vec2.create();
 
@@ -74,30 +77,78 @@ class Raycaster3D {
      * [EN] Target `View3D` instance
      */
     setFromCamera(screenX: number, screenY: number, view: View3D): void {
-        const {rawCamera, redGPUContext} = view;
-        const origin = vec3.fromValues(rawCamera.x, rawCamera.y, rawCamera.z);
-        const targetPoint = view.screenToWorld(screenX, screenY);
-        const direction = vec3.create();
-        vec3.subtract(direction, targetPoint as vec3, origin);
-        vec3.normalize(direction, direction);
-
-        vec3.copy(this.ray.origin, origin);
-        vec3.copy(this.ray.direction, direction);
-
-        this.#view = view;
-        const {pixelRectObject} = view;
-        const dpr = window.devicePixelRatio;
-        const renderScale = redGPUContext.renderScale;
+        const {rawCamera, redGPUContext, pixelRectArray} = view;
+        const width = pixelRectArray[2];
+        const height = pixelRectArray[3];
+        const dpr = window.devicePixelRatio || 1;
+        const renderScale = redGPUContext.renderScale || 1;
 
         const physicalX = screenX * dpr * renderScale;
         const physicalY = screenY * dpr * renderScale;
 
-        const ndcX = (physicalX / pixelRectObject.width) * 2 - 1;
-        const ndcY = -(physicalY / pixelRectObject.height) * 2 + 1;
+        const ndcX = width > 0 ? (physicalX / width) * 2 - 1 : 0;
+        const ndcY = height > 0 ? -(physicalY / height) * 2 + 1 : 0;
         vec2.set(this.#screenPoint, ndcX, ndcY);
 
-        if ('nearClipping' in rawCamera) this.near = (rawCamera as any).nearClipping;
-        if ('farClipping' in rawCamera) this.far = (rawCamera as any).farClipping;
+        this.#view = view;
+
+        const pvMatrix = mat4.multiply(this.#tempMat4, view.noneJitterProjectionMatrix, rawCamera.viewMatrix);
+        const invPV = mat4.invert(this.#tempMat4_2, pvMatrix);
+
+        if (invPV) {
+            if (rawCamera instanceof OrthographicCamera) {
+                const nearClip = this.#tempVec4;
+                const farClip = this.#tempVec4_2;
+                vec4.set(nearClip, ndcX, ndcY, 0, 1);
+                vec4.set(farClip, ndcX, ndcY, 1, 1);
+                vec4.transformMat4(nearClip, nearClip, invPV);
+                vec4.transformMat4(farClip, farClip, invPV);
+
+                const invNearW = nearClip[3] !== 0 ? 1 / nearClip[3] : 1;
+                const invFarW = farClip[3] !== 0 ? 1 / farClip[3] : 1;
+
+                vec3.set(
+                    this.ray.origin,
+                    nearClip[0] * invNearW,
+                    nearClip[1] * invNearW,
+                    nearClip[2] * invNearW
+                );
+                vec3.set(
+                    this.#tempVec3,
+                    farClip[0] * invFarW,
+                    farClip[1] * invFarW,
+                    farClip[2] * invFarW
+                );
+                vec3.subtract(this.ray.direction, this.#tempVec3, this.ray.origin);
+                vec3.normalize(this.ray.direction, this.ray.direction);
+
+                this.near = 0;
+                this.far = Math.max(0, rawCamera.farClipping - rawCamera.nearClipping);
+            } else {
+                const targetClip = this.#tempVec4;
+                vec4.set(targetClip, ndcX, ndcY, 0.5, 1);
+                vec4.transformMat4(targetClip, targetClip, invPV);
+
+                const invW = targetClip[3] !== 0 ? 1 / targetClip[3] : 1;
+                vec3.set(this.ray.origin, rawCamera.x, rawCamera.y, rawCamera.z);
+                vec3.set(
+                    this.#tempVec3,
+                    targetClip[0] * invW,
+                    targetClip[1] * invW,
+                    targetClip[2] * invW
+                );
+                vec3.subtract(this.ray.direction, this.#tempVec3, this.ray.origin);
+                vec3.normalize(this.ray.direction, this.ray.direction);
+
+                if ('nearClipping' in rawCamera) this.near = rawCamera.nearClipping;
+                if ('farClipping' in rawCamera) this.far = rawCamera.farClipping;
+            }
+        } else {
+            vec3.set(this.ray.origin, rawCamera.x, rawCamera.y, rawCamera.z);
+            vec3.set(this.ray.direction, 0, 0, -1);
+            if ('nearClipping' in rawCamera) this.near = rawCamera.nearClipping;
+            if ('farClipping' in rawCamera) this.far = rawCamera.farClipping;
+        }
     }
 
     /**

@@ -1,10 +1,13 @@
-import {describe, expect, it} from 'vitest';
+import {describe, expect, it, vi} from 'vitest';
 import {mat4} from 'gl-matrix';
 import {AABB} from '../../../src/bound/AABB';
+import OrthographicCamera from '../../../src/camera/camera/OrthographicCamera';
+import PerspectiveCamera from '../../../src/camera/camera/PerspectiveCamera';
 import Ray from '../../../src/math/Ray';
 import localToWorld from '../../../src/math/coordinates/localToWorld';
 import worldToLocal from '../../../src/math/coordinates/worldToLocal';
 import getScreenPoint from '../../../src/math/coordinates/getScreenPoint';
+import screenToWorld from '../../../src/math/coordinates/screenToWorld';
 import matToEuler from '../../../src/math/mat4ToEuler';
 import quaternionToRotationMat4 from '../../../src/math/quaternionToRotationMat4';
 import computeFrustumPlanes, {computeFrustumPlanesFlat} from '../../../src/math/computeFrustumPlanes';
@@ -87,6 +90,73 @@ describe('Math.Coordinates', () => {
         expect(() => localToWorld(mtx, NaN, 0, 0)).toThrow();
         expect(() => worldToLocal(mtx, NaN, 0, 0)).toThrow();
         expect(() => getScreenPoint({} as never, mat4.create())).toThrow();
+    });
+
+    // Multi-View + HiDPI + renderScale 환경에서 screenToWorld와 getScreenPoint의 캔버스 기준 CSS 픽셀 왕복 대칭 검증
+    it('round-trips screenToWorld and getScreenPoint in Multi-View with HiDPI and renderScale', () => {
+        vi.stubGlobal('window', {devicePixelRatio: 1.5});
+        try {
+            const dpr = 1.5;
+            const renderScale = 0.5;
+            const scale = dpr * renderScale;
+            const cssW = 600;
+            const cssH = 400;
+            const physW = Math.round(cssW * scale);
+            const physH = Math.round(cssH * scale);
+            const pixelRectArray = [physW, physH, physW, physH]; // 우하단 4분할 뷰 (x: 600..1200, y: 400..800 CSS px)
+
+            // 1) PerspectiveCamera 검증
+            const perspCam = new PerspectiveCamera();
+            perspCam.setPosition(0, 0, 15);
+            perspCam.lookAt(0, 0, 0);
+            const perspProj = mat4.perspective(mat4.create(), (Math.PI / 180) * perspCam.fieldOfView, physW / physH, perspCam.nearClipping, perspCam.farClipping);
+            const perspView = {
+                constructor: {name: 'View3D'},
+                rawCamera: perspCam,
+                redGPUContext: {renderScale},
+                pixelRectArray,
+                noneJitterProjectionMatrix: perspProj,
+            } as any;
+
+            const canvasX = 900; // 우하단 뷰 중앙 (600 + 300)
+            const canvasY = 600; // 우하단 뷰 중앙 (400 + 200)
+            const perspWorld = screenToWorld(canvasX, canvasY, perspView);
+            const perspScreen = getScreenPoint(perspView, mat4.fromTranslation(mat4.create(), perspWorld));
+            expect(perspScreen[0]).toBeCloseTo(canvasX, 2);
+            expect(perspScreen[1]).toBeCloseTo(canvasY, 2);
+
+            // 2) OrthographicCamera 검증 (오프셋 지점 + 카메라가 원점이 아닌 위치)
+            const orthoCam = new OrthographicCamera();
+            orthoCam.left = -10;
+            orthoCam.right = 10;
+            orthoCam.bottom = -10;
+            orthoCam.top = 10;
+            orthoCam.nearClipping = 1;
+            orthoCam.farClipping = 100;
+            orthoCam.setPosition(0, 0, 20);
+            orthoCam.lookAt(0, 0, 0);
+            const orthoProj = mat4.orthoZO(mat4.create(), orthoCam.left, orthoCam.right, orthoCam.bottom, orthoCam.top, orthoCam.nearClipping, orthoCam.farClipping);
+            const orthoView = {
+                constructor: {name: 'View3D'},
+                rawCamera: orthoCam,
+                redGPUContext: {renderScale},
+                pixelRectArray,
+                noneJitterProjectionMatrix: orthoProj,
+            } as any;
+
+            const orthoCanvasX = 1050; // 우하단 뷰 X 75% (ndcX = +0.5 -> worldX = +5)
+            const orthoCanvasY = 500;  // 우하단 뷰 Y 25% (ndcY = +0.5 -> worldY = +5)
+            const orthoWorld = screenToWorld(orthoCanvasX, orthoCanvasY, orthoView);
+            expect(orthoWorld[0]).toBeCloseTo(5, 3);
+            expect(orthoWorld[1]).toBeCloseTo(5, 3);
+            expect(orthoWorld[2]).toBeCloseTo(19, 3); // near plane (20 - 1)
+
+            const orthoScreen = getScreenPoint(orthoView, mat4.fromTranslation(mat4.create(), orthoWorld));
+            expect(orthoScreen[0]).toBeCloseTo(orthoCanvasX, 2);
+            expect(orthoScreen[1]).toBeCloseTo(orthoCanvasY, 2);
+        } finally {
+            vi.unstubAllGlobals();
+        }
     });
 });
 

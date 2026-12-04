@@ -1049,6 +1049,14 @@ export const ExampleList: ExampleListType = [
                                             en: 'High-precision raycasting detecting exact hit points and face indices.'
                                         },
                                     },
+                                    {
+                                        name: 'Multi-View Picking',
+                                        path: '3d/interaction/mouseEvent/multiView',
+                                        description: {
+                                            ko: '4분할 Multi-View(Perspective · Orthographic)와 renderScale 환경에서 피킹 및 레이캐스팅 정확도를 검증합니다.',
+                                            en: 'Verifies GPU picking and raycasting accuracy across a 4-way Multi-View (Perspective & Orthographic) layout with renderScale.'
+                                        },
+                                    },
                                 ]
                             },
                             {

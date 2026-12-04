@@ -30,7 +30,8 @@ const resultPosition = {x: 0, y: 0, z: 0, w: 0};
 const getScreenPoint = (view: View3D, targetMatrix: mat4): [number, number] => {
     if (!(view?.constructor?.name === 'View3D')) consoleAndThrowError('allow only View3D instance')
     mat4.identity(resultMTX);
-    const {noneJitterProjectionMatrix, rawCamera, pixelRectArray} = view;
+    const {noneJitterProjectionMatrix, rawCamera, pixelRectArray, redGPUContext} = view;
+    const scale = (window.devicePixelRatio || 1) * (redGPUContext?.renderScale || 1);
     mat4.multiply(resultMTX, noneJitterProjectionMatrix, rawCamera.viewMatrix);
     mat4.multiply(resultMTX, resultMTX, targetMatrix);
     resultPosition.z = resultMTX[14];
@@ -38,8 +39,8 @@ const getScreenPoint = (view: View3D, targetMatrix: mat4): [number, number] => {
     resultPosition.x = resultMTX[12] * 0.5 / resultPosition.w + 0.5;
     resultPosition.y = resultMTX[13] * 0.5 / resultPosition.w + 0.5;
     return [
-        (pixelRectArray[0] + resultPosition.x * pixelRectArray[2]) / window.devicePixelRatio,
-        (pixelRectArray[1] + (1 - resultPosition.y) * pixelRectArray[3]) / window.devicePixelRatio
+        (pixelRectArray[0] + resultPosition.x * pixelRectArray[2]) / scale,
+        (pixelRectArray[1] + (1 - resultPosition.y) * pixelRectArray[3]) / scale
     ]
 }
 export default getScreenPoint

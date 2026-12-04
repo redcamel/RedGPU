@@ -54,6 +54,9 @@ class PickingManager extends RedGPUObject {
     #castingList: (Mesh | InstancingMesh)[] = []
     #mouseX: number = 0
     #mouseY: number = 0
+    #readMouseX: number = 0
+    #readMouseY: number = 0
+    #hasPendingRead: boolean = false
     #prevPickingEvent: PickingEvent
     #prevOverTarget: Mesh
     #videoMemorySize: number = 0
@@ -272,13 +275,14 @@ class PickingManager extends RedGPUObject {
             const renderScale = redGPUContext.renderScale;
             const combinedScale = dpr * renderScale;
 
-            const x = this.#mouseX;
-            const y = this.#mouseY;
+            const x = this.#readMouseX;
+            const y = this.#readMouseY;
 
             const physicalX = x * combinedScale;
             const physicalY = y * combinedScale;
 
-            if (physicalX >= 0 && physicalX < pixelRectArray[2] && physicalY >= 0 && physicalY < pixelRectArray[3] && this.#readPixelBuffer) {
+            if (this.#hasPendingRead && physicalX >= 0 && physicalX < pixelRectArray[2] && physicalY >= 0 && physicalY < pixelRectArray[3] && this.#readPixelBuffer) {
+                this.#hasPendingRead = false;
                 const pickingTable = this.#createPickingTable();
                 this.#isReading = true;
                 try {
@@ -291,6 +295,11 @@ class PickingManager extends RedGPUObject {
                     }
                 } finally {
                     this.#isReading = false;
+                }
+            } else {
+                this.#hasPendingRead = false;
+                if (this.#prevPickingEvent) {
+                    this.#resetEvent();
                 }
             }
             this.lastMouseEvent = null;
@@ -337,8 +346,13 @@ class PickingManager extends RedGPUObject {
         const physicalY = Math.floor(y * combinedScale);
 
         if (physicalX < 0 || physicalX >= pixelRectArray[2] || physicalY < 0 || physicalY >= pixelRectArray[3]) {
+            this.#hasPendingRead = false;
             return;
         }
+
+        this.#readMouseX = x;
+        this.#readMouseY = y;
+        this.#hasPendingRead = true;
 
         if (!this.#readPixelBuffer) {
             this.#readPixelBuffer = gpuDevice.createBuffer({
@@ -382,7 +396,7 @@ class PickingManager extends RedGPUObject {
     #createPickingEvent(uint32Color, mouseX, mouseY, tMesh, time, eventType, nativeEvent) {
         const isView2D = this.#view.rawCamera.constructor.name === 'Camera2D';
         const raycaster = isView2D ? this.#raycaster2D : this.#raycaster3D;
-        raycaster.setFromCamera(this.#mouseX, this.#mouseY, this.#view as any);
+        raycaster.setFromCamera(mouseX, mouseY, this.#view as any);
         let hit;
         if (tMesh) {
             const intersects = raycaster.intersectObject(tMesh);
