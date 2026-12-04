@@ -1089,6 +1089,14 @@ export const ExampleList: ExampleListType = [
                                     ko: 'Point, Box, Sphere, Hemisphere, Cone, Circle/Ring, Cylinder, MeshSurface(CDF) 8종 내장 방출 형상을 시연합니다.',
                                     en: 'Demonstrates all 8 built-in emitter shapes including Point, Box, Sphere, Hemisphere, Cone, Circle/Ring, Cylinder, and MeshSurface (CDF).'
                                 }
+                            },
+                            {
+                                name: 'Particle Stretched Billboard',
+                                path: '3d/particle/stretchedBillboard',
+                                description: {
+                                    ko: '속도 벡터 방향으로 정렬되고 속력에 비례해 신장되는 Stretched Billboard 파티클(스파크 분수·폭우 프리셋)을 시연합니다.',
+                                    en: 'Demonstrates velocity-aligned Stretched Billboard particles with Sparks Fountain and Rain presets.'
+                                }
                             }
                         ]
                     },

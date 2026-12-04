@@ -69,6 +69,7 @@ fn main(inputData: InputData) -> VertexOutput {
 
     let u_projectionViewMatrix = systemUniforms.projection.projectionViewMatrix;
     let u_viewMatrix = systemUniforms.camera.viewMatrix;
+    let u_cameraPosition = systemUniforms.camera.cameraPosition;
 
     let globalVertexData = globalVertexSSBO[vertexUniforms.renderConfig0.z];
     let u_modelMatrix = globalVertexData.matrixList.modelMatrix;
@@ -97,19 +98,44 @@ fn main(inputData: InputData) -> VertexOutput {
             worldNormal = localNormal;
         }
     } else {
-        // Billboard 모드 (카메라 View 행렬에서 Right/Up/Forward 직접 추출)
-        let camRight = vec3<f32>(u_viewMatrix[0][0], u_viewMatrix[1][0], u_viewMatrix[2][0]);
-        let camUp = vec3<f32>(u_viewMatrix[0][1], u_viewMatrix[1][1], u_viewMatrix[2][1]);
-        let camForward = vec3<f32>(u_viewMatrix[0][2], u_viewMatrix[1][2], u_viewMatrix[2][2]);
+        var useStretched = false;
+        if (renderMode == 1u) {
+            // Stretched Billboard: 속도 벡터 방향 정렬 + 속력 비례 신장 (0속도/평행 시 일반 Billboard 폴백)
+            let rawVel = inputData.p_velLife.xyz;
+            let worldVel = select(rawVel, (u_modelMatrix * vec4<f32>(rawVel, 0.0)).xyz, isLocalSpace);
+            let velLenSq = dot(worldVel, worldVel);
+            let viewDirRaw = u_cameraPosition - worldCenter;
+            let viewDirLen = length(viewDirRaw);
+            let viewDir = select(vec3<f32>(0.0, 0.0, 1.0), viewDirRaw / viewDirLen, viewDirLen > 1e-6);
 
-        let rotZ = inputData.p_rotSize.z;
-        let c = cos(rotZ);
-        let s = sin(rotZ);
-        let rx = inputData.a_position.x * c - inputData.a_position.y * s;
-        let ry = inputData.a_position.x * s + inputData.a_position.y * c;
+            if (velLenSq > 1e-6) {
+                let velLen = sqrt(velLenSq);
+                let upVec = worldVel / velLen;
+                if (abs(dot(upVec, viewDir)) < 0.999) {
+                    let rightVec = normalize(cross(upVec, viewDir));
+                    let stretchY = size * max(vertexUniforms.renderConfig1.z + velLen * vertexUniforms.renderConfig1.w, 0.01);
+                    worldVertexPos = worldCenter + rightVec * (inputData.a_position.x * size) + upVec * (inputData.a_position.y * stretchY);
+                    worldNormal = viewDir;
+                    useStretched = true;
+                }
+            }
+        }
 
-        worldVertexPos = worldCenter + (camRight * rx + camUp * ry) * size;
-        worldNormal = camForward;
+        if (!useStretched) {
+            // 일반 Billboard 모드 (카메라 View 행렬에서 Right/Up/Forward 직접 추출)
+            let camRight = vec3<f32>(u_viewMatrix[0][0], u_viewMatrix[1][0], u_viewMatrix[2][0]);
+            let camUp = vec3<f32>(u_viewMatrix[0][1], u_viewMatrix[1][1], u_viewMatrix[2][1]);
+            let camForward = vec3<f32>(u_viewMatrix[0][2], u_viewMatrix[1][2], u_viewMatrix[2][2]);
+
+            let rotZ = inputData.p_rotSize.z;
+            let c = cos(rotZ);
+            let s = sin(rotZ);
+            let rx = inputData.a_position.x * c - inputData.a_position.y * s;
+            let ry = inputData.a_position.x * s + inputData.a_position.y * c;
+
+            worldVertexPos = worldCenter + (camRight * rx + camUp * ry) * size;
+            worldNormal = camForward;
+        }
     }
 
     let clipPos = u_projectionViewMatrix * vec4<f32>(worldVertexPos, 1.0);

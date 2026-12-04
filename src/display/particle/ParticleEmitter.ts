@@ -159,6 +159,8 @@ class ParticleEmitter extends Mesh {
 
     #startAlpha: number = 1.0;
     #endAlpha: number = 0.0;
+    #stretchLengthScale: number = 1.0;
+    #stretchSpeedScale: number = 0.3;
 
     #gravityX: number = 0.0;
     #gravityY: number = -4.0;
@@ -443,6 +445,36 @@ class ParticleEmitter extends Mesh {
     }
 
     /**
+     * [KO] `stretchedBillboard` 모드에서 속도 방향 기본 길이 배율(`>= 0`, 기본값: `1.0`)을 조회하거나 설정합니다.
+     * [EN] Gets or sets the base length multiplier along velocity in `stretchedBillboard` mode (`>= 0`, default: `1.0`).
+     */
+    get stretchLengthScale(): number {
+        return this.#stretchLengthScale;
+    }
+
+    set stretchLengthScale(value: number) {
+        const clamped = Math.max(value, 0);
+        if (this.#stretchLengthScale === clamped) return;
+        this.#stretchLengthScale = clamped;
+        this.#dirtyVertexUniform = true;
+    }
+
+    /**
+     * [KO] `stretchedBillboard` 모드에서 속력에 비례해 길이를 신장하는 계수(`>= 0`, 기본값: `0.3`)를 조회하거나 설정합니다.
+     * [EN] Gets or sets the speed-proportional stretch multiplier in `stretchedBillboard` mode (`>= 0`, default: `0.3`).
+     */
+    get stretchSpeedScale(): number {
+        return this.#stretchSpeedScale;
+    }
+
+    set stretchSpeedScale(value: number) {
+        const clamped = Math.max(value, 0);
+        if (this.#stretchSpeedScale === clamped) return;
+        this.#stretchSpeedScale = clamped;
+        this.#dirtyVertexUniform = true;
+    }
+
+    /**
      * [KO] 중력 가속도 벡터 `[x, y, z]` (m/s²)를 조회하거나 설정합니다.
      * [EN] Gets or sets the gravity acceleration vector `[x, y, z]` in m/s².
      */
@@ -691,8 +723,8 @@ class ParticleEmitter extends Mesh {
 
         this.#vertexUniformF32[0] = this.#startAlpha;
         this.#vertexUniformF32[1] = this.#endAlpha;
-        this.#vertexUniformF32[2] = 1.0;
-        this.#vertexUniformF32[3] = 0.0;
+        this.#vertexUniformF32[2] = this.#stretchLengthScale;
+        this.#vertexUniformF32[3] = this.#stretchSpeedScale;
 
         this.redGPUContext.gpuDevice.queue.writeBuffer(
             vertexUniformBuffer,
