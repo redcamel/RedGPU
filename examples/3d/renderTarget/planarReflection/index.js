@@ -2,11 +2,11 @@ import * as RedGPU from "../../../../dist/index.js";
 import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js";
 
 /**
- * [KO] RenderTarget - 평면 거울 반사 예제
- * [EN] RenderTarget - Planar Mirror Reflection Example
+ * [KO] RenderTargetTexture - 평면 거울 반사 예제
+ * [EN] RenderTargetTexture - Planar Mirror Reflection Example
  *
- * [KO] Y축 대칭 반사 카메라로 RenderTarget을 오프스크린 렌더링해 바닥 메쉬에 실시간 거울 반사를 구현합니다.
- * [EN] Renders a Y-mirrored reflection camera into a RenderTarget to achieve real-time planar mirror reflection on the floor.
+ * [KO] Y축 대칭 반사 카메라로 RenderTargetTexture를 오프스크린 렌더링해 바닥 메쉬에 실시간 거울 반사를 구현합니다.
+ * [EN] Renders a Y-mirrored reflection camera into a RenderTargetTexture to achieve real-time planar mirror reflection on the floor.
  */
 
 const canvas = document.createElement('canvas');
@@ -31,8 +31,8 @@ RedGPU.init(
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
         redGPUContext.addView(view);
 
-        // [KO] 메인 뷰와 동일한 종횡비를 유지하는 오프스크린 반사 RenderTarget 및 반사 카메라 뷰 생성
-        // [EN] Create offscreen reflection RenderTarget matching the main view aspect ratio
+        // [KO] 메인 뷰와 동일한 종횡비를 유지하는 오프스크린 반사 RenderTargetTexture 및 반사 카메라 뷰 생성
+        // [EN] Create offscreen reflection RenderTargetTexture matching the main view aspect ratio
         const state = {
             resolution: 512,
         };
@@ -89,8 +89,8 @@ RedGPU.init(
         orbiterB.setPosition(3, 1.3, 0);
         scene.addChild(orbiterB);
 
-        // [KO] RenderTarget을 샘플링하는 평면 거울 바닥 메쉬
-        // [EN] Mirror floor mesh sampling the offscreen RenderTarget
+        // [KO] RenderTargetTexture를 샘플링하는 평면 거울 바닥 메쉬
+        // [EN] Mirror floor mesh sampling the offscreen RenderTargetTexture
         const uFloorColor = new RedGPU.Color.ColorRGBA(28, 36, 56, 1);
         const mirrorMaterial = new RedGPU.Material.ShaderMaterial(redGPUContext, {
             label: 'PlanarMirrorMaterial',
@@ -167,7 +167,7 @@ const renderTestPane = (redGPUContext, state, syncReflectionResolution, mirrorMa
 
     new RedGPUExampleHelper(redGPUContext, {
         gui: (pane) => {
-            const folder = pane.addFolder({title: 'RenderTarget', expanded: true});
+            const folder = pane.addFolder({title: 'RenderTargetTexture', expanded: true});
             folder.addBinding(state, 'resolution', {
                 options: {
                     '256p': 256,

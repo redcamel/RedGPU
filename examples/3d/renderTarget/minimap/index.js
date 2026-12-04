@@ -2,8 +2,8 @@ import * as RedGPU from "../../../../dist/index.js";
 import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js";
 
 /**
- * [KO] RenderTarget - 탑다운 직교 미니맵(PIP) 예제
- * [EN] RenderTarget - Top-Down Orthographic Minimap (PIP) Example
+ * [KO] RenderTargetTexture - 탑다운 직교 미니맵(PIP) 예제
+ * [EN] RenderTargetTexture - Top-Down Orthographic Minimap (PIP) Example
  *
  * [KO] 상공 직교 카메라 뷰를 RenderTargetTexture에 렌더링하고 View2D Sprite2D로 좌상단 PIP 미니맵을 표시합니다.
  * [EN] Renders a top-down orthographic view into a RenderTargetTexture and displays it as a top-left PIP minimap via View2D Sprite2D.
@@ -31,8 +31,8 @@ RedGPU.init(
         mainView.grid = true;
         redGPUContext.addView(mainView);
 
-        // [KO] 상공 직교 카메라 기반 미니맵 RenderTarget 및 오프스크린 뷰 생성
-        // [EN] Create top-down orthographic minimap RenderTarget and offscreen view
+        // [KO] 상공 직교 카메라 기반 미니맵 RenderTargetTexture 및 오프스크린 뷰 생성
+        // [EN] Create top-down orthographic minimap RenderTargetTexture and offscreen view
         const minimapTarget = new RedGPU.Resource.RenderTargetTexture(redGPUContext, {
             width: 512,
             height: 512,
@@ -124,7 +124,7 @@ const renderTestPane = (redGPUContext, minimapTarget, topCamera, minimapMaterial
 
     new RedGPUExampleHelper(redGPUContext, {
         gui: (pane) => {
-            const folder = pane.addFolder({title: 'RenderTarget', expanded: true});
+            const folder = pane.addFolder({title: 'RenderTargetTexture', expanded: true});
             folder.addBinding(config, 'resolution', {
                 options: {
                     '128 x 128': 128,

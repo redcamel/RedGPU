@@ -2,11 +2,11 @@ import * as RedGPU from "../../../../dist/index.js";
 import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js";
 
 /**
- * [KO] RenderTarget - 실시간 CCTV 보안 모니터 예제
- * [EN] RenderTarget - Live CCTV Security Monitor Example
+ * [KO] RenderTargetTexture - 실시간 CCTV 보안 모니터 예제
+ * [EN] RenderTargetTexture - Live CCTV Security Monitor Example
  *
- * [KO] 별도 CCTV 카메라 뷰를 RenderTarget에 오프스크린 렌더링하고 3D 모니터 메쉬 화면에 실시간 송출합니다.
- * [EN] Renders a separate CCTV camera view into a RenderTarget and streams it onto a 3D monitor screen mesh in real time.
+ * [KO] 별도 CCTV 카메라 뷰를 RenderTargetTexture에 오프스크린 렌더링하고 3D 모니터 메쉬 화면에 실시간 송출합니다.
+ * [EN] Renders a separate CCTV camera view into a RenderTargetTexture and streams it onto a 3D monitor screen mesh in real time.
  */
 
 const canvas = document.createElement('canvas');
@@ -31,8 +31,8 @@ RedGPU.init(
         mainView.grid = true;
         redGPUContext.addView(mainView);
 
-        // [KO] CCTV 전용 오프스크린 RenderTarget 및 뷰 등록 (메인 뷰보다 자동 선행 렌더링)
-        // [EN] Create offscreen CCTV RenderTarget and view (automatically rendered before the main view)
+        // [KO] CCTV 전용 오프스크린 RenderTargetTexture 및 뷰 등록 (메인 뷰보다 자동 선행 렌더링)
+        // [EN] Create offscreen CCTV RenderTargetTexture and view (automatically rendered before the main view)
         const cctvTarget = new RedGPU.Resource.RenderTargetTexture(redGPUContext, {
             width: 512,
             height: 384,
@@ -67,8 +67,8 @@ RedGPU.init(
         patrolCube.setPosition(-2.2, 0.8, 2.5);
         scene.addChild(patrolCube);
 
-        // [KO] 3D 보안 모니터 프레임과 RenderTarget 실시간 송출 화면 메쉬
-        // [EN] 3D security monitor frame and live screen mesh sampling the RenderTarget
+        // [KO] 3D 보안 모니터 프레임과 RenderTargetTexture 실시간 송출 화면 메쉬
+        // [EN] 3D security monitor frame and live screen mesh sampling the RenderTargetTexture
         const monitorGroup = new RedGPU.Display.Group3D(redGPUContext);
         monitorGroup.setPosition(2.0, 1.8, -0.5);
         monitorGroup.rotationY = -22;
@@ -145,7 +145,7 @@ const renderTestPane = (redGPUContext, cctvTarget, screenMaterial, config) => {
 
     new RedGPUExampleHelper(redGPUContext, {
         gui: (pane) => {
-            const folder = pane.addFolder({title: 'RenderTarget', expanded: true});
+            const folder = pane.addFolder({title: 'RenderTargetTexture', expanded: true});
             folder.addBinding(config, 'cctvSweep');
             folder.addBinding(guiState, 'resolution', {
                 options: {

@@ -12,52 +12,6 @@ import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js";
 const canvas = document.createElement('canvas');
 document.body.appendChild(canvas);
 
-const createCanvasMediaStream = () => {
-    const srcCanvas = document.createElement('canvas');
-    srcCanvas.width = 640;
-    srcCanvas.height = 360;
-    const ctx2d = srcCanvas.getContext('2d');
-    const stream = srcCanvas.captureStream(30);
-
-    let phase = 0;
-    const drawStreamFrame = (paused) => {
-        if (!paused) phase += 0.03;
-        const grad = ctx2d.createLinearGradient(0, 0, 640, 360);
-        grad.addColorStop(0, '#0f172a');
-        grad.addColorStop(0.5, '#1e1b4b');
-        grad.addColorStop(1, '#083344');
-        ctx2d.fillStyle = grad;
-        ctx2d.fillRect(0, 0, 640, 360);
-
-        for (let i = 0; i < 24; i++) {
-            const x = 32 + i * 24;
-            const h = 40 + Math.abs(Math.sin(phase * 1.4 + i * 0.45)) * 150;
-            ctx2d.fillStyle = i % 2 === 0 ? '#22d3ee' : '#a855f7';
-            ctx2d.fillRect(x, 310 - h, 14, h);
-        }
-
-        ctx2d.strokeStyle = '#38bdf8';
-        ctx2d.lineWidth = 4;
-        ctx2d.beginPath();
-        for (let x = 0; x <= 640; x += 8) {
-            const y = 120 + Math.sin(x * 0.02 + phase * 2.2) * 36;
-            if (x === 0) ctx2d.moveTo(x, y);
-            else ctx2d.lineTo(x, y);
-        }
-        ctx2d.stroke();
-
-        ctx2d.fillStyle = '#f8fafc';
-        ctx2d.font = 'bold 28px monospace';
-        ctx2d.fillText('RedGPU MediaStream LIVE', 32, 54);
-        ctx2d.fillStyle = '#38bdf8';
-        ctx2d.font = '18px monospace';
-        ctx2d.fillText(`FRAME ${Math.floor(phase * 25).toString().padStart(5, '0')}  |  640x360`, 32, 84);
-    };
-
-    drawStreamFrame(false);
-    return {stream, drawStreamFrame};
-};
-
 RedGPU.init(
     canvas,
     (redGPUContext) => {
@@ -130,6 +84,52 @@ RedGPU.init(
         document.body.appendChild(errorMessage);
     }
 );
+
+const createCanvasMediaStream = () => {
+    const srcCanvas = document.createElement('canvas');
+    srcCanvas.width = 640;
+    srcCanvas.height = 360;
+    const ctx2d = srcCanvas.getContext('2d');
+    const stream = srcCanvas.captureStream(30);
+
+    let phase = 0;
+    const drawStreamFrame = (paused) => {
+        if (!paused) phase += 0.03;
+        const grad = ctx2d.createLinearGradient(0, 0, 640, 360);
+        grad.addColorStop(0, '#0f172a');
+        grad.addColorStop(0.5, '#1e1b4b');
+        grad.addColorStop(1, '#083344');
+        ctx2d.fillStyle = grad;
+        ctx2d.fillRect(0, 0, 640, 360);
+
+        for (let i = 0; i < 24; i++) {
+            const x = 32 + i * 24;
+            const h = 40 + Math.abs(Math.sin(phase * 1.4 + i * 0.45)) * 150;
+            ctx2d.fillStyle = i % 2 === 0 ? '#22d3ee' : '#a855f7';
+            ctx2d.fillRect(x, 310 - h, 14, h);
+        }
+
+        ctx2d.strokeStyle = '#38bdf8';
+        ctx2d.lineWidth = 4;
+        ctx2d.beginPath();
+        for (let x = 0; x <= 640; x += 8) {
+            const y = 120 + Math.sin(x * 0.02 + phase * 2.2) * 36;
+            if (x === 0) ctx2d.moveTo(x, y);
+            else ctx2d.lineTo(x, y);
+        }
+        ctx2d.stroke();
+
+        ctx2d.fillStyle = '#f8fafc';
+        ctx2d.font = 'bold 28px monospace';
+        ctx2d.fillText('RedGPU MediaStream LIVE', 32, 54);
+        ctx2d.fillStyle = '#38bdf8';
+        ctx2d.font = '18px monospace';
+        ctx2d.fillText(`FRAME ${Math.floor(phase * 25).toString().padStart(5, '0')}  |  640x360`, 32, 84);
+    };
+
+    drawStreamFrame(false);
+    return {stream, drawStreamFrame};
+};
 
 const renderTestPane = (redGPUContext, videoTexture, screenMaterial, video) => {
     new RedGPUExampleHelper(redGPUContext, {

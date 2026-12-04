@@ -12,6 +12,82 @@ import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js";
 const canvas = document.createElement('canvas');
 document.body.appendChild(canvas);
 
+RedGPU.init(
+    canvas,
+    (redGPUContext) => {
+        const controller = new RedGPU.Camera.OrbitController(redGPUContext);
+        controller.distance = 6.5;
+        controller.tilt = -16;
+        controller.pan = 24;
+
+        const scene = new RedGPU.Display.Scene();
+        scene.useBackgroundColor = true;
+        scene.backgroundColor.setColorByHEX('#0c111d');
+
+        const light = new RedGPU.Light.DirectionalLight([-1, -2, -1]);
+        scene.lightManager.addDirectionalLight(light);
+
+        const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        view.grid = true;
+        redGPUContext.addView(view);
+
+        const state = {
+            brushColor: '#f97316',
+            brushSize: 14,
+            liveClock: true,
+            dirty: true,
+        };
+
+        // [KO] 2D 드로잉 캔버스 생성 및 CanvasTexture로 3D 메쉬에 바인딩
+        // [EN] Create 2D drawing canvas and bind it to 3D meshes via CanvasTexture
+        const {drawCanvas, resetBase, drawClockOverlay} = createDrawingPad(state);
+        const canvasTexture = new RedGPU.Resource.CanvasTexture(redGPUContext, drawCanvas, {
+            label: 'InteractiveCanvasTexture',
+            useMipmap: true,
+        });
+
+        const material = new RedGPU.Material.BitmapMaterial(redGPUContext, canvasTexture);
+
+        const box = new RedGPU.Display.Mesh(
+            redGPUContext,
+            new RedGPU.Primitive.Box(redGPUContext, 2.4, 2.4, 2.4),
+            material
+        );
+        box.setPosition(0, 1.4, 0);
+        scene.addChild(box);
+
+        let lastClockText = '';
+        const renderer = new RedGPU.Renderer();
+        renderer.start(redGPUContext, (time) => {
+            box.rotationY = time * 0.025;
+
+            if (state.liveClock) {
+                const sec = (time * 0.001).toFixed(1);
+                if (sec !== lastClockText) {
+                    lastClockText = sec;
+                    drawClockOverlay(sec);
+                    state.dirty = true;
+                }
+            }
+
+            // [KO] 캔버스 내용이 변경되었을 때만 제자리(In-place) GPU 갱신
+            // [EN] Upload to GPU in-place only when the 2D canvas content changes
+            if (state.dirty) {
+                canvasTexture.update();
+                state.dirty = false;
+            }
+        });
+
+        renderTestPane(redGPUContext, state, resetBase, canvasTexture);
+    },
+    (failReason) => {
+        console.error('Initialization failed:', failReason);
+        const errorMessage = document.createElement('div');
+        errorMessage.innerHTML = failReason;
+        document.body.appendChild(errorMessage);
+    }
+);
+
 const createDrawingPad = (state) => {
     const wrap = document.createElement('div');
     wrap.className = 'draw-pad-wrap';
@@ -120,78 +196,6 @@ const createDrawingPad = (state) => {
 
     return {drawCanvas, resetBase, drawClockOverlay};
 };
-
-RedGPU.init(
-    canvas,
-    (redGPUContext) => {
-        const controller = new RedGPU.Camera.OrbitController(redGPUContext);
-        controller.distance = 6.5;
-        controller.tilt = -16;
-        controller.pan = 24;
-
-        const scene = new RedGPU.Display.Scene();
-        scene.useBackgroundColor = true;
-        scene.backgroundColor.setColorByHEX('#0c111d');
-
-        const light = new RedGPU.Light.DirectionalLight([-1, -2, -1]);
-        scene.lightManager.addDirectionalLight(light);
-
-        const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        view.grid = true;
-        redGPUContext.addView(view);
-
-        const state = {
-            brushColor: '#f97316',
-            brushSize: 14,
-            liveClock: true,
-            dirty: true,
-        };
-
-        // [KO] 2D 드로잉 캔버스 생성 및 CanvasTexture로 3D 메쉬에 바인딩
-        // [EN] Create 2D drawing canvas and bind it to 3D meshes via CanvasTexture
-        const {drawCanvas, resetBase, drawClockOverlay} = createDrawingPad(state);
-        const canvasTexture = new RedGPU.Resource.CanvasTexture(redGPUContext, drawCanvas, {
-            label: 'InteractiveCanvasTexture',
-            useMipmap: true,
-        });
-
-        const material = new RedGPU.Material.BitmapMaterial(redGPUContext, canvasTexture);
-
-        const box = new RedGPU.Display.Mesh(
-            redGPUContext,
-            new RedGPU.Primitive.Box(redGPUContext, 2.4, 2.4, 2.4),
-            material
-        );
-        box.setPosition(0, 1.4, 0);
-        scene.addChild(box);
-
-        let lastClockText = '';
-        const renderer = new RedGPU.Renderer();
-        renderer.start(redGPUContext, (time) => {
-            box.rotationY = time * 0.025;
-            if (state.liveClock) {
-                const sec = (time * 0.001).toFixed(1);
-                if (sec !== lastClockText) {
-                    lastClockText = sec;
-                    drawClockOverlay(sec);
-                    state.dirty = true;
-                }
-            }
-            if (state.dirty) {
-                canvasTexture.update();
-                state.dirty = false;
-            }
-        });
-
-        renderTestPane(redGPUContext, state, resetBase, canvasTexture);
-    },
-    (failReason) => {
-        console.error('Initialization failed:', failReason);
-        const errorMessage = document.createElement('div');
-        errorMessage.innerHTML = failReason;
-        document.body.appendChild(errorMessage);
-    }
-);
 
 const renderTestPane = (redGPUContext, state, resetBase, canvasTexture) => {
     new RedGPUExampleHelper(redGPUContext, {

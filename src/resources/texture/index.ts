@@ -6,6 +6,7 @@
 import BitmapTexture, {BitmapSrcInfo, BitmapTextureOptions} from "./BitmapTexture";
 import CanvasTexture, {CanvasTextureOptions, CanvasTextureSource} from "./CanvasTexture";
 import CubeTexture, {CubeSrcInfo, CubeTextureOptions} from "./CubeTexture";
+import DataTexture, {DataTextureOptions} from "./DataTexture";
 import DirectCubeTexture from "./DirectCubeTexture";
 import DirectTexture from "./DirectTexture";
 import HDRTexture, {HDRSrcInfo, HDRTextureOptions} from "./hdr/HDRTexture";
@@ -27,6 +28,8 @@ export {
     CubeTexture,
     CubeSrcInfo,
     CubeTextureOptions,
+    DataTexture,
+    DataTextureOptions,
     HDRTexture,
     HDRSrcInfo,
     HDRTextureOptions,
