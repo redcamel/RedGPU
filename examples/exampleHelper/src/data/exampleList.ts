@@ -1153,6 +1153,14 @@ export const ExampleList: ExampleListType = [
                                     ko: 'RibbonTrail에 번개·화염·먹물 브러시·에너지 스트릭 텍스처와 UV 스크롤/타일링을 적용해 연출 차이를 비교합니다.',
                                     en: 'Compares lightning, fire, ink brush, and energy streak textures with UV scrolling and tiling on RibbonTrail.'
                                 }
+                            },
+                            {
+                                name: 'Particle Performance',
+                                path: '3d/particle/performance',
+                                description: {
+                                    ko: '64B 컴팩트 SSBO와 공유 ComputePipeline 기반 50,000~200,000 대량 GPU 파티클 성능을 테스트합니다.',
+                                    en: 'Benchmarks 50,000 to 200,000 GPU particles powered by 64B compact SSBO and shared ComputePipeline.'
+                                }
                             }
                         ]
                     },
