@@ -25,6 +25,25 @@ import PBRMaterial from "../../material/pbrMaterial/PBRMaterial";
 import {ABaseMaterial} from "../../material/core";
 
 const VERTEX_SHADER_MODULE_NAME = "VERTEX_MODULE_INSTANCING";
+const VERTEX_MODULE_SOURCE_ONLY_FRAGMENT_PBR = vertexModuleSourceBasic.replace(
+    'return output;',
+    `    output.uv1 = input_uv;
+
+    // Scale calculations (KHR_materials_volume thickness/attenuation scaling)
+    let combinedModelMatrix = u_instanceGroupModelMatrix * u_modelMatrix;
+    let nodeScaleX = length(u_modelMatrix[0].xyz);
+    let nodeScaleY = length(u_modelMatrix[1].xyz);
+    let nodeScaleZ = length(u_modelMatrix[2].xyz);
+    let volumeScaleX = length(combinedModelMatrix[0].xyz);
+    let volumeScaleY = length(combinedModelMatrix[1].xyz);
+    let volumeScaleZ = length(combinedModelMatrix[2].xyz);
+    output.localNodeScale_volumeScale = vec2<f32>(
+        pow(nodeScaleX * nodeScaleY * nodeScaleZ, 1.0 / 3.0),
+        pow(volumeScaleX * volumeScaleY * volumeScaleZ, 1.0 / 3.0)
+    );
+
+    return output;`
+);
 const VERTEX_BIND_GROUP_DESCRIPTOR_NAME = "VERTEX_BIND_GROUP_DESCRIPTOR_INSTANCING";
 const CULLING_COMPUTE_MODULE_NAME = "CULLING_COMPUTE_MODULE_INSTANCING";
 const INDIRECT_ARGS_SIZE = 20;
@@ -864,7 +883,7 @@ class InstancingMesh extends Mesh {
 
         return this.#injectInstanceCount(
             vertexModuleSourceHead,
-            isPBR ? vertexModuleSourcePbr : vertexModuleSourceBasic,
+            isPBR ? vertexModuleSourcePbr : (isPBROnlyFragment ? VERTEX_MODULE_SOURCE_ONLY_FRAGMENT_PBR : vertexModuleSourceBasic),
             input,
             output,
             vertexModuleSourceShadow

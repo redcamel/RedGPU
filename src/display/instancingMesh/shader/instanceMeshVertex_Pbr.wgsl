@@ -61,5 +61,18 @@ fn main(inputData: InputData) -> VertexOutput {
     output.vertexColor_0 = inputData.vertexColor_0;
     output.vertexTangent = vec4<f32>((u_instanceGroupNormalModelMatrix * u_normalModelMatrix * vec4<f32>(inputData.vertexTangent.xyz, 0.0)).xyz, inputData.vertexTangent.w);
 
+    // Scale calculations (KHR_materials_volume thickness/attenuation scaling)
+    let combinedModelMatrix = u_instanceGroupModelMatrix * u_modelMatrix;
+    let nodeScaleX = length(u_modelMatrix[0].xyz);
+    let nodeScaleY = length(u_modelMatrix[1].xyz);
+    let nodeScaleZ = length(u_modelMatrix[2].xyz);
+    let volumeScaleX = length(combinedModelMatrix[0].xyz);
+    let volumeScaleY = length(combinedModelMatrix[1].xyz);
+    let volumeScaleZ = length(combinedModelMatrix[2].xyz);
+    output.localNodeScale_volumeScale = vec2<f32>(
+        pow(nodeScaleX * nodeScaleY * nodeScaleZ, 1.0 / 3.0),
+        pow(volumeScaleX * volumeScaleY * volumeScaleZ, 1.0 / 3.0)
+    );
+
     return output;
 }
