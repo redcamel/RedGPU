@@ -1129,6 +1129,22 @@ export const ExampleList: ExampleListType = [
                                     ko: '씬 깊이 버퍼와 파티클 선형 뷰 깊이 차이를 이용해 지형·벽 교차 경계를 부드럽게 페이드합니다.',
                                     en: 'Smoothly fades particle intersection edges against floors and walls using scene linear depth difference.'
                                 }
+                            },
+                            {
+                                name: 'Ribbon Trail',
+                                path: '3d/particle/ribbonTrail',
+                                description: {
+                                    ko: 'Zero-GC 링 버퍼 기반 동적 리본 트레일의 폭 테이퍼링, 색상 LUT 페이드 및 카메라 지향 모드를 시연합니다.',
+                                    en: 'Demonstrates Zero-GC ring-buffer ribbon trails with width tapering, color LUT fade, and camera-facing modes.'
+                                }
+                            },
+                            {
+                                name: 'Ribbon Trail Texture',
+                                path: '3d/particle/ribbonTrailTexture',
+                                description: {
+                                    ko: 'RibbonTrail에 번개·화염·먹물 브러시·에너지 스트릭 텍스처와 UV 스크롤/타일링을 적용해 연출 차이를 비교합니다.',
+                                    en: 'Compares lightning, fire, ink brush, and energy streak textures with UV scrolling and tiling on RibbonTrail.'
+                                }
                             }
                         ]
                     },

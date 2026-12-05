@@ -9,6 +9,7 @@ import PARTICLE_RENDER_MODE from "./PARTICLE_RENDER_MODE";
 import PARTICLE_SHAPE_TYPE from "./PARTICLE_SHAPE_TYPE";
 import PARTICLE_SIMULATION_SPACE from "./PARTICLE_SIMULATION_SPACE";
 import ParticleMaterial from "./material/ParticleMaterial";
+import RibbonTrailMaterial from "./material/RibbonTrailMaterial";
 import ParticleColorOverLifetimeModule, {
     bakeColorGradientToLUT,
     ParticleColorStop
@@ -17,6 +18,7 @@ import ParticleEmissionModule from "./modules/ParticleEmissionModule";
 import ParticleFlipbookModule from "./modules/ParticleFlipbookModule";
 import ParticleShapeModule from "./modules/ParticleShapeModule";
 import ParticleEmitter, {ParticleEmitterOptions} from "./ParticleEmitter";
+import RibbonTrail, {RibbonTrailRingBuffer} from "./RibbonTrail";
 
 export {
     PARTICLE_BLEND_MODE,
@@ -25,11 +27,14 @@ export {
     PARTICLE_SHAPE_TYPE,
     PARTICLE_SIMULATION_SPACE,
     ParticleMaterial,
+    RibbonTrailMaterial,
     ParticleColorOverLifetimeModule,
     bakeColorGradientToLUT,
     ParticleEmissionModule,
     ParticleFlipbookModule,
     ParticleShapeModule,
     ParticleEmitter,
+    RibbonTrail,
+    RibbonTrailRingBuffer,
 };
 export type {ParticleEmitterOptions, ParticleColorStop};

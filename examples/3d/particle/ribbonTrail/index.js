@@ -1,0 +1,518 @@
+import * as RedGPU from "../../../../dist/index.js";
+import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js";
+
+/**
+ * [KO] 동적 RibbonTrail 실무 시나리오 예제 (검기 콤보 · 유도 미사일 · 에너지 궤도)
+ * [EN] Practical RibbonTrail scenarios example (Sword Slash Combo, Homing Missiles, Energy Orbs)
+ *
+ * [KO] Zero-GC 링 버퍼 기반 리본 트레일의 emitting 구간 제어, UV 스크롤 스트릭, 폭 테이퍼링, 파티클 스파크 조합을 시연합니다.
+ * [EN] Demonstrates emitting-window control, UV-scrolling streak textures, width tapering, and particle spark combinations.
+ */
+
+const canvas = document.createElement('canvas');
+document.body.appendChild(canvas);
+
+const smoothstep = (edge0, edge1, x) => {
+    const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+    return t * t * (3 - 2 * t);
+};
+
+RedGPU.init(
+    canvas,
+    (redGPUContext) => {
+        const controller = new RedGPU.Camera.OrbitController(redGPUContext);
+        controller.distance = 14;
+        controller.tilt = -18;
+        controller.pan = 20;
+
+        const scene = new RedGPU.Display.Scene();
+        scene.backgroundColor.setColorByHEX('#07090f');
+        scene.useBackgroundColor = true;
+
+        const dirLight = new RedGPU.Light.DirectionalLight();
+        dirLight.x = 6;
+        dirLight.y = 10;
+        dirLight.z = 8;
+        scene.lightManager.addDirectionalLight(dirLight);
+        scene.lightManager.ambientLight = new RedGPU.Light.AmbientLight('#556688', 0.55);
+
+        const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        view.grid = true;
+        redGPUContext.addView(view);
+
+        const streakTexture = new RedGPU.Resource.BitmapTexture(
+            redGPUContext,
+            '../../../assets/particle/ribbon_streak.png'
+        );
+
+        const swordRig = createSwordSlashScenario(redGPUContext, scene, streakTexture);
+        const missileRig = createMissileScenario(redGPUContext, scene, streakTexture);
+        const orbRig = createOrbScenario(redGPUContext, scene, streakTexture);
+
+        const scenarios = {
+            'Sword Slash': swordRig,
+            'Homing Missiles': missileRig,
+            'Energy Orbs': orbRig,
+        };
+
+        const state = {
+            preset: 'Sword Slash',
+            speed: 1.0,
+            lifetime: 0.36,
+            startWidth: 1.35,
+            endWidth: 0.0,
+            uvScrollSpeed: 2.2,
+            useCameraFacing: true,
+            blendMode: RedGPU.Display.PARTICLE_BLEND_MODE.ADDITIVE,
+        };
+
+        let activeRig = swordRig;
+        let simTime = 0;
+        let prevFrameMs = 0;
+
+        const setScenario = (name) => {
+            for (const [key, rig] of Object.entries(scenarios)) {
+                const isActive = key === name;
+                rig.setActive(isActive);
+                if (!isActive) rig.clear();
+            }
+            activeRig = scenarios[name];
+            if (name === 'Sword Slash') {
+                state.lifetime = 0.36;
+                state.startWidth = 1.35;
+                state.uvScrollSpeed = 2.2;
+                controller.distance = 13;
+            } else if (name === 'Homing Missiles') {
+                state.lifetime = 0.85;
+                state.startWidth = 0.72;
+                state.uvScrollSpeed = 3.0;
+                controller.distance = 19;
+            } else {
+                state.lifetime = 0.7;
+                state.startWidth = 0.8;
+                state.uvScrollSpeed = 1.6;
+                controller.distance = 17;
+            }
+            activeRig.applyParams(state);
+        };
+
+        setScenario('Sword Slash');
+
+        const renderer = new RedGPU.Renderer();
+        renderer.start(redGPUContext, (timeMs) => {
+            const dt = prevFrameMs > 0 ? Math.min(0.05, (timeMs - prevFrameMs) * 0.001) : 0.016;
+            prevFrameMs = timeMs;
+            simTime += dt * state.speed;
+            activeRig.update(simTime);
+        });
+
+        renderTestPane(redGPUContext, state, setScenario, () => activeRig);
+    },
+    (failReason) => {
+        console.error('Initialization failed:', failReason);
+        const errorMessage = document.createElement('div');
+        errorMessage.innerHTML = failReason;
+        document.body.appendChild(errorMessage);
+    }
+);
+
+const createSwordSlashScenario = (redGPUContext, scene, streakTexture) => {
+    const root = new RedGPU.Display.Group3D();
+    root.y = 2.2;
+    scene.addChild(root);
+
+    const handle = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Box(redGPUContext, 0.16, 1.1, 0.16),
+        new RedGPU.Material.PhongMaterial(redGPUContext, '#2c313d')
+    );
+    handle.y = 0.55;
+    root.addChild(handle);
+
+    const guard = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Box(redGPUContext, 0.85, 0.14, 0.28),
+        new RedGPU.Material.PhongMaterial(redGPUContext, '#d9a441')
+    );
+    guard.y = 1.12;
+    root.addChild(guard);
+
+    const blade = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Box(redGPUContext, 0.22, 3.6, 0.08),
+        new RedGPU.Material.PhongMaterial(redGPUContext, '#d8e8ff')
+    );
+    blade.y = 2.95;
+    root.addChild(blade);
+
+    const tipMarker = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Sphere(redGPUContext, 0.12, 12, 12),
+        new RedGPU.Material.ColorMaterial(redGPUContext, '#c2f8ff')
+    );
+    tipMarker.y = 4.75;
+    root.addChild(tipMarker);
+
+    const midMarker = new RedGPU.Display.Group3D();
+    midMarker.y = 3.55;
+    root.addChild(midMarker);
+
+    // 외곽 넓은 네온 검기 트레일 + 내부 밝은 코어 트레일
+    const outerTrail = new RedGPU.Display.RibbonTrail(redGPUContext, 96);
+    outerTrail.target = tipMarker;
+    outerTrail.lifetime = 0.36;
+    outerTrail.startWidth = 1.35;
+    outerTrail.endWidth = 0.0;
+    outerTrail.minVertexDistance = 0.05;
+    outerTrail.material.diffuseTexture = streakTexture;
+    outerTrail.material.uvTileX = 1.6;
+    outerTrail.material.uvScrollSpeed = 2.2;
+    outerTrail.colorOverLifetime.setGradient([
+        {time: 0.0, color: [0.95, 0.98, 1.0, 1.0]},
+        {time: 0.22, color: [0.22, 0.85, 1.0, 0.95]},
+        {time: 0.65, color: [0.55, 0.18, 1.0, 0.55]},
+        {time: 1.0, color: [0.18, 0.04, 0.45, 0.0]},
+    ]);
+    scene.addChild(outerTrail);
+
+    const coreTrail = new RedGPU.Display.RibbonTrail(redGPUContext, 96);
+    coreTrail.target = midMarker;
+    coreTrail.lifetime = 0.26;
+    coreTrail.startWidth = 0.48;
+    coreTrail.endWidth = 0.0;
+    coreTrail.minVertexDistance = 0.05;
+    coreTrail.material.diffuseTexture = streakTexture;
+    coreTrail.material.uvTileX = 1.2;
+    coreTrail.material.uvScrollSpeed = 2.8;
+    coreTrail.colorOverLifetime.setGradient([
+        {time: 0.0, color: [1.0, 1.0, 1.0, 1.0]},
+        {time: 0.4, color: [0.65, 0.95, 1.0, 0.85]},
+        {time: 1.0, color: [0.2, 0.5, 1.0, 0.0]},
+    ]);
+    scene.addChild(coreTrail);
+
+    // 베기 정점에서 터지는 타격 스파크 (Stretched Billboard)
+    const hitSparks = new RedGPU.Display.ParticleEmitter(redGPUContext, {maxCount: 300});
+    hitSparks.renderMode = RedGPU.Display.PARTICLE_RENDER_MODE.STRETCHED_BILLBOARD;
+    hitSparks.stretchLengthScale = 0.6;
+    hitSparks.stretchSpeedScale = 0.22;
+    hitSparks.shape.type = RedGPU.Display.PARTICLE_SHAPE_TYPE.SPHERE;
+    hitSparks.shape.radius = 0.25;
+    hitSparks.emission.rate = 0;
+    hitSparks.lifetimeRange = [0.22, 0.45];
+    hitSparks.speedRange = [6.0, 13.0];
+    hitSparks.startSizeRange = [0.14, 0.24];
+    hitSparks.endSizeRange = [0.02, 0.06];
+    hitSparks.gravity = [0, -9.8, 0];
+    hitSparks.drag = 1.6;
+    hitSparks.colorOverLifetime.setGradient([
+        {time: 0.0, color: [1.0, 0.98, 0.88, 1.0]},
+        {time: 0.4, color: [0.4, 0.88, 1.0, 0.9]},
+        {time: 1.0, color: [0.3, 0.2, 1.0, 0.0]},
+    ]);
+    scene.addChild(hitSparks);
+
+    const trails = [outerTrail, coreTrail];
+    let lastBurstComboIdx = -1;
+
+    return {
+        setActive: (v) => {
+            root.visible = v;
+            outerTrail.visible = v;
+            coreTrail.visible = v;
+            hitSparks.visible = v;
+        },
+        clear: () => {
+            outerTrail.clear();
+            coreTrail.clear();
+            hitSparks.reset();
+            lastBurstComboIdx = -1;
+        },
+        applyParams: (p) => {
+            outerTrail.lifetime = p.lifetime;
+            coreTrail.lifetime = p.lifetime * 0.72;
+            outerTrail.startWidth = p.startWidth;
+            coreTrail.startWidth = p.startWidth * 0.36;
+            trails.forEach((tr) => {
+                tr.endWidth = p.endWidth;
+                tr.useCameraFacing = p.useCameraFacing;
+                tr.material.uvScrollSpeed = p.uvScrollSpeed;
+                tr.material.blendMode = p.blendMode;
+            });
+        },
+        update: (t) => {
+            // 3연타 검기 콤보 (각 타격 0.95초)
+            const stepDur = 0.95;
+            const comboIndex = Math.floor(t / stepDur);
+            const stage = comboIndex % 3;
+            const localT = (t % stepDur) / stepDur;
+
+            // 0.16 ~ 0.56 구간만 고속 베기 + 트레일 활성화
+            const swing = smoothstep(0.16, 0.56, localT);
+            const isSwinging = localT >= 0.14 && localT <= 0.62;
+            outerTrail.emitting = isSwinging;
+            coreTrail.emitting = isSwinging;
+
+            if (stage === 0) {
+                // 1타: 대각 하향 베기
+                root.rotationX = -55 + swing * 125;
+                root.rotationY = -65 + swing * 135;
+                root.rotationZ = -35 + swing * 55;
+            } else if (stage === 1) {
+                // 2타: 역횡베기
+                root.rotationX = 55 - swing * 35;
+                root.rotationY = 95 - swing * 195;
+                root.rotationZ = 78;
+            } else {
+                // 3타: 360도 회전 베기
+                root.rotationX = 72;
+                root.rotationY = -120 + swing * 360;
+                root.rotationZ = 15;
+            }
+
+            // 베기 정점 통과 시 타격 스파크 버스트
+            if (localT >= 0.36 && lastBurstComboIdx !== comboIndex) {
+                lastBurstComboIdx = comboIndex;
+                const m = tipMarker.modelMatrix;
+                hitSparks.setPosition(m[12], m[13], m[14]);
+                hitSparks.burst(28);
+            }
+        },
+    };
+};
+
+const createMissileScenario = (redGPUContext, scene, streakTexture) => {
+    const missiles = [];
+    const trails = [];
+    const thrusters = [];
+
+    const bodyGeo = new RedGPU.Primitive.Cylinder(redGPUContext, 0.16, 0.16, 1.35, 12);
+    const noseGeo = new RedGPU.Primitive.Cylinder(redGPUContext, 0.01, 0.16, 0.45, 12);
+    const bodyMat = new RedGPU.Material.PhongMaterial(redGPUContext, '#cfd8e6');
+    const noseColors = ['#ff5533', '#33c8ff'];
+    const gradients = [
+        [
+            {time: 0.0, color: [1.0, 0.98, 0.82, 1.0]},
+            {time: 0.18, color: [1.0, 0.52, 0.12, 0.95]},
+            {time: 0.55, color: [0.85, 0.25, 0.08, 0.55]},
+            {time: 1.0, color: [0.25, 0.22, 0.28, 0.0]},
+        ],
+        [
+            {time: 0.0, color: [0.95, 1.0, 1.0, 1.0]},
+            {time: 0.22, color: [0.2, 0.82, 1.0, 0.95]},
+            {time: 0.65, color: [0.15, 0.35, 0.95, 0.5]},
+            {time: 1.0, color: [0.1, 0.14, 0.32, 0.0]},
+        ],
+    ];
+
+    for (let i = 0; i < 2; i++) {
+        const holder = new RedGPU.Display.Group3D();
+        scene.addChild(holder);
+
+        const body = new RedGPU.Display.Mesh(redGPUContext, bodyGeo, bodyMat);
+        body.rotationX = 90;
+        holder.addChild(body);
+
+        const nose = new RedGPU.Display.Mesh(
+            redGPUContext,
+            noseGeo,
+            new RedGPU.Material.PhongMaterial(redGPUContext, noseColors[i])
+        );
+        nose.rotationX = 90;
+        nose.z = 0.9;
+        holder.addChild(nose);
+
+        const nozzle = new RedGPU.Display.Group3D();
+        nozzle.z = -0.75;
+        holder.addChild(nozzle);
+
+        const trail = new RedGPU.Display.RibbonTrail(redGPUContext, 128);
+        trail.target = nozzle;
+        trail.lifetime = 0.85;
+        trail.startWidth = 0.72;
+        trail.endWidth = 0.0;
+        trail.minVertexDistance = 0.07;
+        trail.material.diffuseTexture = streakTexture;
+        trail.material.uvTileX = 2.4;
+        trail.material.uvScrollSpeed = 3.0;
+        trail.colorOverLifetime.setGradient(gradients[i]);
+        scene.addChild(trail);
+
+        const thruster = new RedGPU.Display.ParticleEmitter(redGPUContext, {maxCount: 200});
+        thruster.shape.type = RedGPU.Display.PARTICLE_SHAPE_TYPE.POINT;
+        thruster.emission.rate = 55;
+        thruster.lifetimeRange = [0.18, 0.35];
+        thruster.speedRange = [0.6, 1.6];
+        thruster.startSizeRange = [0.22, 0.36];
+        thruster.endSizeRange = [0.02, 0.08];
+        thruster.gravity = [0, 0, 0];
+        thruster.colorOverLifetime.setGradient(gradients[i]);
+        scene.addChild(thruster);
+
+        missiles.push({holder, nozzle});
+        trails.push(trail);
+        thrusters.push(thruster);
+    }
+
+    const evalPos = (idx, t) => {
+        const phase = idx * Math.PI;
+        const x = Math.sin(t * 1.45 + phase) * 7.2;
+        const y = 3.2 + Math.sin(t * 2.9 + phase * 0.5) * 2.1;
+        const z = Math.cos(t * 1.45 + phase) * 5.8 + Math.sin(t * 0.8 + phase) * 2.2;
+        return [x, y, z];
+    };
+
+    return {
+        setActive: (v) => {
+            missiles.forEach((m) => {
+                m.holder.visible = v;
+            });
+            trails.forEach((tr) => {
+                tr.visible = v;
+            });
+            thrusters.forEach((em) => {
+                em.visible = v;
+                em.emission.rate = v ? 55 : 0;
+            });
+        },
+        clear: () => {
+            trails.forEach((tr) => tr.clear());
+            thrusters.forEach((em) => em.reset());
+        },
+        applyParams: (p) => {
+            trails.forEach((tr) => {
+                tr.lifetime = p.lifetime;
+                tr.startWidth = p.startWidth;
+                tr.endWidth = p.endWidth;
+                tr.useCameraFacing = p.useCameraFacing;
+                tr.material.uvScrollSpeed = p.uvScrollSpeed;
+                tr.material.blendMode = p.blendMode;
+            });
+        },
+        update: (t) => {
+            const RAD2DEG = 180 / Math.PI;
+            for (let i = 0; i < missiles.length; i++) {
+                const [x, y, z] = evalPos(i, t);
+                const [nx, ny, nz] = evalPos(i, t + 0.04);
+                const dx = nx - x;
+                const dy = ny - y;
+                const dz = nz - z;
+                const holder = missiles[i].holder;
+                holder.setPosition(x, y, z);
+                holder.rotationY = Math.atan2(dx, dz) * RAD2DEG;
+                holder.rotationX = -Math.atan2(dy, Math.hypot(dx, dz)) * RAD2DEG;
+
+                const nm = missiles[i].nozzle.modelMatrix;
+                thrusters[i].setPosition(nm[12], nm[13], nm[14]);
+            }
+        },
+    };
+};
+
+const createOrbScenario = (redGPUContext, scene, streakTexture) => {
+    const colors = ['#7ef9ff', '#ff9d4d', '#6bffb8'];
+    const sphereGeo = new RedGPU.Primitive.Sphere(redGPUContext, 0.24, 16, 16);
+    const orbs = colors.map((hex) => {
+        const orb = new RedGPU.Display.Mesh(
+            redGPUContext,
+            sphereGeo,
+            new RedGPU.Material.ColorMaterial(redGPUContext, hex)
+        );
+        scene.addChild(orb);
+        return orb;
+    });
+
+    const gradients = [
+        [
+            {time: 0.0, color: [0.95, 1.0, 1.0, 1.0]},
+            {time: 0.3, color: [0.25, 0.88, 1.0, 0.95]},
+            {time: 1.0, color: [0.05, 0.08, 0.45, 0.0]},
+        ],
+        [
+            {time: 0.0, color: [1.0, 0.96, 0.78, 1.0]},
+            {time: 0.35, color: [1.0, 0.45, 0.15, 0.95]},
+            {time: 1.0, color: [0.35, 0.05, 0.35, 0.0]},
+        ],
+        [
+            {time: 0.0, color: [0.92, 1.0, 0.95, 1.0]},
+            {time: 0.35, color: [0.2, 1.0, 0.62, 0.9]},
+            {time: 1.0, color: [0.05, 0.45, 0.55, 0.0]},
+        ],
+    ];
+
+    const trails = orbs.map((orb, idx) => {
+        const trail = new RedGPU.Display.RibbonTrail(redGPUContext, 128);
+        trail.target = orb;
+        trail.lifetime = 0.7;
+        trail.startWidth = 0.8;
+        trail.endWidth = 0.0;
+        trail.minVertexDistance = 0.06;
+        trail.material.diffuseTexture = streakTexture;
+        trail.material.uvTileX = 1.8;
+        trail.material.uvScrollSpeed = 1.6;
+        trail.colorOverLifetime.setGradient(gradients[idx]);
+        scene.addChild(trail);
+        return trail;
+    });
+
+    return {
+        setActive: (v) => {
+            orbs.forEach((o) => {
+                o.visible = v;
+            });
+            trails.forEach((tr) => {
+                tr.visible = v;
+            });
+        },
+        clear: () => trails.forEach((tr) => tr.clear()),
+        applyParams: (p) => {
+            trails.forEach((tr) => {
+                tr.lifetime = p.lifetime;
+                tr.startWidth = p.startWidth;
+                tr.endWidth = p.endWidth;
+                tr.useCameraFacing = p.useCameraFacing;
+                tr.material.uvScrollSpeed = p.uvScrollSpeed;
+                tr.material.blendMode = p.blendMode;
+            });
+        },
+        update: (t) => {
+            orbs[0].setPosition(Math.sin(t * 2.2) * 5.2, 2.8 + Math.sin(t * 4.4) * 1.9, Math.cos(t * 2.2) * 5.2);
+            orbs[1].setPosition(Math.cos(t * 2.8 + 1.2) * 4.6, 2.8 + Math.cos(t * 3.6) * 2.1, Math.sin(t * 2.8 + 1.2) * 4.6);
+            orbs[2].setPosition(Math.cos(t * 4.8) * 6.4, 0.9 + Math.sin(t * 2.4) * 0.6, Math.sin(t * 4.8) * 6.4);
+        },
+    };
+};
+
+const renderTestPane = (redGPUContext, state, setScenario, getActiveRig) => {
+    new RedGPUExampleHelper(redGPUContext, {
+        gui: (pane) => {
+            const folder = pane.addFolder({title: 'Ribbon Trail', expanded: true});
+            folder.addBinding(state, 'preset', {
+                options: {
+                    'Sword Slash': 'Sword Slash',
+                    'Homing Missiles': 'Homing Missiles',
+                    'Energy Orbs': 'Energy Orbs',
+                }
+            }).on('change', (ev) => {
+                setScenario(ev.value);
+                pane.refresh();
+            });
+
+            const sync = () => getActiveRig().applyParams(state);
+            folder.addBinding(state, 'speed', {min: 0.0, max: 2.5, step: 0.1});
+            folder.addBinding(state, 'lifetime', {min: 0.1, max: 2.0, step: 0.02}).on('change', sync);
+            folder.addBinding(state, 'startWidth', {min: 0.1, max: 2.5, step: 0.05}).on('change', sync);
+            folder.addBinding(state, 'endWidth', {min: 0.0, max: 1.0, step: 0.05}).on('change', sync);
+            folder.addBinding(state, 'uvScrollSpeed', {min: -5.0, max: 5.0, step: 0.2}).on('change', sync);
+            folder.addBinding(state, 'useCameraFacing').on('change', sync);
+            folder.addBinding(state, 'blendMode', {
+                options: {
+                    Additive: RedGPU.Display.PARTICLE_BLEND_MODE.ADDITIVE,
+                    Alpha: RedGPU.Display.PARTICLE_BLEND_MODE.ALPHA,
+                    Premultiplied: RedGPU.Display.PARTICLE_BLEND_MODE.PREMULTIPLIED,
+                }
+            }).on('change', sync);
+            folder.addButton({title: 'Clear'}).on('click', () => getActiveRig().clear());
+        }
+    });
+};
