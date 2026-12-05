@@ -8,10 +8,13 @@ import RenderViewStateData from "../view/core/RenderViewStateData";
 import PARTICLE_RENDER_MODE from "./PARTICLE_RENDER_MODE";
 import PARTICLE_SIMULATION_SPACE from "./PARTICLE_SIMULATION_SPACE";
 import ParticleMaterial from "./material/ParticleMaterial";
+import ParticleCollisionModule from "./modules/ParticleCollisionModule";
 import ParticleColorOverLifetimeModule from "./modules/ParticleColorOverLifetimeModule";
 import ParticleEmissionModule from "./modules/ParticleEmissionModule";
 import ParticleFlipbookModule from "./modules/ParticleFlipbookModule";
+import ParticleForcesModule from "./modules/ParticleForcesModule";
 import ParticleShapeModule from "./modules/ParticleShapeModule";
+import PARTICLE_COLLISION_MODE from "./PARTICLE_COLLISION_MODE";
 import computeModuleSource from "./shader/compute.wgsl";
 import vertexModuleSource from "./shader/particleVertex.wgsl";
 
@@ -140,6 +143,8 @@ class ParticleEmitter extends Mesh {
     #shape: ParticleShapeModule;
     #colorOverLifetime: ParticleColorOverLifetimeModule;
     #flipbook: ParticleFlipbookModule;
+    #forces: ParticleForcesModule = new ParticleForcesModule();
+    #collision: ParticleCollisionModule = new ParticleCollisionModule();
     #isPlaying: boolean = true;
     #elapsedTime: number = 0;
     #pendingBurstCount: number = 0;
@@ -245,6 +250,22 @@ class ParticleEmitter extends Mesh {
      */
     get flipbook(): ParticleFlipbookModule {
         return this.#flipbook;
+    }
+
+    /**
+     * [KO] 3D Curl Noise 난류 및 씬 전역 `WindManager` 바람장 외력을 제어하는 모듈을 반환합니다.
+     * [EN] Returns the forces module controlling 3D Curl Noise turbulence and scene `WindManager` wind.
+     */
+    get forces(): ParticleForcesModule {
+        return this.#forces;
+    }
+
+    /**
+     * [KO] 바닥 평면(`Plane`) 충돌 반발·마찰·수명 감쇠를 제어하는 모듈을 반환합니다.
+     * [EN] Returns the collision module controlling floor plane bounce, friction, and life loss.
+     */
+    get collision(): ParticleCollisionModule {
+        return this.#collision;
     }
 
     /**
@@ -644,7 +665,7 @@ class ParticleEmitter extends Mesh {
         }
         super.render(renderViewStateData);
         this.#syncVertexUniforms();
-        this.#renderComputePass(renderViewStateData.timestamp);
+        this.#renderComputePass(renderViewStateData);
     }
 
     /**
@@ -815,11 +836,13 @@ class ParticleEmitter extends Mesh {
         this.#lastSyncedVertexUniformBuffer = vertexUniformBuffer;
     }
 
-    #renderComputePass(timestamp: number): void {
+    #renderComputePass(renderViewStateData: RenderViewStateData): void {
         if (this.#dirtyComputeBindGroup) {
             this.#rebuildComputeBindGroup();
         }
         if (!this.#simParamBuffer || !this.#computePipeline || !this.#computeBindGroup) return;
+
+        const timestamp = renderViewStateData.timestamp;
 
         const rawDt = this.#lastTimestamp > 0 ? (timestamp - this.#lastTimestamp) * 0.001 : 0.016;
         this.#lastTimestamp = timestamp;
@@ -922,6 +945,37 @@ class ParticleEmitter extends Mesh {
         data[45] = this.#gravityY;
         data[46] = this.#gravityZ;
         data[47] = this.#drag;
+
+        // vec4[12]: curlParams (index 48..51)
+        data[48] = this.#forces.curlNoiseStrength;
+        data[49] = this.#forces.curlNoiseFrequency;
+        data[50] = this.#forces.curlNoiseScrollSpeed;
+        data[51] = 0;
+
+        // vec4[13]: windParams (index 52..55)
+        const windManager = this.#forces.useWind ? renderViewStateData.view?.scene?.windManager : null;
+        if (windManager && windManager.enabled) {
+            const wScale = windManager.strength * this.#forces.windMultiplier;
+            data[52] = windManager.directionX * wScale;
+            data[53] = 0;
+            data[54] = windManager.directionZ * wScale;
+            data[55] = windManager.speed;
+        } else {
+            data[52] = 0;
+            data[53] = 0;
+            data[54] = 0;
+            data[55] = 0;
+        }
+
+        // vec4[14..15]: collisionParams0, collisionParams1 (index 56..63)
+        data[56] = this.#collision.mode === PARTICLE_COLLISION_MODE.PLANE ? 1 : 0;
+        data[57] = this.#collision.planeY;
+        data[58] = this.#collision.bounce;
+        data[59] = this.#collision.friction;
+        data[60] = this.#collision.lifeLoss;
+        data[61] = 0;
+        data[62] = 0;
+        data[63] = 0;
 
         const {gpuDevice, commandEncoderManager} = this.redGPUContext;
         gpuDevice.queue.writeBuffer(this.#simParamBuffer, 0, data as BufferSource);

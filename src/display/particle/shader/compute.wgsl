@@ -35,10 +35,10 @@ struct SimParams {
     shapeParams0: vec4<f32>,        // x: shapeType (0..7), y: radius/boxW, z: height/boxH, w: angleRad/boxD
     shapeParams1: vec4<f32>,        // x: innerRadius, y: meshTriCount, z: emitFromShell, w: randomizeDirection
     gravityAndDrag: vec4<f32>,      // x: gravityX, y: gravityY, z: gravityZ, w: drag
-    curlParams: vec4<f32>,          // Stage 4 예약 (strength, frequency, scrollSpeed, octaves)
-    windParams: vec4<f32>,          // Stage 4 예약 (windX, windY, windZ, windSpeed)
-    collisionParams0: vec4<f32>,    // Stage 4 예약 (mode, planeY, bounce, friction)
-    collisionParams1: vec4<f32>,    // Stage 4 예약 (lifeLoss, landscapeSizeX, landscapeSizeZ, heightScale)
+    curlParams: vec4<f32>,          // x: strength, y: frequency, z: scrollSpeed, w: reserved
+    windParams: vec4<f32>,          // x: windX, y: windY, z: windZ, w: windSpeed
+    collisionParams0: vec4<f32>,    // x: mode (0=none, 1=plane), y: planeY, z: bounce, w: friction
+    collisionParams1: vec4<f32>,    // x: lifeLoss, yzw: reserved
 };
 
 struct ShapeSample {
@@ -187,6 +187,112 @@ fn sampleEmitterShape(seed: ptr<function, u32>) -> ShapeSample {
     return result;
 }
 
+// 3D Simplex Noise & 비압축성 3D Curl Noise (Stage 4)
+fn mod289Vec3(x: vec3<f32>) -> vec3<f32> {
+    return x - floor(x * (1.0 / 289.0)) * 289.0;
+}
+
+fn mod289Vec4(x: vec4<f32>) -> vec4<f32> {
+    return x - floor(x * (1.0 / 289.0)) * 289.0;
+}
+
+fn permuteVec4(x: vec4<f32>) -> vec4<f32> {
+    return mod289Vec4(((x * 34.0) + 1.0) * x);
+}
+
+fn taylorInvSqrtVec4(r: vec4<f32>) -> vec4<f32> {
+    return 1.79284291400159 - 0.85373472095314 * r;
+}
+
+fn snoise3D(v: vec3<f32>) -> f32 {
+    let C = vec2<f32>(1.0 / 6.0, 1.0 / 3.0);
+    let D = vec4<f32>(0.0, 0.5, 1.0, 2.0);
+
+    var i = floor(v + dot(v, C.yyy));
+    let x0 = v - i + dot(i, C.xxx);
+
+    let g = step(x0.yzx, x0.xyz);
+    let l = 1.0 - g;
+    let i1 = min(g.xyz, l.zxy);
+    let i2 = max(g.xyz, l.zxy);
+
+    let x1 = x0 - i1 + C.xxx;
+    let x2 = x0 - i2 + C.yyy;
+    let x3 = x0 - D.yyy;
+
+    i = mod289Vec3(i);
+    let p = permuteVec4(
+        permuteVec4(
+            permuteVec4(i.z + vec4<f32>(0.0, i1.z, i2.z, 1.0))
+            + i.y + vec4<f32>(0.0, i1.y, i2.y, 1.0)
+        )
+        + i.x + vec4<f32>(0.0, i1.x, i2.x, 1.0)
+    );
+
+    let n_ = 0.142857142857;
+    let ns = n_ * D.wyz - D.xzx;
+
+    let j = p - 49.0 * floor(p * ns.z * ns.z);
+    let x_ = floor(j * ns.z);
+    let y_ = floor(j - 7.0 * x_);
+
+    let x = x_ * ns.x + ns.yyyy;
+    let y = y_ * ns.x + ns.yyyy;
+    let h = 1.0 - abs(x) - abs(y);
+
+    let b0 = vec4<f32>(x.xy, y.xy);
+    let b1 = vec4<f32>(x.zw, y.zw);
+
+    let s0 = floor(b0) * 2.0 + 1.0;
+    let s1 = floor(b1) * 2.0 + 1.0;
+    let sh = -step(h, vec4<f32>(0.0));
+
+    let a0 = b0.xzyw + s0.xzyw * sh.xxyy;
+    let a1 = b1.xzyw + s1.xzyw * sh.zzww;
+
+    var p0 = vec3<f32>(a0.xy, h.x);
+    var p1 = vec3<f32>(a0.zw, h.y);
+    var p2 = vec3<f32>(a1.xy, h.z);
+    var p3 = vec3<f32>(a1.zw, h.w);
+
+    let norm = taylorInvSqrtVec4(vec4<f32>(dot(p0, p0), dot(p1, p1), dot(p2, p2), dot(p3, p3)));
+    p0 *= norm.x;
+    p1 *= norm.y;
+    p2 *= norm.z;
+    p3 *= norm.w;
+
+    var m = max(0.6 - vec4<f32>(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3)), vec4<f32>(0.0));
+    m = m * m;
+    return 42.0 * dot(m * m, vec4<f32>(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));
+}
+
+fn noisePotential3D(p: vec3<f32>) -> vec3<f32> {
+    return vec3<f32>(
+        snoise3D(p),
+        snoise3D(p + vec3<f32>(31.416, -47.853, 12.793)),
+        snoise3D(p + vec3<f32>(-23.137, 19.641, -37.219))
+    );
+}
+
+fn curlNoise3D(p: vec3<f32>) -> vec3<f32> {
+    let e = 0.01;
+    let dx = vec3<f32>(e, 0.0, 0.0);
+    let dy = vec3<f32>(0.0, e, 0.0);
+    let dz = vec3<f32>(0.0, 0.0, e);
+
+    let p_x0 = noisePotential3D(p - dx);
+    let p_x1 = noisePotential3D(p + dx);
+    let p_y0 = noisePotential3D(p - dy);
+    let p_y1 = noisePotential3D(p + dy);
+    let p_z0 = noisePotential3D(p - dz);
+    let p_z1 = noisePotential3D(p + dz);
+
+    let x = (p_y1.z - p_y0.z) - (p_z1.y - p_z0.y);
+    let y = (p_z1.x - p_z0.x) - (p_x1.z - p_x0.z);
+    let z = (p_x1.y - p_x0.y) - (p_y1.x - p_y0.x);
+    return vec3<f32>(x, y, z) * (0.5 / e);
+}
+
 @compute @workgroup_size(64, 1, 1)
 fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     let index = gid.x;
@@ -255,22 +361,65 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
         if (p.age >= p.life) {
             p.life = 0.0;
         } else {
-            let gravity = params.gravityAndDrag.xyz;
+            var acc = params.gravityAndDrag.xyz;
             let drag = max(params.gravityAndDrag.w, 0.0);
-            p.velocity = (p.velocity + gravity * dt) * exp(-drag * dt);
-            p.position += p.velocity * dt;
 
-            let isMeshMode = (flags & 2u) != 0u;
-            if (isMeshMode) {
-                var axisSeed = p.seed;
-                let tumbleAxis = uniformSphereDirection(&axisSeed);
-                p.rotation += tumbleAxis * (p.angularVelocityZ * dt);
-            } else {
-                p.rotation.z += p.angularVelocityZ * dt;
+            // 3D Curl Noise 난류 (curlStrength == 0이면 연산 스킵)
+            let curlStrength = params.curlParams.x;
+            if (curlStrength > 0.0) {
+                let curlFreq = max(params.curlParams.y, 0.001);
+                let curlScroll = params.curlParams.z;
+                let noisePos = p.position * curlFreq + vec3<f32>(0.0, -params.timeAndCounts.y * curlScroll, 0.0);
+                acc += curlNoise3D(noisePos) * curlStrength;
             }
 
-            let lifeRatio = clamp(p.age / max(p.life, 1e-5), 0.0, 1.0);
-            p.size = mix(p.startSize, p.endSize, lifeRatio);
+            // WindManager 전역 바람장 + 공간 위상 돌풍
+            let windVec = params.windParams.xyz;
+            if (dot(windVec, windVec) > 1e-8) {
+                let gust = 0.75 + 0.25 * sin(params.timeAndCounts.y * params.windParams.w + p.position.x * 0.25 + p.position.z * 0.25);
+                acc += windVec * gust;
+            }
+
+            p.velocity = (p.velocity + acc * dt) * exp(-drag * dt);
+            p.position += p.velocity * dt;
+
+            // Plane 바닥 평면 충돌 (collisionMode == 1u)
+            let collisionMode = u32(params.collisionParams0.x + 0.5);
+            if (collisionMode == 1u) {
+                let planeY = params.collisionParams0.y;
+                if (p.position.y < planeY && p.velocity.y < 0.0) {
+                    let bounce = params.collisionParams0.z;
+                    let friction = params.collisionParams0.w;
+                    let lifeLoss = params.collisionParams1.x;
+                    let impactSpeed = -p.velocity.y;
+                    p.position.y = planeY;
+                    p.velocity = vec3<f32>(
+                        p.velocity.x * (1.0 - friction),
+                        impactSpeed * bounce,
+                        p.velocity.z * (1.0 - friction)
+                    );
+                    if (impactSpeed > 0.25 && lifeLoss > 0.0) {
+                        p.age += p.life * lifeLoss;
+                        if (p.age >= p.life) {
+                            p.life = 0.0;
+                        }
+                    }
+                }
+            }
+
+            if (p.life > 0.0) {
+                let isMeshMode = (flags & 2u) != 0u;
+                if (isMeshMode) {
+                    var axisSeed = p.seed;
+                    let tumbleAxis = uniformSphereDirection(&axisSeed);
+                    p.rotation += tumbleAxis * (p.angularVelocityZ * dt);
+                } else {
+                    p.rotation.z += p.angularVelocityZ * dt;
+                }
+
+                let lifeRatio = clamp(p.age / max(p.life, 1e-5), 0.0, 1.0);
+                p.size = mix(p.startSize, p.endSize, lifeRatio);
+            }
         }
     }
 

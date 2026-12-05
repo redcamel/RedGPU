@@ -1,8 +1,11 @@
 import {beforeAll, describe, expect, it} from 'vitest';
+import PARTICLE_COLLISION_MODE from '../../../../src/display/particle/PARTICLE_COLLISION_MODE';
 import PARTICLE_SHAPE_TYPE from '../../../../src/display/particle/PARTICLE_SHAPE_TYPE';
+import ParticleCollisionModule from '../../../../src/display/particle/modules/ParticleCollisionModule';
 import {bakeColorGradientToLUT} from '../../../../src/display/particle/modules/ParticleColorOverLifetimeModule';
 import ParticleEmissionModule from '../../../../src/display/particle/modules/ParticleEmissionModule';
 import ParticleFlipbookModule from '../../../../src/display/particle/modules/ParticleFlipbookModule';
+import ParticleForcesModule from '../../../../src/display/particle/modules/ParticleForcesModule';
 import ParticleShapeModule from '../../../../src/display/particle/modules/ParticleShapeModule';
 
 beforeAll(() => {
@@ -192,5 +195,43 @@ describe('Display.Particle Modules (Stage 1~2)', () => {
         expect(() => {
             flipbook.columns = 0;
         }).toThrow();
+    });
+
+    it('ParticleForcesModule clamps negative/NaN values safely', () => {
+        const forces = new ParticleForcesModule();
+        expect(forces.curlNoiseStrength).toBe(0);
+        expect(forces.useWind).toBe(false);
+        expect(forces.windMultiplier).toBe(1.0);
+
+        forces.curlNoiseStrength = -5;
+        expect(forces.curlNoiseStrength).toBe(0);
+        forces.curlNoiseStrength = 4.5;
+        forces.curlNoiseStrength = Number.NaN;
+        expect(forces.curlNoiseStrength).toBe(4.5);
+
+        forces.curlNoiseFrequency = 0;
+        expect(forces.curlNoiseFrequency).toBeCloseTo(0.001, 5);
+        forces.useWind = true;
+        forces.windMultiplier = 2.5;
+        expect(forces.useWind).toBe(true);
+        expect(forces.windMultiplier).toBe(2.5);
+    });
+
+    it('ParticleCollisionModule clamps bounce, friction, lifeLoss to [0, 1]', () => {
+        const collision = new ParticleCollisionModule();
+        expect(collision.mode).toBe(PARTICLE_COLLISION_MODE.NONE);
+        expect(collision.planeY).toBe(0);
+
+        collision.mode = PARTICLE_COLLISION_MODE.PLANE;
+        collision.planeY = -1.5;
+        collision.bounce = 1.8;
+        collision.friction = -0.3;
+        collision.lifeLoss = 0.25;
+
+        expect(collision.mode).toBe(PARTICLE_COLLISION_MODE.PLANE);
+        expect(collision.planeY).toBe(-1.5);
+        expect(collision.bounce).toBe(1);
+        expect(collision.friction).toBe(0);
+        expect(collision.lifeLoss).toBe(0.25);
     });
 });

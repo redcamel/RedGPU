@@ -6,8 +6,6 @@
 const PARTICLE_COLLISION_MODE = {
     NONE: 'none',
     PLANE: 'plane',
-    LANDSCAPE: 'landscape',
-    DEPTH: 'depth',
 } as const;
 
 type PARTICLE_COLLISION_MODE = typeof PARTICLE_COLLISION_MODE[keyof typeof PARTICLE_COLLISION_MODE];

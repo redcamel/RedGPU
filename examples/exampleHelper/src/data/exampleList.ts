@@ -1131,6 +1131,14 @@ export const ExampleList: ExampleListType = [
                                 }
                             },
                             {
+                                name: 'Forces & Collision',
+                                path: '3d/particle/forcesAndCollision',
+                                description: {
+                                    ko: '3D Curl Noise 유체 소용돌이, WindManager 바람장 연동, 바닥 평면(Plane) 반발·마찰 충돌을 시연합니다.',
+                                    en: 'Demonstrates 3D Curl Noise turbulence, WindManager wind field integration, and floor plane collision.'
+                                }
+                            },
+                            {
                                 name: 'Ribbon Trail',
                                 path: '3d/particle/ribbonTrail',
                                 description: {
