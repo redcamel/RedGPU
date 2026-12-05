@@ -283,13 +283,18 @@ class PickingManager extends RedGPUObject {
 
             if (this.#hasPendingRead && physicalX >= 0 && physicalX < pixelRectArray[2] && physicalY >= 0 && physicalY < pixelRectArray[3] && this.#readPixelBuffer) {
                 this.#hasPendingRead = false;
+                const capturedMouseEvent = this.lastMouseEvent;
+                const capturedClickEvent = this.lastMouseClickEvent;
+                this.lastMouseEvent = null;
+                this.lastMouseClickEvent = null;
                 const pickingTable = this.#createPickingTable();
+                this.resetCastingList();
                 this.#isReading = true;
                 try {
                     const uint32Color = await this.#getUint32Color(this.#readPixelBuffer);
                     if (uint32Color) {
-                        this.#processClickEvent(uint32Color, x, y, time, pickingTable);
-                        this.#processEvent(uint32Color, x, y, time, pickingTable);
+                        this.#processClickEvent(uint32Color, x, y, time, pickingTable, capturedClickEvent);
+                        this.#processEvent(uint32Color, x, y, time, pickingTable, capturedMouseEvent);
                     } else {
                         this.#resetEvent();
                     }
@@ -301,10 +306,10 @@ class PickingManager extends RedGPUObject {
                 if (this.#prevPickingEvent) {
                     this.#resetEvent();
                 }
+                this.lastMouseEvent = null;
+                this.lastMouseClickEvent = null;
+                this.resetCastingList();
             }
-            this.lastMouseEvent = null;
-            this.lastMouseClickEvent = null;
-            this.resetCastingList()
         }
     }
 
@@ -409,19 +414,19 @@ class PickingManager extends RedGPUObject {
         return pickingEvent;
     }
 
-    #processClickEvent = (uint32Color: number, mouseX: number, mouseY: number, time: number, pickingTable: {}) => {
+    #processClickEvent = (uint32Color: number, mouseX: number, mouseY: number, time: number, pickingTable: {}, clickEvent: MouseEvent | null) => {
         const tMesh = pickingTable[uint32Color];
-        const eventType = this.lastMouseClickEvent?.type;
+        const eventType = clickEvent?.type;
         if (eventType === PICKING_EVENT_TYPE.CLICK) {
-            const pickingEvent = this.#createPickingEvent(uint32Color, mouseX, mouseY, tMesh, time, eventType, this.lastMouseClickEvent);
+            const pickingEvent = this.#createPickingEvent(uint32Color, mouseX, mouseY, tMesh, time, eventType, clickEvent);
             this.#fireEvent(eventType, pickingEvent);
         }
     }
-    #processEvent = (uint32Color: number, mouseX: number, mouseY: number, time: number, pickingTable: {}) => {
+    #processEvent = (uint32Color: number, mouseX: number, mouseY: number, time: number, pickingTable: {}, mouseEvent: MouseEvent | null) => {
         const tMesh = pickingTable[uint32Color];
-        const eventType = this.lastMouseEvent?.type;
+        const eventType = mouseEvent?.type;
         if (eventType) {
-            const pickingEvent = this.#createPickingEvent(uint32Color, mouseX, mouseY, tMesh, time, eventType, this.lastMouseEvent);
+            const pickingEvent = this.#createPickingEvent(uint32Color, mouseX, mouseY, tMesh, time, eventType, mouseEvent);
             if (this.#prevPickingEvent) {
                 pickingEvent.movementX = mouseX - this.#prevPickingEvent.mouseX;
                 pickingEvent.movementY = mouseY - this.#prevPickingEvent.mouseY;

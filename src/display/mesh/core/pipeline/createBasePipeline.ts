@@ -96,7 +96,11 @@ const createBasePipeline = (
                         }
                     ]
                 }
-                pipelineDescriptor.depthStencil = mesh.depthStencilState.state
+                pipelineDescriptor.depthStencil = {
+                    ...mesh.depthStencilState.state,
+                    depthWriteEnabled: true,
+                    depthCompare: GPU_COMPARE_FUNCTION.LESS_EQUAL,
+                }
             }
             break
         default :
