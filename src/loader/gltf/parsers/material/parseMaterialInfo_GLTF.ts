@@ -85,6 +85,7 @@ const parseMaterialInfo_GLTF = (
         currentMaterial.metallicFactor = 1;
         currentMaterial.roughnessFactor = 1;
         const materialInfo = gltfData.materials[materialGlTfId];
+        if (materialInfo.name) currentMaterial.name = materialInfo.name;
         doubleSided = !!materialInfo.doubleSided;
         alphaMode = materialInfo.alphaMode ?? alphaMode;
         alphaCutoff = materialInfo.alphaCutoff ?? alphaCutoff;
