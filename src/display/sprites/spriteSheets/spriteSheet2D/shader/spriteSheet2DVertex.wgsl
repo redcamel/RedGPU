@@ -88,7 +88,7 @@ fn main(inputData: InputData) -> VertexOutput {
     // [EN] Calculate UV coordinates (apply sprite sheet animation)
     let uv = vec2<f32>(
         input_uv.x * (1.0 / vertexUniforms.segmentW) + ((vertexUniforms.currentIndex % vertexUniforms.segmentW) / vertexUniforms.segmentW),
-        input_uv.y * (1.0 / vertexUniforms.segmentH) - (floor(vertexUniforms.currentIndex / vertexUniforms.segmentH) / vertexUniforms.segmentH)
+        input_uv.y * (1.0 / vertexUniforms.segmentH) + (floor(vertexUniforms.currentIndex / vertexUniforms.segmentW) / vertexUniforms.segmentH)
     );
 
     output.uv = uv;

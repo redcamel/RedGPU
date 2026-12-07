@@ -85,7 +85,7 @@ fn main(inputData: InputData) -> VertexOutput {
     // [EN] Calculate UV coordinates (apply sprite sheet animation)
     output.uv = vec2<f32>(
         inputData.uv.x / vertexUniforms.segmentW + ((vertexUniforms.currentIndex % vertexUniforms.segmentW) / vertexUniforms.segmentW),
-        inputData.uv.y / vertexUniforms.segmentH - (floor(vertexUniforms.currentIndex / vertexUniforms.segmentH) / vertexUniforms.segmentH)
+        inputData.uv.y / vertexUniforms.segmentH + (floor(vertexUniforms.currentIndex / vertexUniforms.segmentW) / vertexUniforms.segmentH)
     );
     
     output.combinedOpacity = globalVertexData.combinedOpacity;

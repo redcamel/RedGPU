@@ -59,12 +59,14 @@ class SpriteSheet2D extends BaseSpriteSheet2D {
         super(redGPUContext, spriteSheetInfo, (diffuseTexture: BitmapTexture, segmentW: number, segmentH: number) => {
             if (diffuseTexture) {
                 const {gpuTexture} = diffuseTexture;
-                const tW = gpuTexture?.width / segmentW
-                const tH = gpuTexture?.height / segmentH
-                if (tW !== this.#width || tH !== this.#height) {
-                    this.#width = gpuTexture?.width / segmentW
-                    this.#height = gpuTexture?.height / segmentH
-                    this.dirtyTransform = true
+                if (gpuTexture) {
+                    const tW = gpuTexture.width / segmentW
+                    const tH = gpuTexture.height / segmentH
+                    if (tW !== this.#width || tH !== this.#height) {
+                        this.#width = tW
+                        this.#height = tH
+                        this.dirtyTransform = true
+                    }
                 }
             } else {
                 this.#width = 1

@@ -192,7 +192,7 @@ class ASpriteSheet extends Mesh {
         this.segmentH = value.segmentH;
         this.totalFrame = value.totalFrame;
         this.currentIndex = value.startIndex;
-        this.#loop = true;
+        this.#loop = value.loop;
         this.#nextFrameTime = 0;
         this._material.diffuseTexture = value.texture;
     }
