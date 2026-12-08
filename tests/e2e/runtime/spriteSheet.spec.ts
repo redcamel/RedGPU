@@ -267,4 +267,285 @@ test.describe('SpriteSheet3D & SpriteSheet2D UV Mapping and Loop Initialization'
             expect(Math.abs(s.actual[2] - s.expected[2]), `${msg} (B)`).toBeLessThanOrEqual(25);
         }
     });
+
+    // loop=false 비루프 종료 시 state='pause' 전이, play() 호출 시 startIndex 되감기 및 재재생, 중간 pause() 재개 보존 검증 (3D/2D 공통)
+    test('transitions state to pause at last frame when loop=false and rewinds on play() for both SpriteSheet3D and SpriteSheet2D', async () => {
+        const res = await harness.page.evaluate(async () => {
+            const RedGPU = (window as any).RedGPU;
+            const ctx = (window as any).__REDGPU_CTX__;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = 64;
+            canvas.height = 64;
+            const c2d = canvas.getContext('2d')!;
+            c2d.fillStyle = '#ffffff';
+            c2d.fillRect(0, 0, 64, 64);
+            const dataUrl = canvas.toDataURL('image/png');
+
+            const scene3D = new RedGPU.Display.Scene();
+            const cam3D = new RedGPU.Camera.PerspectiveCamera();
+            cam3D.setPosition(0, 0, 5);
+            const view3D = new RedGPU.Display.View3D(ctx, scene3D, cam3D);
+            ctx.addView(view3D);
+
+            const scene2D = new RedGPU.Display.Scene();
+            const view2D = new RedGPU.Display.View2D(ctx, scene2D);
+            ctx.addView(view2D);
+
+            // totalFrame=4, startIndex=1, loop=false, frameRate=100 (10ms/frame)
+            const info3D = new RedGPU.Display.SpriteSheetInfo(ctx, dataUrl, 2, 2, 4, 1, false, 100);
+            const sprite3D = new RedGPU.Display.SpriteSheet3D(ctx, info3D);
+            scene3D.addChild(sprite3D);
+
+            const info2D = new RedGPU.Display.SpriteSheetInfo(ctx, dataUrl, 2, 2, 4, 1, false, 100);
+            const sprite2D = new RedGPU.Display.SpriteSheet2D(ctx, info2D);
+            sprite2D.setPosition(32, 32);
+            scene2D.addChild(sprite2D);
+
+            const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+            const renderer = new RedGPU.Renderer();
+            // 초기 틱으로 nextFrameTime 설정 후 80ms 대기(> 4프레임)하여 마지막 프레임 종료 유도
+            renderer.renderFrame(ctx, performance.now());
+            await sleep(80);
+            renderer.renderFrame(ctx, performance.now());
+
+            const finished3D = {index: sprite3D.currentIndex, state: sprite3D.state};
+            const finished2D = {index: sprite2D.currentIndex, state: sprite2D.state};
+
+            // play() 재호출 시 startIndex(1)로 되감기 & state='play' 확인
+            sprite3D.play();
+            sprite2D.play();
+            const rewound3D = {index: sprite3D.currentIndex, state: sprite3D.state};
+            const rewound2D = {index: sprite2D.currentIndex, state: sprite2D.state};
+
+            // 프레임 레이트를 낮추고(5fps = 200ms/frame) 다음 틱에서 1프레임 전진하는지 확인
+            sprite3D.frameRate = 5;
+            sprite2D.frameRate = 5;
+            renderer.renderFrame(ctx, performance.now());
+            await sleep(230);
+            renderer.renderFrame(ctx, performance.now());
+            const restarted3D = {index: sprite3D.currentIndex, state: sprite3D.state};
+            const restarted2D = {index: sprite2D.currentIndex, state: sprite2D.state};
+
+            // 중간 프레임(index=2)에서 pause() 후 play() 시 되감기지 않고 현재 프레임 유지 확인
+            sprite3D.pause();
+            const pausedIndex3D = sprite3D.currentIndex;
+            sprite3D.play();
+            const resumedIndex3D = sprite3D.currentIndex;
+
+            // stop() 시 0이 아닌 startIndex(1)로 복귀 & state='stop' 확인
+            sprite3D.stop();
+            sprite2D.stop();
+            const stopped3D = {index: sprite3D.currentIndex, state: sprite3D.state};
+            const stopped2D = {index: sprite2D.currentIndex, state: sprite2D.state};
+
+            // loop=true 반복 시 마지막 프레임 초과 후 0이 아닌 startIndex(1)로 래핑 확인
+            sprite3D.loop = true;
+            sprite2D.loop = true;
+            sprite3D.frameRate = 100;
+            sprite2D.frameRate = 100;
+            sprite3D.play();
+            sprite2D.play();
+            renderer.renderFrame(ctx, performance.now());
+            await sleep(80);
+            renderer.renderFrame(ctx, performance.now());
+            const looped3D = {index: sprite3D.currentIndex, state: sprite3D.state};
+            const looped2D = {index: sprite2D.currentIndex, state: sprite2D.state};
+
+            await ctx.gpuDevice.queue.onSubmittedWorkDone();
+            ctx.removeView(view3D);
+            ctx.removeView(view2D);
+            view3D.destroy();
+            view2D.destroy();
+            scene3D.destroy();
+            scene2D.destroy();
+            ctx.commandEncoderManager.submitAll();
+
+            return {
+                finished3D,
+                finished2D,
+                rewound3D,
+                rewound2D,
+                restarted3D,
+                restarted2D,
+                pausedIndex3D,
+                resumedIndex3D,
+                stopped3D,
+                stopped2D,
+                looped3D,
+                looped2D,
+            };
+        });
+
+        expect(res.finished3D).toEqual({index: 3, state: 'pause'});
+        expect(res.finished2D).toEqual({index: 3, state: 'pause'});
+        expect(res.rewound3D).toEqual({index: 1, state: 'play'});
+        expect(res.rewound2D).toEqual({index: 1, state: 'play'});
+        expect(res.restarted3D).toEqual({index: 2, state: 'play'});
+        expect(res.restarted2D).toEqual({index: 2, state: 'play'});
+        expect(res.resumedIndex3D).toBe(res.pausedIndex3D);
+        expect(res.stopped3D).toEqual({index: 1, state: 'stop'});
+        expect(res.stopped2D).toEqual({index: 1, state: 'stop'});
+        expect(res.looped3D.state).toBe('play');
+        expect(res.looped3D.index).toBeGreaterThanOrEqual(1);
+        expect(res.looped3D.index).toBeLessThanOrEqual(3);
+        expect(res.looped2D.state).toBe('play');
+        expect(res.looped2D.index).toBeGreaterThanOrEqual(1);
+        expect(res.looped2D.index).toBeLessThanOrEqual(3);
+    });
+
+    // Phase 14: 부분 구간(from~to), 역방향 재생(from > to), 단일 프레임(from === to), stop() 복귀, totalFrame 축소 및 범위 이탈 스냅 검증
+    test('supports partial clip ranges, reverse playback, single-frame clips, and runtime clamping in SpriteSheet3D and SpriteSheet2D', async () => {
+        const res = await harness.page.evaluate(async () => {
+            const RedGPU = (window as any).RedGPU;
+            const ctx = (window as any).__REDGPU_CTX__;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = 64;
+            canvas.height = 64;
+            const c2d = canvas.getContext('2d')!;
+            c2d.fillStyle = '#ffffff';
+            c2d.fillRect(0, 0, 64, 64);
+            const dataUrl = canvas.toDataURL('image/png');
+
+            const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+            // 1) SpriteSheetInfo 기본 endIndex 및 범위 클램프 검증
+            const defaultInfo = new RedGPU.Display.SpriteSheetInfo(ctx, dataUrl, 5, 3, 15, 0, true, 60);
+            const clampedInfo = new RedGPU.Display.SpriteSheetInfo(ctx, dataUrl, 5, 3, 15, 99, true, 60, 120);
+            const clipInfo = new RedGPU.Display.SpriteSheetInfo(ctx, dataUrl, 5, 3, 15, 4, true, 100, 9);
+
+            const infoCheck = {
+                defaultEndIndex: defaultInfo.endIndex,
+                clampedStart: clampedInfo.startIndex,
+                clampedEnd: clampedInfo.endIndex,
+                clipStart: clipInfo.startIndex,
+                clipEnd: clipInfo.endIndex,
+            };
+
+            const scene3D = new RedGPU.Display.Scene();
+            const cam3D = new RedGPU.Camera.PerspectiveCamera();
+            cam3D.setPosition(0, 0, 5);
+            const view3D = new RedGPU.Display.View3D(ctx, scene3D, cam3D);
+            ctx.addView(view3D);
+
+            const scene2D = new RedGPU.Display.Scene();
+            const view2D = new RedGPU.Display.View2D(ctx, scene2D);
+            ctx.addView(view2D);
+
+            const sprite3D = new RedGPU.Display.SpriteSheet3D(ctx, clipInfo);
+            const sprite2D = new RedGPU.Display.SpriteSheet2D(ctx, clipInfo);
+            sprite2D.setPosition(32, 32);
+            scene3D.addChild(sprite3D);
+            scene2D.addChild(sprite2D);
+
+            const renderer = new RedGPU.Renderer();
+
+            // 2) 부분 구간 정방향 루프 (4..9, loop=true) — 여러 틱 후에도 항상 [4, 9] 내 유지
+            renderer.renderFrame(ctx, performance.now());
+            await sleep(95);
+            renderer.renderFrame(ctx, performance.now());
+            const partialLoopInRange =
+                sprite3D.currentIndex >= 4 && sprite3D.currentIndex <= 9 && sprite3D.state === 'play' &&
+                sprite2D.currentIndex >= 4 && sprite2D.currentIndex <= 9 && sprite2D.state === 'play';
+
+            // 3) 부분 구간 정방향 비루프 (4..9, loop=false) -> 9에서 pause, play()로 4 되감기
+            sprite3D.play(4, 9, false, 120);
+            sprite2D.play(4, 9, false, 120);
+            renderer.renderFrame(ctx, performance.now());
+            await sleep(100);
+            renderer.renderFrame(ctx, performance.now());
+            const partialEnd3D = {index: sprite3D.currentIndex, state: sprite3D.state};
+            const partialEnd2D = {index: sprite2D.currentIndex, state: sprite2D.state};
+            sprite3D.play();
+            sprite2D.play();
+            const partialRewind3D = {index: sprite3D.currentIndex, state: sprite3D.state};
+            const partialRewind2D = {index: sprite2D.currentIndex, state: sprite2D.state};
+
+            // 4) 역방향 루프 (14..7, loop=true) — [7, 14] 내 유지
+            sprite3D.play(14, 7, true, 120);
+            sprite2D.play(14, 7, true, 120);
+            renderer.renderFrame(ctx, performance.now());
+            await sleep(95);
+            renderer.renderFrame(ctx, performance.now());
+            const reverseLoopInRange =
+                sprite3D.currentIndex >= 7 && sprite3D.currentIndex <= 14 && sprite3D.state === 'play' &&
+                sprite2D.currentIndex >= 7 && sprite2D.currentIndex <= 14 && sprite2D.state === 'play';
+
+            // 5) 역방향 비루프 (14..7, loop=false) -> 7에서 pause, play()로 14 되감기, stop()도 14 복귀
+            sprite3D.play(14, 7, false, 120);
+            sprite2D.play(14, 7, false, 120);
+            renderer.renderFrame(ctx, performance.now());
+            await sleep(120);
+            renderer.renderFrame(ctx, performance.now());
+            const reverseEnd3D = {index: sprite3D.currentIndex, state: sprite3D.state};
+            const reverseEnd2D = {index: sprite2D.currentIndex, state: sprite2D.state};
+            sprite3D.play();
+            sprite2D.play();
+            const reverseRewind3D = {index: sprite3D.currentIndex, state: sprite3D.state};
+            sprite3D.stop();
+            const reverseStop3D = {index: sprite3D.currentIndex, state: sprite3D.state};
+
+            // 6) 단일 프레임 고정 (5..5, loop=false) -> 5 유지 & state='pause'
+            sprite3D.play(5, 5, false, 120);
+            renderer.renderFrame(ctx, performance.now());
+            await sleep(30);
+            renderer.renderFrame(ctx, performance.now());
+            const singleFrame3D = {index: sprite3D.currentIndex, state: sprite3D.state};
+
+            // 7) 엣지 보완: 범위 이탈 currentIndex 스냅 + 런타임 totalFrame 축소 클램프
+            sprite3D.play(4, 9, false, 120);
+            sprite3D.currentIndex = 0; // 클립 [4, 9] 밖으로 수동 설정
+            sprite3D.totalFrame = 8;   // maxIndex = 7 -> endIndex(9)가 7로 클램프되어야 함
+            renderer.renderFrame(ctx, performance.now());
+            await sleep(100);
+            renderer.renderFrame(ctx, performance.now());
+            const clampedEnd3D = {index: sprite3D.currentIndex, state: sprite3D.state};
+
+            await ctx.gpuDevice.queue.onSubmittedWorkDone();
+            ctx.removeView(view3D);
+            ctx.removeView(view2D);
+            view3D.destroy();
+            view2D.destroy();
+            scene3D.destroy();
+            scene2D.destroy();
+            ctx.commandEncoderManager.submitAll();
+
+            return {
+                infoCheck,
+                partialLoopInRange,
+                partialEnd3D,
+                partialEnd2D,
+                partialRewind3D,
+                partialRewind2D,
+                reverseLoopInRange,
+                reverseEnd3D,
+                reverseEnd2D,
+                reverseRewind3D,
+                reverseStop3D,
+                singleFrame3D,
+                clampedEnd3D,
+            };
+        });
+
+        expect(res.infoCheck).toEqual({
+            defaultEndIndex: 14,
+            clampedStart: 14,
+            clampedEnd: 14,
+            clipStart: 4,
+            clipEnd: 9,
+        });
+        expect(res.partialLoopInRange).toBe(true);
+        expect(res.partialEnd3D).toEqual({index: 9, state: 'pause'});
+        expect(res.partialEnd2D).toEqual({index: 9, state: 'pause'});
+        expect(res.partialRewind3D).toEqual({index: 4, state: 'play'});
+        expect(res.partialRewind2D).toEqual({index: 4, state: 'play'});
+        expect(res.reverseLoopInRange).toBe(true);
+        expect(res.reverseEnd3D).toEqual({index: 7, state: 'pause'});
+        expect(res.reverseEnd2D).toEqual({index: 7, state: 'pause'});
+        expect(res.reverseRewind3D).toEqual({index: 14, state: 'play'});
+        expect(res.reverseStop3D).toEqual({index: 14, state: 'stop'});
+        expect(res.singleFrame3D).toEqual({index: 5, state: 'pause'});
+        expect(res.clampedEnd3D).toEqual({index: 7, state: 'pause'});
+    });
 });

@@ -9,6 +9,7 @@ import Mesh from "../../../mesh/Mesh";
 import RenderViewStateData from "../../../view/core/RenderViewStateData";
 import SpriteSheetInfo from "../SpriteSheetInfo";
 import definePositiveNumber from "../../../../defineProperty/funcs/number/definePositiveNumber";
+import validateUintRange from "../../../../runtimeChecker/validateFunc/validateUintRange";
 
 /**
  * [KO] 스프라이트 시트의 격자 분할 및 프레임 인덱싱 속성을 정의하는 인터페이스입니다.
@@ -61,6 +62,8 @@ class ASpriteSheet extends Mesh {
     #perFrameTime: number = 0
     #playYn: boolean = true
     #loop: boolean = true
+    #startIndex: number = 0
+    #endIndex: number = 0
     #spriteSheetInfo: SpriteSheetInfo
     #setRenderSize: (texture: unknown, segmentW: number, segmentH: number) => void
     #state: string = 'play'
@@ -118,6 +121,42 @@ class ASpriteSheet extends Mesh {
 
     set loop(value: boolean) {
         this.#loop = value;
+    }
+
+    /**
+     * [KO] 애니메이션 재생 시작 프레임 인덱스(inclusive)를 반환하거나 설정합니다. (`0 ~ totalFrame - 1` 범위로 클램프)
+     * [EN] Gets or sets the starting frame index (inclusive) of the animation clip. (Clamped to `0 ~ totalFrame - 1`)
+     *
+     * @returns
+     * [KO] 시작 프레임 인덱스
+     * [EN] Starting frame index
+     */
+    get startIndex(): number {
+        return this.#startIndex;
+    }
+
+    set startIndex(value: number) {
+        validateUintRange(value);
+        const maxIndex = Math.max(0, this.totalFrame - 1);
+        this.#startIndex = Math.min(value, maxIndex);
+    }
+
+    /**
+     * [KO] 애니메이션 재생 종료 프레임 인덱스(inclusive)를 반환하거나 설정합니다. (`0 ~ totalFrame - 1` 범위로 클램프)
+     * [EN] Gets or sets the ending frame index (inclusive) of the animation clip. (Clamped to `0 ~ totalFrame - 1`)
+     *
+     * @returns
+     * [KO] 종료 프레임 인덱스
+     * [EN] Ending frame index
+     */
+    get endIndex(): number {
+        return this.#endIndex;
+    }
+
+    set endIndex(value: number) {
+        validateUintRange(value);
+        const maxIndex = Math.max(0, this.totalFrame - 1);
+        this.#endIndex = Math.min(value, maxIndex);
     }
 
     /**
@@ -191,17 +230,51 @@ class ASpriteSheet extends Mesh {
         this.segmentW = value.segmentW;
         this.segmentH = value.segmentH;
         this.totalFrame = value.totalFrame;
-        this.currentIndex = value.startIndex;
+        this.startIndex = value.startIndex;
+        this.endIndex = value.endIndex;
+        this.currentIndex = this.#startIndex;
         this.#loop = value.loop;
         this.#nextFrameTime = 0;
         this._material.diffuseTexture = value.texture;
     }
 
     /**
-     * [KO] 애니메이션 재생을 시작하고 상태를 `'play'`로 변경합니다.
-     * [EN] Starts animation playback and changes the state to `'play'`.
+     * [KO] 애니메이션 재생을 시작하고 상태를 `'play'`로 변경합니다. 선택 인자로 구간(`from ~ to`), 반복 여부(`loop`), 프레임 레이트(`frameRate`)를 즉시 지정할 수 있으며 `from > to` 시 역방향 재생합니다.
+     * [EN] Starts animation playback and changes the state to `'play'`. Optional arguments allow setting the clip range (`from ~ to`), loop mode (`loop`), and frame rate (`frameRate`); when `from > to`, plays in reverse.
+     *
+     * @param from -
+     * [KO] 시작 프레임 인덱스(inclusive, 선택)
+     * [EN] Starting frame index (inclusive, optional)
+     * @param to -
+     * [KO] 종료 프레임 인덱스(inclusive, 선택)
+     * [EN] Ending frame index (inclusive, optional)
+     * @param loop -
+     * [KO] 반복 재생 여부 (선택)
+     * [EN] Whether to loop playback (optional)
+     * @param frameRate -
+     * [KO] 초당 프레임 수 (선택)
+     * [EN] Frames per second (optional)
      */
-    play() {
+    play(from?: number, to?: number, loop?: boolean, frameRate?: number) {
+        if (from !== undefined) {
+            this.startIndex = from;
+            this.currentIndex = this.#startIndex;
+        }
+        if (to !== undefined) {
+            this.endIndex = to;
+        }
+        if (loop !== undefined) {
+            this.loop = loop;
+        }
+        if (frameRate !== undefined) {
+            this.frameRate = frameRate;
+        }
+        const maxIndex = Math.max(0, this.totalFrame - 1);
+        const start = Math.min(this.#startIndex, maxIndex);
+        const end = Math.min(this.#endIndex, maxIndex);
+        if (from === undefined && !this.#loop && this.currentIndex === end) {
+            this.currentIndex = start;
+        }
         this.#playYn = true;
         this.#state = 'play';
         this.#nextFrameTime = 0;
@@ -217,12 +290,13 @@ class ASpriteSheet extends Mesh {
     };
 
     /**
-     * [KO] 애니메이션을 정지하고 첫 번째 프레임(`0`)으로 초기화한 뒤 상태를 `'stop'`으로 변경합니다.
-     * [EN] Stops the animation, resets to the first frame (`0`), and changes the state to `'stop'`.
+     * [KO] 애니메이션을 정지하고 현재 클립의 시작 프레임(`startIndex`)으로 초기화한 뒤 상태를 `'stop'`으로 변경합니다.
+     * [EN] Stops the animation, resets to the current clip's starting frame (`startIndex`), and changes the state to `'stop'`.
      */
     stop() {
         this.#playYn = false;
-        this.currentIndex = 0;
+        const maxIndex = Math.max(0, this.totalFrame - 1);
+        this.currentIndex = Math.min(this.#startIndex, maxIndex);
         this.#state = 'stop';
     };
 
@@ -243,14 +317,51 @@ class ASpriteSheet extends Mesh {
             const rawGapFrame = Math.floor((timestamp - this.#nextFrameTime) / this.#perFrameTime);
             const gapFrame = (Number.isFinite(rawGapFrame) ? rawGapFrame : 0) || 1;
             this.#nextFrameTime = this.#perFrameTime + timestamp;
-            this.currentIndex += gapFrame;
-            if (this.currentIndex >= this.totalFrame) {
-                if (this.loop) {
-                    this.#playYn = true
-                    this.currentIndex = 0;
+
+            const maxIndex = Math.max(0, this.totalFrame - 1);
+            const start = Math.min(this.#startIndex, maxIndex);
+            const end = Math.min(this.#endIndex, maxIndex);
+
+            if (start === end) {
+                this.currentIndex = start;
+                if (!this.#loop) {
+                    this.#playYn = false;
+                    this.#state = 'pause';
+                }
+            } else {
+                const minIdx = start < end ? start : end;
+                const maxIdx = start < end ? end : start;
+                const cur = this.currentIndex;
+                const base = (cur < minIdx || cur > maxIdx) ? start : cur;
+
+                if (start < end) {
+                    const next = base + gapFrame;
+                    if (next > end) {
+                        if (this.#loop) {
+                            const range = end - start + 1;
+                            this.currentIndex = start + ((next - start) % range);
+                        } else {
+                            this.#playYn = false;
+                            this.currentIndex = end;
+                            this.#state = 'pause';
+                        }
+                    } else {
+                        this.currentIndex = next;
+                    }
                 } else {
-                    this.#playYn = false
-                    this.currentIndex = this.totalFrame - 1;
+                    const next = base - gapFrame;
+                    if (next < end) {
+                        if (this.#loop) {
+                            const range = start - end + 1;
+                            this.currentIndex = start - ((start - next) % range);
+                        } else {
+                            this.#playYn = false;
+                            this.currentIndex = end;
+                            this.#state = 'pause';
+                        }
+                    } else {
+                        this.currentIndex = next;
+                    }
                 }
             }
         }

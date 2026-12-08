@@ -29,6 +29,7 @@ class SpriteSheetInfo extends RedGPUObject {
     #segmentH: number = 0
     #totalFrame: number = 0
     #startIndex: number = 0
+    #endIndex: number = 0
     #frameRate: number = 0
     #loop: boolean = true
     #texture: BitmapTexture
@@ -58,14 +59,17 @@ class SpriteSheetInfo extends RedGPUObject {
      * [KO] 전체 프레임 수 (양의 정수)
      * [EN] Total number of frames (positive integer)
      * @param startIndex -
-     * [KO] 시작 프레임 인덱스 (0 이상의 정수)
-     * [EN] Starting frame index (non-negative integer)
+     * [KO] 시작 프레임 인덱스 (0 이상의 정수, 기본값: `0`, `0 ~ totalFrame - 1` 범위로 클램프)
+     * [EN] Starting frame index (non-negative integer, default: `0`, clamped to `0 ~ totalFrame - 1`)
      * @param loop -
      * [KO] 반복 재생 여부 (기본값: `true`)
      * [EN] Whether to loop playback (default: `true`)
      * @param frameRate -
      * [KO] 초당 재생 프레임 수 (기본값: `60`)
      * [EN] Frames per second (default: `60`)
+     * @param endIndex -
+     * [KO] 종료 프레임 인덱스 (inclusive, 기본값: `Math.max(0, totalFrame - 1)`, `0 ~ totalFrame - 1` 범위로 클램프)
+     * [EN] Ending frame index (inclusive, default: `Math.max(0, totalFrame - 1)`, clamped to `0 ~ totalFrame - 1`)
      * @throws
      * [KO] 숫자 매개변수가 유효한 부호 없는 정수 범위를 벗어날 경우 에러 발생
      * [EN] Throws an error if numeric parameters are out of valid unsigned integer range
@@ -73,9 +77,13 @@ class SpriteSheetInfo extends RedGPUObject {
     constructor(
         redGPUContext: RedGPUContext,
         src: string,
-        segmentW: number, segmentH: number, totalFrame: number, startIndex: number,
+        segmentW: number,
+        segmentH: number,
+        totalFrame: number,
+        startIndex: number = 0,
         loop: boolean = true,
-        frameRate: number = 60
+        frameRate: number = 60,
+        endIndex: number = Math.max(0, totalFrame - 1)
     ) {
         super(redGPUContext)
         validateUintRange(segmentW)
@@ -83,10 +91,13 @@ class SpriteSheetInfo extends RedGPUObject {
         validateUintRange(totalFrame)
         validateUintRange(startIndex)
         validateUintRange(frameRate)
+        validateUintRange(endIndex)
+        const maxIndex = Math.max(0, totalFrame - 1)
         this.#segmentW = segmentW
         this.#segmentH = segmentH
         this.#totalFrame = totalFrame
-        this.#startIndex = startIndex
+        this.#startIndex = Math.min(startIndex, maxIndex)
+        this.#endIndex = Math.min(endIndex, maxIndex)
         this.#texture = new BitmapTexture(redGPUContext, src)
         this.#loop = loop
         this.#frameRate = frameRate
@@ -138,6 +149,18 @@ class SpriteSheetInfo extends RedGPUObject {
      */
     get startIndex(): number {
         return this.#startIndex;
+    }
+
+    /**
+     * [KO] 종료 프레임 인덱스(inclusive)를 반환합니다.
+     * [EN] Returns the ending frame index (inclusive).
+     *
+     * @returns
+     * [KO] 종료 프레임 인덱스 (`0 ~ totalFrame - 1`)
+     * [EN] Ending frame index (`0 ~ totalFrame - 1`)
+     */
+    get endIndex(): number {
+        return this.#endIndex;
     }
 
     /**
