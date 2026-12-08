@@ -1,5 +1,6 @@
 #redgpu_include SYSTEM_UNIFORM;
 #redgpu_include color.getTintBlendMode;
+#redgpu_include color.srgbToLinearVec3;
 #redgpu_include entryPoint.mesh.entryPointPickingFragment;
 #redgpu_include systemStruct.OutputFragment;
 
@@ -33,16 +34,25 @@ fn main(inputData: InputData) -> OutputFragment {
     // [KO] 텍스트 및 글리프 텍스처 샘플링 [EN] Sample text and glyph texture
     var finalColor: vec4<f32> = textureSample(diffuseTexture, diffuseTextureSampler, inputData.uv);
 
-    // [KO] 투명도 보정 및 컴바인드 오퍼시티 적용 [EN] Correct alpha and apply combined opacity
-    finalColor = vec4<f32>(finalColor.rgb / finalColor.a, finalColor.a * globalFragmentData.opacity * inputData.combinedOpacity);
+    // [KO] 알파 값이 0인 픽셀은 0 나눗셈(NaN) 방지를 위해 선행 제외 [EN] Discard zero-alpha pixels before un-premultiplication
+    if (finalColor.a <= 0.0001) {
+      discard;
+    }
+
+    // [KO] sRGB 공간에서 정확히 Un-premultiply 후 Linear 변환 및 컴바인드 오퍼시티 적용
+    // [EN] Un-premultiply in sRGB space before converting to linear, then apply combined opacity
+    let straightSrgb = clamp(finalColor.rgb / finalColor.a, vec3<f32>(0.0), vec3<f32>(1.0));
+    finalColor = vec4<f32>(
+      srgbToLinearVec3(straightSrgb),
+      finalColor.a * globalFragmentData.opacity * inputData.combinedOpacity
+    );
 
     // [KO] 틴트 색상 및 블렌딩 모드 적용 [EN] Apply tint color and blend mode
     #redgpu_if useTint
         finalColor = getTintBlendMode(finalColor, globalFragmentData.tintBlendMode, globalFragmentData.tint);
     #redgpu_endIf
 
-    // [KO] 알파 값이 0인 픽셀은 렌더링에서 제외 [EN] Discard pixels with zero alpha
-    if (finalColor.a == 0.0) {
+    if (finalColor.a <= 0.0001) {
       discard;
     }
 

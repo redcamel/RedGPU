@@ -367,6 +367,7 @@ class ATextField extends Mesh {
                             this.#updateTexture();
                         }
                     },
+                    format: 'rgba8unorm',
                     usePremultiplyAlpha: true
                 });
             };
