@@ -187,4 +187,86 @@ test.describe('Light & LightManager', () => {
 
         expect(ok).toBe(true);
     });
+
+    // Directional/Point/Spot Light 디버거(Zero-GC 와이어프레임) 생성, 파라미터 갱신 및 렌더링 무오류 검증
+    test('renders Directional, Point, and Spot light debuggers without WebGPU errors across parameter updates', async () => {
+        const res = await harness.page.evaluate(async () => {
+            const RedGPU = (window as any).RedGPU;
+            const ctx = (window as any).__REDGPU_CTX__;
+
+            const scene = new RedGPU.Display.Scene();
+            const cam = new RedGPU.Camera.PerspectiveCamera();
+            cam.setPosition(0, 5, 12);
+            cam.lookAt(0, 0, 0);
+            const view = new RedGPU.Display.View3D(ctx, scene, cam);
+            ctx.addView(view);
+
+            const dirLight = new RedGPU.Light.DirectionalLight([1, -1, -0.5]);
+            dirLight.enableDebugger = true;
+            scene.lightManager.addDirectionalLight(dirLight);
+
+            const pointLight = new RedGPU.Light.PointLight();
+            pointLight.setPosition(-3, 2, 0);
+            pointLight.radius = 4;
+            pointLight.enableDebugger = true;
+            scene.lightManager.addPointLight(pointLight);
+
+            const spotLight = new RedGPU.Light.SpotLight();
+            spotLight.setPosition(3, 3, 0);
+            spotLight.direction = [0, -1, 0];
+            spotLight.radius = 6;
+            spotLight.innerCutoff = 12;
+            spotLight.outerCutoff = 30;
+            spotLight.enableDebugger = true;
+            scene.lightManager.addSpotLight(spotLight);
+
+            const renderer = new RedGPU.Renderer();
+            renderer.renderFrame(ctx, 16);
+
+            const hasNonZeroPos = (light: any) => {
+                const data: Float32Array = light.drawDebugger?.lightDebugMesh?.geometry?.vertexBuffer?.data;
+                if (!data || !data.length) return false;
+                for (let i = 0; i < data.length; i += 12) {
+                    if (data[i] !== 0 || data[i + 1] !== 0 || data[i + 2] !== 0) return true;
+                }
+                return false;
+            };
+            const firstFramePopulated =
+                hasNonZeroPos(dirLight) && hasNonZeroPos(pointLight) && hasNonZeroPos(spotLight);
+
+            // 파라미터 변경 후 재렌더링(inner/outer 동일 조건 포함해 퇴화 패딩 경로 검증)
+            dirLight.direction = [0, -1, 0];
+            pointLight.radius = 2.5;
+            spotLight.innerCutoff = 25;
+            spotLight.outerCutoff = 25;
+            renderer.renderFrame(ctx, 32);
+            await ctx.gpuDevice.queue.onSubmittedWorkDone();
+
+            // SpotLight inner===outer일 때 37선분(74정점) 이후 잔여 구간이 0으로 퇴화 패딩되었는지 확인
+            const spotData: Float32Array = spotLight.drawDebugger.lightDebugMesh.geometry.vertexBuffer.data;
+            let tailZeroed = true;
+            for (let i = 37 * 2 * 12; i < spotData.length; i++) {
+                if (spotData[i] !== 0) {
+                    tailZeroed = false;
+                    break;
+                }
+            }
+
+            const hasDebuggers =
+                Boolean(dirLight.drawDebugger?.lightDebugMesh) &&
+                Boolean(pointLight.drawDebugger?.lightDebugMesh) &&
+                Boolean(spotLight.drawDebugger?.lightDebugMesh);
+
+            ctx.removeView(view);
+            view.destroy();
+            scene.destroy();
+            ctx.commandEncoderManager.submitAll();
+
+            return {hasDebuggers, firstFramePopulated, tailZeroed};
+        });
+
+        expect(res.hasDebuggers).toBe(true);
+        expect(res.firstFramePopulated).toBe(true);
+        expect(res.tailZeroed).toBe(true);
+    });
 });

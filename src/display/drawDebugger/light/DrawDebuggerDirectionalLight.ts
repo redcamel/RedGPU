@@ -1,8 +1,13 @@
 import RedGPUContext from "../../../context/RedGPUContext";
 import DirectionalLight from "../../../light/lights/DirectionalLight";
-import VertexBuffer from "../../../resources/buffer/vertexBuffer/VertexBuffer";
 import RenderViewStateData from "../../view/core/RenderViewStateData";
 import ADrawDebuggerLight from "./ADrawDebuggerLight";
+
+const DIR_RING_SEGMENTS = 16;
+const DIR_RING_RADIUS = 0.42;
+const DIR_CENTER_RAY_LENGTH = 3.2;
+const DIR_SIDE_RAY_LENGTH = 2.0;
+const DIR_MAX_LINES = 40;
 
 /**
  * [KO] 직사광(`DirectionalLight`)의 조사 방향 벡터를 3D 공간에 시각화하는 디버거 클래스입니다.
@@ -26,6 +31,10 @@ import ADrawDebuggerLight from "./ADrawDebuggerLight";
  */
 class DrawDebuggerDirectionalLight extends ADrawDebuggerLight<DirectionalLight> {
     #visualPosition: [number, number, number] = [0, 10, 0];
+    #initialized: boolean = false;
+    #lastDX: number = 0;
+    #lastDY: number = 0;
+    #lastDZ: number = 0;
 
     /**
      * [KO] `DrawDebuggerDirectionalLight` 인스턴스를 생성합니다.
@@ -39,7 +48,7 @@ class DrawDebuggerDirectionalLight extends ADrawDebuggerLight<DirectionalLight> 
      * [EN] Target directional light object to debug
      */
     constructor(redGPUContext: RedGPUContext, target: DirectionalLight) {
-        super(redGPUContext, target, '☀️', [255, 255, 0], 8);
+        super(redGPUContext, target, '☀️', [255, 255, 0], DIR_MAX_LINES);
     }
 
     /**
@@ -51,96 +60,115 @@ class DrawDebuggerDirectionalLight extends ADrawDebuggerLight<DirectionalLight> 
      * [EN] Render state data of the current view
      */
     render(renderViewStateData: RenderViewStateData): void {
-        const {lightDebugMesh, label, target} = this
-        if (!renderViewStateData.view.systemUniform_Vertex_UniformBindGroup) return
+        const {lightDebugMesh, label, target} = this;
+        if (!renderViewStateData.view.systemUniform_Vertex_UniformBindGroup) return;
         if (!target.enableDebugger) return;
-        this.#updateVertexDataFromTargetLight(target, lightDebugMesh.geometry.vertexBuffer);
 
-        const {direction} = target;
         const visualPosition = this.#visualPosition;
-        const labelDistance = 0;
-        const dirLength = Math.sqrt(direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2]);
-        const normalizedDir = [
-            direction[0] / dirLength,
-            direction[1] / dirLength,
-            direction[2] / dirLength
-        ];
-        label.setPosition(
-            visualPosition[0] - normalizedDir[0] * labelDistance,
-            visualPosition[1] - normalizedDir[1] * labelDistance,
-            visualPosition[2] - normalizedDir[2] * labelDistance
-        );
+        const wx = visualPosition[0];
+        const wy = visualPosition[1];
+        const wz = visualPosition[2];
+        const dir = target.direction;
+        let dx = dir ? dir[0] : 0;
+        let dy = dir ? dir[1] : -1;
+        let dz = dir ? dir[2] : 0;
+
+        const dirLen = Math.hypot(dx, dy, dz);
+        if (dirLen > 1e-6) {
+            dx /= dirLen;
+            dy /= dirLen;
+            dz /= dirLen;
+        } else {
+            dx = 0;
+            dy = -1;
+            dz = 0;
+        }
+
+        if (
+            !this.#initialized ||
+            Math.abs(dx - this.#lastDX) >= 1e-4 ||
+            Math.abs(dy - this.#lastDY) >= 1e-4 ||
+            Math.abs(dz - this.#lastDZ) >= 1e-4
+        ) {
+            this.#initialized = true;
+            this.#lastDX = dx;
+            this.#lastDY = dy;
+            this.#lastDZ = dz;
+            this.#rebuildGeometry(wx, wy, wz, dx, dy, dz);
+            label.setPosition(wx, wy, wz);
+        }
+
         lightDebugMesh.render(renderViewStateData);
     }
 
-    #updateVertexDataFromTargetLight(light: DirectionalLight, vertexBuffer: VertexBuffer) {
-        const visualPosition = this.#visualPosition
-        const direction = light.direction || [0, -1, 0];
-        const length = 3.0;
-        const dirLength = Math.sqrt(direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2]);
-        const normalizedDir = [
-            direction[0] / dirLength,
-            direction[1] / dirLength,
-            direction[2] / dirLength
-        ];
-        const arrowEnd = [
-            visualPosition[0] + normalizedDir[0] * length,
-            visualPosition[1] + normalizedDir[1] * length,
-            visualPosition[2] + normalizedDir[2] * length
-        ];
-        const arrowHeadLength = 0.5;
-        const arrowHeadWidth = 0.3;
-        let up = [0, 1, 0];
-        if (Math.abs(normalizedDir[1]) > 0.99) {
-            up = [1, 0, 0];
+    #rebuildGeometry(wx: number, wy: number, wz: number, dx: number, dy: number, dz: number): void {
+        let refX = 0;
+        let refY = 1;
+        let refZ = 0;
+        if (Math.abs(dy) > 0.92) {
+            refX = 1;
+            refY = 0;
+            refZ = 0;
         }
-        const right = [
-            normalizedDir[1] * up[2] - normalizedDir[2] * up[1],
-            normalizedDir[2] * up[0] - normalizedDir[0] * up[2],
-            normalizedDir[0] * up[1] - normalizedDir[1] * up[0]
-        ];
-        const rightLength = Math.sqrt(right[0] * right[0] + right[1] * right[1] + right[2] * right[2]);
-        const normalizedRight = [
-            right[0] / rightLength,
-            right[1] / rightLength,
-            right[2] / rightLength
-        ];
-        const normalizedUp = [
-            normalizedRight[1] * normalizedDir[2] - normalizedRight[2] * normalizedDir[1],
-            normalizedRight[2] * normalizedDir[0] - normalizedRight[0] * normalizedDir[2],
-            normalizedRight[0] * normalizedDir[1] - normalizedRight[1] * normalizedDir[0]
-        ];
-        const arrowHead1 = [
-            arrowEnd[0] + normalizedDir[0] * -arrowHeadLength + normalizedRight[0] * arrowHeadWidth,
-            arrowEnd[1] + normalizedDir[1] * -arrowHeadLength + normalizedRight[1] * arrowHeadWidth,
-            arrowEnd[2] + normalizedDir[2] * -arrowHeadLength + normalizedRight[2] * arrowHeadWidth
-        ];
-        const arrowHead2 = [
-            arrowEnd[0] + normalizedDir[0] * -arrowHeadLength - normalizedRight[0] * arrowHeadWidth,
-            arrowEnd[1] + normalizedDir[1] * -arrowHeadLength - normalizedRight[1] * arrowHeadWidth,
-            arrowEnd[2] + normalizedDir[2] * -arrowHeadLength - normalizedRight[2] * arrowHeadWidth
-        ];
-        const arrowHead3 = [
-            arrowEnd[0] + normalizedDir[0] * -arrowHeadLength + normalizedUp[0] * arrowHeadWidth,
-            arrowEnd[1] + normalizedDir[1] * -arrowHeadLength + normalizedUp[1] * arrowHeadWidth,
-            arrowEnd[2] + normalizedDir[2] * -arrowHeadLength + normalizedUp[2] * arrowHeadWidth
-        ];
-        const arrowHead4 = [
-            arrowEnd[0] + normalizedDir[0] * -arrowHeadLength - normalizedUp[0] * arrowHeadWidth,
-            arrowEnd[1] + normalizedDir[1] * -arrowHeadLength - normalizedUp[1] * arrowHeadWidth,
-            arrowEnd[2] + normalizedDir[2] * -arrowHeadLength - normalizedUp[2] * arrowHeadWidth
-        ];
-        const lines = [
-            [visualPosition, arrowEnd],
-            [arrowEnd, arrowHead1],
-            [arrowEnd, arrowHead2],
-            [arrowEnd, arrowHead3],
-            [arrowEnd, arrowHead4],
-            [[visualPosition[0] - 0.3, visualPosition[1], visualPosition[2]], [visualPosition[0] + 0.3, visualPosition[1], visualPosition[2]]],
-            [[visualPosition[0], visualPosition[1] - 0.3, visualPosition[2]], [visualPosition[0], visualPosition[1] + 0.3, visualPosition[2]]],
-            [[visualPosition[0], visualPosition[1], visualPosition[2] - 0.3], [visualPosition[0], visualPosition[1], visualPosition[2] + 0.3]]
-        ];
-        this.updateVertexBuffer(lines, vertexBuffer);
+        let rx = refY * dz - refZ * dy;
+        let ry = refZ * dx - refX * dz;
+        let rz = refX * dy - refY * dx;
+        const rLen = Math.hypot(rx, ry, rz) || 1;
+        rx /= rLen;
+        ry /= rLen;
+        rz /= rLen;
+        const ux = dy * rz - dz * ry;
+        const uy = dz * rx - dx * rz;
+        const uz = dx * ry - dy * rx;
+
+        this.beginLines();
+        this.pushRing(wx, wy, wz, rx, ry, rz, ux, uy, uz, DIR_RING_RADIUS, DIR_RING_SEGMENTS);
+
+        // 중앙 긴 화살표
+        const tipX = wx + dx * DIR_CENTER_RAY_LENGTH;
+        const tipY = wy + dy * DIR_CENTER_RAY_LENGTH;
+        const tipZ = wz + dz * DIR_CENTER_RAY_LENGTH;
+        this.pushSegment(wx, wy, wz, tipX, tipY, tipZ);
+
+        const headLen = 0.34;
+        const headRad = 0.14;
+        const baseX = tipX - dx * headLen;
+        const baseY = tipY - dy * headLen;
+        const baseZ = tipZ - dz * headLen;
+        this.pushSegment(tipX, tipY, tipZ, baseX + rx * headRad, baseY + ry * headRad, baseZ + rz * headRad);
+        this.pushSegment(tipX, tipY, tipZ, baseX - rx * headRad, baseY - ry * headRad, baseZ - rz * headRad);
+        this.pushSegment(tipX, tipY, tipZ, baseX + ux * headRad, baseY + uy * headRad, baseZ + uz * headRad);
+        this.pushSegment(tipX, tipY, tipZ, baseX - ux * headRad, baseY - uy * headRad, baseZ - uz * headRad);
+
+        // 링 둘레 90° 간격 평행 태양광선 4개
+        const sideHeadLen = 0.2;
+        const sideHeadRad = 0.08;
+        for (let i = 0; i < 4; i++) {
+            const a = (i * Math.PI) / 2;
+            const cosA = Math.cos(a);
+            const sinA = Math.sin(a);
+            const ox = (rx * cosA + ux * sinA) * DIR_RING_RADIUS;
+            const oy = (ry * cosA + uy * sinA) * DIR_RING_RADIUS;
+            const oz = (rz * cosA + uz * sinA) * DIR_RING_RADIUS;
+            const sx = wx + ox;
+            const sy = wy + oy;
+            const sz = wz + oz;
+            const ex = sx + dx * DIR_SIDE_RAY_LENGTH;
+            const ey = sy + dy * DIR_SIDE_RAY_LENGTH;
+            const ez = sz + dz * DIR_SIDE_RAY_LENGTH;
+            this.pushSegment(sx, sy, sz, ex, ey, ez);
+
+            const bx = ex - dx * sideHeadLen;
+            const by = ey - dy * sideHeadLen;
+            const bz = ez - dz * sideHeadLen;
+            const hx = (rx * cosA + ux * sinA) * sideHeadRad;
+            const hy = (ry * cosA + uy * sinA) * sideHeadRad;
+            const hz = (rz * cosA + uz * sinA) * sideHeadRad;
+            this.pushSegment(ex, ey, ez, bx + hx, by + hy, bz + hz);
+            this.pushSegment(ex, ey, ez, bx - hx, by - hy, bz - hz);
+        }
+
+        this.flushLines();
     }
 }
 
