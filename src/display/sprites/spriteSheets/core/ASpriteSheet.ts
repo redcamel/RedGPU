@@ -376,8 +376,8 @@ class ASpriteSheet extends Mesh {
 }
 
 definePositiveNumber(ASpriteSheet, [
-    {key: 'segmentW', value: 5},
-    {key: 'segmentH', value: 3},
+    {key: 'segmentW', value: 5, min: 1},
+    {key: 'segmentH', value: 3, min: 1},
     {key: 'currentIndex', value: 0}
 ])
 Object.freeze(ASpriteSheet)

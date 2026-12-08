@@ -519,6 +519,16 @@ test.describe('SpriteSheet3D & SpriteSheet2D UV Mapping and Loop Initialization'
             renderer.renderFrame(ctx, performance.now());
             const clampedEnd3D = {index: sprite3D.currentIndex, state: sprite3D.state};
 
+            // 8) 런타임 방어 가드: 비객체 options(구버전 위치 인자 오용) 차단 및 segmentW=0 클램프(min: 1) 검증
+            let legacyOptionsThrew = false;
+            try {
+                new RedGPU.Display.SpriteSheetInfo(ctx, dataUrl, 5, 3, 15 as any);
+            } catch {
+                legacyOptionsThrew = true;
+            }
+            sprite3D.segmentW = 0;
+            const clampedSegmentW = sprite3D.segmentW;
+
             await ctx.gpuDevice.queue.onSubmittedWorkDone();
             ctx.removeView(view3D);
             ctx.removeView(view2D);
@@ -542,6 +552,8 @@ test.describe('SpriteSheet3D & SpriteSheet2D UV Mapping and Loop Initialization'
                 reverseStop3D,
                 singleFrame3D,
                 clampedEnd3D,
+                legacyOptionsThrew,
+                clampedSegmentW,
             };
         });
 
@@ -564,5 +576,7 @@ test.describe('SpriteSheet3D & SpriteSheet2D UV Mapping and Loop Initialization'
         expect(res.reverseStop3D).toEqual({index: 14, state: 'stop'});
         expect(res.singleFrame3D).toEqual({index: 5, state: 'pause'});
         expect(res.clampedEnd3D).toEqual({index: 7, state: 'pause'});
+        expect(res.legacyOptionsThrew).toBe(true);
+        expect(res.clampedSegmentW).toBe(1);
     });
 });

@@ -2,6 +2,7 @@ import RedGPUObject from "../../../base/RedGPUObject";
 import RedGPUContext from "../../../context/RedGPUContext";
 import BitmapTexture from "../../../resources/texture/BitmapTexture";
 import validateUintRange from "../../../runtimeChecker/validateFunc/validateUintRange";
+import consoleAndThrowError from "../../../utils/consoleAndThrowError";
 
 /**
  * [KO] `SpriteSheetInfo` 생성 시 재생 구간 및 속도를 지정하는 옵션 인터페이스입니다.
@@ -97,6 +98,9 @@ class SpriteSheetInfo extends RedGPUObject {
         super(redGPUContext)
         validateUintRange(segmentW, 1)
         validateUintRange(segmentH, 1)
+        if (options !== undefined && (typeof options !== 'object' || options === null || Array.isArray(options))) {
+            consoleAndThrowError('SpriteSheetInfo options must be an object ({ startIndex?, endIndex?, loop?, frameRate? }).')
+        }
         const maxIndex = segmentW * segmentH - 1
         const {
             startIndex = 0,
