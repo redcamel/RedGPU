@@ -27,7 +27,7 @@ RedGPU.init(
         const spriteSheetInfo = new RedGPU.Display.SpriteSheetInfo(
             redGPUContext,
             '../../../assets/spriteSheet/spriteSheet.png',
-            5, 3, 15, 0, true, 24
+            5, 3, {frameRate: 24}
         );
 
         // [KO] 월드 사이즈 모드 (왼쪽): 애니메이션이 재생되며 거리에 따라 크기가 변함

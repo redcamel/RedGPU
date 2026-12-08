@@ -71,7 +71,7 @@ const createAtmosphereTestEnvironment = (redGPUContext, scene) => {
 
     const testTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/UV_Grid_Sm.jpg');
     const spriteMat = new RedGPU.Material.BitmapMaterial(redGPUContext, testTexture);
-    const spriteSheetInfo = new RedGPU.Display.SpriteSheetInfo(redGPUContext, '../../../assets/spriteSheet/spriteSheet.png', 5, 3, 15, 0);
+    const spriteSheetInfo = new RedGPU.Display.SpriteSheetInfo(redGPUContext, '../../../assets/spriteSheet/spriteSheet.png', 5, 3);
 
     const instanceMesh = new RedGPU.Display.InstancingMesh(redGPUContext, 250, 250, sphereGeo, spherePhongMat);
     scene.addChild(instanceMesh);

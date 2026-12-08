@@ -23,7 +23,7 @@ const BaseSpriteSheet2D = mixInMesh2D(ASpriteSheet);
  *
  * ### Example
  * ```typescript
- * const info = new RedGPU.Display.SpriteSheetInfo(redGPUContext, 'sheet.png', 5, 3, 15, 0);
+ * const info = new RedGPU.Display.SpriteSheetInfo(redGPUContext, 'sheet.png', 5, 3);
  * const spriteSheet = new RedGPU.Display.SpriteSheet2D(redGPUContext, info);
  * scene.addChild(spriteSheet);
  * ```
@@ -44,7 +44,7 @@ class SpriteSheet2D extends BaseSpriteSheet2D {
      *
      * ### Example
      * ```typescript
-     * const info = new RedGPU.Display.SpriteSheetInfo(redGPUContext, 'sheet.png', 5, 3, 15, 0);
+     * const info = new RedGPU.Display.SpriteSheetInfo(redGPUContext, 'sheet.png', 5, 3);
      * const spriteSheet = new RedGPU.Display.SpriteSheet2D(redGPUContext, info);
      * ```
      *

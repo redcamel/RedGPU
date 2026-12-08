@@ -89,7 +89,7 @@ const createChildSprite2D = (redGPUContext, parent) => {
 };
 
 const createChildSpriteSheet2D = (redGPUContext, parent) => {
-    const spriteSheetInfo = new RedGPU.Display.SpriteSheetInfo(redGPUContext, '../../../assets/spriteSheet/spriteSheet.png', 5, 3, 15, 0, true, 24);
+    const spriteSheetInfo = new RedGPU.Display.SpriteSheetInfo(redGPUContext, '../../../assets/spriteSheet/spriteSheet.png', 5, 3, {frameRate: 24});
     const sprite2D = new RedGPU.Display.SpriteSheet2D(redGPUContext, spriteSheetInfo);
     sprite2D.x = -150;
     sprite2D.y = 150;

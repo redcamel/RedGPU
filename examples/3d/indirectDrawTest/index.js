@@ -110,7 +110,7 @@ const createSampleObjects = (redGPUContext, scene) => {
     const spriteSheetInfo = new RedGPU.Display.SpriteSheetInfo(
         redGPUContext,
         '../../assets/spriteSheet/spriteSheet.png',
-        5, 3, 15, 0, true, 24
+        5, 3, {frameRate: 24}
     );
     const spriteSheet = new RedGPU.Display.SpriteSheet3D(redGPUContext, spriteSheetInfo);
     spriteSheet.setPosition(3, 1, -2.8);

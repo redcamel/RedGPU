@@ -1,4 +1,5 @@
 import * as RedGPU from "../../../../../dist/index.js?t=1796020228458";
+import RedGPUExampleHelper from "../../../../exampleHelper/dist/index.js?t=1796020228458";
 import {
 	createEventInfoBox,
 	updateEventInfo
@@ -62,7 +63,7 @@ RedGPU.init(
 );
 
 const createSampleSprite2D = async (redGPUContext, scene, infoBox) => {
-	const spriteSheetInfo = new RedGPU.Display.SpriteSheetInfo(redGPUContext, '../../../../assets/spriteSheet/spriteSheet.png', 5, 3, 15, 0, true, 24);
+	const spriteSheetInfo = new RedGPU.Display.SpriteSheetInfo(redGPUContext, '../../../../assets/spriteSheet/spriteSheet.png', 5, 3, {frameRate: 24});
 
 	// [KO] 모든 픽킹 이벤트 타입별로 SpriteSheet2D 생성
 	// [EN] Create SpriteSheet2D for each picking event type

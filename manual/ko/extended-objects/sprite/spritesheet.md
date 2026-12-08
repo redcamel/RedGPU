@@ -24,12 +24,14 @@ import * as RedGPU from "https://redcamel.github.io/RedGPU/dist/index.js";
 // 1. 스프라이트 시트 정보 정의
 const sheetInfo = new RedGPU.Display.SpriteSheetInfo(
     redGPUContext,
-    'https://redcamel.github.io/RedGPU/examples/assets/spriteSheet/spriteSheet.png', 
-    5, 3, // 가로 5개, 세로 3개 세그먼트
-    15,   // 총 프레임 수
-    0,    // 시작 프레임 인덱스
-    true, // 반복 재생 여부 (loop)
-    24    // 초당 프레임 수 (FPS)
+    'https://redcamel.github.io/RedGPU/examples/assets/spriteSheet/spriteSheet.png',
+    5, 3, // 가로 5개, 세로 3개 세그먼트 (총 15 슬롯 자동 산출)
+    {
+        startIndex: 0, // 시작 프레임 인덱스 (기본값: 0)
+        endIndex: 14,  // 종료 프레임 인덱스 (기본값: segmentW * segmentH - 1)
+        loop: true,    // 반복 재생 여부 (기본값: true)
+        frameRate: 24  // 초당 프레임 수 (기본값: 60)
+    }
 );
 
 // 2. SpriteSheet3D 인스턴스 생성 및 추가
@@ -43,10 +45,11 @@ scene.addChild(spriteSheet);
 
 ### 3.1 애니메이션 제어
 
-- **`play()`**: 애니메이션을 시작합니다.
-- **`stop()`**: 현재 프레임에서 애니메이션을 일시 정지합니다.
-- **`gotoAndPlay(frameIndex)`**: 지정한 프레임으로 이동한 즉시 재생합니다.
-- **`gotoAndStop(frameIndex)`**: 지정한 프레임으로 이동한 후 정지합니다.
+- **`play(from?, to?, loop?, frameRate?)`**: 애니메이션을 시작합니다. `from`/`to`를 지정해 부분 구간(`4 ➔ 9`) 또는 역방향(`14 ➔ 7`) 클립 재생이
+  가능합니다.
+- **`pause()`**: 현재 프레임에서 애니메이션을 일시 정지합니다.
+- **`stop()`**: 애니메이션을 정지하고 현재 클립의 `startIndex`로 복귀합니다.
+- **`startIndex` / `endIndex`**: 런타임 재생 클립 구간(inclusive, `0 ~ totalFrame - 1`)을 조회하거나 변경합니다.
 
 ### 3.2 빌보드 및 크기 설정
 

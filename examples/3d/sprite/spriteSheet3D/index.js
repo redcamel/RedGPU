@@ -29,7 +29,7 @@ RedGPU.init(
         const spriteSheetInfo = new RedGPU.Display.SpriteSheetInfo(
             redGPUContext,
             '../../../assets/spriteSheet/spriteSheet.png',
-            5, 3, 15, 0, true, 24
+            5, 3, {frameRate: 24}
         );
 
         const mainSpriteSheet = new RedGPU.Display.SpriteSheet3D(redGPUContext, spriteSheetInfo);
@@ -106,15 +106,31 @@ const renderTestPane = (redGPUContext, scene) => {
             folder.addBinding(target, 'frameRate', {
                 min: 0, max: 60, step: 1
             }).on('change', (evt) => updateAll('frameRate', evt.value));
+            folder.addBinding(target, 'startIndex', {
+                min: 0, max: 14, step: 1
+            }).on('change', (evt) => updateAll('startIndex', evt.value));
+            folder.addBinding(target, 'endIndex', {
+                min: 0, max: 14, step: 1
+            }).on('change', (evt) => updateAll('endIndex', evt.value));
 
             const btnFolder = folder.addFolder({title: 'Actions'});
             ['Play', 'Pause', 'Stop'].forEach(title => {
                 btnFolder.addButton({title}).on('click', () => updateAll(title.toLowerCase()));
             });
+            btnFolder.addButton({title: 'Play Reverse'}).on('click', () => {
+                const from = target.endIndex;
+                const to = target.startIndex;
+                scene.children.forEach(c => {
+                    if (c instanceof RedGPU.Display.SpriteSheet3D) {
+                        c.play(from, to);
+                    }
+                });
+                pane.refresh();
+            });
 
             const monitor = pane.addFolder({title: 'Status Monitoring', expanded: true});
-            ['state', 'currentIndex', 'totalFrame', 'segmentW', 'segmentH'].forEach(key => {
-                monitor.addBinding(target, key, {readonly: true});
+            ['state', 'currentIndex', 'startIndex', 'endIndex', 'totalFrame', 'segmentW', 'segmentH'].forEach(key => {
+                monitor.addBinding(target, key, {readonly: true, interval: 100});
             });
 
             const updateUIState = () => {

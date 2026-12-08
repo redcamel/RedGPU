@@ -27,12 +27,14 @@ import * as RedGPU from "https://redcamel.github.io/RedGPU/dist/index.js";
 // 1. Define Sprite Sheet Info
 const sheetInfo = new RedGPU.Display.SpriteSheetInfo(
     redGPUContext,
-    'https://redcamel.github.io/RedGPU/examples/assets/spriteSheet/spriteSheet.png', 
-    5, 3, // 5 horizontal segments, 3 vertical segments
-    15,   // Total frames
-    0,    // Start frame index
-    true, // Loop playback
-    24    // Frames per second (FPS)
+    'https://redcamel.github.io/RedGPU/examples/assets/spriteSheet/spriteSheet.png',
+    5, 3, // 5 horizontal segments, 3 vertical segments (15 slots calculated automatically)
+    {
+        startIndex: 0, // Start frame index (default: 0)
+        endIndex: 14,  // End frame index (default: segmentW * segmentH - 1)
+        loop: true,    // Loop playback (default: true)
+        frameRate: 24  // Frames per second (default: 60)
+    }
 );
 
 // 2. Create and Add SpriteSheet3D Instance
@@ -46,10 +48,11 @@ Key properties controlling the playback state and the size of the sprite.
 
 ### 3.1 Animation Control
 
-- **`play()`**: Starts the animation.
-- **`stop()`**: Pauses the animation at the current frame.
-- **`gotoAndPlay(frameIndex)`**: Moves to the specified frame and plays immediately.
-- **`gotoAndStop(frameIndex)`**: Moves to the specified frame and stops.
+- **`play(from?, to?, loop?, frameRate?)`**: Starts playback. Optional `from`/`to` arguments allow playing partial clips
+  (`4 ➔ 9`) or reverse clips (`14 ➔ 7`).
+- **`pause()`**: Pauses playback at the current frame.
+- **`stop()`**: Stops playback and resets to the current clip's `startIndex`.
+- **`startIndex` / `endIndex`**: Gets or sets the runtime clip range (inclusive, `0 ~ totalFrame - 1`).
 
 ### 3.2 Billboard and Size Settings
 

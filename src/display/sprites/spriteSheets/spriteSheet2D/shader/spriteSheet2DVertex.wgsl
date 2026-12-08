@@ -7,7 +7,6 @@
 struct SpriteSheet2DVertexUniforms {
     segmentW: f32,
     segmentH: f32,
-    totalFrame: f32,
     currentIndex: f32,
 };
 

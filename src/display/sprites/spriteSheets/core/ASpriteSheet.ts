@@ -29,11 +29,6 @@ interface ASpriteSheet {
      */
     segmentH: number;
     /**
-     * [KO] 총 프레임 수
-     * [EN] Total number of frames
-     */
-    totalFrame: number;
-    /**
      * [KO] 현재 프레임 인덱스
      * [EN] Current frame index
      */
@@ -121,6 +116,18 @@ class ASpriteSheet extends Mesh {
 
     set loop(value: boolean) {
         this.#loop = value;
+    }
+
+    /**
+     * [KO] 시트 격자의 총 프레임 슬롯 수(`segmentW * segmentH`)를 반환합니다.
+     * [EN] Returns the total frame slot count of the sheet grid (`segmentW * segmentH`).
+     *
+     * @returns
+     * [KO] 총 프레임 슬롯 수
+     * [EN] Total frame slot count
+     */
+    get totalFrame(): number {
+        return this.segmentW * this.segmentH;
     }
 
     /**
@@ -229,7 +236,6 @@ class ASpriteSheet extends Mesh {
         this.frameRate = value.frameRate;
         this.segmentW = value.segmentW;
         this.segmentH = value.segmentH;
-        this.totalFrame = value.totalFrame;
         this.startIndex = value.startIndex;
         this.endIndex = value.endIndex;
         this.currentIndex = this.#startIndex;
@@ -372,7 +378,6 @@ class ASpriteSheet extends Mesh {
 definePositiveNumber(ASpriteSheet, [
     {key: 'segmentW', value: 5},
     {key: 'segmentH', value: 3},
-    {key: 'totalFrame', value: 15},
     {key: 'currentIndex', value: 0}
 ])
 Object.freeze(ASpriteSheet)

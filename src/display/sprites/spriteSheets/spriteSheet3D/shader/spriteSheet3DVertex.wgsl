@@ -13,7 +13,6 @@ struct SpriteSheet3DVertexUniforms {
     useBillboard: u32,
     segmentW: f32,
     segmentH: f32,
-    totalFrame: f32,
     currentIndex: f32,
     usePixelSize: u32,
     pixelSize: f32,

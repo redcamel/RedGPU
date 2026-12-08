@@ -85,7 +85,7 @@ test.describe('SpriteSheet3D & SpriteSheet2D UV Mapping and Loop Initialization'
             const renderer = new RedGPU.Renderer();
             ctx.antialiasingManager.useTAA = false;
 
-            const info3D = new RedGPU.Display.SpriteSheetInfo(ctx, dataUrl, segW, segH, 12, 0, false, 0);
+            const info3D = new RedGPU.Display.SpriteSheetInfo(ctx, dataUrl, segW, segH, {loop: false, frameRate: 0});
             const sprite3D = new RedGPU.Display.SpriteSheet3D(ctx, info3D);
             sprite3D.worldSize = 4;
             const loop3D = sprite3D.loop;
@@ -211,7 +211,10 @@ test.describe('SpriteSheet3D & SpriteSheet2D UV Mapping and Loop Initialization'
             const renderer = new RedGPU.Renderer();
             ctx.antialiasingManager.useTAA = false;
 
-            const info2D = new RedGPU.Display.SpriteSheetInfo(ctx, dataUrl + '#sprite2d', segW, segH, 12, 0, false, 0);
+            const info2D = new RedGPU.Display.SpriteSheetInfo(ctx, dataUrl + '#sprite2d', segW, segH, {
+                loop: false,
+                frameRate: 0
+            });
             const sprite2D = new RedGPU.Display.SpriteSheet2D(ctx, info2D);
             const loop2D = sprite2D.loop;
             const initialWidthIsFinite = Number.isFinite(sprite2D.width) && Number.isFinite(sprite2D.height);
@@ -292,12 +295,20 @@ test.describe('SpriteSheet3D & SpriteSheet2D UV Mapping and Loop Initialization'
             const view2D = new RedGPU.Display.View2D(ctx, scene2D);
             ctx.addView(view2D);
 
-            // totalFrame=4, startIndex=1, loop=false, frameRate=100 (10ms/frame)
-            const info3D = new RedGPU.Display.SpriteSheetInfo(ctx, dataUrl, 2, 2, 4, 1, false, 100);
+            // segmentW=2, segmentH=2 (totalFrame=4), startIndex=1, loop=false, frameRate=100 (10ms/frame)
+            const info3D = new RedGPU.Display.SpriteSheetInfo(ctx, dataUrl, 2, 2, {
+                startIndex: 1,
+                loop: false,
+                frameRate: 100
+            });
             const sprite3D = new RedGPU.Display.SpriteSheet3D(ctx, info3D);
             scene3D.addChild(sprite3D);
 
-            const info2D = new RedGPU.Display.SpriteSheetInfo(ctx, dataUrl, 2, 2, 4, 1, false, 100);
+            const info2D = new RedGPU.Display.SpriteSheetInfo(ctx, dataUrl, 2, 2, {
+                startIndex: 1,
+                loop: false,
+                frameRate: 100
+            });
             const sprite2D = new RedGPU.Display.SpriteSheet2D(ctx, info2D);
             sprite2D.setPosition(32, 32);
             scene2D.addChild(sprite2D);
@@ -410,10 +421,15 @@ test.describe('SpriteSheet3D & SpriteSheet2D UV Mapping and Loop Initialization'
 
             const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-            // 1) SpriteSheetInfo 기본 endIndex 및 범위 클램프 검증
-            const defaultInfo = new RedGPU.Display.SpriteSheetInfo(ctx, dataUrl, 5, 3, 15, 0, true, 60);
-            const clampedInfo = new RedGPU.Display.SpriteSheetInfo(ctx, dataUrl, 5, 3, 15, 99, true, 60, 120);
-            const clipInfo = new RedGPU.Display.SpriteSheetInfo(ctx, dataUrl, 5, 3, 15, 4, true, 100, 9);
+            // 1) SpriteSheetInfo 기본 endIndex(segmentW * segmentH - 1) 및 범위 클램프 검증
+            const defaultInfo = new RedGPU.Display.SpriteSheetInfo(ctx, dataUrl, 5, 3);
+            const clampedInfo = new RedGPU.Display.SpriteSheetInfo(ctx, dataUrl, 5, 3, {startIndex: 99, endIndex: 120});
+            const clipInfo = new RedGPU.Display.SpriteSheetInfo(ctx, dataUrl, 5, 3, {
+                startIndex: 4,
+                endIndex: 9,
+                loop: true,
+                frameRate: 100
+            });
 
             const infoCheck = {
                 defaultEndIndex: defaultInfo.endIndex,
@@ -493,10 +509,11 @@ test.describe('SpriteSheet3D & SpriteSheet2D UV Mapping and Loop Initialization'
             renderer.renderFrame(ctx, performance.now());
             const singleFrame3D = {index: sprite3D.currentIndex, state: sprite3D.state};
 
-            // 7) 엣지 보완: 범위 이탈 currentIndex 스냅 + 런타임 totalFrame 축소 클램프
+            // 7) 엣지 보완: 범위 이탈 currentIndex 스냅 + 런타임 segmentW/segmentH 축소 시 totalFrame(8) 클램프
             sprite3D.play(4, 9, false, 120);
             sprite3D.currentIndex = 0; // 클립 [4, 9] 밖으로 수동 설정
-            sprite3D.totalFrame = 8;   // maxIndex = 7 -> endIndex(9)가 7로 클램프되어야 함
+            sprite3D.segmentW = 4;     // 4x2 = totalFrame 8 -> maxIndex = 7 -> endIndex(9)가 7로 클램프되어야 함
+            sprite3D.segmentH = 2;
             renderer.renderFrame(ctx, performance.now());
             await sleep(100);
             renderer.renderFrame(ctx, performance.now());

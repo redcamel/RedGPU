@@ -26,7 +26,7 @@ RedGPU.init(
 
         // 3. [KO] SpriteSheetInfo 및 SpriteSheet2D 생성
         // [EN] Create SpriteSheetInfo and SpriteSheet2D
-        const spriteSheetInfo = new RedGPU.Display.SpriteSheetInfo(redGPUContext, '../../../assets/spriteSheet/spriteSheet.png', 5, 3, 15, 0, true, 24);
+        const spriteSheetInfo = new RedGPU.Display.SpriteSheetInfo(redGPUContext, '../../../assets/spriteSheet/spriteSheet.png', 5, 3, {frameRate: 24});
         const spriteCount = 4;
         for (let i = 0; i < spriteCount; i++) {
             const spriteSheet = new RedGPU.Display.SpriteSheet2D(redGPUContext, spriteSheetInfo);
@@ -79,6 +79,8 @@ const renderTestPane = (scene, redGPUContext) => {
                 testSpriteSheetInfo: 0,
                 loop: true,
                 frameRate: 24,
+                startIndex: 0,
+                endIndex: 14,
                 state: '',
                 currentIndex: 0,
                 totalFrame: 0,
@@ -94,6 +96,8 @@ const renderTestPane = (scene, redGPUContext) => {
                 const child = scene.children[0];
                 controls.loop = child.loop;
                 controls.frameRate = child.frameRate;
+                controls.startIndex = child.startIndex;
+                controls.endIndex = child.endIndex;
                 controls.state = child.state;
                 controls.currentIndex = child.currentIndex || 0;
                 controls.totalFrame = child.totalFrame || 0;
@@ -107,10 +111,10 @@ const renderTestPane = (scene, redGPUContext) => {
             };
 
             const spriteSheetInfos = [
-                new RedGPU.Display.SpriteSheetInfo(redGPUContext, '../../../assets/spriteSheet/spriteSheet.png', 5, 3, 15, 0, true, 24),
-                new RedGPU.Display.SpriteSheetInfo(redGPUContext, '../../../assets/spriteSheet/actionTest/walk.png', 8, 1, 8, 0, true, 24),
-                new RedGPU.Display.SpriteSheetInfo(redGPUContext, '../../../assets/spriteSheet/actionTest/jump.png', 8, 1, 8, 0, true, 24),
-                new RedGPU.Display.SpriteSheetInfo(redGPUContext, '../../../assets/spriteSheet/actionTest/attack.png', 6, 1, 6, 0, true, 24)
+                new RedGPU.Display.SpriteSheetInfo(redGPUContext, '../../../assets/spriteSheet/spriteSheet.png', 5, 3, {frameRate: 24}),
+                new RedGPU.Display.SpriteSheetInfo(redGPUContext, '../../../assets/spriteSheet/actionTest/walk.png', 8, 1, {frameRate: 24}),
+                new RedGPU.Display.SpriteSheetInfo(redGPUContext, '../../../assets/spriteSheet/actionTest/jump.png', 8, 1, {frameRate: 24}),
+                new RedGPU.Display.SpriteSheetInfo(redGPUContext, '../../../assets/spriteSheet/actionTest/attack.png', 6, 1, {frameRate: 24})
             ];
 
             const spriteSheet3DFolder = pane.addFolder({title: 'SpriteSheet2D', expanded: true});
@@ -126,6 +130,20 @@ const renderTestPane = (scene, redGPUContext) => {
                 scene.children.forEach((child) => {
                     child.frameRate = evt.value;
                 });
+            });
+
+            spriteSheet3DFolder.addBinding(controls, 'startIndex', {min: 0, max: 14, step: 1}).on('change', (evt) => {
+                scene.children.forEach((child) => {
+                    child.startIndex = evt.value;
+                });
+                updateTestData();
+            });
+
+            spriteSheet3DFolder.addBinding(controls, 'endIndex', {min: 0, max: 14, step: 1}).on('change', (evt) => {
+                scene.children.forEach((child) => {
+                    child.endIndex = evt.value;
+                });
+                updateTestData();
             });
 
             const spriteSelectorOptions = spriteSheetInfos.map((_, index) => ({
@@ -148,6 +166,13 @@ const renderTestPane = (scene, redGPUContext) => {
 
             playControlsFolder.addButton({title: 'Play'}).on('click', () => {
                 scene.children.forEach((child) => child.play());
+            });
+
+            playControlsFolder.addButton({title: 'Play Reverse'}).on('click', () => {
+                const from = controls.endIndex;
+                const to = controls.startIndex;
+                scene.children.forEach((child) => child.play(from, to));
+                updateTestData();
             });
 
             playControlsFolder.addButton({title: 'Pause'}).on('click', () => {
