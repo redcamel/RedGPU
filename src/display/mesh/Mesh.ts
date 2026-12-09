@@ -2,6 +2,7 @@ import {mat4} from "gl-matrix";
 import {OrthographicCamera} from "../../camera";
 import RedGPUContext from "../../context/RedGPUContext";
 import Geometry from "../../geometry/Geometry";
+import GPU_COMPARE_FUNCTION from "../../gpuConst/GPU_COMPARE_FUNCTION";
 import {ABaseMaterial} from "../../material/core";
 import Primitive from "../../primitive/core/Primitive";
 import DrawBufferManager, {DrawCommandSlot} from "../../renderer/core/DrawBufferManager";
@@ -156,6 +157,7 @@ class Mesh extends MeshBase {
     #renderBundle_LODList: GPURenderBundle[][] = [];
     #prevSystemBindGroupList: GPUBindGroup[] = [];
     #prevFragmentBindGroup: GPUBindGroup;
+    #prevIsDirect2DOverlay: boolean = false;
     #drawCommandSlot: DrawCommandSlot | null = null;
     #drawCommandSlot_LODList: DrawCommandSlot[] = [];
     #drawBufferManager: DrawBufferManager | null = null;
@@ -1037,6 +1039,7 @@ class Mesh extends MeshBase {
         const {
             view,
             isScene2DMode,
+            isDirect2DOverlay,
             frustumPlanes,
             dirtyVertexUniformFromMaterial,
             useDistanceCulling,
@@ -1059,11 +1062,20 @@ class Mesh extends MeshBase {
         let dirtyOpacityForChildren
         let currentDirtyPipeline = this.dirtyPipeline
         const {skinInfo} = this.animationInfo
+        if (this.#prevIsDirect2DOverlay !== isDirect2DOverlay) {
+            currentDirtyPipeline = true
+            this.#prevIsDirect2DOverlay = isDirect2DOverlay
+        }
         if (isScene2DMode) {
             this.#z = 0
             this.#pivotZ = 0
             if (this.depthStencilState.depthWriteEnabled) {
                 this.depthStencilState.depthWriteEnabled = false
+                currentDirtyPipeline = true
+            }
+            if (this.depthStencilState.depthCompare !== GPU_COMPARE_FUNCTION.ALWAYS) {
+                this.depthStencilState.depthCompare = GPU_COMPARE_FUNCTION.ALWAYS
+                currentDirtyPipeline = true
             }
         }
         if (this.dirtyTransform) {
@@ -1664,6 +1676,8 @@ class Mesh extends MeshBase {
                     }
                     if (currentMaterial.isDebuggerMaterial) {
                         bundleListDebuggerLayer[bundleListDebuggerLayer.length] = renderBundle
+                    } else if (isScene2DMode) {
+                        bundleListBasicList[bundleListBasicList.length] = renderBundle
                     } else if (currentMaterial.use2PathRender) {
                         bundleListRender2PathLayer[bundleListRender2PathLayer.length] = renderBundle
                         // @ts-ignore
@@ -1933,6 +1947,10 @@ class Mesh extends MeshBase {
         const {fragmentUniformBindGroup} = material.gpuRenderInfo
         this.#setDrawBuffer(geometry, lodIndex)
         const isLOD = lodIndex !== null
+        const presentationFormat = navigator.gpu.getPreferredCanvasFormat()
+        const srgbFormat: GPUTextureFormat = presentationFormat.endsWith('-srgb')
+            ? presentationFormat
+            : `${presentationFormat}-srgb` as GPUTextureFormat
         const bundleEncoder = gpuDevice.createRenderBundleEncoder({
             ...(material.isDebuggerMaterial
                 ? {
@@ -1940,7 +1958,12 @@ class Mesh extends MeshBase {
                     depthStencilFormat: 'depth32float' as GPUTextureFormat,
                     sampleCount: 1
                 }
-                : view.basicRenderBundleEncoderDescriptor),
+                : renderViewStateData.isDirect2DOverlay
+                    ? {
+                        colorFormats: [srgbFormat] as GPUTextureFormat[],
+                        sampleCount: 1
+                    }
+                    : view.basicRenderBundleEncoderDescriptor),
             label: this.uuid,
         })
         if (isLOD) {

@@ -67,6 +67,7 @@ fn main(inputData: InputData) -> VertexOutput {
     output.vertexPosition = viewPos.xyz;
     output.vertexNormal = viewNormal.xyz;
     output.uv = input_uv;
+    output.globalFragmentSlotIndex = globalVertexData.globalFragmentSlotIndex;
     output.combinedOpacity = globalVertexData.combinedOpacity;
 
     return output;

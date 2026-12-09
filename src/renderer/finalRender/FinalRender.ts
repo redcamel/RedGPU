@@ -109,6 +109,13 @@ class FinalRender {
     #currentTargetFormat: GPUTextureFormat = null
     #currentOffscreenView: View3D = null
     #currentOffscreenRenderPassDesc: GPURenderPassDescriptor = null
+    #currentRangeStart: number = 0
+    #currentRangeEnd: number = 0
+    #direct2DClearColor: GPUColorDict = {r: 0, g: 0, b: 0, a: 0}
+    #srgbTextureViewDescriptor: GPUTextureViewDescriptor = {
+        label: 'FINAL_RENDER_DIRECT_2D_SRGB',
+        format: undefined,
+    }
 
     /**
      * [KO] `FinalRender` 인스턴스를 생성합니다.
@@ -182,22 +189,85 @@ class FinalRender {
         const canvasH = canvasPixelRectArray[3]
 
         if (canvasW === 0 || canvasH === 0) return
+        const targetViews = targetViewList || redGPUContext.viewList
+        const len = targetViews.length
+        if (len === 0) return
+
         const dirtyMSAA = this.#lastUpdateMSAAID !== msaaID
-        const finalRenderPassDesc: GPURenderPassDescriptor = this.#getFinalRenderPassDesc(redGPUContext)
+        const presentationFormat = navigator.gpu.getPreferredCanvasFormat()
+        const srgbFormat: GPUTextureFormat = presentationFormat.endsWith('-srgb')
+            ? presentationFormat
+            : `${presentationFormat}-srgb` as GPUTextureFormat
+        const swapchainTexture = redGPUContext.gpuContext.getCurrentTexture()
+
         this.#currentRedGPUContext = redGPUContext
         this.#currentRenderPassDescriptorList = viewList_renderPassDescriptorList
-        this.#currentTargetViewList = targetViewList || redGPUContext.viewList
+        this.#currentTargetViewList = targetViews
         this.#currentCanvasW = canvasW
         this.#currentCanvasH = canvasH
         this.#currentDirtyMSAA = dirtyMSAA
-        this.#currentTargetFormat = navigator.gpu.getPreferredCanvasFormat()
+        this.#currentTargetFormat = presentationFormat
+
+        let isFirstPass = true
+        let i = 0
         try {
-            commandEncoderManager.addMainRenderPass(finalRenderPassDesc, this.#executeRenderPass)
+            while (i < len) {
+                const isDirect = Boolean(
+                    targetViews[i]?.renderViewStateData?.isDirect2DOverlay
+                    && !viewList_renderPassDescriptorList[i]
+                )
+                const start = i
+                i++
+                while (
+                    i < len
+                    && Boolean(targetViews[i]?.renderViewStateData?.isDirect2DOverlay && !viewList_renderPassDescriptorList[i]) === isDirect
+                    ) {
+                    i++
+                }
+                this.#currentRangeStart = start
+                this.#currentRangeEnd = i
+
+                if (isDirect) {
+                    this.#srgbTextureViewDescriptor.format = srgbFormat
+                    this.#colorAttachment.view = swapchainTexture.createView(this.#srgbTextureViewDescriptor)
+                    this.#colorAttachment.loadOp = isFirstPass ? GPU_LOAD_OP.CLEAR : GPU_LOAD_OP.LOAD
+                    if (isFirstPass) {
+                        const bgLinear = redGPUContext.backgroundColor.rgbNormalLinear
+                        const bgA = redGPUContext.backgroundColor.rgbaNormal[3]
+                        this.#direct2DClearColor.r = bgLinear[0] * bgA
+                        this.#direct2DClearColor.g = bgLinear[1] * bgA
+                        this.#direct2DClearColor.b = bgLinear[2] * bgA
+                        this.#direct2DClearColor.a = bgA
+                        this.#colorAttachment.clearValue = this.#direct2DClearColor
+                    }
+                    commandEncoderManager.addMainRenderPass(this.#renderPassDescriptor, this.#executeDirect2DOverlayPass)
+                } else {
+                    this.#colorAttachment.view = swapchainTexture.createView(FINAL_RENDER_TEXTURE_VIEW_DESCRIPTOR)
+                    this.#colorAttachment.loadOp = isFirstPass ? GPU_LOAD_OP.CLEAR : GPU_LOAD_OP.LOAD
+                    if (isFirstPass) {
+                        const bgRGBA = redGPUContext.backgroundColor.rgbaNormal
+                        const bgA = bgRGBA[3]
+                        this.#direct2DClearColor.r = bgRGBA[0] * bgA
+                        this.#direct2DClearColor.g = bgRGBA[1] * bgA
+                        this.#direct2DClearColor.b = bgRGBA[2] * bgA
+                        this.#direct2DClearColor.a = bgA
+                        this.#colorAttachment.clearValue = this.#direct2DClearColor
+                    } else {
+                        this.#colorAttachment.clearValue = CLEAR_COLOR_TRANSPARENT
+                    }
+                    commandEncoderManager.addMainRenderPass(this.#renderPassDescriptor, this.#executeRenderPass)
+                }
+                isFirstPass = false
+            }
         } finally {
             this.#colorAttachment.view = null
+            this.#colorAttachment.loadOp = GPU_LOAD_OP.CLEAR
+            this.#colorAttachment.clearValue = CLEAR_COLOR_TRANSPARENT
             this.#currentRedGPUContext = null
             this.#currentRenderPassDescriptorList = null
             this.#currentTargetViewList = null
+            this.#currentRangeStart = 0
+            this.#currentRangeEnd = 0
         }
         this.#lastUpdateMSAAID = msaaID
     }
@@ -221,6 +291,8 @@ class FinalRender {
 
         const dirtyMSAA = this.#lastUpdateMSAAID !== msaaID;
         this.#colorAttachment.view = renderTarget.renderAttachmentView;
+        this.#colorAttachment.loadOp = GPU_LOAD_OP.CLEAR;
+        this.#colorAttachment.clearValue = CLEAR_COLOR_TRANSPARENT;
         this.#currentRedGPUContext = redGPUContext;
         this.#currentOffscreenView = view;
         this.#currentOffscreenRenderPassDesc = renderPassDescriptor;
@@ -270,8 +342,45 @@ class FinalRender {
             this.#currentTargetViewList,
             canvasW,
             canvasH,
-            this.#currentTargetFormat
+            this.#currentTargetFormat,
+            this.#currentRangeStart,
+            this.#currentRangeEnd
         )
+    }
+
+    #executeDirect2DOverlayPass = (direct2DPassEnc: GPURenderPassEncoder): void => {
+        const targetViews = this.#currentTargetViewList
+        const canvasW = this.#currentCanvasW
+        const canvasH = this.#currentCanvasH
+        const start = this.#currentRangeStart
+        const end = this.#currentRangeEnd
+
+        for (let index = start; index < end; index++) {
+            const view = targetViews[index]
+            if (!view) continue
+            const bundles = view.renderViewStateData.renderBundleResults.bundleListBasicList
+            if (bundles.length === 0) continue
+
+            const rect = view.pixelRectArray
+            const vx = rect[0]
+            const vy = rect[1]
+            const vw = rect[2]
+            const vh = rect[3]
+            if (vw <= 0 || vh <= 0) continue
+
+            // Scissor rect는 반드시 캔버스 경계 [0..canvasW, 0..canvasH] 내부로 클램핑
+            const scX = Math.max(0, Math.min(canvasW, Math.floor(vx)))
+            const scY = Math.max(0, Math.min(canvasH, Math.floor(vy)))
+            const scRight = Math.max(scX, Math.min(canvasW, Math.ceil(vx + vw)))
+            const scBottom = Math.max(scY, Math.min(canvasH, Math.ceil(vy + vh)))
+            const scW = scRight - scX
+            const scH = scBottom - scY
+            if (scW <= 0 || scH <= 0) continue
+
+            direct2DPassEnc.setViewport(vx, vy, vw, vh, 0, 1)
+            direct2DPassEnc.setScissorRect(scX, scY, scW, scH)
+            direct2DPassEnc.executeBundles(bundles)
+        }
     }
 
     #executeOffscreenRenderPass = (finalRenderPassEnc: GPURenderPassEncoder): void => {
@@ -333,14 +442,15 @@ class FinalRender {
         viewList: View3D[],
         canvasW: number,
         canvasH: number,
-        targetFormat: GPUTextureFormat
+        targetFormat: GPUTextureFormat,
+        rangeStart: number = 0,
+        rangeEnd: number = viewList_renderPassDescriptorList.length
     ) {
-        const len = viewList_renderPassDescriptorList.length
-        if (len === 0) return
+        if (rangeEnd <= rangeStart) return
 
         let currentPipeline: GPURenderPipeline = null
 
-        for (let index = 0; index < len; index++) {
+        for (let index = rangeStart; index < rangeEnd; index++) {
             const renderPassDesc = viewList_renderPassDescriptorList[index]
             const attachment = renderPassDesc.colorAttachments[0] as FinalRenderPassColorAttachment
             const gpuTextureView = (attachment?.postEffectView || attachment?.pickingView || attachment?.resolveTarget || attachment?.view) as GPUTextureView
@@ -386,13 +496,14 @@ class FinalRender {
         const ndcOffsetX = invCanvasW2 * (halfViewW + viewX) - 1.0
         const ndcOffsetY = invCanvasH2 * (canvasH - halfViewH - viewY) - 1.0
 
-        // 2. 프리멀티플라이드 배경색 알파 합성 (Scene over Context)
+        // 2. 프리멀티플라이드 배경색 알파 합성 (index === 0만 Context 배경 포함, 오버레이 뷰는 Scene 배경만 반영)
         const {backgroundColor, useBackgroundColor} = scene
+        const useContextBg = index === 0
         const contextRGBA = redGPUContext.backgroundColor.rgbaNormal
-        const cA = contextRGBA[3]
-        const cR = contextRGBA[0] * cA
-        const cG = contextRGBA[1] * cA
-        const cB = contextRGBA[2] * cA
+        const cA = useContextBg ? contextRGBA[3] : 0
+        const cR = useContextBg ? contextRGBA[0] * cA : 0
+        const cG = useContextBg ? contextRGBA[1] * cA : 0
+        const cB = useContextBg ? contextRGBA[2] * cA : 0
 
         let outR = cR
         let outG = cG
@@ -663,12 +774,6 @@ class FinalRender {
         return pipelineKey;
     }
 
-    #getFinalRenderPassDesc(redGPUContext: RedGPUContext): GPURenderPassDescriptor {
-        const {gpuContext} = redGPUContext
-        this.#colorAttachment.view = gpuContext.getCurrentTexture().createView(FINAL_RENDER_TEXTURE_VIEW_DESCRIPTOR)
-        return this.#renderPassDescriptor
-    }
-
     #getPipeline(redGPUContext: RedGPUContext, pipelineKey: number, targetFormat: GPUTextureFormat): GPURenderPipeline {
         let formatPipelines = this.#pipelines.get(targetFormat);
         if (!formatPipelines) {
@@ -700,7 +805,7 @@ class FinalRender {
                             operation: GPU_BLEND_OPERATION.ADD
                         },
                         alpha: {
-                            srcFactor: GPU_BLEND_FACTOR.SRC_ALPHA,
+                            srcFactor: GPU_BLEND_FACTOR.ONE,
                             dstFactor: GPU_BLEND_FACTOR.ONE_MINUS_SRC_ALPHA,
                             operation: GPU_BLEND_OPERATION.ADD
                         }

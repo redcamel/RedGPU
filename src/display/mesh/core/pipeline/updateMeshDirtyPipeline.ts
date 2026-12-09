@@ -3,6 +3,7 @@ import RenderViewStateData from "../../../view/core/RenderViewStateData";
 import Mesh from "../../Mesh";
 import createMeshVertexShaderModule from "../shader/createMeshVertexShaderModule";
 import createBasePipeline from "./createBasePipeline";
+import PIPELINE_TYPE from "./PIPELINE_TYPE";
 
 /**
  * [KO] 메시의 변경된 파이프라인 상태와 버텍스 셰이더 모듈을 갱신합니다.
@@ -36,7 +37,10 @@ const updateMeshDirtyPipeline = (
             mesh.animationInfo.skinInfo ? ResourceManager.PRESET_GLOBAL_VERTEX_GPUBindGroupLayout_SKIN : ResourceManager.PRESET_GLOBAL_VERTEX_GPUBindGroupLayout
     )
     gpuRenderInfo.vertexShaderModule = vertexShader
-    gpuRenderInfo.pipeline = createBasePipeline(mesh, vertexShader, vertexBindGroupLayout)
+    const pipelineType = (renderViewStateData?.isDirect2DOverlay && !material.isDebuggerMaterial)
+        ? PIPELINE_TYPE.DIRECT_2D_OVERLAY
+        : undefined
+    gpuRenderInfo.pipeline = createBasePipeline(mesh, vertexShader, vertexBindGroupLayout, pipelineType)
     gpuRenderInfo.shadowPipeline = null
     gpuRenderInfo.pickingPipeline = null
     const {vertexUniformInfo, vertexUniformBuffer} = mesh.gpuRenderInfo

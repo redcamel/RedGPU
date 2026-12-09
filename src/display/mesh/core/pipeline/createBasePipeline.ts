@@ -49,6 +49,10 @@ const createBasePipeline = (
             entryPoint = 'entryPointPickingVertex'
             pipelineLabel = `${module.label}_picking_pipeline`
             break
+        case PIPELINE_TYPE.DIRECT_2D_OVERLAY :
+            entryPoint = 'main'
+            pipelineLabel = `${module.label}_direct2d_overlay_pipeline`
+            break
         default :
             entryPoint = 'main'
             pipelineLabel = `${module.label}_pipeline`
@@ -103,6 +107,30 @@ const createBasePipeline = (
                 }
             }
             break
+        case PIPELINE_TYPE.DIRECT_2D_OVERLAY : {
+            const presentationFormat = navigator.gpu.getPreferredCanvasFormat();
+            const srgbFormat: GPUTextureFormat = presentationFormat.endsWith('-srgb')
+                ? presentationFormat
+                : `${presentationFormat}-srgb` as GPUTextureFormat;
+            pipelineDescriptor.fragment = {
+                module: material_gpuRenderInfo.fragmentShaderModule,
+                entryPoint: 'main',
+                targets: [
+                    {
+                        format: srgbFormat,
+                        blend: {
+                            color: mesh.material.blendColorState.state,
+                            alpha: mesh.material.blendAlphaState.state,
+                        },
+                        writeMask: mesh.material.writeMaskState,
+                    }
+                ]
+            }
+            pipelineDescriptor.multisample = {
+                count: 1,
+            }
+            break
+        }
         default :
             pipelineDescriptor.fragment = material_gpuRenderInfo.fragmentState
             pipelineDescriptor.depthStencil = mesh.depthStencilState.state

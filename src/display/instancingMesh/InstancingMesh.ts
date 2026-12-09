@@ -102,6 +102,7 @@ class InstancingMesh extends Mesh {
     #lastLodSlotIndexes: Uint32Array = new Uint32Array(8);
 
     #lastUpdateMSAAID: string;
+    #prevIsDirect2DOverlay: boolean = false;
 
     readonly #redGPUContext: RedGPUContext;
     #instanceCount: number = 1;
@@ -284,6 +285,10 @@ class InstancingMesh extends Mesh {
                 this.dirtyPipeline = true;
                 this.#lastUpdateMSAAID = antialiasingManager.msaaID;
             }
+            if (this.#prevIsDirect2DOverlay !== renderViewStateData.isDirect2DOverlay) {
+                this.dirtyPipeline = true;
+                this.#prevIsDirect2DOverlay = renderViewStateData.isDirect2DOverlay;
+            }
             if (!this.gpuRenderInfo) {
                 this.#initGPURenderInfos(redGPUContext);
             }
@@ -393,7 +398,7 @@ class InstancingMesh extends Mesh {
         if (this.material.dirtyPipeline) {
             this.material._updateFragmentState();
         }
-        this.#updatePipelines();
+        this.#updatePipelines(renderViewStateData.isDirect2DOverlay);
         this.material.dirtyPipeline = false;
         this.dirtyPipeline = false;
         renderViewStateData.renderResults.numDirtyPipelines++;
@@ -410,8 +415,17 @@ class InstancingMesh extends Mesh {
         this.#updateDisplacementUniforms();
         this.#updateInstanceUniforms();
         const {fragmentUniformBindGroup} = this.material.gpuRenderInfo;
+        const presentationFormat = navigator.gpu.getPreferredCanvasFormat();
+        const srgbFormat: GPUTextureFormat = presentationFormat.endsWith('-srgb')
+            ? presentationFormat
+            : `${presentationFormat}-srgb` as GPUTextureFormat;
         const targetEncoder: GPURenderPassEncoder | GPURenderBundleEncoder = renderPassEncoder || this.#redGPUContext.gpuDevice.createRenderBundleEncoder({
-            ...view.basicRenderBundleEncoderDescriptor,
+            ...(renderViewStateData.isDirect2DOverlay
+                ? {
+                    colorFormats: [srgbFormat] as GPUTextureFormat[],
+                    sampleCount: 1,
+                }
+                : view.basicRenderBundleEncoderDescriptor),
             label: this.uuid,
         });
         targetEncoder.setBindGroup(0, view.systemUniform_Vertex_UniformBindGroup);
@@ -446,7 +460,9 @@ class InstancingMesh extends Mesh {
             const renderBundle = (targetEncoder as GPURenderBundleEncoder).finish({
                 label: `${this.name}_Instancing`
             });
-            if (this.material?.use2PathRender) {
+            if (renderViewStateData.isScene2DMode) {
+                renderBundleResults.bundleListBasicList[renderBundleResults.bundleListBasicList.length] = renderBundle;
+            } else if (this.material?.use2PathRender) {
                 renderBundleResults.bundleListRender2PathLayer[renderBundleResults.bundleListRender2PathLayer.length] = renderBundle;
             } else {
                 renderBundleResults.bundleListBasicList[renderBundleResults.bundleListBasicList.length] = renderBundle;
@@ -723,8 +739,9 @@ class InstancingMesh extends Mesh {
         }
     }
 
-    #updatePipelines(): void {
+    #updatePipelines(isDirect2DOverlay: boolean = false): void {
         const {resourceManager, gpuDevice} = this.#redGPUContext;
+        const pipelineType = isDirect2DOverlay ? PIPELINE_TYPE.DIRECT_2D_OVERLAY : undefined;
         const vModuleDescriptor: GPUShaderModuleDescriptor = {
             code: this.#getVertexModuleSource(this.geometry, this.material),
         };
@@ -741,6 +758,7 @@ class InstancingMesh extends Mesh {
             this,
             vertexShaderModule,
             vertexBindGroupLayout,
+            pipelineType,
         );
         this.gpuRenderInfo.shadowPipeline = createBasePipeline(
             this,
@@ -776,6 +794,7 @@ class InstancingMesh extends Mesh {
                     },
                     vertexShaderModule,
                     vertexBindGroupLayout,
+                    pipelineType,
                 ),
                 vertexUniformBindGroup: gpuDevice.createBindGroup(
                     this.#getVertexBindGroupDescriptor(index + 1),

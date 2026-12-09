@@ -738,9 +738,14 @@ class RedGPUContext extends RedGPUContextViewContainer {
 
     #configure() {
         const presentationFormat: GPUTextureFormat = navigator.gpu.getPreferredCanvasFormat();
+        const srgbFormat: GPUTextureFormat = presentationFormat.endsWith('-srgb')
+            ? presentationFormat
+            : `${presentationFormat}-srgb` as GPUTextureFormat;
+        const viewFormats: GPUTextureFormat[] = srgbFormat !== presentationFormat ? [srgbFormat] : [];
         this.#configurationDescription = {
             device: this.#gpuDevice,
             format: presentationFormat,
+            viewFormats,
             alphaMode: this.#alphaMode,
         };
         this.#gpuContext.configure(this.#configurationDescription);

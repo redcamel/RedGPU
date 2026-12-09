@@ -265,6 +265,11 @@ class RenderViewStateData {
      */
     isScene2DMode: boolean = false;
     /**
+     * [KO] 현재 2D 뷰가 `FinalRender` 스왑체인 `-srgb` Direct LDR Overlay 경로로 렌더링되는지 여부
+     * [EN] Whether the current 2D view renders via the `FinalRender` swapchain `-srgb` Direct LDR Overlay path
+     */
+    isDirect2DOverlay: boolean = false;
+    /**
      * [KO] 커맨드 배치 실행 통계 정보
      * [EN] Command batch execution statistics information
      */
@@ -343,7 +348,14 @@ class RenderViewStateData {
         this.skinList.length = 0;
         this.animationList.length = 0;
         this.isScene2DMode = view.camera instanceof Camera2D;
-        this.viewIndex = view.redGPUContext.getViewIndex(view);
+        this.isDirect2DOverlay = this.isScene2DMode
+            && !view.renderTarget
+            && !view.scene.useBackgroundColor
+            && !view.grid
+            && !view.axis
+            && view.postEffectManager.effectList.length === 0;
+        const rawViewIndex = view.redGPUContext.getViewIndex(view);
+        this.viewIndex = rawViewIndex >= 0 ? rawViewIndex : view.redGPUContext.numViews;
 
         this.viewportSize = {
             x: view.x,
