@@ -1,12 +1,12 @@
-import * as RedGPU from "../../../../dist/index.js";
-import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js";
+import * as RedGPU from "../../../../../dist/index.js";
+import RedGPUExampleHelper from "../../../../exampleHelper/dist/index.js";
 
 /**
- * [KO] VideoTexture - MediaStream 스트리밍 예제
- * [EN] VideoTexture - MediaStream Live Streaming Example
+ * [KO] CanvasTexture - 3D 미디어월 실시간 이퀄라이저 예제
+ * [EN] CanvasTexture - 3D Media Wall Live Equalizer Example
  *
- * [KO] 2D 캔버스에서 캡처한 실시간 MediaStream을 VideoTexture에 직접 연결해 3D 미디어월에 스트리밍합니다.
- * [EN] Connects a live MediaStream captured from a 2D canvas directly to VideoTexture on a 3D media wall.
+ * [KO] 2D 캔버스에 실시간 이퀄라이저와 파형을 그리고 CanvasTexture.update()로 3면 3D 미디어월에 반영합니다.
+ * [EN] Draws a live equalizer and waveform on a 2D canvas and updates a 3-panel 3D media wall via CanvasTexture.update().
  */
 
 const canvas = document.createElement('canvas');
@@ -18,6 +18,7 @@ RedGPU.init(
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
         controller.distance = 8.5;
         controller.tilt = -10;
+        controller.centerY = 1.75;
 
         const scene = new RedGPU.Display.Scene();
         scene.useBackgroundColor = true;
@@ -30,16 +31,14 @@ RedGPU.init(
         view.grid = true;
         redGPUContext.addView(view);
 
-        // [KO] MediaStream을 VideoTexture에 직접 전달해 3면 3D 미디어월에 실시간 스트리밍
-        // [EN] Pass a live MediaStream directly into VideoTexture for a 3-panel 3D media wall
-        const {stream, drawStreamFrame} = createCanvasMediaStream();
-        const videoTexture = new RedGPU.Resource.VideoTexture(redGPUContext, stream, {
-            label: 'LiveMediaStreamVideo',
-            autoUpdate: true,
+        // [KO] 2D 캔버스 생성 및 CanvasTexture로 3면 3D 미디어월에 바인딩
+        // [EN] Create a 2D canvas and bind it to a 3-panel 3D media wall via CanvasTexture
+        const {srcCanvas, drawFrame} = createEqualizerCanvas();
+        const canvasTexture = new RedGPU.Resource.CanvasTexture(redGPUContext, srcCanvas, {
+            useMipmap: true,
         });
-        const video = videoTexture.video;
 
-        const screenMaterial = new RedGPU.Material.BitmapMaterial(redGPUContext, videoTexture);
+        const screenMaterial = new RedGPU.Material.BitmapMaterial(redGPUContext, canvasTexture);
         const bezelMaterial = new RedGPU.Material.PhongMaterial(redGPUContext, '#1e293b');
 
         const panels = [
@@ -70,12 +69,19 @@ RedGPU.init(
             group.addChild(screen);
         });
 
+        const state = {
+            autoUpdate: true,
+        };
+
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
-            drawStreamFrame(video.paused);
+            if (state.autoUpdate) {
+                drawFrame(time);
+                canvasTexture.update();
+            }
         });
 
-        renderTestPane(redGPUContext, videoTexture, screenMaterial, video);
+        renderTestPane(redGPUContext, state, screenMaterial);
     },
     (failReason) => {
         console.error('Initialization failed:', failReason);
@@ -85,20 +91,20 @@ RedGPU.init(
     }
 );
 
-const createCanvasMediaStream = () => {
+const createEqualizerCanvas = () => {
     const srcCanvas = document.createElement('canvas');
     srcCanvas.width = 640;
     srcCanvas.height = 360;
     const ctx2d = srcCanvas.getContext('2d');
-    const stream = srcCanvas.captureStream(30);
 
-    let phase = 0;
-    const drawStreamFrame = (paused) => {
-        if (!paused) phase += 0.03;
-        const grad = ctx2d.createLinearGradient(0, 0, 640, 360);
-        grad.addColorStop(0, '#0f172a');
-        grad.addColorStop(0.5, '#1e1b4b');
-        grad.addColorStop(1, '#083344');
+    const grad = ctx2d.createLinearGradient(0, 0, 640, 360);
+    grad.addColorStop(0, '#0f172a');
+    grad.addColorStop(0.5, '#1e1b4b');
+    grad.addColorStop(1, '#083344');
+
+    const drawFrame = (time) => {
+        const phase = time * 0.0018;
+
         ctx2d.fillStyle = grad;
         ctx2d.fillRect(0, 0, 640, 360);
 
@@ -121,27 +127,22 @@ const createCanvasMediaStream = () => {
 
         ctx2d.fillStyle = '#f8fafc';
         ctx2d.font = 'bold 28px monospace';
-        ctx2d.fillText('RedGPU MediaStream LIVE', 32, 54);
+        ctx2d.fillText('RedGPU CanvasTexture LIVE', 32, 54);
         ctx2d.fillStyle = '#38bdf8';
         ctx2d.font = '18px monospace';
-        ctx2d.fillText(`FRAME ${Math.floor(phase * 25).toString().padStart(5, '0')}  |  640x360`, 32, 84);
+        ctx2d.fillText(`TIME ${(time * 0.001).toFixed(1)}s  |  640x360`, 32, 84);
     };
 
-    drawStreamFrame(false);
-    return {stream, drawStreamFrame};
+    drawFrame(0);
+    return {srcCanvas, drawFrame};
 };
 
-const renderTestPane = (redGPUContext, videoTexture, screenMaterial, video) => {
+const renderTestPane = (redGPUContext, state, screenMaterial) => {
     new RedGPUExampleHelper(redGPUContext, {
         gui: (pane) => {
-            const folder = pane.addFolder({title: 'VideoTexture', expanded: true});
-            folder.addBinding(videoTexture, 'autoUpdate');
+            const folder = pane.addFolder({title: 'CanvasTexture', expanded: true});
+            folder.addBinding(state, 'autoUpdate');
             folder.addBinding(screenMaterial, 'opacity', {min: 0, max: 1, step: 0.01});
-            folder.addButton({title: 'Play / Pause'}).on('click', () => {
-                if (video.paused) video.play().catch(() => {
-                });
-                else video.pause();
-            });
         }
     });
 };

@@ -20,6 +20,7 @@ RedGPU.init(
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
         controller.distance = 8.5;
         controller.tilt = -10;
+        controller.centerY = 1.75;
 
         const scene = new RedGPU.Display.Scene();
         scene.useBackgroundColor = true;

@@ -614,11 +614,19 @@ export const ExampleList: ExampleListType = [
                         name: 'CanvasTexture',
                         list: [
                             {
-                                name: 'CanvasTexture',
-                                path: '3d/texture/canvasTexture',
+                                name: 'Basic',
+                                path: '3d/texture/canvasTexture/basic',
                                 description: {
-                                    ko: '2D HTMLCanvasElement 드로잉과 실시간 그래픽을 CanvasTexture로 3D 메쉬에 즉시 반영합니다.',
-                                    en: 'Uploads live 2D HTMLCanvasElement drawings and graphics directly onto 3D meshes via CanvasTexture.'
+                                    ko: '2D HTMLCanvasElement에 그린 실시간 그래픽을 CanvasTexture.update()로 3D 메쉬에 즉시 반영합니다.',
+                                    en: 'Uploads live 2D HTMLCanvasElement graphics onto a 3D mesh in real time via CanvasTexture.update().'
+                                },
+                            },
+                            {
+                                name: 'Media Wall',
+                                path: '3d/texture/canvasTexture/mediaWall',
+                                description: {
+                                    ko: '2D 캔버스에 실시간 이퀄라이저와 파형을 그려 CanvasTexture로 3면 3D 미디어월에 반영합니다.',
+                                    en: 'Draws a live equalizer and waveform on a 2D canvas and updates a 3-panel 3D media wall using CanvasTexture.'
                                 },
                             },
                         ],
@@ -632,14 +640,6 @@ export const ExampleList: ExampleListType = [
                                 description: {
                                     ko: '공개 CC0 비디오 URL 또는 로컬 비디오 파일을 VideoTexture로 3D 미디어월에 재생합니다.',
                                     en: 'Plays a public CC0 video URL or local video file on a 3D media wall using VideoTexture.'
-                                },
-                            },
-                            {
-                                name: 'MediaStream',
-                                path: '3d/texture/videoTextureStream',
-                                description: {
-                                    ko: '2D 캔버스에서 캡처한 실시간 MediaStream을 VideoTexture로 3D 미디어월에 스트리밍합니다.',
-                                    en: 'Streams a live MediaStream captured from a 2D canvas onto a 3D media wall using VideoTexture.'
                                 },
                             },
                         ],
