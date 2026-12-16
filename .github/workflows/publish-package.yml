@@ -1,0 +1,110 @@
+name: Publish Package (Manual Only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+
+jobs:
+  publish:
+    name: Build, Test & Publish
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (Build & Test)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Determine version & standard npm dist-tag
+        id: pkg
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          LOWER_VERSION=$(echo "$VERSION" | tr '[:upper:]' '[:lower:]')
+          if [[ "$LOWER_VERSION" == *"-alpha"* ]]; then
+            TAG="alpha"
+          elif [[ "$LOWER_VERSION" == *"-beta"* ]]; then
+            TAG="beta"
+          elif [[ "$LOWER_VERSION" == *"-rc"* ]]; then
+            TAG="rc"
+          else
+            TAG="latest"
+          fi
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
+          echo "Detected version: $VERSION (dist-tag: $TAG)"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck, Unit Tests & Build library
+        run: |
+          npm run typecheck
+          npm run test:unit
+          npm run build
+
+      # 1. Publish to GitHub Packages (populates the "Packages" section on the GitHub repo sidebar)
+      - name: Configure Node for GitHub Packages
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@redcamel'
+
+      - name: Publish to GitHub Packages (@redcamel/redgpu)
+        run: |
+          VERSION="${{ steps.pkg.outputs.version }}"
+          TAG="${{ steps.pkg.outputs.tag }}"
+          node -e '
+            const fs = require("fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            pkg.name = "@redcamel/redgpu";
+            pkg.publishConfig = { registry: "https://npm.pkg.github.com" };
+            fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
+          '
+          if npm view "@redcamel/redgpu@$VERSION" version --registry=https://npm.pkg.github.com >/dev/null 2>&1; then
+            echo "@redcamel/redgpu@$VERSION is already published to GitHub Packages. Skipping."
+          else
+            npm publish --tag "$TAG" --ignore-scripts
+          fi
+          git checkout package.json
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # 2. Publish to Official npm Registry (enables `npm install redgpu`)
+      - name: Warn if NPM_TOKEN secret is missing
+        if: env.NPM_TOKEN == ''
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          echo "::warning::NPM_TOKEN secret is not configured. Skipping official npmjs.com publish."
+
+      - name: Configure Node for Official npm Registry
+        if: env.NPM_TOKEN != ''
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Publish to npmjs.com (redgpu)
+        if: env.NPM_TOKEN != ''
+        run: |
+          VERSION="${{ steps.pkg.outputs.version }}"
+          TAG="${{ steps.pkg.outputs.tag }}"
+          if npm view "redgpu@$VERSION" version --registry=https://registry.npmjs.org >/dev/null 2>&1; then
+            echo "redgpu@$VERSION is already published to npmjs.com. Skipping."
+          else
+            npm publish --tag "$TAG" --access public --ignore-scripts
+          fi
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
