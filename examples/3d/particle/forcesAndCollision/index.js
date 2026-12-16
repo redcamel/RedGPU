@@ -28,7 +28,6 @@ RedGPU.init(
         dirLight.y = 10;
         dirLight.z = 8;
         scene.lightManager.addDirectionalLight(dirLight);
-        scene.lightManager.ambientLight = new RedGPU.Light.AmbientLight('#445566', 0.45);
 
         // 씬 전역 바람장 초기화
         scene.windManager.enabled = true;

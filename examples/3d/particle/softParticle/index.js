@@ -29,7 +29,6 @@ RedGPU.init(
         directionalLight.y = 10;
         directionalLight.z = 8;
         scene.lightManager.addDirectionalLight(directionalLight);
-        scene.lightManager.ambientLight = new RedGPU.Light.AmbientLight('#445566', 0.5);
 
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
         redGPUContext.addView(view);
