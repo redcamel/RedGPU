@@ -44,6 +44,7 @@
     "url": "https://github.com/redcamel/RedGPU/issues"
   },
   "scripts": {
+    "prebuild": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
     "build": "rollup -c",
     "rollup watch": "rollup -wc",
     "prepublishOnly": "npm run build",

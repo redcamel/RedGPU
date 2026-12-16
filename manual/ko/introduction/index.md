@@ -60,7 +60,19 @@ WebGPU는 최신 기술이므로 시작하기 전에 아래 실행 환경을 확
 
 ## 2. 엔진 도입
 
-RedGPU는 별도의 복잡한 설치 과정 없이, ES Module (ESM)을 통해 즉시 프로젝트에 통합할 수 있습니다.
+### npm 패키지 설치 (Vite · React · Vue · TypeScript)
+
+```bash
+npm install redgpu
+```
+
+```typescript
+import * as RedGPU from "redgpu";
+```
+
+### 브라우저 ES Module (번들러 없이 즉시 실행)
+
+별도의 설치 과정 없이 브라우저에서 ES Module(ESM)을 통해 바로 불러올 수도 있습니다.
 
 ```javascript
 import * as RedGPU from "https://redcamel.github.io/RedGPU/dist/index.js";

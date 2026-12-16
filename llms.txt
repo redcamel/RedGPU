@@ -2,7 +2,8 @@
 
 > RedGPU is a TypeScript WebGPU 3D/2D graphics engine built from the ground up for native WebGPU and WGSL. It ships as a single self-contained ES module (`dist/index.js`) with PBR materials, 23 official glTF 2.0 extensions (including on-demand WASM decoders for Draco, Meshopt, and KTX2 BasisU with +0 KB core bundle overhead), TAA/MSAA/FXAA, post-effects, terrain, sky atmosphere, water/lake, and an optional Rapier 3D physics plugin.
 
-- **Latest Version**: V4.6.0
+- **Latest Version**: V4.7.0
+- **npm Package**: `npm install redgpu`
 - **License**: MIT
 - **Repository**: https://github.com/redcamel/RedGPU
 - **Homepage**: https://redcamel.github.io/RedGPU/
@@ -61,12 +62,12 @@ scene.addChild(loader.resultMesh);
 ## Core Architecture & Namespaces
 
 - `RedGPU.init(canvas, onInit, onFail)`: Initializes `RedGPUContext` on a WebGPU-enabled canvas.
-- `RedGPU.Display`: `Scene`, `View3D`, `View2D`, `Mesh`, `InstancingMesh`, `Group3D`, `Group2D`, `SkyBox`, `Sprite3D`, `Sprite2D`, `TextField3D`, `TextField2D`, `ParticleEmitter`, `SkyAtmosphere`.
+- `RedGPU.Display`: `Scene`, `View3D`, `View2D`, `Mesh`, `InstancingMesh`, `Group3D`, `Group2D`, `SkyBox`, `Sprite3D`, `Sprite2D`, `SpriteSheet3D`, `SpriteSheet2D`, `TextField3D`, `TextField2D`, `ParticleEmitter`, `RibbonTrail`, `SkyAtmosphere`.
 - `RedGPU.Camera`: `OrbitController`, `FreeController`, `FollowController`, `IsometricController`, `PerspectiveCamera`, `OrthographicCamera`, `Camera2D`.
-- `RedGPU.Material`: `PBRMaterial`, `PhongMaterial`, `BitmapMaterial`, `ColorMaterial`.
+- `RedGPU.Material`: `PBRMaterial`, `PhongMaterial`, `BitmapMaterial`, `ColorMaterial`, `ShaderMaterial`.
 - `RedGPU.Primitive`: `Box`, `RoundedBox`, `Sphere`, `Plane`, `Ground`, `Cylinder`, `Cone`, `Torus`, `TorusKnot`, `Circle`, `Capsule`, `Ring`.
 - `RedGPU.Light`: `DirectionalLight`, `PointLight`, `SpotLight`, `AmbientLight`.
-- `RedGPU.Resource`: `BitmapTexture`, `CubeTexture`, `HDRTexture`, `IBL`, `Sampler`, `VertexBuffer`, `IndexBuffer`.
+- `RedGPU.Resource`: `BitmapTexture`, `CubeTexture`, `HDRTexture`, `TextureArray`, `DataTexture`, `CanvasTexture`, `VideoTexture`, `RenderTargetTexture`, `IBL`, `Sampler`, `VertexBuffer`, `IndexBuffer`.
 - `RedGPU.GLTFLoader`: glTF 2.0 / GLB loader supporting 23 Khronos extensions (`KHR_draco_mesh_compression`, `KHR`/`EXT_meshopt_compression`, `KHR_texture_basisu`, `KHR_materials_variants`, `KHR_animation_pointer`, `KHR_node_visibility`, `KHR_mesh_quantization`, `KHR_lights_punctual`, `KHR_texture_transform`, `EXT_texture_webp`, and 13 PBR material extensions) with Zero-Copy GLB parsing and Zero-GC animation updates.
 - `RedGPU.PostEffect`: Built-in Bloom, Auto Exposure, SSAO, SSR, DoF, Fog, HeightFog, Chromatic Aberration, Film Grain, and custom post-effects.
 - `RedGPU.ToneMapping`: `ToneMappingManager`, `TONE_MAPPING_MODE` (`KHRONOS_PBR_NEUTRAL`, `ACES_FILMIC_HILL`, `ACES_FILMIC_NARKOWICZ`, `LINEAR`).

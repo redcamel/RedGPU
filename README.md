@@ -56,15 +56,30 @@ stabilized TAA transmission.
 |:----------------------------------------|:--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **Self-Contained ESM & On-Demand WASM** | Ships as a single ES module ready to run directly in the browser without a bundler. Heavy WASM decoders (Draco, Meshopt, KTX2 BasisU) load on demand (`+0 KB` core bundle overhead).                                                                                |
 | **glTF 2.0 (23 Extensions)**            | Full PBR extensions + `KHR_draco_mesh_compression`, `KHR`/`EXT_meshopt_compression`, `KHR_texture_basisu`, `KHR_materials_variants`, `KHR_animation_pointer`, `KHR_node_visibility`, `KHR_mesh_quantization`, Zero-Copy GLB parsing, and Zero-GC animation updates. |
-| **PBR & Lighting**                      | Metallic-Roughness, Clearcoat, Sheen, Iridescence, Anisotropy, Specular, 2-Pass Transmission & Volume, HDR IBL, Directional / Point / Spot lights, and shadow mapping.                                                                                              |
+| **PBR, Custom WGSL & Lighting**         | Metallic-Roughness, Clearcoat, Sheen, Iridescence, Anisotropy, Specular, 2-Pass Transmission & Volume, declarative custom WGSL `ShaderMaterial`, HDR IBL, Directional / Point / Spot lights, and shadow mapping.                                                    |
+| **GPU Particles & Dynamic Textures**    | WebGPU Compute `ParticleEmitter` (up to 200k particles, 8 emitter shapes, Flipbook, Soft Particle, 3D Curl Noise, Wind & Plane Collision), `RibbonTrail`, plus `DataTexture`, `CanvasTexture`, `VideoTexture`, and `RenderTargetTexture`.                           |
 | **Antialiasing & Post-Effects**         | TAA (with motion vectors & Kawase+Karis transmission downsampling), MSAA, FXAA, Bloom, Auto Exposure, Tone Mapping (Khronos PBR Neutral, ACES Filmic, Linear), SSAO, SSR, DoF, and custom post-effects.                                                             |
-| **Unified 3D & 2D Engine**              | Scene graph, GPU Instancing, LOD, Skinning & Morph targets, `TextField2D` / `TextField3D`, Sprites, Particle systems, Atmosphere, Water/Lake, and optional Rapier 3D physics plugin.                                                                                |
+| **Unified 3D & 2D Engine**              | Scene graph, GPU Instancing, LOD, Skinning & Morph targets, `View2D` Direct LDR Overlay, `TextField2D` / `TextField3D`, Sprites & SpriteSheets, Atmosphere, Water/Lake, and optional Rapier 3D physics plugin.                                                      |
 
 ---
 
 ## 🚀 Quick Start
 
-RedGPU ships as a single ES module that runs directly in any WebGPU-enabled browser — no bundler required.
+### Install via npm (Vite · React · Vue · Next.js · TypeScript)
+
+```bash
+npm install redgpu
+# Optional: WebGPU TypeScript definitions (for strict skipLibCheck: false projects)
+npm install -D @webgpu/types
+```
+
+```typescript
+import * as RedGPU from 'redgpu';
+```
+
+### Browser ESM (No Bundler Required)
+
+RedGPU also ships as a single ES module that runs directly in any WebGPU-enabled browser.
 
 ```html
 <canvas id="redgpu-canvas" style="width: 100vw; height: 100vh; display: block;"></canvas>
