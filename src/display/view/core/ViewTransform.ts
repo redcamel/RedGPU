@@ -358,24 +358,6 @@ class ViewTransform extends RedGPUObject {
     }
 
     /**
-     * [KO] 뷰의 위치(X, Y)를 설정하고 물리 픽셀 영역 좌표를 갱신합니다.
-     * [EN] Sets the position (X, Y) of the view and updates the physical pixel rectangle coordinates.
-     *
-     * ### Example
-     * ```typescript
-     * // [KO] 픽셀 또는 퍼센트 단위로 뷰 위치 지정
-     * // [EN] Set view position in pixels or percentage
-     * view.setPosition(100, '50%');
-     * ```
-     *
-     * @param x -
-     * [KO] X 좌표 (픽셀 수치 또는 백분율 문자열)
-     * [EN] X coordinate (pixel number or percentage string)
-     * @param y -
-     * [KO] Y 좌표 (픽셀 수치 또는 백분율 문자열)
-     * [EN] Y coordinate (pixel number or percentage string)
-     */
-    /**
      * [KO] 오프스크린 렌더링 대상 `RenderTargetTexture`을 반환하거나 설정합니다. (`null`이면 기본 캔버스 스왑체인에 출력)
      * [EN] Gets or sets the offscreen `RenderTargetTexture` for this view (`null` renders to the default canvas swapchain).
      */
@@ -423,6 +405,24 @@ class ViewTransform extends RedGPUObject {
         }
     }
 
+    /**
+     * [KO] 뷰의 위치(X, Y)를 설정하고 물리 픽셀 영역 좌표를 갱신합니다.
+     * [EN] Sets the position (X, Y) of the view and updates the physical pixel rectangle coordinates.
+     *
+     * ### Example
+     * ```typescript
+     * // [KO] 픽셀 또는 퍼센트 단위로 뷰 위치 지정
+     * // [EN] Set view position in pixels or percentage
+     * view.setPosition(100, '50%');
+     * ```
+     *
+     * @param x -
+     * [KO] X 좌표 (픽셀 수치 또는 백분율 문자열)
+     * [EN] X coordinate (pixel number or percentage string)
+     * @param y -
+     * [KO] Y 좌표 (픽셀 수치 또는 백분율 문자열)
+     * [EN] Y coordinate (pixel number or percentage string)
+     */
     setPosition(x: string | number = this.#x, y: string | number = this.#y) {
         const {sizeManager} = this.redGPUContext
         RedGPUContextSizeManager.validatePositionValue(x)

@@ -92,9 +92,11 @@ class BitmapTexture extends ManagementResourceBase {
      * const texture = new RedGPU.Resource.BitmapTexture(
      *     redGPUContext,
      *     'assets/diffuse.png',
-     *     true,
-     *     (loadedTexture) => {
-     *         console.log('Loaded:', loadedTexture);
+     *     {
+     *         useMipMap: true,
+     *         onLoad: (loadedTexture) => {
+     *             console.log('Loaded:', loadedTexture);
+     *         }
      *     }
      * );
      * ```
@@ -105,21 +107,9 @@ class BitmapTexture extends ManagementResourceBase {
      * @param src -
      * [KO] 텍스처 소스 경로 또는 캐시 키 포함 정보
      * [EN] Texture source path or information including cache key
-     * @param useMipMap -
-     * [KO] 밉맵 생성 여부 (기본값: `true`)
-     * [EN] Whether to generate mipmaps (default: `true`)
-     * @param onLoad -
-     * [KO] 로드 완료 시 호출될 콜백 함수
-     * [EN] Callback function called when loading completes
-     * @param onError -
-     * [KO] 로드 실패 시 호출될 콜백 함수
-     * [EN] Callback function called when loading fails
-     * @param format -
-     * [KO] GPU 텍스처 픽셀 포맷 (기본값: 선호 캔버스 포맷의 `-srgb`)
-     * [EN] GPU texture pixel format (default: preferred canvas format with `-srgb`)
-     * @param usePremultiplyAlpha -
-     * [KO] 알파 프리멀티플라이 적용 여부 (기본값: `false`)
-     * [EN] Whether to apply premultiplied alpha (default: `false`)
+     * @param options -
+     * [KO] 밉맵, 콜백, 포맷, 프리멀티플라이 알파 설정 옵션
+     * [EN] Options for mipmaps, callbacks, format, and premultiplied alpha
      */
     constructor(
         redGPUContext: RedGPUContext,

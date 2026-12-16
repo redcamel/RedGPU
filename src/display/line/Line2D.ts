@@ -25,7 +25,6 @@ const VERTEX_SHADER_MODULE_NAME = 'VERTEX_MODULE_LINE_2D'
  * scene.addChild(line);
  * ```
  *
- * @see [Line2D Linear example](/RedGPU/examples/2d/line2D/linear/)
  * @category Line
  */
 class Line2D extends Line3D {

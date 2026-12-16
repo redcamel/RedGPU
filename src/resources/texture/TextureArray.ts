@@ -50,8 +50,10 @@ export interface TextureArrayOptions {
  * const textureArray = new RedGPU.Resource.TextureArray(
  *     redGPUContext,
  *     ['layer0.png', 'layer1.png', 'layer2.png'],
- *     true,
- *     (texture) => console.log(texture.width, texture.height)
+ *     {
+ *         useMipMap: true,
+ *         onLoad: (texture) => console.log(texture.width, texture.height)
+ *     }
  * );
  * ```
  *
@@ -79,18 +81,9 @@ class TextureArray extends ManagementResourceBase {
      * @param srcList -
      * [KO] 레이어 순서대로 나열된 이미지 URL 목록
      * [EN] List of image URLs in layer order
-     * @param useMipMap -
-     * [KO] 밉맵 생성 여부 (기본값: true)
-     * [EN] Whether to generate mipmaps (default: true)
-     * @param onLoad -
-     * [KO] 로드 완료 콜백
-     * [EN] Load completion callback
-     * @param onError -
-     * [KO] 로드 실패 콜백
-     * [EN] Load failure callback
-     * @param format -
-     * [KO] 텍스처 포맷 (기본값: 선호 캔버스 포맷의 `-srgb` 변형)
-     * [EN] Texture format (default: `-srgb` variant of the preferred canvas format)
+     * @param options -
+     * [KO] 밉맵, 콜백, 포맷 설정 옵션
+     * [EN] Options for mipmaps, callbacks, and format
      */
     constructor(
         redGPUContext: RedGPUContext,

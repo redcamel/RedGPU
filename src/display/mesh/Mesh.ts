@@ -44,10 +44,6 @@ interface Mesh {
      * [EN] Whether to receive shadows
      */
     receiveShadow: boolean
-    /**
-     * [KO] TAA 지터(Jitter) 비활성화 여부
-     * [EN] Whether to disable TAA jitter
-     */
 
     /**
      * [KO] 변위 텍스처(Displacement Texture) 사용 여부

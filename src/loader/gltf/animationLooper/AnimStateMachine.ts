@@ -166,7 +166,7 @@ export interface AnimTransition {
  * ```typescript
  * // [KO] 상태 등록 및 전이 규칙 추가
  * // [EN] Register states and add transition rules
- * const stateMachine = new RedGPU.GLTFLoader.AnimStateMachine(idleState);
+ * const stateMachine = new RedGPU.AnimStateMachine(idleState);
  * stateMachine.addState(runState);
  * stateMachine.addTransition({
  *     fromState: 'Idle',
