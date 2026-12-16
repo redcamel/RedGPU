@@ -20,11 +20,15 @@ RedGPU.init(
         controller.tilt = -25;
 
         const scene = new RedGPU.Display.Scene();
-        scene.backgroundColor.setColorByHEX('#0b0e14');
-        scene.useBackgroundColor = true;
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
         redGPUContext.addView(view);
 
+        const ibl = new RedGPU.Resource.IBL(
+            redGPUContext,
+            '../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr'
+        );
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
         view.grid = true;
 
         const emitter = createShapeEmitter(redGPUContext, scene);
@@ -207,14 +211,26 @@ const renderTestPane = (redGPUContext, emitter) => {
             renderModeBinding.on('change', (ev) => {
                 geometryBinding.hidden = ev.value !== RedGPU.Display.PARTICLE_RENDER_MODE.MESH;
             });
+            const texturePreviewFrame = document.createElement('div');
+            texturePreviewFrame.className = 'texture-preview-frame';
+            const texturePreviewImg = document.createElement('img');
+            texturePreviewImg.className = 'texture-preview-img';
+            texturePreviewImg.src = state.texture;
+            texturePreviewFrame.appendChild(texturePreviewImg);
+
+            renderFolder.addBinding(emitter.material, 'blendMode', {
+                options: RedGPU.Display.PARTICLE_BLEND_MODE,
+            });
             renderFolder.addBinding(state, 'texture', {
                 options: {
                     particle2: '../../../assets/particle/particle2.png',
                     particle: '../../../assets/particle/particle.png',
                 }
             }).on('change', (ev) => {
+                texturePreviewImg.src = ev.value;
                 emitter.material.diffuseTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, ev.value);
             });
+            renderFolder.element.querySelector('.tp-fldv_c')?.appendChild(texturePreviewFrame);
         }
     });
 };

@@ -17,12 +17,16 @@ RedGPU.init(
         controller.tilt = -20;
 
         const scene = new RedGPU.Display.Scene();
-        scene.backgroundColor.setColorByHEX('#05070d');
-        scene.useBackgroundColor = true;
-
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        view.grid = true;
         redGPUContext.addView(view);
+
+        const ibl = new RedGPU.Resource.IBL(
+            redGPUContext,
+            '../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr'
+        );
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.grid = true;
 
         const state = {
             preset: '100k Single Vortex',

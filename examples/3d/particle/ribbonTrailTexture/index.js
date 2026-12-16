@@ -88,7 +88,6 @@ const createTexturePreviewOverlay = () => {
     frame.appendChild(img);
 
     wrapper.appendChild(frame);
-    document.body.appendChild(wrapper);
 
     const update = (label, url) => {
         title.textContent = `${label} (512x256 Seamless)`;
@@ -106,7 +105,6 @@ RedGPU.init(
         controller.tilt = -16;
 
         const scene = new RedGPU.Display.Scene();
-        scene.useBackgroundColor = true;
 
         const directionalLight = new RedGPU.Light.DirectionalLight();
         directionalLight.x = 6;
@@ -115,8 +113,15 @@ RedGPU.init(
         scene.lightManager.addDirectionalLight(directionalLight);
 
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        view.grid = true;
         redGPUContext.addView(view);
+
+        const ibl = new RedGPU.Resource.IBL(
+            redGPUContext,
+            '../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr'
+        );
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.grid = true;
 
         const textures = {};
         for (const [name, preset] of Object.entries(TEXTURE_PRESETS)) {
@@ -135,7 +140,6 @@ RedGPU.init(
         const state = {
             preset: 'Lightning Arc',
             speed: 1.0,
-            showTexturePreview: true,
         };
 
         const tipColors = {
@@ -147,7 +151,6 @@ RedGPU.init(
 
         const applyPreset = (presetName) => {
             const preset = TEXTURE_PRESETS[presetName];
-            scene.backgroundColor.setColorByHEX(preset.bg);
             trail.material.diffuseTexture = textures[presetName];
             trail.material.blendMode = preset.blendMode;
             trail.material.uvTileX = preset.uvTileX;
@@ -187,7 +190,6 @@ RedGPU.init(
 
 const createSwordRig = (redGPUContext, scene) => {
     const swordRoot = new RedGPU.Display.Group3D();
-    swordRoot.y = 2.4;
     scene.addChild(swordRoot);
 
     const handle = new RedGPU.Display.Mesh(
@@ -253,10 +255,10 @@ const renderTestPane = (redGPUContext, trail, state, applyPreset, preview) => {
                 }
             });
             folder.addBinding(state, 'speed', {min: 0.0, max: 2.5, step: 0.1});
-            folder.addBinding(state, 'showTexturePreview').on('change', (ev) => {
-                preview.wrapper.style.display = ev.value ? 'block' : 'none';
-            });
             folder.addButton({title: 'Clear'}).on('click', () => trail.clear());
+
+            const previewFolder = pane.addFolder({title: 'Texture Preview', expanded: true});
+            previewFolder.element.querySelector('.tp-fldv_c')?.appendChild(preview.wrapper);
         }
     });
 };

@@ -21,8 +21,6 @@ RedGPU.init(
         controller.pan = 25;
 
         const scene = new RedGPU.Display.Scene();
-        scene.backgroundColor.setColorByHEX('#0d1118');
-        scene.useBackgroundColor = true;
 
         const directionalLight = new RedGPU.Light.DirectionalLight();
         directionalLight.x = 6;
@@ -32,6 +30,13 @@ RedGPU.init(
 
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
         redGPUContext.addView(view);
+
+        const ibl = new RedGPU.Resource.IBL(
+            redGPUContext,
+            '../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr'
+        );
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
 
         createSceneGeometry(redGPUContext, scene);
         const emitter = createSoftSmokeEmitter(redGPUContext, scene);
@@ -137,6 +142,9 @@ const renderTestPane = (redGPUContext, emitter) => {
                 if (state.useSoftParticle) {
                     emitter.softParticleDistance = ev.value;
                 }
+            });
+            softFolder.addBinding(emitter.material, 'blendMode', {
+                options: RedGPU.Display.PARTICLE_BLEND_MODE,
             });
             softFolder.addBinding(redGPUContext.antialiasingManager, 'useMSAA');
             softFolder.addBinding(emitter.emission, 'rate', {min: 5, max: 120, step: 5});

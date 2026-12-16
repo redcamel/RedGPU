@@ -62,24 +62,31 @@ RedGPU.init(
         controller.centerY = 3.5;
 
         const scene = new RedGPU.Display.Scene();
-        scene.backgroundColor.setColorByHEX('#141a24');
-        scene.useBackgroundColor = true;
         scene.lightManager.addDirectionalLight(new RedGPU.Light.DirectionalLight());
 
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        view.grid = true;
         redGPUContext.addView(view);
 
-        const textures = {
-            smoke_puff: new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/particle/smoke_puff.png'),
-            soft_glow: new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/particle/soft_glow.png'),
-            spark_star: new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/particle/spark_star.png'),
-            particle: new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/particle/particle.png'),
-        };
+        const ibl = new RedGPU.Resource.IBL(
+            redGPUContext,
+            '../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr'
+        );
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.grid = true;
 
-        createReferenceBackdrop(redGPUContext, scene);
+        const textureUrls = {
+            smoke_puff: '../../../assets/particle/smoke_puff.png',
+            soft_glow: '../../../assets/particle/soft_glow.png',
+            spark_star: '../../../assets/particle/spark_star.png',
+            particle: '../../../assets/particle/particle.png',
+        };
+        const textures = Object.fromEntries(
+            Object.entries(textureUrls).map(([key, url]) => [key, new RedGPU.Resource.BitmapTexture(redGPUContext, url)])
+        );
+
         const emitters = createBlendComparisonEmitters(redGPUContext, scene, textures.smoke_puff);
-        const lutPreview = createLutPreviewOverlay();
+        const lutPreview = createPanelPreview(textureUrls.smoke_puff);
 
         applyColorPreset(emitters, 'Fire to Smoke', lutPreview);
 
@@ -87,7 +94,7 @@ RedGPU.init(
         renderer.start(redGPUContext, (time) => {
         });
 
-        renderTestPane(redGPUContext, emitters, textures, lutPreview);
+        renderTestPane(redGPUContext, emitters, textures, textureUrls, lutPreview);
     },
     (failReason) => {
         console.error('Initialization failed:', failReason);
@@ -97,42 +104,14 @@ RedGPU.init(
     }
 );
 
-const createReferenceBackdrop = (redGPUContext, scene) => {
-    // [KO] Additive 발광 누적과 Alpha/Premultiplied 차폐 효과를 비교하기 위한 무채색 체커보드 배경 패널
-    // [EN] Neutral checkerboard backdrop panel to contrast Additive glow against Alpha/Premultiplied occlusion
-    const checkerCanvas = document.createElement('canvas');
-    checkerCanvas.width = 512;
-    checkerCanvas.height = 256;
-    const ctx = checkerCanvas.getContext('2d');
-    const tile = 32;
-    for (let y = 0; y < checkerCanvas.height; y += tile) {
-        for (let x = 0; x < checkerCanvas.width; x += tile) {
-            const isLight = ((x / tile) + (y / tile)) % 2 === 0;
-            ctx.fillStyle = isLight ? '#4b5563' : '#262f3d';
-            ctx.fillRect(x, y, tile, tile);
-        }
-    }
-
-    const backdropTexture = new RedGPU.Resource.CanvasTexture(redGPUContext, checkerCanvas);
-    const backdropMaterial = new RedGPU.Material.BitmapMaterial(redGPUContext, backdropTexture);
-
-    const backdrop = new RedGPU.Display.Mesh(
-        redGPUContext,
-        new RedGPU.Primitive.Plane(redGPUContext, 22, 10),
-        backdropMaterial
-    );
-    backdrop.setPosition(0, 5, -4);
-    scene.addChild(backdrop);
-};
-
 const createBlendComparisonEmitters = (redGPUContext, scene, initialTexture) => {
-    const pedestalGeo = new RedGPU.Primitive.Cylinder(redGPUContext, 1.1, 1.3, 0.4, 24);
-    const pedestalMat = new RedGPU.Material.PhongMaterial(redGPUContext, '#2b3445');
+    const pedestalGeometry = new RedGPU.Primitive.Cylinder(redGPUContext, 1.1, 1.3, 0.4, 24);
+    const pedestalMaterial = new RedGPU.Material.PhongMaterial(redGPUContext, '#2b3445');
 
     // [KO] 3종 블렌드 모드(ADDITIVE, PREMULTIPLIED, ALPHA)를 나란히 배치
     // [EN] Place 3 emitters side-by-side for ADDITIVE, PREMULTIPLIED, and ALPHA blend modes
     return BLEND_COLUMNS.map(({label, mode, x}) => {
-        const pedestal = new RedGPU.Display.Mesh(redGPUContext, pedestalGeo, pedestalMat);
+        const pedestal = new RedGPU.Display.Mesh(redGPUContext, pedestalGeometry, pedestalMaterial);
         pedestal.setPosition(x, 0.2, 0);
         scene.addChild(pedestal);
 
@@ -166,9 +145,9 @@ const createBlendComparisonEmitters = (redGPUContext, scene, initialTexture) => 
     });
 };
 
-const createLutPreviewOverlay = () => {
+const createPanelPreview = (initialTextureUrl) => {
     const wrapper = document.createElement('div');
-    wrapper.className = 'lut-preview';
+    wrapper.className = 'panel-preview';
 
     const header = document.createElement('div');
     header.className = 'lut-preview-header';
@@ -182,11 +161,18 @@ const createLutPreviewOverlay = () => {
     const bar = document.createElement('div');
     bar.className = 'lut-preview-bar';
 
-    header.append(title, presetText);
-    wrapper.append(header, bar);
-    document.body.appendChild(wrapper);
+    const textureFrame = document.createElement('div');
+    textureFrame.className = 'texture-preview-frame';
 
-    return {presetText, bar};
+    const textureImg = document.createElement('img');
+    textureImg.className = 'texture-preview-img';
+    textureImg.src = initialTextureUrl;
+    textureFrame.appendChild(textureImg);
+
+    header.append(title, presetText);
+    wrapper.append(header, bar, textureFrame);
+
+    return {wrapper, presetText, bar, textureImg};
 };
 
 const applyColorPreset = (emitters, presetName, lutPreview) => {
@@ -216,7 +202,7 @@ const applyColorPreset = (emitters, presetName, lutPreview) => {
     lutPreview.bar.style.backgroundImage = `linear-gradient(90deg, ${cssStops})`;
 };
 
-const renderTestPane = (redGPUContext, emitters, textures, lutPreview) => {
+const renderTestPane = (redGPUContext, emitters, textures, textureUrls, lutPreview) => {
     new RedGPUExampleHelper(redGPUContext, {
         gui: (pane) => {
             const state = {
@@ -253,10 +239,14 @@ const renderTestPane = (redGPUContext, emitters, textures, lutPreview) => {
                 }
             }).on('change', (ev) => {
                 const texture = textures[ev.value];
+                lutPreview.textureImg.src = textureUrls[ev.value];
                 emitters.forEach((emitter) => {
                     emitter.material.diffuseTexture = texture;
                 });
             });
+
+            const previewFolder = pane.addFolder({title: 'LUT & Texture Preview', expanded: true});
+            previewFolder.element.querySelector('.tp-fldv_c')?.appendChild(lutPreview.wrapper);
 
             const emissionFolder = pane.addFolder({title: 'Emission', expanded: true});
             emissionFolder.addBinding(state, 'rate', {min: 50, max: 2000, step: 50}).on('change', (ev) => {

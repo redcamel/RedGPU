@@ -26,8 +26,6 @@ RedGPU.init(
         controller.pan = 20;
 
         const scene = new RedGPU.Display.Scene();
-        scene.backgroundColor.setColorByHEX('#07090f');
-        scene.useBackgroundColor = true;
 
         const directionalLight = new RedGPU.Light.DirectionalLight();
         directionalLight.x = 6;
@@ -36,8 +34,15 @@ RedGPU.init(
         scene.lightManager.addDirectionalLight(directionalLight);
 
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        view.grid = true;
         redGPUContext.addView(view);
+
+        const ibl = new RedGPU.Resource.IBL(
+            redGPUContext,
+            '../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr'
+        );
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.grid = true;
 
         const streakTexture = new RedGPU.Resource.BitmapTexture(
             redGPUContext,
@@ -68,6 +73,7 @@ RedGPU.init(
         let activeScenario = swordRig;
         let simulationTime = 0;
         let previousFrameTime = 0;
+        const lutPreview = createLutPreview();
 
         const setScenario = (scenarioName) => {
             for (const [key, scenario] of Object.entries(scenarios)) {
@@ -93,6 +99,7 @@ RedGPU.init(
                 controller.distance = 17;
             }
             activeScenario.applyParams(state);
+            lutPreview.update(activeScenario.lutEntries);
         };
 
         setScenario('Sword Slash');
@@ -105,7 +112,7 @@ RedGPU.init(
             activeScenario.update(simulationTime);
         });
 
-        renderTestPane(redGPUContext, state, setScenario, () => activeScenario);
+        renderTestPane(redGPUContext, state, setScenario, () => activeScenario, lutPreview);
     },
     (failReason) => {
         console.error('Initialization failed:', failReason);
@@ -117,7 +124,6 @@ RedGPU.init(
 
 const createSwordSlashScenario = (redGPUContext, scene, streakTexture) => {
     const root = new RedGPU.Display.Group3D();
-    root.y = 2.2;
     scene.addChild(root);
 
     const handle = new RedGPU.Display.Mesh(
@@ -166,12 +172,13 @@ const createSwordSlashScenario = (redGPUContext, scene, streakTexture) => {
     outerTrail.material.diffuseTexture = streakTexture;
     outerTrail.material.uvTileX = 1.6;
     outerTrail.material.uvScrollSpeed = 2.2;
-    outerTrail.colorOverLifetime.setGradient([
+    const outerGradient = [
         {time: 0.0, color: [0.95, 0.98, 1.0, 1.0]},
         {time: 0.22, color: [0.22, 0.85, 1.0, 0.95]},
         {time: 0.65, color: [0.55, 0.18, 1.0, 0.55]},
         {time: 1.0, color: [0.18, 0.04, 0.45, 0.0]},
-    ]);
+    ];
+    outerTrail.colorOverLifetime.setGradient(outerGradient);
     scene.addChild(outerTrail);
 
     const coreTrail = new RedGPU.Display.RibbonTrail(redGPUContext, 96);
@@ -183,11 +190,12 @@ const createSwordSlashScenario = (redGPUContext, scene, streakTexture) => {
     coreTrail.material.diffuseTexture = streakTexture;
     coreTrail.material.uvTileX = 1.2;
     coreTrail.material.uvScrollSpeed = 2.8;
-    coreTrail.colorOverLifetime.setGradient([
+    const coreGradient = [
         {time: 0.0, color: [1.0, 1.0, 1.0, 1.0]},
         {time: 0.4, color: [0.65, 0.95, 1.0, 0.85]},
         {time: 1.0, color: [0.2, 0.5, 1.0, 0.0]},
-    ]);
+    ];
+    coreTrail.colorOverLifetime.setGradient(coreGradient);
     scene.addChild(coreTrail);
 
     // 베기 정점에서 터지는 타격 스파크 (Stretched Billboard)
@@ -215,6 +223,10 @@ const createSwordSlashScenario = (redGPUContext, scene, streakTexture) => {
     let lastBurstComboIndex = -1;
 
     return {
+        lutEntries: [
+            {name: 'Outer Trail', stops: outerGradient},
+            {name: 'Core Trail', stops: coreGradient},
+        ],
         setActive: (isActive) => {
             root.visible = isActive;
             outerTrail.visible = isActive;
@@ -356,12 +368,16 @@ const createMissileScenario = (redGPUContext, scene, streakTexture) => {
     const evaluatePosition = (missileIndex, elapsedSeconds) => {
         const phase = missileIndex * Math.PI;
         const x = Math.sin(elapsedSeconds * 1.45 + phase) * 7.2;
-        const y = 3.2 + Math.sin(elapsedSeconds * 2.9 + phase * 0.5) * 2.1;
+        const y = Math.sin(elapsedSeconds * 2.9 + phase * 0.5) * 2.1;
         const z = Math.cos(elapsedSeconds * 1.45 + phase) * 5.8 + Math.sin(elapsedSeconds * 0.8 + phase) * 2.2;
         return [x, y, z];
     };
 
     return {
+        lutEntries: [
+            {name: 'Fire Missile', stops: gradients[0]},
+            {name: 'Plasma Missile', stops: gradients[1]},
+        ],
         setActive: (isActive) => {
             missiles.forEach((missile) => {
                 missile.holder.visible = isActive;
@@ -455,6 +471,11 @@ const createOrbScenario = (redGPUContext, scene, streakTexture) => {
     });
 
     return {
+        lutEntries: [
+            {name: 'Cyan Orb', stops: gradients[0]},
+            {name: 'Amber Orb', stops: gradients[1]},
+            {name: 'Mint Orb', stops: gradients[2]},
+        ],
         setActive: (isActive) => {
             orbs.forEach((orb) => {
                 orb.visible = isActive;
@@ -475,18 +496,52 @@ const createOrbScenario = (redGPUContext, scene, streakTexture) => {
             });
         },
         update: (elapsedSeconds) => {
-            orbs[0].setPosition(Math.sin(elapsedSeconds * 2.2) * 5.2, 2.8 + Math.sin(elapsedSeconds * 4.4) * 1.9, Math.cos(elapsedSeconds * 2.2) * 5.2);
-            orbs[1].setPosition(Math.cos(elapsedSeconds * 2.8 + 1.2) * 4.6, 2.8 + Math.cos(elapsedSeconds * 3.6) * 2.1, Math.sin(elapsedSeconds * 2.8 + 1.2) * 4.6);
-            orbs[2].setPosition(Math.cos(elapsedSeconds * 4.8) * 6.4, 0.9 + Math.sin(elapsedSeconds * 2.4) * 0.6, Math.sin(elapsedSeconds * 4.8) * 6.4);
+            orbs[0].setPosition(Math.sin(elapsedSeconds * 2.2) * 5.2, Math.sin(elapsedSeconds * 4.4) * 1.9, Math.cos(elapsedSeconds * 2.2) * 5.2);
+            orbs[1].setPosition(Math.cos(elapsedSeconds * 2.8 + 1.2) * 4.6, Math.cos(elapsedSeconds * 3.6) * 2.1, Math.sin(elapsedSeconds * 2.8 + 1.2) * 4.6);
+            orbs[2].setPosition(Math.cos(elapsedSeconds * 4.8) * 6.4, -1.2 + Math.sin(elapsedSeconds * 2.4) * 0.6, Math.sin(elapsedSeconds * 4.8) * 6.4);
         },
     };
 };
 
-const renderTestPane = (redGPUContext, state, setScenario, getActiveScenario) => {
+const createLutPreview = () => {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'lut-preview';
+
+    const update = (entries) => {
+        wrapper.innerHTML = '';
+        entries.forEach(({name, stops}) => {
+            const item = document.createElement('div');
+            item.className = 'lut-preview-item';
+
+            const label = document.createElement('span');
+            label.textContent = name;
+
+            const bar = document.createElement('div');
+            bar.className = 'lut-preview-bar';
+            const cssStops = stops.map(({time, color}) => {
+                const red = Math.round(color[0] * 255);
+                const green = Math.round(color[1] * 255);
+                const blue = Math.round(color[2] * 255);
+                const alpha = Math.max(0.15, color[3]).toFixed(2);
+                return `rgba(${red}, ${green}, ${blue}, ${alpha}) ${(time * 100).toFixed(0)}%`;
+            }).join(', ');
+            bar.style.backgroundImage = `linear-gradient(90deg, ${cssStops})`;
+
+            item.append(label, bar);
+            wrapper.appendChild(item);
+        });
+    };
+
+    return {wrapper, update};
+};
+
+const renderTestPane = (redGPUContext, state, setScenario, getActiveScenario, lutPreview) => {
     new RedGPUExampleHelper(redGPUContext, {
         gui: (pane) => {
-            const folder = pane.addFolder({title: 'Ribbon Trail', expanded: true});
-            folder.addBinding(state, 'preset', {
+            const syncParams = () => getActiveScenario().applyParams(state);
+
+            const scenarioFolder = pane.addFolder({title: 'Scenario', expanded: true});
+            scenarioFolder.addBinding(state, 'preset', {
                 options: {
                     'Sword Slash': 'Sword Slash',
                     'Homing Missiles': 'Homing Missiles',
@@ -496,22 +551,27 @@ const renderTestPane = (redGPUContext, state, setScenario, getActiveScenario) =>
                 setScenario(ev.value);
                 pane.refresh();
             });
+            scenarioFolder.addBinding(state, 'speed', {min: 0.0, max: 2.5, step: 0.1});
+            scenarioFolder.addButton({title: 'Clear'}).on('click', () => getActiveScenario().clear());
 
-            const syncParams = () => getActiveScenario().applyParams(state);
-            folder.addBinding(state, 'speed', {min: 0.0, max: 2.5, step: 0.1});
-            folder.addBinding(state, 'lifetime', {min: 0.1, max: 2.0, step: 0.02}).on('change', syncParams);
-            folder.addBinding(state, 'startWidth', {min: 0.1, max: 2.5, step: 0.05}).on('change', syncParams);
-            folder.addBinding(state, 'endWidth', {min: 0.0, max: 1.0, step: 0.05}).on('change', syncParams);
-            folder.addBinding(state, 'uvScrollSpeed', {min: -5.0, max: 5.0, step: 0.2}).on('change', syncParams);
-            folder.addBinding(state, 'useCameraFacing').on('change', syncParams);
-            folder.addBinding(state, 'blendMode', {
-                options: {
-                    Additive: RedGPU.Display.PARTICLE_BLEND_MODE.ADDITIVE,
-                    Alpha: RedGPU.Display.PARTICLE_BLEND_MODE.ALPHA,
-                    Premultiplied: RedGPU.Display.PARTICLE_BLEND_MODE.PREMULTIPLIED,
-                }
+            const trailFolder = pane.addFolder({title: 'Ribbon Trail', expanded: true});
+            trailFolder.addBinding(state, 'lifetime', {min: 0.1, max: 2.0, step: 0.02}).on('change', syncParams);
+            trailFolder.addBinding(state, 'startWidth', {min: 0.1, max: 2.5, step: 0.05}).on('change', syncParams);
+            trailFolder.addBinding(state, 'endWidth', {min: 0.0, max: 1.0, step: 0.05}).on('change', syncParams);
+            trailFolder.addBinding(state, 'useCameraFacing').on('change', syncParams);
+
+            const materialFolder = pane.addFolder({title: 'Material', expanded: true});
+            materialFolder.addBinding(state, 'blendMode', {
+                options: RedGPU.Display.PARTICLE_BLEND_MODE,
             }).on('change', syncParams);
-            folder.addButton({title: 'Clear'}).on('click', () => getActiveScenario().clear());
+            materialFolder.addBinding(state, 'uvScrollSpeed', {
+                min: -5.0,
+                max: 5.0,
+                step: 0.2
+            }).on('change', syncParams);
+
+            const lutFolder = pane.addFolder({title: 'Color LUT Preview', expanded: true});
+            lutFolder.element.querySelector('.tp-fldv_c')?.appendChild(lutPreview.wrapper);
         }
     });
 };

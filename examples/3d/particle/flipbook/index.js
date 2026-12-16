@@ -55,7 +55,6 @@ const createSheetPreviewOverlay = () => {
     frame.appendChild(grid);
 
     wrapper.appendChild(frame);
-    document.body.appendChild(wrapper);
 
     const update = (label, url, columns, rows) => {
         title.textContent = label;
@@ -74,12 +73,16 @@ RedGPU.init(
         controller.tilt = -16;
 
         const scene = new RedGPU.Display.Scene();
-        scene.backgroundColor.setColorByHEX('#07090f');
-        scene.useBackgroundColor = true;
-
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        view.grid = true;
         redGPUContext.addView(view);
+
+        const ibl = new RedGPU.Resource.IBL(
+            redGPUContext,
+            '../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr'
+        );
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.grid = true;
 
         const textures = {};
         for (const [name, info] of Object.entries(PRESETS)) {
@@ -186,11 +189,10 @@ const renderTestPane = (redGPUContext, emitter, applyPreset, previewOverlay) => 
         gui: (pane) => {
             const state = {
                 preset: 'Explosion (4x4)',
-                showSheetPreview: true,
             };
 
-            const fbFolder = pane.addFolder({title: 'Flipbook Animation', expanded: true});
-            fbFolder.addBinding(state, 'preset', {
+            const flipbookFolder = pane.addFolder({title: 'Flipbook Animation', expanded: true});
+            flipbookFolder.addBinding(state, 'preset', {
                 options: {
                     'Explosion (4x4)': 'Explosion (4x4)',
                     'Lightning Arc (4x4)': 'Lightning Arc (4x4)',
@@ -201,14 +203,17 @@ const renderTestPane = (redGPUContext, emitter, applyPreset, previewOverlay) => 
                 applyPreset(ev.value);
                 pane.refresh();
             });
-            fbFolder.addBinding(emitter.flipbook, 'useFrameBlend');
-            fbFolder.addBinding(emitter.flipbook, 'cycles', {min: 0.25, max: 4, step: 0.25});
-            fbFolder.addBinding(emitter.emission, 'rate', {min: 2, max: 80, step: 1});
-            fbFolder.addBinding(state, 'showSheetPreview').on('change', (ev) => {
-                previewOverlay.wrapper.style.display = ev.value ? 'block' : 'none';
+            flipbookFolder.addBinding(emitter.material, 'blendMode', {
+                options: RedGPU.Display.PARTICLE_BLEND_MODE,
             });
-            fbFolder.addButton({title: 'Burst (25)'}).on('click', () => emitter.burst(25));
-            fbFolder.addButton({title: 'Reset'}).on('click', () => emitter.reset());
+            flipbookFolder.addBinding(emitter.flipbook, 'useFrameBlend');
+            flipbookFolder.addBinding(emitter.flipbook, 'cycles', {min: 0.25, max: 4, step: 0.25});
+            flipbookFolder.addBinding(emitter.emission, 'rate', {min: 2, max: 80, step: 1});
+            flipbookFolder.addButton({title: 'Burst (25)'}).on('click', () => emitter.burst(25));
+            flipbookFolder.addButton({title: 'Reset'}).on('click', () => emitter.reset());
+
+            const previewFolder = pane.addFolder({title: 'Sprite Sheet Preview', expanded: true});
+            previewFolder.element.querySelector('.tp-fldv_c')?.appendChild(previewOverlay.wrapper);
         }
     });
 };

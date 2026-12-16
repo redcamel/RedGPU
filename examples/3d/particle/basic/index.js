@@ -122,14 +122,26 @@ const renderTestPane = (redGPUContext, emitter, motionState) => {
             renderModeBinding.on('change', (ev) => {
                 geometryBinding.hidden = ev.value !== RedGPU.Display.PARTICLE_RENDER_MODE.MESH;
             });
+            const texturePreviewFrame = document.createElement('div');
+            texturePreviewFrame.className = 'texture-preview-frame';
+            const texturePreviewImg = document.createElement('img');
+            texturePreviewImg.className = 'texture-preview-img';
+            texturePreviewImg.src = state.texture;
+            texturePreviewFrame.appendChild(texturePreviewImg);
+
+            coreFolder.addBinding(emitter.material, 'blendMode', {
+                options: RedGPU.Display.PARTICLE_BLEND_MODE,
+            });
             coreFolder.addBinding(state, 'texture', {
                 options: {
                     particle2: '../../../assets/particle/particle2.png',
                     particle: '../../../assets/particle/particle.png',
                 }
             }).on('change', (ev) => {
+                texturePreviewImg.src = ev.value;
                 emitter.material.diffuseTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, ev.value);
             });
+            coreFolder.element.querySelector('.tp-fldv_c')?.appendChild(texturePreviewFrame);
 
             const physicsFolder = pane.addFolder({title: 'Physics & Lifecycle', expanded: true});
             physicsFolder.addBinding(state, 'gravityY', {min: -20, max: 20, step: 0.1}).on('change', (ev) => {

@@ -20,12 +20,16 @@ RedGPU.init(
         controller.tilt = -18;
 
         const scene = new RedGPU.Display.Scene();
-        scene.backgroundColor.setColorByHEX('#080a10');
-        scene.useBackgroundColor = true;
-
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        view.grid = true;
         redGPUContext.addView(view);
+
+        const ibl = new RedGPU.Resource.IBL(
+            redGPUContext,
+            '../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr'
+        );
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.grid = true;
 
         const emitter = createStretchedEmitter(redGPUContext, scene);
 
@@ -144,6 +148,9 @@ const renderTestPane = (redGPUContext, emitter) => {
                     stretchedBillboard: RedGPU.Display.PARTICLE_RENDER_MODE.STRETCHED_BILLBOARD,
                     billboard: RedGPU.Display.PARTICLE_RENDER_MODE.BILLBOARD,
                 }
+            });
+            folder.addBinding(emitter.material, 'blendMode', {
+                options: RedGPU.Display.PARTICLE_BLEND_MODE,
             });
             folder.addBinding(emitter, 'stretchLengthScale', {min: 0.1, max: 10, step: 0.1});
             folder.addBinding(emitter, 'stretchSpeedScale', {min: 0, max: 5, step: 0.1});

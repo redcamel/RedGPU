@@ -9,6 +9,25 @@
           name="description">
     <link href="../../../assets/logo/favicon.ico" rel="icon" type="image/x-icon">
     <link href="../../../assets/css/example.css" rel="stylesheet">
+    <style>
+        .texture-preview-frame {
+            margin: 6px 6px 2px;
+            height: 84px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: repeating-conic-gradient(#1a1f2b 0% 25%, #0e121a 0% 50%) 50% / 14px 14px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .texture-preview-img {
+            max-width: 76px;
+            max-height: 76px;
+            object-fit: contain;
+        }
+    </style>
     <script src="./index.js" type="module"></script>
 </head>
 <body>
