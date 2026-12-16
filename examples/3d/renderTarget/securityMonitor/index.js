@@ -33,7 +33,7 @@ RedGPU.init(
 
         // [KO] CCTV 전용 오프스크린 RenderTargetTexture 및 뷰 등록 (메인 뷰보다 자동 선행 렌더링)
         // [EN] Create offscreen CCTV RenderTargetTexture and view (automatically rendered before the main view)
-        const cctvTarget = new RedGPU.Resource.RenderTargetTexture(redGPUContext, {
+        const renderTargetTexture = new RedGPU.Resource.RenderTargetTexture(redGPUContext, {
             width: 512,
             height: 384,
             useMipmap: true,
@@ -46,7 +46,7 @@ RedGPU.init(
         cctvCamera.lookAt(0, 1.0, 0);
 
         const cctvView = new RedGPU.Display.View3D(redGPUContext, scene, cctvCamera);
-        cctvView.renderTarget = cctvTarget;
+        cctvView.renderTarget = renderTargetTexture;
         redGPUContext.addView(cctvView);
 
         // [KO] CCTV가 감시하는 중앙 3D 오브젝트 구성
@@ -88,7 +88,7 @@ RedGPU.init(
                 uScanlineIntensity: 0.22,
             },
             textures: {
-                uFeed: cctvTarget,
+                uFeed: renderTargetTexture,
             },
             fragmentBody: `
                 let feed = textureSample(uFeed, uFeedSampler, inputData.uv).rgb;
@@ -127,7 +127,7 @@ RedGPU.init(
             screenMaterial.setUniform('uTime', t);
         });
 
-        renderTestPane(redGPUContext, cctvTarget, screenMaterial, config);
+        renderTestPane(redGPUContext, renderTargetTexture, screenMaterial, config);
     },
     (failReason) => {
         console.error('Initialization failed:', failReason);
@@ -137,7 +137,7 @@ RedGPU.init(
     }
 );
 
-const renderTestPane = (redGPUContext, cctvTarget, screenMaterial, config) => {
+const renderTestPane = (redGPUContext, renderTargetTexture, screenMaterial, config) => {
     const guiState = {
         resolution: 512,
         uScanlineIntensity: 0.22,
@@ -154,7 +154,7 @@ const renderTestPane = (redGPUContext, cctvTarget, screenMaterial, config) => {
                     '1024 x 768': 1024,
                 },
             }).on('change', (ev) => {
-                cctvTarget.resize(ev.value, Math.round(ev.value * 0.75));
+                renderTargetTexture.resize(ev.value, Math.round(ev.value * 0.75));
             });
             folder.addBinding(guiState, 'uScanlineIntensity', {min: 0, max: 0.6, step: 0.01}).on('change', (ev) => {
                 screenMaterial.setUniform('uScanlineIntensity', ev.value);

@@ -45,7 +45,7 @@ RedGPU.init(
         };
 
         const initSize = getReflectionSize();
-        const reflectionTarget = new RedGPU.Resource.RenderTargetTexture(redGPUContext, {
+        const renderTargetTexture = new RedGPU.Resource.RenderTargetTexture(redGPUContext, {
             width: initSize.width,
             height: initSize.height,
             useMipmap: true,
@@ -54,13 +54,13 @@ RedGPU.init(
 
         const syncReflectionResolution = () => {
             const nextSize = getReflectionSize();
-            reflectionTarget.resize(nextSize.width, nextSize.height);
+            renderTargetTexture.resize(nextSize.width, nextSize.height);
         };
         view.onResize = syncReflectionResolution;
 
         const reflectionCamera = new RedGPU.Camera.PerspectiveCamera();
         const reflectionView = new RedGPU.Display.View3D(redGPUContext, scene, reflectionCamera);
-        reflectionView.renderTarget = reflectionTarget;
+        reflectionView.renderTarget = renderTargetTexture;
 
         // [KO] 반사 대상 3D 오브젝트 구성
         // [EN] Create 3D objects to be reflected on the mirror floor
@@ -98,7 +98,7 @@ RedGPU.init(
                 uReflectivity: 0.78,
             },
             textures: {
-                uReflection: reflectionTarget,
+                uReflection: renderTargetTexture,
             },
             fragmentBody: `
                 let screenSize = vec2<f32>(systemUniforms.resolution.x, systemUniforms.resolution.y);
@@ -144,7 +144,7 @@ RedGPU.init(
             reflectionCamera.lookAt(controller.centerX, -controller.centerY, controller.centerZ);
 
             floorMesh.visible = false;
-            renderer.renderToTarget(reflectionView, reflectionTarget);
+            renderer.renderToTarget(reflectionView, renderTargetTexture);
             floorMesh.visible = true;
         });
 
