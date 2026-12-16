@@ -123,41 +123,7 @@ RedGPU.init(
             textures[name] = new RedGPU.Resource.BitmapTexture(redGPUContext, preset.url);
         }
 
-        const swordRoot = new RedGPU.Display.Group3D();
-        swordRoot.y = 2.4;
-        scene.addChild(swordRoot);
-
-        const handle = new RedGPU.Display.Mesh(
-            redGPUContext,
-            new RedGPU.Primitive.Box(redGPUContext, 0.16, 1.1, 0.16),
-            new RedGPU.Material.PhongMaterial(redGPUContext, '#2c313d')
-        );
-        handle.y = 0.55;
-        swordRoot.addChild(handle);
-
-        const guard = new RedGPU.Display.Mesh(
-            redGPUContext,
-            new RedGPU.Primitive.Box(redGPUContext, 0.85, 0.14, 0.28),
-            new RedGPU.Material.PhongMaterial(redGPUContext, '#d9a441')
-        );
-        guard.y = 1.12;
-        swordRoot.addChild(guard);
-
-        const blade = new RedGPU.Display.Mesh(
-            redGPUContext,
-            new RedGPU.Primitive.Box(redGPUContext, 0.22, 3.8, 0.08),
-            new RedGPU.Material.PhongMaterial(redGPUContext, '#dce8fa')
-        );
-        blade.y = 3.05;
-        swordRoot.addChild(blade);
-
-        const tipMarker = new RedGPU.Display.Mesh(
-            redGPUContext,
-            new RedGPU.Primitive.Sphere(redGPUContext, 0.14, 14, 14),
-            new RedGPU.Material.ColorMaterial(redGPUContext, '#7ef9ff')
-        );
-        tipMarker.y = 4.95;
-        swordRoot.addChild(tipMarker);
+        const {swordRoot, tipMarker} = createSwordRig(redGPUContext, scene);
 
         const trail = new RedGPU.Display.RibbonTrail(redGPUContext, 160);
         trail.target = tipMarker;
@@ -218,6 +184,46 @@ RedGPU.init(
         document.body.appendChild(errorMessage);
     }
 );
+
+const createSwordRig = (redGPUContext, scene) => {
+    const swordRoot = new RedGPU.Display.Group3D();
+    swordRoot.y = 2.4;
+    scene.addChild(swordRoot);
+
+    const handle = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Box(redGPUContext, 0.16, 1.1, 0.16),
+        new RedGPU.Material.PhongMaterial(redGPUContext, '#2c313d')
+    );
+    handle.y = 0.55;
+    swordRoot.addChild(handle);
+
+    const guard = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Box(redGPUContext, 0.85, 0.14, 0.28),
+        new RedGPU.Material.PhongMaterial(redGPUContext, '#d9a441')
+    );
+    guard.y = 1.12;
+    swordRoot.addChild(guard);
+
+    const blade = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Box(redGPUContext, 0.22, 3.8, 0.08),
+        new RedGPU.Material.PhongMaterial(redGPUContext, '#dce8fa')
+    );
+    blade.y = 3.05;
+    swordRoot.addChild(blade);
+
+    const tipMarker = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Sphere(redGPUContext, 0.14, 14, 14),
+        new RedGPU.Material.ColorMaterial(redGPUContext, '#7ef9ff')
+    );
+    tipMarker.y = 4.95;
+    swordRoot.addChild(tipMarker);
+
+    return {swordRoot, tipMarker};
+};
 
 const renderTestPane = (redGPUContext, trail, state, applyPreset, preview) => {
     new RedGPUExampleHelper(redGPUContext, {

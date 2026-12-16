@@ -45,14 +45,21 @@ RedGPU.init(
 
 const createShapeEmitter = (redGPUContext, scene) => {
     const emitter = new RedGPU.Display.ParticleEmitter(redGPUContext, {maxParticles: 15000});
-    emitter.y = 3;
-    emitter.emission.rate = 3000;
+    emitter.emission.rate = 1800;
     emitter.lifetimeRange = [1.0, 2.0];
-    emitter.speedRange = [0.1, 0.35];
-    emitter.startSizeRange = [0.1, 0.22];
-    emitter.endSizeRange = [0.0, 0.04];
+    emitter.speedRange = [1.2, 2.6];
+    emitter.startSizeRange = [0.16, 0.3];
+    emitter.endSizeRange = [0.02, 0.06];
     emitter.gravity = [0, 0, 0];
-    emitter.drag = 1.5;
+    emitter.drag = 0.35;
+
+    emitter.colorOverLifetime.setGradient([
+        {time: 0.0, color: [1.0, 1.0, 1.0, 1.0]},
+        {time: 0.2, color: [0.55, 0.9, 1.0, 0.45]},
+        {time: 0.5, color: [0.2, 0.45, 1.0, 0.08]},
+        {time: 0.85, color: [0.1, 0.2, 0.8, 0.0]},
+        {time: 1.0, color: [0.05, 0.1, 0.5, 0.0]},
+    ]);
 
     emitter.shape.type = RedGPU.Display.PARTICLE_SHAPE_TYPE.CONE;
     emitter.shape.innerRadius = 1.2;

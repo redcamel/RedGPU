@@ -1139,19 +1139,19 @@ export const ExampleList: ExampleListType = [
                                 }
                             },
                             {
-                                name: 'Ribbon Trail',
-                                path: '3d/particle/ribbonTrail',
-                                description: {
-                                    ko: '검기 콤보·유도 미사일·에너지 궤도 시나리오로 리본 트레일의 폭 테이퍼링, 색상 페이드, 카메라 지향 모드를 시연합니다.',
-                                    en: 'Demonstrates ribbon trail width tapering, color fade, and camera-facing modes across sword slash, missile, and orb scenarios.'
-                                }
-                            },
-                            {
                                 name: 'Ribbon Trail Texture',
                                 path: '3d/particle/ribbonTrailTexture',
                                 description: {
                                     ko: 'RibbonTrail에 번개·화염·먹물 브러시·에너지 스트릭 텍스처와 UV 스크롤/타일링을 적용해 연출 차이를 비교합니다.',
                                     en: 'Compares lightning, fire, ink brush, and energy streak textures with UV scrolling and tiling on RibbonTrail.'
+                                }
+                            },
+                            {
+                                name: 'Ribbon Trail Showcase',
+                                path: '3d/particle/ribbonTrail',
+                                description: {
+                                    ko: '검기 콤보·유도 미사일·에너지 궤도 시나리오로 리본 트레일의 폭 테이퍼링, 색상 페이드, 카메라 지향 모드를 시연합니다.',
+                                    en: 'Demonstrates ribbon trail width tapering, color fade, and camera-facing modes across sword slash, missile, and orb scenarios.'
                                 }
                             },
                             {
