@@ -145,6 +145,17 @@ RedGPU.init(canvas, (redGPUContext) => {
 </CodePen>
 </ClientOnly>
 
+## 4. Dynamic and Offscreen Textures
+
+Beyond static image files, RedGPU provides dedicated texture classes that can be bound directly to `BitmapMaterial`,
+`PBRMaterial`, and `ShaderMaterial`:
+
+| Class                     | Primary Use Case                                                           | Update Mechanism                                   |
+|:--------------------------|:---------------------------------------------------------------------------|:---------------------------------------------------|
+| **`DataTexture`**         | Numeric `Uint8Array` / `Float32Array` heatmaps and partial patch uploads   | `updateData(data, x, y, w, h)`                     |
+| **`CanvasTexture`**       | Real-time 2D `HTMLCanvasElement` / `OffscreenCanvas` graphics              | `update()`                                         |
+| **`VideoTexture`**        | Live `<video>`, video URLs, and `MediaStream` playback                     | Automatic (`autoUpdate: true`)                     |
+| **`RenderTargetTexture`** | Offscreen `View3D` / `View2D` rendering (minimap, CCTV, planar reflection) | `view.renderTarget` or `renderer.renderToTarget()` |
 
 ## Related Examples
 
@@ -152,6 +163,10 @@ RedGPU.init(canvas, (redGPUContext) => {
 - [BitmapTexture Sampler Combination](/RedGPU/examples/3d/texture/bitmapTextureSampler/)
 - [Texture Sampler Combination](/RedGPU/examples/3d/texture/samplerCombination/)
 - [Material Opacity](/RedGPU/examples/3d/material/opacity/)
+- [DataTexture Basic](/RedGPU/examples/3d/texture/dataTexture/basic/)
+- [CanvasTexture Basic](/RedGPU/examples/3d/texture/canvasTexture/basic/)
+- [VideoTexture Playback](/RedGPU/examples/3d/texture/videoTexture/)
+- [RenderTargetTexture Minimap](/RedGPU/examples/3d/renderTarget/minimap/)
 
 ---
 

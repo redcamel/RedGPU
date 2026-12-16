@@ -5,7 +5,8 @@ order: 4
 
 # Procedural Grass
 
-`RedGPU.Landscape.GrassManager` scatters and culls hundreds of thousands to millions of grass and vegetation clumps
+`RedGPU.Landscape.Grass.GrassManager` scatters and culls hundreds of thousands to millions of grass and vegetation
+clumps
 across the terrain around the camera in **16m cells directly in GPU compute shaders**.
 
 ---

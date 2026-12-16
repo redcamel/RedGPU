@@ -7,13 +7,17 @@ order: 4
 const windGraph = `
     Scene["Scene"] -->|scene.windManager| Wind["WindManager (전역 바람 제어)"]
     Wind -->|풍향·풍속·강도 전달| Foliage["FoliageManager (나무·수목)"]
+    Wind -->|풍향·풍속·강도 전달| Grass["GrassManager (절차적 잔디)"]
     Wind -->|풍향·풍속·강도 전달| Lake["Lake (호수·수면)"]
+    Wind -->|풍향·풍속·강도 전달| Particle["ParticleEmitter (GPU 파티클)"]
 
     %% 회색조 스타일 적용
     style Scene fill:#fafafa,stroke:#e4e4e7,color:#71717a,stroke-width:1px
     style Wind fill:#d4d4d8,stroke:#a1a1aa,color:#18181b,stroke-width:2px
     style Foliage fill:#fafafa,stroke:#e4e4e7,color:#71717a,stroke-width:1px
+    style Grass fill:#fafafa,stroke:#e4e4e7,color:#71717a,stroke-width:1px
     style Lake fill:#fafafa,stroke:#e4e4e7,color:#71717a,stroke-width:1px
+    style Particle fill:#fafafa,stroke:#e4e4e7,color:#71717a,stroke-width:1px
 `
 </script>
 
@@ -31,7 +35,9 @@ const windGraph = `
 `scene.windManager` 의 속성을 변경하면 씬 내의 다음 자연 환경 시스템들에 즉시 반영됩니다.
 
 - **대규모 식생 (`FoliageManager`)**: 나무 기둥의 휘어짐과 나뭇잎의 흔들림 방향 및 주기
+- **절차적 잔디 (`GrassManager`)**: 풀잎 클럼프의 정점 바람 일렁임
 - **물리 기반 수면 (`Lake`)**: 호수 수면 물결의 흐름 방향과 속도
+- **GPU 파티클 (`ParticleEmitter`)**: `emitter.forces.useWind = true` 설정 시 불티·눈·연기 입자에 동일한 풍향과 세기 적용
 
 ## 2. 주요 속성 제어
 
@@ -63,6 +69,7 @@ windManager.strength = 1.5;
 ## 관련 예제
 
 - [대규모 식생 및 바람 연동](/RedGPU/examples/3d/landscape/foliageAndImpostors/)
+- [파티클 바람장 연동 및 충돌](/RedGPU/examples/3d/particle/forcesAndCollision/)
 - [오픈월드 통합 환경](/RedGPU/examples/3d/landscape/openWorldIntegration/)
 
 ---

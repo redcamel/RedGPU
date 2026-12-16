@@ -141,6 +141,17 @@ RedGPU.init(canvas, (redGPUContext) => {
 </CodePen>
 </ClientOnly>
 
+## 4. 동적 및 오프스크린 텍스처
+
+정적 이미지 파일 외에도 실시간 데이터나 오프스크린 렌더링 결과를 `BitmapMaterial`, `PBRMaterial`, `ShaderMaterial` 에 그대로 바인딩할 수 있는 전용 텍스처 클래스를
+제공합니다.
+
+| 클래스                    | 주요 용도                                                            | 핵심 갱신 방법                                       |
+|:--------------------------|:---------------------------------------------------------------------|:-----------------------------------------------------|
+| **`DataTexture`**         | `Uint8Array` / `Float32Array` 수치 배열 기반 열화상·히트맵·부분 패치 | `updateData(data, x, y, w, h)`                       |
+| **`CanvasTexture`**       | 2D `HTMLCanvasElement` / `OffscreenCanvas` 실시간 그래픽             | `update()`                                           |
+| **`VideoTexture`**        | `<video>` 요소, 비디오 URL, `MediaStream` 실시간 영상                | 자동 갱신 (`autoUpdate: true`)                       |
+| **`RenderTargetTexture`** | 별도 `View3D` / `View2D` 오프스크린 렌더링(미니맵·CCTV·거울 반사)    | `view.renderTarget` 또는 `renderer.renderToTarget()` |
 
 ## 관련 예제
 
@@ -148,6 +159,10 @@ RedGPU.init(canvas, (redGPUContext) => {
 - [BitmapTexture 샘플러 조합](/RedGPU/examples/3d/texture/bitmapTextureSampler/)
 - [텍스처 샘플러 조합 테스트](/RedGPU/examples/3d/texture/samplerCombination/)
 - [머티리얼 투명도 (Opacity)](/RedGPU/examples/3d/material/opacity/)
+- [DataTexture 기본](/RedGPU/examples/3d/texture/dataTexture/basic/)
+- [CanvasTexture 기본](/RedGPU/examples/3d/texture/canvasTexture/basic/)
+- [VideoTexture 재생](/RedGPU/examples/3d/texture/videoTexture/)
+- [RenderTargetTexture 미니맵](/RedGPU/examples/3d/renderTarget/minimap/)
 
 ---
 

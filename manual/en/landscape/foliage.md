@@ -5,7 +5,7 @@ order: 5
 
 # Foliage & Impostors
 
-`RedGPU.Landscape.FoliageManager` streams tens to hundreds of thousands of 3D meshes—such as trees, rocks, and
+`RedGPU.Landscape.Foliage.FoliageManager` streams tens to hundreds of thousands of 3D meshes—such as trees, rocks, and
 shrubs—across sub-cells on the terrain, combining multi-stage mesh LODs with **Octahedral Impostors** for high-speed
 rendering.
 
