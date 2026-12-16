@@ -115,14 +115,26 @@ const renderTestPane = (redGPUContext, emitter) => {
             shapeFolder.addBinding(emitter.shape, 'randomizeDirection', {min: 0, max: 1, step: 0.05});
 
             const updateShapeControls = (type) => {
-                const T = RedGPU.Display.PARTICLE_SHAPE_TYPE;
-                radiusBinding.hidden = !(type === T.SPHERE || type === T.HEMISPHERE || type === T.CONE || type === T.CIRCLE || type === T.CYLINDER);
-                innerRadiusBinding.hidden = type !== T.CIRCLE;
-                angleBinding.hidden = type !== T.CONE;
-                heightBinding.hidden = !(type === T.CONE || type === T.CYLINDER);
-                boxSizeBinding.hidden = type !== T.BOX;
-                shellBinding.hidden = !(type === T.SPHERE || type === T.HEMISPHERE || type === T.CONE || type === T.CIRCLE || type === T.CYLINDER);
-                sourceMeshBinding.hidden = type !== T.MESH;
+                const SHAPE_TYPE = RedGPU.Display.PARTICLE_SHAPE_TYPE;
+                radiusBinding.hidden = !(
+                    type === SHAPE_TYPE.SPHERE ||
+                    type === SHAPE_TYPE.HEMISPHERE ||
+                    type === SHAPE_TYPE.CONE ||
+                    type === SHAPE_TYPE.CIRCLE ||
+                    type === SHAPE_TYPE.CYLINDER
+                );
+                innerRadiusBinding.hidden = type !== SHAPE_TYPE.CIRCLE;
+                angleBinding.hidden = type !== SHAPE_TYPE.CONE;
+                heightBinding.hidden = !(type === SHAPE_TYPE.CONE || type === SHAPE_TYPE.CYLINDER);
+                boxSizeBinding.hidden = type !== SHAPE_TYPE.BOX;
+                shellBinding.hidden = !(
+                    type === SHAPE_TYPE.SPHERE ||
+                    type === SHAPE_TYPE.HEMISPHERE ||
+                    type === SHAPE_TYPE.CONE ||
+                    type === SHAPE_TYPE.CIRCLE ||
+                    type === SHAPE_TYPE.CYLINDER
+                );
+                sourceMeshBinding.hidden = type !== SHAPE_TYPE.MESH;
             };
             updateShapeControls(emitter.shape.type);
             shapeTypeBinding.on('change', (ev) => {
@@ -130,12 +142,12 @@ const renderTestPane = (redGPUContext, emitter) => {
                 emitter.reset();
             });
 
-            const simFolder = pane.addFolder({title: 'Emission', expanded: true});
-            simFolder.addBinding(emitter.emission, 'rate', {min: 100, max: 8000, step: 100});
-            simFolder.addBinding(emitter.emission, 'duration', {min: 0.5, max: 15, step: 0.5});
-            simFolder.addBinding(emitter.emission, 'loop');
-            simFolder.addButton({title: 'Burst (1500)'}).on('click', () => emitter.burst(1500));
-            simFolder.addButton({title: 'Reset'}).on('click', () => emitter.reset());
+            const emissionFolder = pane.addFolder({title: 'Emission', expanded: true});
+            emissionFolder.addBinding(emitter.emission, 'rate', {min: 100, max: 8000, step: 100});
+            emissionFolder.addBinding(emitter.emission, 'duration', {min: 0.5, max: 15, step: 0.5});
+            emissionFolder.addBinding(emitter.emission, 'loop');
+            emissionFolder.addButton({title: 'Burst (1500)'}).on('click', () => emitter.burst(1500));
+            emissionFolder.addButton({title: 'Reset'}).on('click', () => emitter.reset());
 
             const physicsFolder = pane.addFolder({title: 'Physics & Lifecycle', expanded: false});
             physicsFolder.addBinding(state, 'gravityY', {min: -15, max: 15, step: 0.1}).on('change', (ev) => {

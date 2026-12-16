@@ -207,11 +207,11 @@ const applyColorPreset = (emitters, presetName, lutPreview) => {
     });
 
     const cssStops = stops.map(({time, color}) => {
-        const r = Math.round(color[0] * 255);
-        const g = Math.round(color[1] * 255);
-        const b = Math.round(color[2] * 255);
-        const a = Math.max(0.15, color[3]).toFixed(2);
-        return `rgba(${r}, ${g}, ${b}, ${a}) ${(time * 100).toFixed(0)}%`;
+        const red = Math.round(color[0] * 255);
+        const green = Math.round(color[1] * 255);
+        const blue = Math.round(color[2] * 255);
+        const alpha = Math.max(0.15, color[3]).toFixed(2);
+        return `rgba(${red}, ${green}, ${blue}, ${alpha}) ${(time * 100).toFixed(0)}%`;
     }).join(', ');
     lutPreview.bar.style.backgroundImage = `linear-gradient(90deg, ${cssStops})`;
 };
@@ -226,8 +226,8 @@ const renderTestPane = (redGPUContext, emitters, textures, lutPreview) => {
                 rate: 450,
             };
 
-            const matFolder = pane.addFolder({title: 'ParticleMaterial & Color LUT', expanded: true});
-            matFolder.addBinding(state, 'preset', {
+            const materialFolder = pane.addFolder({title: 'ParticleMaterial & Color LUT', expanded: true});
+            materialFolder.addBinding(state, 'preset', {
                 options: {
                     'Fire to Smoke': 'Fire to Smoke',
                     Fire: 'Fire',
@@ -239,12 +239,12 @@ const renderTestPane = (redGPUContext, emitters, textures, lutPreview) => {
             }).on('change', (ev) => {
                 applyColorPreset(emitters, ev.value, lutPreview);
             });
-            matFolder.addBinding(state, 'opacity', {min: 0, max: 1, step: 0.05}).on('change', (ev) => {
+            materialFolder.addBinding(state, 'opacity', {min: 0, max: 1, step: 0.05}).on('change', (ev) => {
                 emitters.forEach((emitter) => {
                     emitter.material.opacity = ev.value;
                 });
             });
-            matFolder.addBinding(state, 'texture', {
+            materialFolder.addBinding(state, 'texture', {
                 options: {
                     smoke_puff: 'smoke_puff',
                     soft_glow: 'soft_glow',
@@ -252,22 +252,22 @@ const renderTestPane = (redGPUContext, emitters, textures, lutPreview) => {
                     particle: 'particle',
                 }
             }).on('change', (ev) => {
-                const tex = textures[ev.value];
+                const texture = textures[ev.value];
                 emitters.forEach((emitter) => {
-                    emitter.material.diffuseTexture = tex;
+                    emitter.material.diffuseTexture = texture;
                 });
             });
 
-            const simFolder = pane.addFolder({title: 'Emission', expanded: true});
-            simFolder.addBinding(state, 'rate', {min: 50, max: 2000, step: 50}).on('change', (ev) => {
+            const emissionFolder = pane.addFolder({title: 'Emission', expanded: true});
+            emissionFolder.addBinding(state, 'rate', {min: 50, max: 2000, step: 50}).on('change', (ev) => {
                 emitters.forEach((emitter) => {
                     emitter.emission.rate = ev.value;
                 });
             });
-            simFolder.addButton({title: 'Burst (500)'}).on('click', () => {
+            emissionFolder.addButton({title: 'Burst (500)'}).on('click', () => {
                 emitters.forEach((emitter) => emitter.burst(500));
             });
-            simFolder.addButton({title: 'Reset'}).on('click', () => {
+            emissionFolder.addButton({title: 'Reset'}).on('click', () => {
                 emitters.forEach((emitter) => emitter.reset());
             });
         }

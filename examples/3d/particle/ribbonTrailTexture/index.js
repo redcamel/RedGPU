@@ -108,11 +108,11 @@ RedGPU.init(
         const scene = new RedGPU.Display.Scene();
         scene.useBackgroundColor = true;
 
-        const dirLight = new RedGPU.Light.DirectionalLight();
-        dirLight.x = 6;
-        dirLight.y = 10;
-        dirLight.z = 8;
-        scene.lightManager.addDirectionalLight(dirLight);
+        const directionalLight = new RedGPU.Light.DirectionalLight();
+        directionalLight.x = 6;
+        directionalLight.y = 10;
+        directionalLight.z = 8;
+        scene.lightManager.addDirectionalLight(directionalLight);
 
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
         view.grid = true;
@@ -179,34 +179,34 @@ RedGPU.init(
             'Energy Streak': '#c58cff',
         };
 
-        const applyPreset = (name) => {
-            const p = TEXTURE_PRESETS[name];
-            scene.backgroundColor.setColorByHEX(p.bg);
-            trail.material.diffuseTexture = textures[name];
-            trail.material.blendMode = p.blendMode;
-            trail.material.uvTileX = p.uvTileX;
-            trail.material.uvScrollSpeed = p.uvScrollSpeed;
-            trail.startWidth = p.startWidth;
-            trail.endWidth = p.endWidth;
-            trail.colorOverLifetime.setGradient(p.gradient);
-            tipMarker.material.color.setColorByHEX(tipColors[name]);
-            preview.update(name, p.url);
+        const applyPreset = (presetName) => {
+            const preset = TEXTURE_PRESETS[presetName];
+            scene.backgroundColor.setColorByHEX(preset.bg);
+            trail.material.diffuseTexture = textures[presetName];
+            trail.material.blendMode = preset.blendMode;
+            trail.material.uvTileX = preset.uvTileX;
+            trail.material.uvScrollSpeed = preset.uvScrollSpeed;
+            trail.startWidth = preset.startWidth;
+            trail.endWidth = preset.endWidth;
+            trail.colorOverLifetime.setGradient(preset.gradient);
+            tipMarker.material.color.setColorByHEX(tipColors[presetName]);
+            preview.update(presetName, preset.url);
         };
 
         applyPreset('Lightning Arc');
 
-        let simTime = 0;
-        let prevMs = 0;
+        let simulationTime = 0;
+        let previousFrameTime = 0;
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
-            const dt = prevMs > 0 ? Math.min(0.05, (time - prevMs) * 0.001) : 0.016;
-            prevMs = time;
-            simTime += dt * state.speed;
+            const deltaTime = previousFrameTime > 0 ? Math.min(0.05, (time - previousFrameTime) * 0.001) : 0.016;
+            previousFrameTime = time;
+            simulationTime += deltaTime * state.speed;
 
             // 유려한 8자 검무 스윙 (텍스처 UV 스크롤 및 속성별 검기 비교 최적화)
-            swordRoot.rotationY = simTime * 195;
-            swordRoot.rotationX = 58 + Math.sin(simTime * 2.6) * 32;
-            swordRoot.rotationZ = Math.cos(simTime * 1.9) * 28;
+            swordRoot.rotationY = simulationTime * 195;
+            swordRoot.rotationX = 58 + Math.sin(simulationTime * 2.6) * 32;
+            swordRoot.rotationZ = Math.cos(simulationTime * 1.9) * 28;
         });
 
         renderTestPane(redGPUContext, trail, state, applyPreset, preview);

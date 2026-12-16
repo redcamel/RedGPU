@@ -117,10 +117,10 @@ const renderTestPane = (redGPUContext, emitter) => {
                 lifetimeRange: '',
             };
             const syncPresetInfo = () => {
-                const s = emitter.shape;
-                presetInfo.shape = s.type === RedGPU.Display.PARTICLE_SHAPE_TYPE.CONE
-                    ? `cone (r:${s.radius}, angle:${s.angle}°)`
-                    : `box (${s.boxSize.join(' x ')})`;
+                const shape = emitter.shape;
+                presetInfo.shape = shape.type === RedGPU.Display.PARTICLE_SHAPE_TYPE.CONE
+                    ? `cone (r:${shape.radius}, angle:${shape.angle}°)`
+                    : `box (${shape.boxSize.join(' x ')})`;
                 presetInfo.speedRange = `${emitter.speedRange[0]} ~ ${emitter.speedRange[1]} m/s`;
                 presetInfo.gravity = `[${emitter.gravity.join(', ')}]`;
                 presetInfo.sizeRange = `${emitter.startSizeRange[0]}~${emitter.startSizeRange[1]} -> ${emitter.endSizeRange[0]}~${emitter.endSizeRange[1]}`;

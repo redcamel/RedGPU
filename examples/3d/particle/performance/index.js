@@ -30,19 +30,19 @@ RedGPU.init(
         };
 
         const clearEmitters = () => {
-            for (const em of state.activeEmitters) {
-                scene.removeChild(em);
-                em.destroy();
+            for (const emitter of state.activeEmitters) {
+                scene.removeChild(emitter);
+                emitter.destroy();
             }
             state.activeEmitters.length = 0;
         };
 
-        const createEmitter = (maxCount, x, y, z, gradient) => {
-            const emitter = new RedGPU.Display.ParticleEmitter(redGPUContext, {maxCount});
+        const createEmitter = (maxParticles, x, y, z, gradient) => {
+            const emitter = new RedGPU.Display.ParticleEmitter(redGPUContext, {maxParticles});
             emitter.setPosition(x, y, z);
             emitter.shape.type = RedGPU.Display.PARTICLE_SHAPE_TYPE.SPHERE;
             emitter.shape.radius = 2.6;
-            emitter.emission.rate = Math.floor(maxCount / 3.2);
+            emitter.emission.rate = Math.floor(maxParticles / 3.2);
             emitter.lifetimeRange = [2.4, 3.8];
             emitter.speedRange = [0.6, 2.4];
             emitter.startSizeRange = [0.09, 0.16];
@@ -54,20 +54,20 @@ RedGPU.init(
             emitter.forces.curlNoiseScrollSpeed = 0.35;
             emitter.colorOverLifetime.setGradient(gradient);
             scene.addChild(emitter);
-            emitter.burst(Math.floor(maxCount * 0.4));
+            emitter.burst(Math.floor(maxParticles * 0.4));
             state.activeEmitters.push(emitter);
             return emitter;
         };
 
         const applyPreset = (name) => {
             clearEmitters();
-            const cyanGrad = [
+            const cyanGradient = [
                 {time: 0.0, color: [0.9, 1.0, 1.0, 0.0]},
                 {time: 0.15, color: [0.22, 0.85, 1.0, 0.9]},
                 {time: 0.7, color: [0.5, 0.22, 1.0, 0.65]},
                 {time: 1.0, color: [0.1, 0.04, 0.35, 0.0]},
             ];
-            const fireGrad = [
+            const fireGradient = [
                 {time: 0.0, color: [1.0, 0.98, 0.8, 0.0]},
                 {time: 0.2, color: [1.0, 0.55, 0.12, 0.9]},
                 {time: 0.75, color: [0.9, 0.12, 0.25, 0.65]},
@@ -75,11 +75,11 @@ RedGPU.init(
             ];
 
             if (name === '50k Single Vortex') {
-                createEmitter(50000, 0, 2.5, 0, cyanGrad);
+                createEmitter(50000, 0, 2.5, 0, cyanGradient);
             } else if (name === '100k Single Vortex') {
-                createEmitter(100000, 0, 2.5, 0, cyanGrad);
+                createEmitter(100000, 0, 2.5, 0, cyanGradient);
             } else if (name === '200k Single Vortex') {
-                createEmitter(200000, 0, 2.5, 0, fireGrad);
+                createEmitter(200000, 0, 2.5, 0, fireGradient);
             } else {
                 // 4 x 25k Multi-Emitter (Shared ComputePipeline)
                 const offsets = [
@@ -88,8 +88,8 @@ RedGPU.init(
                     [-6, 2.5, 4],
                     [6, 2.5, 4],
                 ];
-                offsets.forEach(([x, y, z], idx) => {
-                    createEmitter(25000, x, y, z, idx % 2 === 0 ? cyanGrad : fireGrad);
+                offsets.forEach(([x, y, z], index) => {
+                    createEmitter(25000, x, y, z, index % 2 === 0 ? cyanGradient : fireGradient);
                 });
             }
         };
@@ -125,10 +125,10 @@ const renderTestPane = (redGPUContext, state, applyPreset) => {
                 applyPreset(ev.value);
             });
             folder.addButton({title: 'Burst All (+10k)'}).on('click', () => {
-                state.activeEmitters.forEach((em) => em.burst(10000));
+                state.activeEmitters.forEach((emitter) => emitter.burst(10000));
             });
             folder.addButton({title: 'Reset All'}).on('click', () => {
-                state.activeEmitters.forEach((em) => em.reset());
+                state.activeEmitters.forEach((emitter) => emitter.reset());
             });
         }
     });

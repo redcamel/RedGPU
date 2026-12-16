@@ -12,9 +12,9 @@ import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js";
 const canvas = document.createElement('canvas');
 document.body.appendChild(canvas);
 
-const smoothstep = (edge0, edge1, x) => {
-    const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
-    return t * t * (3 - 2 * t);
+const smoothstep = (edge0, edge1, value) => {
+    const normalized = Math.max(0, Math.min(1, (value - edge0) / (edge1 - edge0)));
+    return normalized * normalized * (3 - 2 * normalized);
 };
 
 RedGPU.init(
@@ -29,11 +29,11 @@ RedGPU.init(
         scene.backgroundColor.setColorByHEX('#07090f');
         scene.useBackgroundColor = true;
 
-        const dirLight = new RedGPU.Light.DirectionalLight();
-        dirLight.x = 6;
-        dirLight.y = 10;
-        dirLight.z = 8;
-        scene.lightManager.addDirectionalLight(dirLight);
+        const directionalLight = new RedGPU.Light.DirectionalLight();
+        directionalLight.x = 6;
+        directionalLight.y = 10;
+        directionalLight.z = 8;
+        scene.lightManager.addDirectionalLight(directionalLight);
 
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
         view.grid = true;
@@ -65,23 +65,23 @@ RedGPU.init(
             blendMode: RedGPU.Display.PARTICLE_BLEND_MODE.ADDITIVE,
         };
 
-        let activeRig = swordRig;
-        let simTime = 0;
-        let prevFrameMs = 0;
+        let activeScenario = swordRig;
+        let simulationTime = 0;
+        let previousFrameTime = 0;
 
-        const setScenario = (name) => {
-            for (const [key, rig] of Object.entries(scenarios)) {
-                const isActive = key === name;
-                rig.setActive(isActive);
-                if (!isActive) rig.clear();
+        const setScenario = (scenarioName) => {
+            for (const [key, scenario] of Object.entries(scenarios)) {
+                const isActive = key === scenarioName;
+                scenario.setActive(isActive);
+                if (!isActive) scenario.clear();
             }
-            activeRig = scenarios[name];
-            if (name === 'Sword Slash') {
+            activeScenario = scenarios[scenarioName];
+            if (scenarioName === 'Sword Slash') {
                 state.lifetime = 0.36;
                 state.startWidth = 1.35;
                 state.uvScrollSpeed = 2.2;
                 controller.distance = 13;
-            } else if (name === 'Homing Missiles') {
+            } else if (scenarioName === 'Homing Missiles') {
                 state.lifetime = 0.85;
                 state.startWidth = 0.72;
                 state.uvScrollSpeed = 3.0;
@@ -92,20 +92,20 @@ RedGPU.init(
                 state.uvScrollSpeed = 1.6;
                 controller.distance = 17;
             }
-            activeRig.applyParams(state);
+            activeScenario.applyParams(state);
         };
 
         setScenario('Sword Slash');
 
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
-            const dt = prevFrameMs > 0 ? Math.min(0.05, (time - prevFrameMs) * 0.001) : 0.016;
-            prevFrameMs = time;
-            simTime += dt * state.speed;
-            activeRig.update(simTime);
+            const deltaTime = previousFrameTime > 0 ? Math.min(0.05, (time - previousFrameTime) * 0.001) : 0.016;
+            previousFrameTime = time;
+            simulationTime += deltaTime * state.speed;
+            activeScenario.update(simulationTime);
         });
 
-        renderTestPane(redGPUContext, state, setScenario, () => activeRig);
+        renderTestPane(redGPUContext, state, setScenario, () => activeScenario);
     },
     (failReason) => {
         console.error('Initialization failed:', failReason);
@@ -191,7 +191,7 @@ const createSwordSlashScenario = (redGPUContext, scene, streakTexture) => {
     scene.addChild(coreTrail);
 
     // 베기 정점에서 터지는 타격 스파크 (Stretched Billboard)
-    const hitSparks = new RedGPU.Display.ParticleEmitter(redGPUContext, {maxCount: 300});
+    const hitSparks = new RedGPU.Display.ParticleEmitter(redGPUContext, {maxParticles: 300});
     hitSparks.renderMode = RedGPU.Display.PARTICLE_RENDER_MODE.STRETCHED_BILLBOARD;
     hitSparks.stretchLengthScale = 0.6;
     hitSparks.stretchSpeedScale = 0.22;
@@ -212,43 +212,43 @@ const createSwordSlashScenario = (redGPUContext, scene, streakTexture) => {
     scene.addChild(hitSparks);
 
     const trails = [outerTrail, coreTrail];
-    let lastBurstComboIdx = -1;
+    let lastBurstComboIndex = -1;
 
     return {
-        setActive: (v) => {
-            root.visible = v;
-            outerTrail.visible = v;
-            coreTrail.visible = v;
-            hitSparks.visible = v;
+        setActive: (isActive) => {
+            root.visible = isActive;
+            outerTrail.visible = isActive;
+            coreTrail.visible = isActive;
+            hitSparks.visible = isActive;
         },
         clear: () => {
             outerTrail.clear();
             coreTrail.clear();
             hitSparks.reset();
-            lastBurstComboIdx = -1;
+            lastBurstComboIndex = -1;
         },
-        applyParams: (p) => {
-            outerTrail.lifetime = p.lifetime;
-            coreTrail.lifetime = p.lifetime * 0.72;
-            outerTrail.startWidth = p.startWidth;
-            coreTrail.startWidth = p.startWidth * 0.36;
-            trails.forEach((tr) => {
-                tr.endWidth = p.endWidth;
-                tr.useCameraFacing = p.useCameraFacing;
-                tr.material.uvScrollSpeed = p.uvScrollSpeed;
-                tr.material.blendMode = p.blendMode;
+        applyParams: (params) => {
+            outerTrail.lifetime = params.lifetime;
+            coreTrail.lifetime = params.lifetime * 0.72;
+            outerTrail.startWidth = params.startWidth;
+            coreTrail.startWidth = params.startWidth * 0.36;
+            trails.forEach((trail) => {
+                trail.endWidth = params.endWidth;
+                trail.useCameraFacing = params.useCameraFacing;
+                trail.material.uvScrollSpeed = params.uvScrollSpeed;
+                trail.material.blendMode = params.blendMode;
             });
         },
-        update: (t) => {
+        update: (elapsedSeconds) => {
             // 3연타 검기 콤보 (각 타격 0.95초)
-            const stepDur = 0.95;
-            const comboIndex = Math.floor(t / stepDur);
+            const stepDuration = 0.95;
+            const comboIndex = Math.floor(elapsedSeconds / stepDuration);
             const stage = comboIndex % 3;
-            const localT = (t % stepDur) / stepDur;
+            const localProgress = (elapsedSeconds % stepDuration) / stepDuration;
 
             // 0.16 ~ 0.56 구간만 고속 베기 + 트레일 활성화
-            const swing = smoothstep(0.16, 0.56, localT);
-            const isSwinging = localT >= 0.14 && localT <= 0.62;
+            const swing = smoothstep(0.16, 0.56, localProgress);
+            const isSwinging = localProgress >= 0.14 && localProgress <= 0.62;
             outerTrail.emitting = isSwinging;
             coreTrail.emitting = isSwinging;
 
@@ -270,10 +270,10 @@ const createSwordSlashScenario = (redGPUContext, scene, streakTexture) => {
             }
 
             // 베기 정점 통과 시 타격 스파크 버스트
-            if (localT >= 0.36 && lastBurstComboIdx !== comboIndex) {
-                lastBurstComboIdx = comboIndex;
-                const m = tipMarker.modelMatrix;
-                hitSparks.setPosition(m[12], m[13], m[14]);
+            if (localProgress >= 0.36 && lastBurstComboIndex !== comboIndex) {
+                lastBurstComboIndex = comboIndex;
+                const tipMatrix = tipMarker.modelMatrix;
+                hitSparks.setPosition(tipMatrix[12], tipMatrix[13], tipMatrix[14]);
                 hitSparks.burst(28);
             }
         },
@@ -285,9 +285,9 @@ const createMissileScenario = (redGPUContext, scene, streakTexture) => {
     const trails = [];
     const thrusters = [];
 
-    const bodyGeo = new RedGPU.Primitive.Cylinder(redGPUContext, 0.16, 0.16, 1.35, 12);
-    const noseGeo = new RedGPU.Primitive.Cylinder(redGPUContext, 0.01, 0.16, 0.45, 12);
-    const bodyMat = new RedGPU.Material.PhongMaterial(redGPUContext, '#cfd8e6');
+    const bodyGeometry = new RedGPU.Primitive.Cylinder(redGPUContext, 0.16, 0.16, 1.35, 12);
+    const noseGeometry = new RedGPU.Primitive.Cylinder(redGPUContext, 0.01, 0.16, 0.45, 12);
+    const bodyMaterial = new RedGPU.Material.PhongMaterial(redGPUContext, '#cfd8e6');
     const noseColors = ['#ff5533', '#33c8ff'];
     const gradients = [
         [
@@ -308,13 +308,13 @@ const createMissileScenario = (redGPUContext, scene, streakTexture) => {
         const holder = new RedGPU.Display.Group3D();
         scene.addChild(holder);
 
-        const body = new RedGPU.Display.Mesh(redGPUContext, bodyGeo, bodyMat);
+        const body = new RedGPU.Display.Mesh(redGPUContext, bodyGeometry, bodyMaterial);
         body.rotationX = 90;
         holder.addChild(body);
 
         const nose = new RedGPU.Display.Mesh(
             redGPUContext,
-            noseGeo,
+            noseGeometry,
             new RedGPU.Material.PhongMaterial(redGPUContext, noseColors[i])
         );
         nose.rotationX = 90;
@@ -337,7 +337,7 @@ const createMissileScenario = (redGPUContext, scene, streakTexture) => {
         trail.colorOverLifetime.setGradient(gradients[i]);
         scene.addChild(trail);
 
-        const thruster = new RedGPU.Display.ParticleEmitter(redGPUContext, {maxCount: 200});
+        const thruster = new RedGPU.Display.ParticleEmitter(redGPUContext, {maxParticles: 200});
         thruster.shape.type = RedGPU.Display.PARTICLE_SHAPE_TYPE.POINT;
         thruster.emission.rate = 55;
         thruster.lifetimeRange = [0.18, 0.35];
@@ -353,56 +353,56 @@ const createMissileScenario = (redGPUContext, scene, streakTexture) => {
         thrusters.push(thruster);
     }
 
-    const evalPos = (idx, t) => {
-        const phase = idx * Math.PI;
-        const x = Math.sin(t * 1.45 + phase) * 7.2;
-        const y = 3.2 + Math.sin(t * 2.9 + phase * 0.5) * 2.1;
-        const z = Math.cos(t * 1.45 + phase) * 5.8 + Math.sin(t * 0.8 + phase) * 2.2;
+    const evaluatePosition = (missileIndex, elapsedSeconds) => {
+        const phase = missileIndex * Math.PI;
+        const x = Math.sin(elapsedSeconds * 1.45 + phase) * 7.2;
+        const y = 3.2 + Math.sin(elapsedSeconds * 2.9 + phase * 0.5) * 2.1;
+        const z = Math.cos(elapsedSeconds * 1.45 + phase) * 5.8 + Math.sin(elapsedSeconds * 0.8 + phase) * 2.2;
         return [x, y, z];
     };
 
     return {
-        setActive: (v) => {
-            missiles.forEach((m) => {
-                m.holder.visible = v;
+        setActive: (isActive) => {
+            missiles.forEach((missile) => {
+                missile.holder.visible = isActive;
             });
-            trails.forEach((tr) => {
-                tr.visible = v;
+            trails.forEach((trail) => {
+                trail.visible = isActive;
             });
-            thrusters.forEach((em) => {
-                em.visible = v;
-                em.emission.rate = v ? 55 : 0;
+            thrusters.forEach((emitter) => {
+                emitter.visible = isActive;
+                emitter.emission.rate = isActive ? 55 : 0;
             });
         },
         clear: () => {
-            trails.forEach((tr) => tr.clear());
-            thrusters.forEach((em) => em.reset());
+            trails.forEach((trail) => trail.clear());
+            thrusters.forEach((emitter) => emitter.reset());
         },
-        applyParams: (p) => {
-            trails.forEach((tr) => {
-                tr.lifetime = p.lifetime;
-                tr.startWidth = p.startWidth;
-                tr.endWidth = p.endWidth;
-                tr.useCameraFacing = p.useCameraFacing;
-                tr.material.uvScrollSpeed = p.uvScrollSpeed;
-                tr.material.blendMode = p.blendMode;
+        applyParams: (params) => {
+            trails.forEach((trail) => {
+                trail.lifetime = params.lifetime;
+                trail.startWidth = params.startWidth;
+                trail.endWidth = params.endWidth;
+                trail.useCameraFacing = params.useCameraFacing;
+                trail.material.uvScrollSpeed = params.uvScrollSpeed;
+                trail.material.blendMode = params.blendMode;
             });
         },
-        update: (t) => {
-            const RAD2DEG = 180 / Math.PI;
+        update: (elapsedSeconds) => {
+            const RAD_TO_DEG = 180 / Math.PI;
             for (let i = 0; i < missiles.length; i++) {
-                const [x, y, z] = evalPos(i, t);
-                const [nx, ny, nz] = evalPos(i, t + 0.04);
-                const dx = nx - x;
-                const dy = ny - y;
-                const dz = nz - z;
+                const [x, y, z] = evaluatePosition(i, elapsedSeconds);
+                const [nextX, nextY, nextZ] = evaluatePosition(i, elapsedSeconds + 0.04);
+                const deltaX = nextX - x;
+                const deltaY = nextY - y;
+                const deltaZ = nextZ - z;
                 const holder = missiles[i].holder;
                 holder.setPosition(x, y, z);
-                holder.rotationY = Math.atan2(dx, dz) * RAD2DEG;
-                holder.rotationX = -Math.atan2(dy, Math.hypot(dx, dz)) * RAD2DEG;
+                holder.rotationY = Math.atan2(deltaX, deltaZ) * RAD_TO_DEG;
+                holder.rotationX = -Math.atan2(deltaY, Math.hypot(deltaX, deltaZ)) * RAD_TO_DEG;
 
-                const nm = missiles[i].nozzle.modelMatrix;
-                thrusters[i].setPosition(nm[12], nm[13], nm[14]);
+                const nozzleMatrix = missiles[i].nozzle.modelMatrix;
+                thrusters[i].setPosition(nozzleMatrix[12], nozzleMatrix[13], nozzleMatrix[14]);
             }
         },
     };
@@ -410,11 +410,11 @@ const createMissileScenario = (redGPUContext, scene, streakTexture) => {
 
 const createOrbScenario = (redGPUContext, scene, streakTexture) => {
     const colors = ['#7ef9ff', '#ff9d4d', '#6bffb8'];
-    const sphereGeo = new RedGPU.Primitive.Sphere(redGPUContext, 0.24, 16, 16);
+    const sphereGeometry = new RedGPU.Primitive.Sphere(redGPUContext, 0.24, 16, 16);
     const orbs = colors.map((hex) => {
         const orb = new RedGPU.Display.Mesh(
             redGPUContext,
-            sphereGeo,
+            sphereGeometry,
             new RedGPU.Material.ColorMaterial(redGPUContext, hex)
         );
         scene.addChild(orb);
@@ -439,7 +439,7 @@ const createOrbScenario = (redGPUContext, scene, streakTexture) => {
         ],
     ];
 
-    const trails = orbs.map((orb, idx) => {
+    const trails = orbs.map((orb, index) => {
         const trail = new RedGPU.Display.RibbonTrail(redGPUContext, 128);
         trail.target = orb;
         trail.lifetime = 0.7;
@@ -449,40 +449,40 @@ const createOrbScenario = (redGPUContext, scene, streakTexture) => {
         trail.material.diffuseTexture = streakTexture;
         trail.material.uvTileX = 1.8;
         trail.material.uvScrollSpeed = 1.6;
-        trail.colorOverLifetime.setGradient(gradients[idx]);
+        trail.colorOverLifetime.setGradient(gradients[index]);
         scene.addChild(trail);
         return trail;
     });
 
     return {
-        setActive: (v) => {
-            orbs.forEach((o) => {
-                o.visible = v;
+        setActive: (isActive) => {
+            orbs.forEach((orb) => {
+                orb.visible = isActive;
             });
-            trails.forEach((tr) => {
-                tr.visible = v;
-            });
-        },
-        clear: () => trails.forEach((tr) => tr.clear()),
-        applyParams: (p) => {
-            trails.forEach((tr) => {
-                tr.lifetime = p.lifetime;
-                tr.startWidth = p.startWidth;
-                tr.endWidth = p.endWidth;
-                tr.useCameraFacing = p.useCameraFacing;
-                tr.material.uvScrollSpeed = p.uvScrollSpeed;
-                tr.material.blendMode = p.blendMode;
+            trails.forEach((trail) => {
+                trail.visible = isActive;
             });
         },
-        update: (t) => {
-            orbs[0].setPosition(Math.sin(t * 2.2) * 5.2, 2.8 + Math.sin(t * 4.4) * 1.9, Math.cos(t * 2.2) * 5.2);
-            orbs[1].setPosition(Math.cos(t * 2.8 + 1.2) * 4.6, 2.8 + Math.cos(t * 3.6) * 2.1, Math.sin(t * 2.8 + 1.2) * 4.6);
-            orbs[2].setPosition(Math.cos(t * 4.8) * 6.4, 0.9 + Math.sin(t * 2.4) * 0.6, Math.sin(t * 4.8) * 6.4);
+        clear: () => trails.forEach((trail) => trail.clear()),
+        applyParams: (params) => {
+            trails.forEach((trail) => {
+                trail.lifetime = params.lifetime;
+                trail.startWidth = params.startWidth;
+                trail.endWidth = params.endWidth;
+                trail.useCameraFacing = params.useCameraFacing;
+                trail.material.uvScrollSpeed = params.uvScrollSpeed;
+                trail.material.blendMode = params.blendMode;
+            });
+        },
+        update: (elapsedSeconds) => {
+            orbs[0].setPosition(Math.sin(elapsedSeconds * 2.2) * 5.2, 2.8 + Math.sin(elapsedSeconds * 4.4) * 1.9, Math.cos(elapsedSeconds * 2.2) * 5.2);
+            orbs[1].setPosition(Math.cos(elapsedSeconds * 2.8 + 1.2) * 4.6, 2.8 + Math.cos(elapsedSeconds * 3.6) * 2.1, Math.sin(elapsedSeconds * 2.8 + 1.2) * 4.6);
+            orbs[2].setPosition(Math.cos(elapsedSeconds * 4.8) * 6.4, 0.9 + Math.sin(elapsedSeconds * 2.4) * 0.6, Math.sin(elapsedSeconds * 4.8) * 6.4);
         },
     };
 };
 
-const renderTestPane = (redGPUContext, state, setScenario, getActiveRig) => {
+const renderTestPane = (redGPUContext, state, setScenario, getActiveScenario) => {
     new RedGPUExampleHelper(redGPUContext, {
         gui: (pane) => {
             const folder = pane.addFolder({title: 'Ribbon Trail', expanded: true});
@@ -497,21 +497,21 @@ const renderTestPane = (redGPUContext, state, setScenario, getActiveRig) => {
                 pane.refresh();
             });
 
-            const sync = () => getActiveRig().applyParams(state);
+            const syncParams = () => getActiveScenario().applyParams(state);
             folder.addBinding(state, 'speed', {min: 0.0, max: 2.5, step: 0.1});
-            folder.addBinding(state, 'lifetime', {min: 0.1, max: 2.0, step: 0.02}).on('change', sync);
-            folder.addBinding(state, 'startWidth', {min: 0.1, max: 2.5, step: 0.05}).on('change', sync);
-            folder.addBinding(state, 'endWidth', {min: 0.0, max: 1.0, step: 0.05}).on('change', sync);
-            folder.addBinding(state, 'uvScrollSpeed', {min: -5.0, max: 5.0, step: 0.2}).on('change', sync);
-            folder.addBinding(state, 'useCameraFacing').on('change', sync);
+            folder.addBinding(state, 'lifetime', {min: 0.1, max: 2.0, step: 0.02}).on('change', syncParams);
+            folder.addBinding(state, 'startWidth', {min: 0.1, max: 2.5, step: 0.05}).on('change', syncParams);
+            folder.addBinding(state, 'endWidth', {min: 0.0, max: 1.0, step: 0.05}).on('change', syncParams);
+            folder.addBinding(state, 'uvScrollSpeed', {min: -5.0, max: 5.0, step: 0.2}).on('change', syncParams);
+            folder.addBinding(state, 'useCameraFacing').on('change', syncParams);
             folder.addBinding(state, 'blendMode', {
                 options: {
                     Additive: RedGPU.Display.PARTICLE_BLEND_MODE.ADDITIVE,
                     Alpha: RedGPU.Display.PARTICLE_BLEND_MODE.ALPHA,
                     Premultiplied: RedGPU.Display.PARTICLE_BLEND_MODE.PREMULTIPLIED,
                 }
-            }).on('change', sync);
-            folder.addButton({title: 'Clear'}).on('click', () => getActiveRig().clear());
+            }).on('change', syncParams);
+            folder.addButton({title: 'Clear'}).on('click', () => getActiveScenario().clear());
         }
     });
 };
