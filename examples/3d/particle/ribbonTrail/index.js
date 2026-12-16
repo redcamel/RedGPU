@@ -99,9 +99,9 @@ RedGPU.init(
         setScenario('Sword Slash');
 
         const renderer = new RedGPU.Renderer();
-        renderer.start(redGPUContext, (timeMs) => {
-            const dt = prevFrameMs > 0 ? Math.min(0.05, (timeMs - prevFrameMs) * 0.001) : 0.016;
-            prevFrameMs = timeMs;
+        renderer.start(redGPUContext, (time) => {
+            const dt = prevFrameMs > 0 ? Math.min(0.05, (time - prevFrameMs) * 0.001) : 0.016;
+            prevFrameMs = time;
             simTime += dt * state.speed;
             activeRig.update(simTime);
         });

@@ -9,6 +9,50 @@
           name="description">
     <link href="../../../assets/logo/favicon.ico" rel="icon" type="image/x-icon">
     <link href="../../../assets/css/example.css" rel="stylesheet">
+    <style>
+        .sheet-preview {
+            position: fixed;
+            left: 20px;
+            top: 80px;
+            padding: 8px;
+            background: rgba(10, 14, 22, 0.84);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 8px;
+            backdrop-filter: blur(6px);
+            z-index: 10;
+            pointer-events: none;
+            font-family: monospace;
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 11px;
+        }
+
+        .sheet-preview-title {
+            margin-bottom: 6px;
+        }
+
+        .sheet-preview-frame {
+            position: relative;
+            width: 160px;
+            height: 160px;
+            background: #05070c;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .sheet-preview-img {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .sheet-preview-grid {
+            position: absolute;
+            inset: 0;
+            background-image: linear-gradient(to right, rgba(255, 255, 255, 0.22) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.22) 1px, transparent 1px);
+            background-size: 25% 25%;
+        }
+    </style>
     <script src="./index.js" type="module"></script>
 </head>
 <body>

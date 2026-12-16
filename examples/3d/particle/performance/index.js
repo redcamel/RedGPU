@@ -97,7 +97,8 @@ RedGPU.init(
         applyPreset(state.preset);
 
         const renderer = new RedGPU.Renderer();
-        renderer.start(redGPUContext);
+        renderer.start(redGPUContext, (time) => {
+        });
 
         renderTestPane(redGPUContext, state, applyPreset);
     },

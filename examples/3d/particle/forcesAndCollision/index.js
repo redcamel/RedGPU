@@ -157,7 +157,8 @@ RedGPU.init(
         applyPreset('Bouncing Sparks');
 
         const renderer = new RedGPU.Renderer();
-        renderer.start(redGPUContext);
+        renderer.start(redGPUContext, (time) => {
+        });
 
         renderTestPane(redGPUContext, scene, emitter, applyPreset);
     },

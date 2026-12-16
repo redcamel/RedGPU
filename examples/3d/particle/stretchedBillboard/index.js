@@ -30,7 +30,8 @@ RedGPU.init(
         const emitter = createStretchedEmitter(redGPUContext, scene);
 
         const renderer = new RedGPU.Renderer();
-        renderer.start(redGPUContext);
+        renderer.start(redGPUContext, (time) => {
+        });
 
         renderTestPane(redGPUContext, emitter);
     },

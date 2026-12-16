@@ -37,47 +37,21 @@ const PRESETS = {
 
 const createSheetPreviewOverlay = () => {
     const wrapper = document.createElement('div');
-    wrapper.style.cssText = [
-        'position: fixed',
-        'left: 20px',
-        'top: 80px',
-        'padding: 8px',
-        'background: rgba(10, 14, 22, 0.84)',
-        'border: 1px solid rgba(255, 255, 255, 0.16)',
-        'border-radius: 8px',
-        'backdrop-filter: blur(6px)',
-        'z-index: 10',
-        'pointer-events: none',
-        'font-family: monospace',
-        'color: rgba(255, 255, 255, 0.85)',
-        'font-size: 11px',
-    ].join(';');
+    wrapper.className = 'sheet-preview';
 
     const title = document.createElement('div');
-    title.style.marginBottom = '6px';
+    title.className = 'sheet-preview-title';
     wrapper.appendChild(title);
 
     const frame = document.createElement('div');
-    frame.style.cssText = [
-        'position: relative',
-        'width: 160px',
-        'height: 160px',
-        'background: #05070c',
-        'border-radius: 4px',
-        'overflow: hidden',
-    ].join(';');
+    frame.className = 'sheet-preview-frame';
 
     const img = document.createElement('img');
-    img.style.cssText = 'display: block; width: 100%; height: 100%;';
+    img.className = 'sheet-preview-img';
     frame.appendChild(img);
 
     const grid = document.createElement('div');
-    grid.style.cssText = [
-        'position: absolute',
-        'inset: 0',
-        'background-image: linear-gradient(to right, rgba(255,255,255,0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.22) 1px, transparent 1px)',
-        'background-size: 25% 25%',
-    ].join(';');
+    grid.className = 'sheet-preview-grid';
     frame.appendChild(grid);
 
     wrapper.appendChild(frame);
@@ -194,7 +168,8 @@ RedGPU.init(
         applyPreset('Explosion (4x4)');
 
         const renderer = new RedGPU.Renderer();
-        renderer.start(redGPUContext);
+        renderer.start(redGPUContext, (time) => {
+        });
 
         renderTestPane(redGPUContext, emitter, applyPreset, previewOverlay);
     },

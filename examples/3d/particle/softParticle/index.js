@@ -38,7 +38,8 @@ RedGPU.init(
         const emitter = createSoftSmokeEmitter(redGPUContext, scene);
 
         const renderer = new RedGPU.Renderer();
-        renderer.start(redGPUContext);
+        renderer.start(redGPUContext, (time) => {
+        });
 
         renderTestPane(redGPUContext, emitter);
     },

@@ -74,37 +74,17 @@ const TEXTURE_PRESETS = {
 
 const createTexturePreviewOverlay = () => {
     const wrapper = document.createElement('div');
-    wrapper.style.cssText = [
-        'position: fixed',
-        'left: 20px',
-        'top: 80px',
-        'padding: 8px',
-        'background: rgba(10, 14, 22, 0.84)',
-        'border: 1px solid rgba(255, 255, 255, 0.16)',
-        'border-radius: 8px',
-        'backdrop-filter: blur(6px)',
-        'z-index: 10',
-        'pointer-events: none',
-        'font-family: monospace',
-        'color: rgba(255, 255, 255, 0.88)',
-        'font-size: 11px',
-    ].join(';');
+    wrapper.className = 'texture-preview';
 
     const title = document.createElement('div');
-    title.style.marginBottom = '6px';
+    title.className = 'texture-preview-title';
     wrapper.appendChild(title);
 
     const frame = document.createElement('div');
-    frame.style.cssText = [
-        'width: 220px',
-        'height: 110px',
-        'background: repeating-conic-gradient(#1a1f2b 0% 25%, #0e121a 0% 50%) 50% / 14px 14px',
-        'border-radius: 4px',
-        'overflow: hidden',
-    ].join(';');
+    frame.className = 'texture-preview-frame';
 
     const img = document.createElement('img');
-    img.style.cssText = 'display: block; width: 100%; height: 100%; object-fit: cover;';
+    img.className = 'texture-preview-img';
     frame.appendChild(img);
 
     wrapper.appendChild(frame);
@@ -219,9 +199,9 @@ RedGPU.init(
         let simTime = 0;
         let prevMs = 0;
         const renderer = new RedGPU.Renderer();
-        renderer.start(redGPUContext, (timeMs) => {
-            const dt = prevMs > 0 ? Math.min(0.05, (timeMs - prevMs) * 0.001) : 0.016;
-            prevMs = timeMs;
+        renderer.start(redGPUContext, (time) => {
+            const dt = prevMs > 0 ? Math.min(0.05, (time - prevMs) * 0.001) : 0.016;
+            prevMs = time;
             simTime += dt * state.speed;
 
             // 유려한 8자 검무 스윙 (텍스처 UV 스크롤 및 속성별 검기 비교 최적화)
