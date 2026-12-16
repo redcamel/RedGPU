@@ -381,8 +381,8 @@ export const ExampleList: ExampleListType = [
                                 name: 'SpriteSheet3D',
                                 path: '3d/sprite/spriteSheet3D',
                                 description: {
-                                    ko: `SpriteSheet3D 객체의 사용법을 보여주는 예제입니다.`,
-                                    en: `An example demonstrating the usage of a SpriteSheet3D object.`
+                                    ko: 'SpriteSheet3D의 구간 재생(startIndex~endIndex), 역재생, 프레임 속도 및 루프 제어를 시연합니다.',
+                                    en: 'Demonstrates SpriteSheet3D clip range playback (startIndex to endIndex), reverse playback, frame rate, and loop control.'
                                 },
                             },
                             {
@@ -635,7 +635,7 @@ export const ExampleList: ExampleListType = [
                         name: 'VideoTexture',
                         list: [
                             {
-                                name: 'Video File',
+                                name: 'VideoTexture',
                                 path: '3d/texture/videoTexture',
                                 description: {
                                     ko: '공개 CC0 비디오 URL 또는 로컬 비디오 파일을 VideoTexture로 3D 미디어월에 재생합니다.',
@@ -677,7 +677,7 @@ export const ExampleList: ExampleListType = [
                         name: 'KTX2 Texture',
                         list: [
                             {
-                                name: 'Basic (Three.js 18 Standard)',
+                                name: 'Basic (Standard KTX2)',
                                 path: '3d/texture/ktx2/basic',
                                 description: {
                                     ko: '표준 KTX2 텍스처(비압축, 블록 압축, Basis 트랜스코딩)를 테스트합니다.',
@@ -905,7 +905,7 @@ export const ExampleList: ExampleListType = [
                                         },
                                     },
                                     {
-                                        name: 'transitionAlphaTexture - with NoiseTexture',
+                                        name: 'Transition with NoiseTexture',
                                         path: '3d/skybox/transition/skyboxTransitionWithNoiseTexture',
                                         description: {
                                             ko: '노이즈 알파 텍스처를 활용해 두 스카이박스 간의 전환 효과를 연출합니다.',
@@ -1083,23 +1083,23 @@ export const ExampleList: ExampleListType = [
                         name: 'ParticleSystem',
                         list: [
                             {
-                                name: 'Particle Basic',
+                                name: 'Basic',
                                 path: '3d/particle/basic',
                                 description: {
-                                    ko: 'WebGPU Compute Shader 기반 Stateful GPU 파티클의 물리(중력·저항), 방출 제어(Rate·Burst), Billboard/Mesh 모드를 시연합니다.',
-                                    en: 'Demonstrates basic physics (gravity, drag), emission control (rate, burst), and Billboard/Mesh modes of the Stateful GPU ParticleEmitter.'
+                                    ko: 'GPU 파티클의 기본 물리(중력·저항), 방출 제어(Rate·Burst), Billboard/Mesh 렌더 모드를 시연합니다.',
+                                    en: 'Demonstrates GPU particle physics (gravity, drag), emission control (rate, burst), and Billboard/Mesh render modes.'
                                 }
                             },
                             {
-                                name: 'Particle Shapes',
+                                name: 'Shapes',
                                 path: '3d/particle/shape',
                                 description: {
-                                    ko: 'Point, Box, Sphere, Hemisphere, Cone, Circle/Ring, Cylinder, MeshSurface(CDF) 8종 내장 방출 형상을 시연합니다.',
-                                    en: 'Demonstrates all 8 built-in emitter shapes including Point, Box, Sphere, Hemisphere, Cone, Circle/Ring, Cylinder, and MeshSurface (CDF).'
+                                    ko: 'Point, Box, Sphere, Hemisphere, Cone, Circle/Ring, Cylinder, MeshSurface 8종 내장 방출 형상을 시연합니다.',
+                                    en: 'Demonstrates all 8 built-in emitter shapes: Point, Box, Sphere, Hemisphere, Cone, Circle/Ring, Cylinder, and MeshSurface.'
                                 }
                             },
                             {
-                                name: 'Particle Stretched Billboard',
+                                name: 'Stretched Billboard',
                                 path: '3d/particle/stretchedBillboard',
                                 description: {
                                     ko: '속도 벡터 방향으로 정렬되고 속력에 비례해 신장되는 Stretched Billboard 파티클(스파크 분수·폭우 프리셋)을 시연합니다.',
@@ -1107,15 +1107,15 @@ export const ExampleList: ExampleListType = [
                                 }
                             },
                             {
-                                name: 'Particle Material & Color LUT',
+                                name: 'Material & Color LUT',
                                 path: '3d/particle/particleMaterial',
                                 description: {
-                                    ko: 'ParticleMaterial의 3종 블렌드 모드(Additive, Premultiplied, Alpha)와 64×1 DataTexture 1D LUT 수명별 색상·알파 그라디언트를 나란히 비교합니다.',
-                                    en: 'Compares the 3 ParticleMaterial blend modes (Additive, Premultiplied, Alpha) side-by-side with 64×1 DataTexture 1D LUT Color over Lifetime gradients.'
+                                    ko: 'ParticleMaterial의 3종 블렌드 모드(Additive, Premultiplied, Alpha)와 수명별 색상·알파 그라디언트를 비교합니다.',
+                                    en: 'Compares the 3 ParticleMaterial blend modes (Additive, Premultiplied, Alpha) with Color over Lifetime gradients.'
                                 }
                             },
                             {
-                                name: 'Particle Flipbook',
+                                name: 'Flipbook',
                                 path: '3d/particle/flipbook',
                                 description: {
                                     ko: 'columns × rows 스프라이트 시트 타일 애니메이션과 인접 2프레임 블렌딩(useFrameBlend)을 시연합니다.',
@@ -1142,8 +1142,8 @@ export const ExampleList: ExampleListType = [
                                 name: 'Ribbon Trail',
                                 path: '3d/particle/ribbonTrail',
                                 description: {
-                                    ko: 'Zero-GC 링 버퍼 기반 동적 리본 트레일의 폭 테이퍼링, 색상 LUT 페이드 및 카메라 지향 모드를 시연합니다.',
-                                    en: 'Demonstrates Zero-GC ring-buffer ribbon trails with width tapering, color LUT fade, and camera-facing modes.'
+                                    ko: '검기 콤보·유도 미사일·에너지 궤도 시나리오로 리본 트레일의 폭 테이퍼링, 색상 페이드, 카메라 지향 모드를 시연합니다.',
+                                    en: 'Demonstrates ribbon trail width tapering, color fade, and camera-facing modes across sword slash, missile, and orb scenarios.'
                                 }
                             },
                             {
@@ -1155,11 +1155,11 @@ export const ExampleList: ExampleListType = [
                                 }
                             },
                             {
-                                name: 'Particle Performance',
+                                name: 'Performance',
                                 path: '3d/particle/performance',
                                 description: {
-                                    ko: '64B 컴팩트 SSBO와 공유 ComputePipeline 기반 50,000~200,000 대량 GPU 파티클 성능을 테스트합니다.',
-                                    en: 'Benchmarks 50,000 to 200,000 GPU particles powered by 64B compact SSBO and shared ComputePipeline.'
+                                    ko: '50,000~200,000개 대량 GPU 파티클과 다중 이미터 렌더링 성능을 벤치마크합니다.',
+                                    en: 'Benchmarks 50,000 to 200,000 GPU particles and multi-emitter rendering performance.'
                                 }
                             }
                         ]
@@ -2937,8 +2937,8 @@ export const ExampleList: ExampleListType = [
                                 name: 'Basic SpriteSheet2D',
                                 path: '2d/spriteSheet2D/basic',
                                 description: {
-                                    ko: `스프라이트 시트 애니메이션을 재생하는 기본적인 SpriteSheet2D 예제입니다.`,
-                                    en: `Basic SpriteSheet2D example playing sprite sheet animation.`
+                                    ko: 'SpriteSheet2D의 구간 재생(startIndex~endIndex), 역재생, 프레임 속도 및 루프 제어를 시연합니다.',
+                                    en: 'Demonstrates SpriteSheet2D clip range playback (startIndex to endIndex), reverse playback, frame rate, and loop control.'
                                 },
                             },
                         ]
