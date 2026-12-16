@@ -15,6 +15,8 @@ document.body.appendChild(canvas);
 RedGPU.init(
     canvas,
     (redGPUContext) => {
+        // [KO] 1. 메인 3D 뷰 및 감시 대상 오브젝트 생성
+        // [EN] 1. Create main 3D view and observed objects
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
         controller.distance = 8.5;
         controller.tilt = -12;
@@ -23,21 +25,20 @@ RedGPU.init(
         const scene = new RedGPU.Display.Scene();
         scene.useBackgroundColor = true;
         scene.backgroundColor.setColorByHEX('#111520');
-
-        const light = new RedGPU.Light.DirectionalLight([-1, -2, -1]);
-        scene.lightManager.addDirectionalLight(light);
+        scene.lightManager.addDirectionalLight(new RedGPU.Light.DirectionalLight([-1, -2, -1]));
 
         const mainView = new RedGPU.Display.View3D(redGPUContext, scene, controller);
         mainView.grid = true;
         redGPUContext.addView(mainView);
 
-        // [KO] CCTV 전용 오프스크린 RenderTargetTexture 및 뷰 등록 (메인 뷰보다 자동 선행 렌더링)
-        // [EN] Create offscreen CCTV RenderTargetTexture and view (automatically rendered before the main view)
+        const {targetKnot, patrolCube} = createTargetObjects(redGPUContext, scene);
+
+        // [KO] 2. CCTV 카메라 뷰를 RenderTargetTexture에 오프스크린 렌더링 (메인 뷰보다 자동 선행)
+        // [EN] 2. Render CCTV camera view offscreen into RenderTargetTexture (auto-rendered before main view)
         const renderTargetTexture = new RedGPU.Resource.RenderTargetTexture(redGPUContext, {
             width: 512,
             height: 384,
             useMipmap: true,
-            label: 'CCTVRenderTarget',
         });
 
         const cctvCamera = new RedGPU.Camera.PerspectiveCamera();
@@ -49,63 +50,9 @@ RedGPU.init(
         cctvView.renderTarget = renderTargetTexture;
         redGPUContext.addView(cctvView);
 
-        // [KO] CCTV가 감시하는 중앙 3D 오브젝트 구성
-        // [EN] Create animated 3D objects observed by the CCTV camera
-        const targetKnot = new RedGPU.Display.Mesh(
-            redGPUContext,
-            new RedGPU.Primitive.TorusKnot(redGPUContext, 0.9, 0.3, 96, 24),
-            new RedGPU.Material.PhongMaterial(redGPUContext, '#22d3ee')
-        );
-        targetKnot.setPosition(-2.2, 1.3, 0.8);
-        scene.addChild(targetKnot);
-
-        const patrolCube = new RedGPU.Display.Mesh(
-            redGPUContext,
-            new RedGPU.Primitive.Box(redGPUContext, 0.9, 0.9, 0.9),
-            new RedGPU.Material.PhongMaterial(redGPUContext, '#fb7185')
-        );
-        patrolCube.setPosition(-2.2, 0.8, 2.5);
-        scene.addChild(patrolCube);
-
-        // [KO] 3D 보안 모니터 프레임과 RenderTargetTexture 실시간 송출 화면 메쉬
-        // [EN] 3D security monitor frame and live screen mesh sampling the RenderTargetTexture
-        const monitorGroup = new RedGPU.Display.Group3D(redGPUContext);
-        monitorGroup.setPosition(2.0, 1.8, -0.5);
-        monitorGroup.rotationY = -22;
-        scene.addChild(monitorGroup);
-
-        const monitorBezel = new RedGPU.Display.Mesh(
-            redGPUContext,
-            new RedGPU.Primitive.Box(redGPUContext, 4.3, 3.3, 0.25),
-            new RedGPU.Material.PhongMaterial(redGPUContext, '#1f2937')
-        );
-        monitorGroup.addChild(monitorBezel);
-
-        const screenMaterial = new RedGPU.Material.ShaderMaterial(redGPUContext, {
-            label: 'CCTVScreenMaterial',
-            uniforms: {
-                uTime: 0.0,
-                uScanlineIntensity: 0.22,
-            },
-            textures: {
-                uFeed: renderTargetTexture,
-            },
-            fragmentBody: `
-                let feed = textureSample(uFeed, uFeedSampler, inputData.uv).rgb;
-                let scan = sin(inputData.uv.y * 180.0 + uniforms.uTime * 6.0) * 0.5 + 0.5;
-                let vignette = 1.0 - dot((inputData.uv - 0.5) * 1.15, (inputData.uv - 0.5) * 1.15);
-                let crt = feed * (1.0 - uniforms.uScanlineIntensity * (1.0 - scan)) * clamp(vignette, 0.35, 1.0);
-                return vec4<f32>(crt * vec3<f32>(0.92, 1.04, 0.96), 1.0);
-            `,
-        });
-
-        const monitorScreen = new RedGPU.Display.Mesh(
-            redGPUContext,
-            new RedGPU.Primitive.Plane(redGPUContext, 3.9, 2.9),
-            screenMaterial
-        );
-        monitorScreen.z = 0.14;
-        monitorGroup.addChild(monitorScreen);
+        // [KO] 3. RenderTargetTexture를 일반 BitmapMaterial로 3D 보안 모니터 화면에 바인딩
+        // [EN] 3. Bind RenderTargetTexture to the 3D security monitor screen with BitmapMaterial
+        createSecurityMonitor(redGPUContext, scene, renderTargetTexture);
 
         const config = {
             cctvSweep: true,
@@ -124,10 +71,9 @@ RedGPU.init(
                 cctvCamera.setPosition(-2.2 + Math.sin(angle) * 4.5, 3.2, 0.8 + Math.cos(angle) * 4.5);
                 cctvCamera.lookAt(-2.2, 1.1, 0.8);
             }
-            screenMaterial.setUniform('uTime', t);
         });
 
-        renderTestPane(redGPUContext, renderTargetTexture, screenMaterial, config);
+        renderTestPane(redGPUContext, renderTargetTexture, config);
     },
     (failReason) => {
         console.error('Initialization failed:', failReason);
@@ -137,10 +83,52 @@ RedGPU.init(
     }
 );
 
-const renderTestPane = (redGPUContext, renderTargetTexture, screenMaterial, config) => {
+const createTargetObjects = (redGPUContext, scene) => {
+    const targetKnot = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.TorusKnot(redGPUContext, 0.9, 0.3, 96, 24),
+        new RedGPU.Material.PhongMaterial(redGPUContext, '#22d3ee')
+    );
+    targetKnot.setPosition(-2.2, 1.3, 0.8);
+    scene.addChild(targetKnot);
+
+    const patrolCube = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Box(redGPUContext, 0.9, 0.9, 0.9),
+        new RedGPU.Material.PhongMaterial(redGPUContext, '#fb7185')
+    );
+    patrolCube.setPosition(-2.2, 0.8, 2.5);
+    scene.addChild(patrolCube);
+
+    return {targetKnot, patrolCube};
+};
+
+const createSecurityMonitor = (redGPUContext, scene, renderTargetTexture) => {
+    const monitorGroup = new RedGPU.Display.Group3D(redGPUContext);
+    monitorGroup.setPosition(2.0, 1.8, -0.5);
+    monitorGroup.rotationY = -22;
+    scene.addChild(monitorGroup);
+
+    const monitorBezel = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Box(redGPUContext, 4.3, 3.3, 0.25),
+        new RedGPU.Material.PhongMaterial(redGPUContext, '#1f2937')
+    );
+    monitorGroup.addChild(monitorBezel);
+
+    const screenMaterial = new RedGPU.Material.BitmapMaterial(redGPUContext, renderTargetTexture);
+    const monitorScreen = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Plane(redGPUContext, 3.9, 2.9),
+        screenMaterial
+    );
+    monitorScreen.z = 0.14;
+    monitorGroup.addChild(monitorScreen);
+};
+
+const renderTestPane = (redGPUContext, renderTargetTexture, config) => {
     const guiState = {
         resolution: 512,
-        uScanlineIntensity: 0.22,
     };
 
     new RedGPUExampleHelper(redGPUContext, {
@@ -155,9 +143,6 @@ const renderTestPane = (redGPUContext, renderTargetTexture, screenMaterial, conf
                 },
             }).on('change', (ev) => {
                 renderTargetTexture.resize(ev.value, Math.round(ev.value * 0.75));
-            });
-            folder.addBinding(guiState, 'uScanlineIntensity', {min: 0, max: 0.6, step: 0.01}).on('change', (ev) => {
-                screenMaterial.setUniform('uScanlineIntensity', ev.value);
             });
         }
     });

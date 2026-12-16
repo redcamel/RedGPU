@@ -648,11 +648,11 @@ export const ExampleList: ExampleListType = [
                         name: 'RenderTargetTexture',
                         list: [
                             {
-                                name: 'Planar Reflection',
-                                path: '3d/renderTarget/planarReflection',
+                                name: 'Minimap (PIP)',
+                                path: '3d/renderTarget/minimap',
                                 description: {
-                                    ko: 'Y축 대칭 반사 카메라를 RenderTargetTexture에 오프스크린 렌더링해 실시간 평면 거울 반사를 구현합니다.',
-                                    en: 'Renders a Y-mirrored reflection camera into a RenderTargetTexture for real-time planar mirror reflection.'
+                                    ko: '상공 직교 카메라 뷰를 RenderTargetTexture에 렌더링해 View2D 좌상단 PIP 미니맵으로 표시합니다.',
+                                    en: 'Renders a top-down orthographic view into a RenderTargetTexture and displays it as a top-left View2D PIP minimap.'
                                 },
                             },
                             {
@@ -664,11 +664,11 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
-                                name: 'Minimap (PIP)',
-                                path: '3d/renderTarget/minimap',
+                                name: 'Planar Reflection',
+                                path: '3d/renderTarget/planarReflection',
                                 description: {
-                                    ko: '상공 직교 카메라 뷰를 RenderTargetTexture에 렌더링해 View2D 좌상단 PIP 미니맵으로 표시합니다.',
-                                    en: 'Renders a top-down orthographic view into a RenderTargetTexture and displays it as a top-left View2D PIP minimap.'
+                                    ko: 'Y축 대칭 반사 카메라를 RenderTargetTexture에 오프스크린 렌더링해 실시간 평면 거울 반사를 구현합니다.',
+                                    en: 'Renders a Y-mirrored reflection camera into a RenderTargetTexture for real-time planar mirror reflection.'
                                 },
                             },
                         ],

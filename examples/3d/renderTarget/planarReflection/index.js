@@ -15,6 +15,8 @@ document.body.appendChild(canvas);
 RedGPU.init(
     canvas,
     (redGPUContext) => {
+        // [KO] 1. 메인 3D 뷰 및 반사 대상 오브젝트 생성
+        // [EN] 1. Create main 3D view and reflected 3D objects
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
         controller.distance = 10;
         controller.tilt = -22;
@@ -23,15 +25,15 @@ RedGPU.init(
         const scene = new RedGPU.Display.Scene();
         scene.useBackgroundColor = true;
         scene.backgroundColor.setColorByHEX('#101524');
-
-        const light = new RedGPU.Light.DirectionalLight([-1, -2, -1]);
-        scene.lightManager.addDirectionalLight(light);
+        scene.lightManager.addDirectionalLight(new RedGPU.Light.DirectionalLight([-1, -2, -1]));
 
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
         redGPUContext.addView(view);
 
-        // [KO] 메인 뷰와 동일한 종횡비를 유지하는 오프스크린 반사 RenderTargetTexture 및 반사 카메라 뷰 생성
-        // [EN] Create offscreen reflection RenderTargetTexture matching the main view aspect ratio
+        const {torusKnot, orbiterA, orbiterB} = createReflectedObjects(redGPUContext, scene);
+
+        // [KO] 2. 메인 뷰와 종횡비를 맞춘 반사 RenderTargetTexture 및 반사 뷰 생성
+        // [EN] 2. Create offscreen reflection RenderTargetTexture and view matching main view aspect ratio
         const state = {
             resolution: 512,
         };
@@ -49,7 +51,6 @@ RedGPU.init(
             width: initSize.width,
             height: initSize.height,
             useMipmap: true,
-            label: 'PlanarReflectionRT',
         });
 
         const syncReflectionResolution = () => {
@@ -62,69 +63,10 @@ RedGPU.init(
         const reflectionView = new RedGPU.Display.View3D(redGPUContext, scene, reflectionCamera);
         reflectionView.renderTarget = renderTargetTexture;
 
-        // [KO] 반사 대상 3D 오브젝트 구성
-        // [EN] Create 3D objects to be reflected on the mirror floor
-        const torusKnot = new RedGPU.Display.Mesh(
-            redGPUContext,
-            new RedGPU.Primitive.TorusKnot(redGPUContext, 1.1, 0.35, 128, 32),
-            new RedGPU.Material.PhongMaterial(redGPUContext, '#38bdf8')
-        );
-        torusKnot.y = 2.0;
-        scene.addChild(torusKnot);
-
-        const orbiterA = new RedGPU.Display.Mesh(
-            redGPUContext,
-            new RedGPU.Primitive.Box(redGPUContext, 1, 1, 1),
-            new RedGPU.Material.PhongMaterial(redGPUContext, '#f97316')
-        );
-        orbiterA.setPosition(-3, 1.2, 0);
-        scene.addChild(orbiterA);
-
-        const orbiterB = new RedGPU.Display.Mesh(
-            redGPUContext,
-            new RedGPU.Primitive.Sphere(redGPUContext, 0.75, 32, 32),
-            new RedGPU.Material.PhongMaterial(redGPUContext, '#a855f7')
-        );
-        orbiterB.setPosition(3, 1.3, 0);
-        scene.addChild(orbiterB);
-
-        // [KO] RenderTargetTexture를 샘플링하는 평면 거울 바닥 메쉬
-        // [EN] Mirror floor mesh sampling the offscreen RenderTargetTexture
+        // [KO] 3. 반사 RenderTargetTexture를 샘플링하는 평면 거울 바닥 메쉬 생성
+        // [EN] 3. Create planar mirror floor mesh sampling the reflection RenderTargetTexture
         const uFloorColor = new RedGPU.Color.ColorRGBA(28, 36, 56, 1);
-        const mirrorMaterial = new RedGPU.Material.ShaderMaterial(redGPUContext, {
-            label: 'PlanarMirrorMaterial',
-            uniforms: {
-                uFloorColor,
-                uReflectivity: 0.78,
-            },
-            textures: {
-                uReflection: renderTargetTexture,
-            },
-            fragmentBody: `
-                let screenSize = vec2<f32>(systemUniforms.resolution.x, systemUniforms.resolution.y);
-                let reflUV = vec2<f32>(inputData.position.x / screenSize.x, 1.0 - inputData.position.y / screenSize.y);
-                let reflColor = textureSample(uReflection, uReflectionSampler, reflUV).rgb;
-
-                let N = normalize(inputData.vertexNormal);
-                let V = normalize(systemUniforms.camera.cameraPosition - inputData.vertexPosition);
-                let fresnel = mix(0.65, 1.0, pow(1.0 - max(dot(N, V), 0.0), 3.0));
-
-                let checker = floor(inputData.uv.x * 12.0) + floor(inputData.uv.y * 12.0);
-                let tileShade = mix(0.75, 1.0, checker % 2.0);
-                let baseCol = uniforms.uFloorColor.rgb * tileShade;
-
-                let finalCol = mix(baseCol, reflColor, clamp(uniforms.uReflectivity * fresnel, 0.0, 1.0));
-                return vec4<f32>(finalCol, 1.0);
-            `,
-        });
-
-        const floorMesh = new RedGPU.Display.Mesh(
-            redGPUContext,
-            new RedGPU.Primitive.Plane(redGPUContext, 14, 14),
-            mirrorMaterial
-        );
-        floorMesh.rotationX = -90;
-        scene.addChild(floorMesh);
+        const {floorMesh, mirrorMaterial} = createMirrorFloor(redGPUContext, scene, renderTargetTexture, uFloorColor);
 
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
@@ -135,8 +77,8 @@ RedGPU.init(
             orbiterA.rotationY = time * 0.05;
             orbiterB.setPosition(Math.cos(t + Math.PI) * 3.2, 1.4 + Math.cos(t * 2) * 0.4, Math.sin(t + Math.PI) * 3.2);
 
-            // [KO] 메인 카메라의 Y축 대칭 반사 위치로 반사 카메라 동기화 후 바닥을 숨기고 오프스크린 렌더링
-            // [EN] Mirror main camera across Y=0, hide floor mesh, and render offscreen reflection
+            // [KO] 메인 카메라를 Y=0 대칭 반전하고 바닥을 숨긴 뒤 반사 텍스처에 렌더링
+            // [EN] Mirror main camera across Y=0, hide floor mesh, and render into the reflection texture
             controller.update(view, time);
             const mainCam = view.rawCamera;
             reflectionCamera.fieldOfView = mainCam.fieldOfView;
@@ -157,6 +99,72 @@ RedGPU.init(
         document.body.appendChild(errorMessage);
     }
 );
+
+const createReflectedObjects = (redGPUContext, scene) => {
+    const torusKnot = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.TorusKnot(redGPUContext, 1.1, 0.35, 128, 32),
+        new RedGPU.Material.PhongMaterial(redGPUContext, '#38bdf8')
+    );
+    torusKnot.y = 2.0;
+    scene.addChild(torusKnot);
+
+    const orbiterA = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Box(redGPUContext, 1, 1, 1),
+        new RedGPU.Material.PhongMaterial(redGPUContext, '#f97316')
+    );
+    orbiterA.setPosition(-3, 1.2, 0);
+    scene.addChild(orbiterA);
+
+    const orbiterB = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Sphere(redGPUContext, 0.75, 32, 32),
+        new RedGPU.Material.PhongMaterial(redGPUContext, '#a855f7')
+    );
+    orbiterB.setPosition(3, 1.3, 0);
+    scene.addChild(orbiterB);
+
+    return {torusKnot, orbiterA, orbiterB};
+};
+
+const createMirrorFloor = (redGPUContext, scene, renderTargetTexture, uFloorColor) => {
+    const mirrorMaterial = new RedGPU.Material.ShaderMaterial(redGPUContext, {
+        uniforms: {
+            uFloorColor,
+            uReflectivity: 0.78,
+        },
+        textures: {
+            uReflection: renderTargetTexture,
+        },
+        fragmentBody: `
+            let screenSize = vec2<f32>(systemUniforms.resolution.x, systemUniforms.resolution.y);
+            let reflUV = vec2<f32>(inputData.position.x / screenSize.x, 1.0 - inputData.position.y / screenSize.y);
+            let reflColor = textureSample(uReflection, uReflectionSampler, reflUV).rgb;
+
+            let N = normalize(inputData.vertexNormal);
+            let V = normalize(systemUniforms.camera.cameraPosition - inputData.vertexPosition);
+            let fresnel = mix(0.65, 1.0, pow(1.0 - max(dot(N, V), 0.0), 3.0));
+
+            let checker = floor(inputData.uv.x * 12.0) + floor(inputData.uv.y * 12.0);
+            let tileShade = mix(0.75, 1.0, checker % 2.0);
+            let baseCol = uniforms.uFloorColor.rgb * tileShade;
+
+            let finalCol = mix(baseCol, reflColor, clamp(uniforms.uReflectivity * fresnel, 0.0, 1.0));
+            return vec4<f32>(finalCol, 1.0);
+        `,
+    });
+
+    const floorMesh = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Plane(redGPUContext, 14, 14),
+        mirrorMaterial
+    );
+    floorMesh.rotationX = -90;
+    scene.addChild(floorMesh);
+
+    return {floorMesh, mirrorMaterial};
+};
 
 const renderTestPane = (redGPUContext, state, syncReflectionResolution, mirrorMaterial, uFloorColor) => {
     const config = {
