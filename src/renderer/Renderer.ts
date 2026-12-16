@@ -26,7 +26,8 @@ import SoftParticleRenderPass from "./SoftParticleRenderPass";
  * ```typescript
  * const renderer = new RedGPU.Renderer();
  * renderer.start(redGPUContext, (time) => {
- *     // 사용자 정의 렌더링 로직 (User custom rendering logic)
+ *     // [KO] 사용자 정의 렌더링 로직
+ *     // [EN] User custom rendering logic
  * });
  * ```
  *
@@ -51,7 +52,8 @@ class Renderer {
      * ### Example
      * ```typescript
      * renderer.start(redGPUContext, (time) => {
-     *     // 매 프레임 호출되는 콜백 (Callback called every frame)
+     *     // [KO] 매 프레임 호출되는 콜백
+     *     // [EN] Callback called every frame
      * });
      * ```
      *

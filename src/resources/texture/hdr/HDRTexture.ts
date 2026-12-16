@@ -14,19 +14,6 @@ const MANAGED_STATE_KEY = 'managedHDRTextureState'
 export type HDRSrcInfo = string | { src: string, cacheKey: string }
 
 /**
- * [KO] Radiance HDR(.hdr) 파일을 사용하는 2D 텍스처 클래스입니다.
- * [EN] 2D texture class that uses Radiance HDR (.hdr) files.
- *
- * [KO] .hdr 파일을 로드하여 rgba16float 포맷의 2D GPUTexture를 생성합니다. 라이트맵, 투영 텍스처 또는 IBL의 원천 데이터로 사용됩니다.
- * [EN] Loads .hdr files to create a 2D GPUTexture in rgba16float format. Used as source data for lightmaps, projected textures, or IBL.
- *
- * ### Example
- * ```typescript
- * const texture = new RedGPU.Resource.HDRTexture(redGPUContext, 'path/to/image.hdr');
- * ```
- * @category Texture
- */
-/**
  * [KO] `HDRTexture` 생성자 옵션 인터페이스입니다.
  * [EN] Options interface for the `HDRTexture` constructor.
  * @category Texture
@@ -44,6 +31,19 @@ export interface HDRTextureOptions {
     onError?: (error: Error) => void;
 }
 
+/**
+ * [KO] Radiance HDR(.hdr) 파일을 사용하는 2D 텍스처 클래스입니다.
+ * [EN] 2D texture class that uses Radiance HDR (.hdr) files.
+ *
+ * [KO] .hdr 파일을 로드하여 rgba16float 포맷의 2D GPUTexture를 생성합니다. 라이트맵, 투영 텍스처 또는 IBL의 원천 데이터로 사용됩니다.
+ * [EN] Loads .hdr files to create a 2D GPUTexture in rgba16float format. Used as source data for lightmaps, projected textures, or IBL.
+ *
+ * ### Example
+ * ```typescript
+ * const texture = new RedGPU.Resource.HDRTexture(redGPUContext, 'path/to/image.hdr');
+ * ```
+ * @category Texture
+ */
 class HDRTexture extends ManagementResourceBase {
     #gpuTexture: GPUTexture
     #src: string

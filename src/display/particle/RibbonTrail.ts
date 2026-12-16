@@ -7,16 +7,28 @@ import VertexBuffer from "../../resources/buffer/vertexBuffer/VertexBuffer";
 import Object3DContainer from "../mesh/core/Object3DContainer";
 import Mesh from "../mesh/Mesh";
 import RenderViewStateData from "../view/core/RenderViewStateData";
-import RibbonTrailMaterial from "./material/RibbonTrailMaterial";
-import ParticleColorOverLifetimeModule from "./modules/ParticleColorOverLifetimeModule";
-import RibbonTrailRingBuffer, {FLOATS_PER_POINT} from "./modules/RibbonTrailRingBuffer";
+import RibbonTrailMaterial from "./core/material/RibbonTrailMaterial";
+import ParticleColorOverLifetimeModule from "./core/modules/ParticleColorOverLifetimeModule";
+import RibbonTrailRingBuffer, {FLOATS_PER_POINT} from "./core/modules/RibbonTrailRingBuffer";
 
 /**
- * [KO] 빠르게 이동하는 오브젝트의 경로를 Zero-GC 링 버퍼 기반 리본 메쉬로 실시간 렌더링하는 동적 트레일 클래스입니다.
- * [EN] Dynamic trail class that renders real-time ribbon meshes along fast-moving object paths using a Zero-GC ring buffer.
+ * [KO] 이동하는 오브젝트의 궤적을 리본 메쉬로 렌더링하는 트레일 클래스입니다.
+ * [EN] Trail class that renders the path of a moving object as a ribbon mesh.
  *
- * [KO] 검기, 미사일·탄환 궤적, 차량 라이트 트레일 등에 사용하며, 포인트는 월드 좌표로 기록되므로 `scene.addChild(trail)`로 루트에 배치하는 것이 표준입니다.
- * [EN] Ideal for sword slashes, missile/bullet tracers, and light trails. Points are recorded in world space, so attach the trail directly to the scene root.
+ * [KO] 궤적 좌표는 월드 공간으로 기록되므로 `scene.addChild(trail)`로 씬 루트에 배치합니다.
+ * [EN] Trail points are recorded in world space, so add the trail to the scene root via `scene.addChild(trail)`.
+ *
+ * ### Example
+ * ```typescript
+ * const trail = new RedGPU.Display.RibbonTrail(redGPUContext, 128);
+ * trail.target = swordTipMesh;
+ * scene.addChild(trail);
+ * ```
+ *
+ * <iframe src="/RedGPU/examples/3d/particle/ribbonTrailTexture/"></iframe>
+ *
+ * @see [Ribbon Trail Texture example](/RedGPU/examples/3d/particle/ribbonTrailTexture/)
+ * @see [Ribbon Trail Showcase example](/RedGPU/examples/3d/particle/ribbonTrail/)
  * @category Particle
  */
 class RibbonTrail extends Mesh {

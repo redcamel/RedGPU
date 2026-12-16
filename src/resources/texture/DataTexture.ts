@@ -78,10 +78,16 @@ export interface DataTextureOptions {
  *     useMipmap: false,
  * });
  * const material = new RedGPU.Material.BitmapMaterial(redGPUContext, dataTexture);
- * // 부분 영역(32x32)만 Zero-GC 갱신
+ * // [KO] 부분 영역(32x32)만 Zero-GC 갱신
+ * // [EN] Update only a 32x32 sub-region in-place
  * dataTexture.updateData(patchData, 64, 64, 32, 32);
  * ```
  *
+ * <iframe src="/RedGPU/examples/3d/texture/dataTexture/basic/"></iframe>
+ *
+ * @see [DataTexture Basic example](/RedGPU/examples/3d/texture/dataTexture/basic/)
+ * @see [DataTexture Partial Update example](/RedGPU/examples/3d/texture/dataTexture/partialUpdate/)
+ * @see [DataTexture Dynamic Heatmap example](/RedGPU/examples/3d/texture/dataTexture/heatmap/)
  * @category Texture
  */
 class DataTexture extends ADirectTexture {

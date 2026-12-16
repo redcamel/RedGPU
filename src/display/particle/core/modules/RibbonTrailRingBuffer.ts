@@ -1,4 +1,4 @@
-import validateUintRange from "../../../runtimeChecker/validateFunc/validateUintRange";
+import validateUintRange from "../../../../runtimeChecker/validateFunc/validateUintRange";
 
 const FLOATS_PER_VERTEX = 12; // pos(3) + normal(3) + uv(2) + tangent(4)
 const VERTICES_PER_POINT = 2;

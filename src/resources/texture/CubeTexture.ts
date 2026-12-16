@@ -16,23 +16,6 @@ const MANAGED_STATE_KEY = 'managedCubeTextureState'
 export type CubeSrcInfo = string[] | { srcList: string[], cacheKey: string }
 
 /**
- * [KO] 6면(+X, -X, +Y, -Y, +Z, -Z) 이미지를 로드하여 GPU 큐브맵(`cube`) 텍스처로 관리하는 클래스입니다.
- * [EN] Class that loads 6 face (+X, -X, +Y, -Y, +Z, -Z) images and manages them as a GPU cubemap (`cube`) texture.
- *
- * ### Example
- * ```typescript
- * const texture = new RedGPU.Resource.CubeTexture(redGPUContext, [
- *     'right.png', 'left.png',
- *     'top.png', 'bottom.png',
- *     'front.png', 'back.png'
- * ]);
- * ```
- *
- * @see [SkyBox basic example](/RedGPU/examples/3d/skybox/skybox/)
- * @see [SkyBox transition example](/RedGPU/examples/3d/skybox/transition/skyboxTransition/)
- * @category Texture
- */
-/**
  * [KO] `CubeTexture` 생성자 옵션 인터페이스입니다.
  * [EN] Options interface for the `CubeTexture` constructor.
  * @category Texture
@@ -60,6 +43,23 @@ export interface CubeTextureOptions {
     format?: GPUTextureFormat;
 }
 
+/**
+ * [KO] 6면(+X, -X, +Y, -Y, +Z, -Z) 이미지를 로드하여 GPU 큐브맵(`cube`) 텍스처로 관리하는 클래스입니다.
+ * [EN] Class that loads 6 face (+X, -X, +Y, -Y, +Z, -Z) images and manages them as a GPU cubemap (`cube`) texture.
+ *
+ * ### Example
+ * ```typescript
+ * const texture = new RedGPU.Resource.CubeTexture(redGPUContext, [
+ *     'right.png', 'left.png',
+ *     'top.png', 'bottom.png',
+ *     'front.png', 'back.png'
+ * ]);
+ * ```
+ *
+ * @see [SkyBox basic example](/RedGPU/examples/3d/skybox/skybox/)
+ * @see [SkyBox transition example](/RedGPU/examples/3d/skybox/transition/skyboxTransition/)
+ * @category Texture
+ */
 class CubeTexture extends ManagementResourceBase {
     /**
      * [KO] 큐브 텍스처의 기본 `GPUTextureViewDescriptor` 설정입니다.

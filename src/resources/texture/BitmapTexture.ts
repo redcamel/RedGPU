@@ -21,20 +21,6 @@ const MANAGED_STATE_KEY = 'managedBitmapTextureState'
 export type BitmapSrcInfo = string | { src: string, cacheKey?: string, mimeType?: string }
 
 /**
- * [KO] 일반 이미지(PNG, JPG, WebP, SVG) 및 KTX2 압축 텍스처를 로드하여 GPU 2D 텍스처로 관리하는 클래스입니다.
- * [EN] Class that loads standard images (PNG, JPG, WebP, SVG) and KTX2 compressed textures and manages them as GPU 2D textures.
- *
- * ### Example
- * ```typescript
- * const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, 'path/to/image.png');
- * ```
- *
- * @see [BitmapTexture Sampler example](/RedGPU/examples/3d/texture/bitmapTextureSampler/)
- * @see [BitmapMaterial example](/RedGPU/examples/3d/material/bitmapMaterial/)
- * @see [KTX2 basic example](/RedGPU/examples/3d/texture/ktx2/basic/)
- * @category Texture
- */
-/**
  * [KO] `BitmapTexture` 생성자 옵션 인터페이스입니다.
  * [EN] Options interface for the `BitmapTexture` constructor.
  * @category Texture
@@ -67,6 +53,20 @@ export interface BitmapTextureOptions {
     usePremultiplyAlpha?: boolean;
 }
 
+/**
+ * [KO] 일반 이미지(PNG, JPG, WebP, SVG) 및 KTX2 압축 텍스처를 로드하여 GPU 2D 텍스처로 관리하는 클래스입니다.
+ * [EN] Class that loads standard images (PNG, JPG, WebP, SVG) and KTX2 compressed textures and manages them as GPU 2D textures.
+ *
+ * ### Example
+ * ```typescript
+ * const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, 'path/to/image.png');
+ * ```
+ *
+ * @see [BitmapTexture Sampler example](/RedGPU/examples/3d/texture/bitmapTextureSampler/)
+ * @see [BitmapMaterial example](/RedGPU/examples/3d/material/bitmapMaterial/)
+ * @see [KTX2 basic example](/RedGPU/examples/3d/texture/ktx2/basic/)
+ * @category Texture
+ */
 class BitmapTexture extends ManagementResourceBase {
     #gpuTexture: GPUTexture
     #src: string

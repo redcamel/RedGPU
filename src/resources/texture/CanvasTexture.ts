@@ -55,10 +55,15 @@ export interface CanvasTextureOptions {
  *     useMipmap: false,
  * });
  * const material = new RedGPU.Material.BitmapMaterial(redGPUContext, canvasTexture);
- * // 2D 캔버스 드로잉 후 Zero-GC 갱신
+ * // [KO] 2D 캔버스 드로잉 후 Zero-GC 갱신
+ * // [EN] Upload updated 2D canvas content in-place
  * canvasTexture.update();
  * ```
  *
+ * <iframe src="/RedGPU/examples/3d/texture/canvasTexture/basic/"></iframe>
+ *
+ * @see [CanvasTexture Basic example](/RedGPU/examples/3d/texture/canvasTexture/basic/)
+ * @see [CanvasTexture Media Wall example](/RedGPU/examples/3d/texture/canvasTexture/mediaWall/)
  * @category Texture
  */
 class CanvasTexture extends ADirectTexture {

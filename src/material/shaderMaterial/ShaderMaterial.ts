@@ -28,10 +28,16 @@ import {
  *         return vec4<f32>(uniforms.uColor.rgb * wave, 1.0);
  *     `
  * });
- * // Zero-GC per-frame update
+ * // [KO] 매 프레임 Zero-GC 유니폼 갱신
+ * // [EN] Zero-GC per-frame uniform update
  * material.setUniform('uTime', time * 0.001);
  * ```
  *
+ * <iframe src="/RedGPU/examples/3d/material/shaderMaterial/toonShading/"></iframe>
+ *
+ * @see [ShaderMaterial Toon Shading example](/RedGPU/examples/3d/material/shaderMaterial/toonShading/)
+ * @see [ShaderMaterial Hologram example](/RedGPU/examples/3d/material/shaderMaterial/hologram/)
+ * @see [ShaderMaterial Dissolve example](/RedGPU/examples/3d/material/shaderMaterial/dissolve/)
  * @category Material
  */
 class ShaderMaterial extends ABitmapBaseMaterial {

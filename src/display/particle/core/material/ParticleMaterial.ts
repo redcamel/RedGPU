@@ -1,11 +1,11 @@
-import RedGPUContext from "../../../context/RedGPUContext";
-import defineSampler from "../../../defineProperty/funcs/texture/defineSampler";
-import defineTexture, {Texture2DSource} from "../../../defineProperty/funcs/texture/defineTexture";
-import GPU_BLEND_FACTOR from "../../../gpuConst/GPU_BLEND_FACTOR";
-import AUVTransformBaseMaterial from "../../../material/core/AUVTransformBaseMaterial";
-import Sampler from "../../../resources/sampler/Sampler";
-import PARTICLE_BLEND_MODE from "../PARTICLE_BLEND_MODE";
-import fragmentModuleSource from "../shader/particleFragment.wgsl";
+import RedGPUContext from "../../../../context/RedGPUContext";
+import defineSampler from "../../../../defineProperty/funcs/texture/defineSampler";
+import defineTexture, {Texture2DSource} from "../../../../defineProperty/funcs/texture/defineTexture";
+import GPU_BLEND_FACTOR from "../../../../gpuConst/GPU_BLEND_FACTOR";
+import AUVTransformBaseMaterial from "../../../../material/core/AUVTransformBaseMaterial";
+import Sampler from "../../../../resources/sampler/Sampler";
+import PARTICLE_BLEND_MODE from "../../PARTICLE_BLEND_MODE";
+import fragmentModuleSource from "../../shader/particleFragment.wgsl";
 
 interface ParticleMaterial {
     /**

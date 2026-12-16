@@ -1,6 +1,19 @@
 /**
  * [KO] 파티클 이미터의 방출 속도(`rate`), 재생 길이(`duration`), 반복 여부(`loop`)를 제어하는 모듈입니다.
  * [EN] Module controlling particle emitter emission rate, duration, and looping behavior.
+ *
+ * ::: warning
+ * [KO] 이 클래스는 시스템에 의해 자동으로 생성됩니다.<br/>'new' 키워드를 사용하여 직접 인스턴스를 생성하지 마십시오.
+ * [EN] This class is automatically created by the system.<br/>Do not create an instance directly using the 'new' keyword.
+ * :::
+ *
+ * ### Example
+ * ```typescript
+ * // [KO] 올바른 접근 방법
+ * // [EN] Correct access method
+ * emitter.emission.rate = 300;
+ * ```
+ *
  * @category Particle
  */
 class ParticleEmissionModule {

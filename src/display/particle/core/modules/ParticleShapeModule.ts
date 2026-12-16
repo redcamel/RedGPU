@@ -1,7 +1,7 @@
-import RedGPUContext from "../../../context/RedGPUContext";
-import Geometry from "../../../geometry/Geometry";
-import Primitive from "../../../primitive/core/Primitive";
-import PARTICLE_SHAPE_TYPE from "../PARTICLE_SHAPE_TYPE";
+import RedGPUContext from "../../../../context/RedGPUContext";
+import Geometry from "../../../../geometry/Geometry";
+import Primitive from "../../../../primitive/core/Primitive";
+import PARTICLE_SHAPE_TYPE from "../../PARTICLE_SHAPE_TYPE";
 
 const DEG_TO_RAD = Math.PI / 180;
 const MESH_TRIANGLE_STRIDE_FLOATS = 16; // 4 x vec4<f32> = 64 bytes
@@ -21,6 +21,19 @@ const SHAPE_TYPE_TO_CODE: Record<PARTICLE_SHAPE_TYPE, number> = {
 /**
  * [KO] 파티클 이미터의 8종 방출 형상(`point`, `box`, `sphere`, `hemisphere`, `cone`, `circle`, `cylinder`, `mesh`) 및 `MeshSurface` 삼각형 면적 CDF 버퍼를 관리하는 모듈입니다.
  * [EN] Module managing the 8 particle emission shapes (`point`, `box`, `sphere`, `hemisphere`, `cone`, `circle`, `cylinder`, `mesh`) and the `MeshSurface` triangle-area CDF buffer.
+ *
+ * ::: warning
+ * [KO] 이 클래스는 시스템에 의해 자동으로 생성됩니다.<br/>'new' 키워드를 사용하여 직접 인스턴스를 생성하지 마십시오.
+ * [EN] This class is automatically created by the system.<br/>Do not create an instance directly using the 'new' keyword.
+ * :::
+ *
+ * ### Example
+ * ```typescript
+ * // [KO] 올바른 접근 방법
+ * // [EN] Correct access method
+ * emitter.shape.type = RedGPU.Display.PARTICLE_SHAPE_TYPE.SPHERE;
+ * ```
+ *
  * @category Particle
  */
 class ParticleShapeModule {

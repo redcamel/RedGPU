@@ -11,25 +11,6 @@ import {COMMAND_ENCODER_TYPE} from "../../commandEncoderManager/COMMAND_ENCODER_
 const MANAGED_STATE_KEY = 'managedTextureArrayState'
 
 /**
- * [KO] 여러 이미지를 레이어별로 업로드하여 `texture_2d_array` GPU 텍스처를 생성합니다.
- * [EN] Uploads multiple images as layers to create a `texture_2d_array` GPU texture.
- *
- * [KO] 모든 레이어는 첫 번째 이미지 크기로 리사이즈되며, 동일한 소스 목록은 캐시된 인스턴스를 재사용합니다.
- * [EN] All layers are resized to the first image's size, and identical source lists reuse the cached instance.
- *
- * ### Example
- * ```typescript
- * const textureArray = new RedGPU.Resource.TextureArray(
- *     redGPUContext,
- *     ['layer0.png', 'layer1.png', 'layer2.png'],
- *     true,
- *     (texture) => console.log(texture.width, texture.height)
- * );
- * ```
- *
- * @category Texture
- */
-/**
  * [KO] `TextureArray` 생성자 옵션 인터페이스입니다.
  * [EN] Options interface for the `TextureArray` constructor.
  * @category Texture
@@ -57,6 +38,25 @@ export interface TextureArrayOptions {
     format?: GPUTextureFormat;
 }
 
+/**
+ * [KO] 여러 이미지를 레이어별로 업로드하여 `texture_2d_array` GPU 텍스처를 생성합니다.
+ * [EN] Uploads multiple images as layers to create a `texture_2d_array` GPU texture.
+ *
+ * [KO] 모든 레이어는 첫 번째 이미지 크기로 리사이즈되며, 동일한 소스 목록은 캐시된 인스턴스를 재사용합니다.
+ * [EN] All layers are resized to the first image's size, and identical source lists reuse the cached instance.
+ *
+ * ### Example
+ * ```typescript
+ * const textureArray = new RedGPU.Resource.TextureArray(
+ *     redGPUContext,
+ *     ['layer0.png', 'layer1.png', 'layer2.png'],
+ *     true,
+ *     (texture) => console.log(texture.width, texture.height)
+ * );
+ * ```
+ *
+ * @category Texture
+ */
 class TextureArray extends ManagementResourceBase {
     #gpuTexture: GPUTexture
     #srcList: string[] = []

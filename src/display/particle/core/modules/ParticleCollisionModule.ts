@@ -1,8 +1,21 @@
-import PARTICLE_COLLISION_MODE from "../PARTICLE_COLLISION_MODE";
+import PARTICLE_COLLISION_MODE from "../../PARTICLE_COLLISION_MODE";
 
 /**
  * [KO] GPU 파티클의 환경 충돌(`Plane` 바닥 반발·마찰·수명 감쇠)을 제어하는 컴포지션 모듈입니다.
  * [EN] Composition module controlling GPU particle environmental collision (`Plane` floor bounce, friction, and life loss).
+ *
+ * ::: warning
+ * [KO] 이 클래스는 시스템에 의해 자동으로 생성됩니다.<br/>'new' 키워드를 사용하여 직접 인스턴스를 생성하지 마십시오.
+ * [EN] This class is automatically created by the system.<br/>Do not create an instance directly using the 'new' keyword.
+ * :::
+ *
+ * ### Example
+ * ```typescript
+ * // [KO] 올바른 접근 방법
+ * // [EN] Correct access method
+ * emitter.collision.mode = RedGPU.Display.PARTICLE_COLLISION_MODE.PLANE;
+ * ```
+ *
  * @category Particle
  */
 class ParticleCollisionModule {

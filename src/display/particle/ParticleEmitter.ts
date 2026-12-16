@@ -7,13 +7,13 @@ import Mesh from "../mesh/Mesh";
 import RenderViewStateData from "../view/core/RenderViewStateData";
 import PARTICLE_RENDER_MODE from "./PARTICLE_RENDER_MODE";
 import PARTICLE_SIMULATION_SPACE from "./PARTICLE_SIMULATION_SPACE";
-import ParticleMaterial from "./material/ParticleMaterial";
-import ParticleCollisionModule from "./modules/ParticleCollisionModule";
-import ParticleColorOverLifetimeModule from "./modules/ParticleColorOverLifetimeModule";
-import ParticleEmissionModule from "./modules/ParticleEmissionModule";
-import ParticleFlipbookModule from "./modules/ParticleFlipbookModule";
-import ParticleForcesModule from "./modules/ParticleForcesModule";
-import ParticleShapeModule from "./modules/ParticleShapeModule";
+import ParticleMaterial from "./core/material/ParticleMaterial";
+import ParticleCollisionModule from "./core/modules/ParticleCollisionModule";
+import ParticleColorOverLifetimeModule from "./core/modules/ParticleColorOverLifetimeModule";
+import ParticleEmissionModule from "./core/modules/ParticleEmissionModule";
+import ParticleFlipbookModule from "./core/modules/ParticleFlipbookModule";
+import ParticleForcesModule from "./core/modules/ParticleForcesModule";
+import ParticleShapeModule from "./core/modules/ParticleShapeModule";
 import PARTICLE_COLLISION_MODE from "./PARTICLE_COLLISION_MODE";
 import computeModuleSource from "./shader/compute.wgsl";
 import vertexModuleSource from "./shader/particleVertex.wgsl";
@@ -124,12 +124,26 @@ interface ParticleEmitter {
 }
 
 /**
- * [KO] WebGPU Compute Shader 기반의 Stateful GPU 파티클 이미터 클래스입니다.
- * [EN] Stateful GPU particle emitter class powered by WebGPU Compute Shaders.
+ * [KO] GPU Compute Shader로 대량의 3D 파티클을 시뮬레이션하고 렌더링하는 이미터 클래스입니다.
+ * [EN] Emitter class that simulates and renders large-scale 3D particles using GPU Compute Shaders.
  *
- * [KO] 단일 64바이트 16B 정렬 SSBO와 반암시적 오일러(Semi-Implicit Euler) 적분, Ring Spawn 커서를 통해 Zero-GC로 수십만 개의 파티클을 병렬 시뮬레이션합니다.
- * [EN] Simulates hundreds of thousands of particles in parallel with Zero-GC using a single 64-byte 16B-aligned SSBO, Semi-Implicit Euler integration, and a Ring Spawn cursor.
+ * ### Example
+ * ```typescript
+ * const emitter = new RedGPU.Display.ParticleEmitter(redGPUContext, { maxParticles: 5000 });
+ * emitter.emission.rate = 300;
+ * scene.addChild(emitter);
+ * ```
  *
+ * <iframe src="/RedGPU/examples/3d/particle/basic/"></iframe>
+ *
+ * @see [Particle Basic example](/RedGPU/examples/3d/particle/basic/)
+ * @see [Particle Shapes example](/RedGPU/examples/3d/particle/shape/)
+ * @see [Particle Stretched Billboard example](/RedGPU/examples/3d/particle/stretchedBillboard/)
+ * @see [Particle Material & Color LUT example](/RedGPU/examples/3d/particle/particleMaterial/)
+ * @see [Particle Flipbook example](/RedGPU/examples/3d/particle/flipbook/)
+ * @see [Soft Particle example](/RedGPU/examples/3d/particle/softParticle/)
+ * @see [Forces & Collision example](/RedGPU/examples/3d/particle/forcesAndCollision/)
+ * @see [Particle Performance example](/RedGPU/examples/3d/particle/performance/)
  * @category Particle
  */
 class ParticleEmitter extends Mesh {

@@ -64,6 +64,9 @@ export interface VideoTextureOptions {
  * const material = new RedGPU.Material.BitmapMaterial(redGPUContext, videoTexture);
  * ```
  *
+ * <iframe src="/RedGPU/examples/3d/texture/videoTexture/"></iframe>
+ *
+ * @see [VideoTexture example](/RedGPU/examples/3d/texture/videoTexture/)
  * @category Texture
  */
 class VideoTexture extends ADirectTexture {

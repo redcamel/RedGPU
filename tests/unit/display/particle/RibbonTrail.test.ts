@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import RibbonTrailRingBuffer from "../../../../src/display/particle/modules/RibbonTrailRingBuffer";
+import RibbonTrailRingBuffer from "../../../../src/display/particle/core/modules/RibbonTrailRingBuffer";
 
 describe('RibbonTrailRingBuffer', () => {
     it('validates maxPoints range (2..1024)', () => {

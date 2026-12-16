@@ -1,10 +1,23 @@
-import validateUintRange from "../../../runtimeChecker/validateFunc/validateUintRange";
+import validateUintRange from "../../../../runtimeChecker/validateFunc/validateUintRange";
 
 const MAX_FLIPBOOK_GRID = 64;
 
 /**
  * [KO] 파티클 스프라이트 시트(Flipbook) 타일 격자(`columns × rows`), 재생 반복 횟수(`cycles`), 인접 2프레임 블렌딩(`useFrameBlend`)을 제어하는 모듈입니다.
  * [EN] Module controlling particle sprite sheet (Flipbook) grid (`columns × rows`), playback `cycles`, and 2-frame blending (`useFrameBlend`).
+ *
+ * ::: warning
+ * [KO] 이 클래스는 시스템에 의해 자동으로 생성됩니다.<br/>'new' 키워드를 사용하여 직접 인스턴스를 생성하지 마십시오.
+ * [EN] This class is automatically created by the system.<br/>Do not create an instance directly using the 'new' keyword.
+ * :::
+ *
+ * ### Example
+ * ```typescript
+ * // [KO] 올바른 접근 방법
+ * // [EN] Correct access method
+ * emitter.flipbook.set(4, 4, true);
+ * ```
+ *
  * @category Particle
  */
 class ParticleFlipbookModule {

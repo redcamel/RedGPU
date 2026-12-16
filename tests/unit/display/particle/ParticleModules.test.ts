@@ -1,12 +1,12 @@
 import {beforeAll, describe, expect, it} from 'vitest';
 import PARTICLE_COLLISION_MODE from '../../../../src/display/particle/PARTICLE_COLLISION_MODE';
 import PARTICLE_SHAPE_TYPE from '../../../../src/display/particle/PARTICLE_SHAPE_TYPE';
-import ParticleCollisionModule from '../../../../src/display/particle/modules/ParticleCollisionModule';
-import {bakeColorGradientToLUT} from '../../../../src/display/particle/modules/ParticleColorOverLifetimeModule';
-import ParticleEmissionModule from '../../../../src/display/particle/modules/ParticleEmissionModule';
-import ParticleFlipbookModule from '../../../../src/display/particle/modules/ParticleFlipbookModule';
-import ParticleForcesModule from '../../../../src/display/particle/modules/ParticleForcesModule';
-import ParticleShapeModule from '../../../../src/display/particle/modules/ParticleShapeModule';
+import ParticleCollisionModule from '../../../../src/display/particle/core/modules/ParticleCollisionModule';
+import {bakeColorGradientToLUT} from '../../../../src/display/particle/core/modules/ParticleColorOverLifetimeModule';
+import ParticleEmissionModule from '../../../../src/display/particle/core/modules/ParticleEmissionModule';
+import ParticleFlipbookModule from '../../../../src/display/particle/core/modules/ParticleFlipbookModule';
+import ParticleForcesModule from '../../../../src/display/particle/core/modules/ParticleForcesModule';
+import ParticleShapeModule from '../../../../src/display/particle/core/modules/ParticleShapeModule';
 
 beforeAll(() => {
     if (typeof (globalThis as any).GPUBufferUsage === 'undefined') {

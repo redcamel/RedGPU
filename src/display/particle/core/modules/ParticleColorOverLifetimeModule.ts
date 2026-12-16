@@ -1,5 +1,5 @@
-import RedGPUContext from "../../../context/RedGPUContext";
-import DataTexture from "../../../resources/texture/DataTexture";
+import RedGPUContext from "../../../../context/RedGPUContext";
+import DataTexture from "../../../../resources/texture/DataTexture";
 
 const COLOR_LUT_WIDTH = 64;
 
@@ -102,6 +102,22 @@ export const bakeColorGradientToLUT = (
 /**
  * [KO] 파티클 수명 진행률(`0 ~ 1`)에 따른 다중 색상/알파 변화를 64×1 `DataTexture` 1D LUT로 관리하는 모듈입니다.
  * [EN] Module that manages multi-stop particle color and alpha transitions over lifetime using a 64×1 `DataTexture` 1D LUT.
+ *
+ * ::: warning
+ * [KO] 이 클래스는 시스템에 의해 자동으로 생성됩니다.<br/>'new' 키워드를 사용하여 직접 인스턴스를 생성하지 마십시오.
+ * [EN] This class is automatically created by the system.<br/>Do not create an instance directly using the 'new' keyword.
+ * :::
+ *
+ * ### Example
+ * ```typescript
+ * // [KO] 올바른 접근 방법
+ * // [EN] Correct access method
+ * emitter.colorOverLifetime.setGradient([
+ *     { time: 0.0, color: [1, 1, 1, 1] },
+ *     { time: 1.0, color: [1, 0.2, 0, 0] },
+ * ]);
+ * ```
+ *
  * @category Particle
  */
 class ParticleColorOverLifetimeModule {

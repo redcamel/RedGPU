@@ -57,6 +57,11 @@ export interface RenderTargetTextureOptions {
  * const screenMaterial = new RedGPU.Material.BitmapMaterial(redGPUContext, renderTarget);
  * ```
  *
+ * <iframe src="/RedGPU/examples/3d/renderTarget/minimap/"></iframe>
+ *
+ * @see [RenderTargetTexture Minimap example](/RedGPU/examples/3d/renderTarget/minimap/)
+ * @see [RenderTargetTexture Security Monitor example](/RedGPU/examples/3d/renderTarget/securityMonitor/)
+ * @see [RenderTargetTexture Planar Reflection example](/RedGPU/examples/3d/renderTarget/planarReflection/)
  * @category RenderTarget
  */
 class RenderTargetTexture extends ADirectTexture {

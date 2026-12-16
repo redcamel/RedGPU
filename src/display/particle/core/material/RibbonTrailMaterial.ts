@@ -1,14 +1,14 @@
-import RedGPUContext from "../../../context/RedGPUContext";
-import defineNumber from "../../../defineProperty/funcs/number/defineNumber";
-import definePositiveNumber from "../../../defineProperty/funcs/number/definePositiveNumber";
-import defineSampler from "../../../defineProperty/funcs/texture/defineSampler";
-import defineTexture, {Texture2DSource} from "../../../defineProperty/funcs/texture/defineTexture";
-import GPU_ADDRESS_MODE from "../../../gpuConst/GPU_ADDRESS_MODE";
-import GPU_BLEND_FACTOR from "../../../gpuConst/GPU_BLEND_FACTOR";
-import AUVTransformBaseMaterial from "../../../material/core/AUVTransformBaseMaterial";
-import Sampler from "../../../resources/sampler/Sampler";
-import PARTICLE_BLEND_MODE from "../PARTICLE_BLEND_MODE";
-import fragmentModuleSource from "../shader/ribbonTrailFragment.wgsl";
+import RedGPUContext from "../../../../context/RedGPUContext";
+import defineNumber from "../../../../defineProperty/funcs/number/defineNumber";
+import definePositiveNumber from "../../../../defineProperty/funcs/number/definePositiveNumber";
+import defineSampler from "../../../../defineProperty/funcs/texture/defineSampler";
+import defineTexture, {Texture2DSource} from "../../../../defineProperty/funcs/texture/defineTexture";
+import GPU_ADDRESS_MODE from "../../../../gpuConst/GPU_ADDRESS_MODE";
+import GPU_BLEND_FACTOR from "../../../../gpuConst/GPU_BLEND_FACTOR";
+import AUVTransformBaseMaterial from "../../../../material/core/AUVTransformBaseMaterial";
+import Sampler from "../../../../resources/sampler/Sampler";
+import PARTICLE_BLEND_MODE from "../../PARTICLE_BLEND_MODE";
+import fragmentModuleSource from "../../shader/ribbonTrailFragment.wgsl";
 
 interface RibbonTrailMaterial {
     /**
