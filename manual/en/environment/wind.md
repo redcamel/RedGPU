@@ -69,7 +69,7 @@ windManager.strength = 1.5;
 
 ## Next Steps
 
-Now that you have configured the natural environment, move on to the Extended Objects category to learn how to load
-external 3D models and use specialized display objects.
+Now that you have configured the natural environment, move on to the Particle category to learn how to build
+GPU-simulated particles, wind-driven effects, and dynamic ribbon trails.
 
-- **[Extended Objects](../extended-objects/index.md)**
+- **[Particle](../particle/index.md)**
