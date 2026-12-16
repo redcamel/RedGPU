@@ -593,19 +593,19 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
-                                name: 'Dynamic Heatmap (Streaming)',
-                                path: '3d/texture/dataTexture/heatmap',
+                                name: 'Partial Update',
+                                path: '3d/texture/dataTexture/partialUpdate',
                                 description: {
-                                    ko: '매 프레임 Zero-GC updateData()로 열화상·파동 수치 배열을 GPU 텍스처로 실시간 스트리밍합니다.',
-                                    en: 'Streams live thermal heatmap and wave interference arrays to a GPU texture each frame with Zero-GC updateData().'
+                                    ko: '변경된 사각형 영역만 updateData(patch, x, y, width, height)로 부분 업로드하여 GPU 전송 대역폭을 절감합니다.',
+                                    en: 'Uploads only the modified rectangular sub-region via updateData(patch, x, y, width, height) to save GPU transfer bandwidth.'
                                 },
                             },
                             {
-                                name: 'Partial Update (Brush)',
-                                path: '3d/texture/dataTexture/partialUpdate',
+                                name: 'Dynamic Heatmap (Streaming)',
+                                path: '3d/texture/dataTexture/heatmap',
                                 description: {
-                                    ko: '브러시가 닿은 사각형 영역만 updateData(patch, x, y, w, h)로 부분 업로드하여 GPU 전송 대역폭을 절감합니다.',
-                                    en: 'Uploads only the brushed rectangular patch via updateData(patch, x, y, w, h) to save GPU transfer bandwidth.'
+                                    ko: '매 프레임 updateData()로 열화상·파동 수치 배열을 GPU 텍스처로 실시간 스트리밍합니다.',
+                                    en: 'Streams live thermal heatmap and wave interference arrays to a GPU texture each frame via updateData().'
                                 },
                             },
                         ],
