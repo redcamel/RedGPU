@@ -77,6 +77,7 @@ const topics = computed(() => {
         <div style="display: flex; flex-direction: column; gap: 12px;">
           <div class="hero-video-container">
             <video
+                :poster="withBase('/posters/showcase-auto-exposure.webp')"
                 autoplay
                 class="hero-video"
                 controls
@@ -91,6 +92,7 @@ const topics = computed(() => {
           </div>
           <div class="hero-video-container">
             <video
+                :poster="withBase('/posters/showcase-open-world.webp')"
                 autoplay
                 class="hero-video"
                 controls
@@ -105,6 +107,7 @@ const topics = computed(() => {
           </div>
           <div class="hero-video-container">
             <video
+                :poster="withBase('/posters/showcase-pbr-posteffect.webp')"
                 autoplay
                 class="hero-video"
                 controls

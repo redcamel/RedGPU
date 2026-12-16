@@ -60,7 +60,7 @@ WebGPU는 최신 기술이므로 시작하기 전에 아래 실행 환경을 확
 
 ## 2. 엔진 도입
 
-### npm 패키지 설치 (Vite · React · Vue · TypeScript)
+### npm 설치
 
 ```bash
 npm install redgpu

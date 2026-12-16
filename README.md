@@ -10,6 +10,9 @@
 </p>
 
 <p align="center">
+  <a href="https://www.npmjs.com/package/redgpu">
+    <img src="https://img.shields.io/npm/v/redgpu?style=flat-square&logo=npm&label=npm" alt="npm Version" />
+  </a>
   <a href="https://github.com/redcamel/RedGPU/releases/latest">
     <img src="https://img.shields.io/github/v/release/redcamel/RedGPU?style=flat-square&logo=github&label=Release" alt="Latest Release" />
   </a>
@@ -31,6 +34,7 @@
   <a href="https://redcamel.github.io/RedGPU/examples/"><strong>🎮 Live Examples</strong></a> ·
   <a href="https://redcamel.github.io/RedGPU/manual/"><strong>📖 User Manual</strong></a> ·
   <a href="https://redcamel.github.io/RedGPU/manual/en/api/RedGPU-API/namespaces/RedGPU/README.html"><strong>📚 API Reference</strong></a> ·
+  <a href="https://www.npmjs.com/package/redgpu"><strong>📦 npm</strong></a> ·
   <a href="https://github.com/redcamel/RedGPU/releases"><strong>🚀 Releases</strong></a>
 </p>
 
@@ -65,12 +69,10 @@ stabilized TAA transmission.
 
 ## 🚀 Quick Start
 
-### Install via npm (Vite · React · Vue · Next.js · TypeScript)
+### Install via npm
 
 ```bash
 npm install redgpu
-# Optional: WebGPU TypeScript definitions (for strict skipLibCheck: false projects)
-npm install -D @webgpu/types
 ```
 
 ```typescript

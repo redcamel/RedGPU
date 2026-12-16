@@ -61,7 +61,7 @@ Since WebGPU is a cutting-edge technology, ensure your execution environment mee
 
 ## 2. Installation
 
-### Install via npm (Vite · React · Vue · TypeScript)
+### Install via npm
 
 ```bash
 npm install redgpu
