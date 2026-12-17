@@ -140,10 +140,19 @@ targets, PBR, glTF 2.0, post-effects, atmosphere, water, and physics.
 ## 🎬 More Showcase Videos
 
 <details>
-<summary>Click to expand showcase videos (3)</summary>
+<summary>Click to expand showcase videos (4)</summary>
 <br/>
+
+**Auto Exposure & Tone Mapping**
 <video controls src="https://github.com/user-attachments/assets/b077eca0-81e3-47f5-a710-49033f3219b4" width="100%"></video>
+
+**glTF 2.0 PBR & HDR IBL**
 <video controls src="https://github.com/user-attachments/assets/3115b699-9b3e-45f2-9e3b-682db04bcc03" width="100%"></video>
+
+**GPU Compute Particles & RibbonTrail**
+<video controls src="https://github.com/user-attachments/assets/bc113a4c-b657-463c-ba4e-c23daeaf4b77" width="100%"></video>
+
+**Soft Body Physics**
 <video controls src="https://github.com/user-attachments/assets/2bb100e7-fb48-43c8-8144-963cec280de9" width="100%"></video>
 </details>
 

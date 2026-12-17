@@ -80,7 +80,7 @@
                     "WGSL"
                 ],
                 "runtimePlatform": "Web browser with WebGPU support",
-                "softwareVersion": "4.7.0",
+                "softwareVersion": "4.7.1",
                 "license": "https://opensource.org/licenses/MIT",
                 "offers": {
                     "@type": "Offer",
@@ -660,6 +660,28 @@
             box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
         }
 
+        .video-card-header {
+            padding: 1rem 1.35rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 0.35rem 1rem;
+        }
+
+        .video-card-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #ffffff;
+            letter-spacing: -0.01em;
+        }
+
+        .video-card-desc {
+            font-size: 0.88rem;
+            color: rgba(255, 255, 255, 0.68);
+        }
+
 
 
         .video-card video {
@@ -1071,6 +1093,11 @@
     <section class="section">
         <h2 class="section-title">Visual Showcase</h2>
         <div class="video-card">
+            <div class="video-card-header">
+                <h3 class="video-card-title">Auto Exposure &amp; Tone Mapping</h3>
+                <p class="video-card-desc">Histogram-based auto exposure adaptation with Khronos PBR Neutral &amp;
+                    Bloom</p>
+            </div>
             <video aria-label="RedGPU Auto Exposure WebGPU Showcase"
                    class="lazy-video"
                    controls loop muted playsinline
@@ -1083,6 +1110,11 @@
             </video>
         </div>
         <div class="video-card">
+            <div class="video-card-header">
+                <h3 class="video-card-title">Open World Terrain &amp; Lake Water</h3>
+                <p class="video-card-desc">Streaming heightmap terrain, procedural foliage, sky atmosphere &amp; lake
+                    water</p>
+            </div>
             <video aria-label="RedGPU Open World WebGPU Showcase"
                    class="lazy-video"
                    controls loop muted playsinline
@@ -1094,6 +1126,11 @@
             </video>
         </div>
         <div class="video-card">
+            <div class="video-card-header">
+                <h3 class="video-card-title">glTF 2.0 PBR &amp; HDR IBL</h3>
+                <p class="video-card-desc">Physically-based shading, HDR IBL, transmission &amp; screen-space
+                    post-effects</p>
+            </div>
             <video aria-label="RedGPU PBR and Post-Effects Showcase"
                    class="lazy-video"
                    controls loop muted playsinline
@@ -1105,6 +1142,27 @@
             </video>
         </div>
         <div class="video-card">
+            <div class="video-card-header">
+                <h3 class="video-card-title">GPU Compute Particles &amp; RibbonTrail</h3>
+                <p class="video-card-desc">WebGPU compute particles, 3D curl noise, flipbook, soft particles &amp;
+                    dynamic trails</p>
+            </div>
+            <video aria-label="RedGPU GPU Particle WebGPU Showcase"
+                   class="lazy-video"
+                   controls loop muted playsinline
+                   poster="examples/assets/posters/showcase-particle.webp"
+                   preload="none"
+                   style="aspect-ratio: auto;">
+                <source src="https://github.com/user-attachments/assets/bc113a4c-b657-463c-ba4e-c23daeaf4b77"
+                        type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+        </div>
+        <div class="video-card">
+            <div class="video-card-header">
+                <h3 class="video-card-title">Soft Body Physics</h3>
+                <p class="video-card-desc">Real-time spring-mass soft body deformation and collision simulation</p>
+            </div>
             <video aria-label="RedGPU WebGPU Rendering Showcase"
                    class="lazy-video"
                    controls loop muted playsinline

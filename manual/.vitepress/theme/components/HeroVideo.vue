@@ -74,8 +74,16 @@ const topics = computed(() => {
             }}
           </p>
         </div>
-        <div style="display: flex; flex-direction: column; gap: 12px;">
+        <div style="display: flex; flex-direction: column; gap: 16px;">
           <div class="hero-video-container">
+            <div class="hero-video-header">
+              <h3 class="hero-video-title">{{ isKo ? 'Auto Exposure & 톤 매핑' : 'Auto Exposure & Tone Mapping' }}</h3>
+              <p class="hero-video-desc">
+                {{
+                  isKo ? '히스토그램 기반 자동 노출 적응, Khronos PBR Neutral & Bloom' : 'Histogram-based auto exposure adaptation with Khronos PBR Neutral & Bloom'
+                }}
+              </p>
+            </div>
             <video
                 :poster="withBase('/posters/showcase-auto-exposure.webp')"
                 autoplay
@@ -91,6 +99,14 @@ const topics = computed(() => {
             </video>
           </div>
           <div class="hero-video-container">
+            <div class="hero-video-header">
+              <h3 class="hero-video-title">{{ isKo ? '오픈월드 지형 & 호수 수면' : 'Open World Terrain & Lake Water' }}</h3>
+              <p class="hero-video-desc">
+                {{
+                  isKo ? '스트리밍 지형, 절차적 식생, 대기 산란 & 수면 반사/굴절' : 'Streaming heightmap terrain, procedural foliage, sky atmosphere & lake water'
+                }}
+              </p>
+            </div>
             <video
                 :poster="withBase('/posters/showcase-open-world.webp')"
                 autoplay
@@ -106,6 +122,38 @@ const topics = computed(() => {
             </video>
           </div>
           <div class="hero-video-container">
+            <div class="hero-video-header">
+              <h3 class="hero-video-title">
+                {{ isKo ? 'GPU Compute 파티클 & RibbonTrail' : 'GPU Compute Particles & RibbonTrail' }}</h3>
+              <p class="hero-video-desc">
+                {{
+                  isKo ? 'WebGPU Compute 파티클, 3D Curl Noise, Flipbook, Soft Particle & 트레일' : 'WebGPU compute particles, 3D curl noise, flipbook, soft particles & dynamic trails'
+                }}
+              </p>
+            </div>
+            <video
+                :poster="withBase('/posters/showcase-particle.webp')"
+                autoplay
+                class="hero-video"
+                controls
+                loop
+                muted
+                playsinline
+            >
+              <source src="https://github.com/user-attachments/assets/bc113a4c-b657-463c-ba4e-c23daeaf4b77"
+                      type="video/mp4">
+              Your browser does not support the video tag.
+            </video>
+          </div>
+          <div class="hero-video-container">
+            <div class="hero-video-header">
+              <h3 class="hero-video-title">{{ isKo ? 'glTF 2.0 PBR & HDR IBL' : 'glTF 2.0 PBR & HDR IBL' }}</h3>
+              <p class="hero-video-desc">
+                {{
+                  isKo ? 'PBR 머티리얼, HDR IBL, Transmission & 스크린 스페이스 포스트이펙트' : 'Physically-based shading, HDR IBL, transmission & screen-space post-effects'
+                }}
+              </p>
+            </div>
             <video
                 :poster="withBase('/posters/showcase-pbr-posteffect.webp')"
                 autoplay
@@ -262,6 +310,29 @@ const topics = computed(() => {
   background: var(--vp-c-bg-soft);
   border: 1px solid var(--vp-c-divider);
   box-shadow: 0 0 60px rgba(0, 0, 0, 0.5);
+}
+
+.hero-video-header {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--vp-c-divider);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.hero-video-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--vp-c-text-1);
+}
+
+.hero-video-desc {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--vp-c-text-2);
 }
 
 .hero-video {
