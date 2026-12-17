@@ -57,5 +57,10 @@ declare class DrawDebuggerMesh extends RedGPUObject {
      * [EN] Render state data of the current view
      */
     render(renderViewStateData: RenderViewStateData): void;
+    /**
+     * [KO] 바운딩 박스 디버거의 메시 및 GPU 리소스를 파괴합니다.
+     * [EN] Destroys the bounding box debugger's meshes and GPU resources.
+     */
+    destroy(): void;
 }
 export default DrawDebuggerMesh;

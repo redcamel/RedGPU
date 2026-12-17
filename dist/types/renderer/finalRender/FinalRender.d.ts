@@ -1,4 +1,6 @@
 import RedGPUContext from "../../context/RedGPUContext";
+import View3D from "../../display/view/View3D";
+import RenderTargetTexture from "../../resources/renderTarget/RenderTargetTexture";
 /**
  * [KO] 최종 렌더 패스에서 사용되는 컬러 어태치먼트 확장 인터페이스입니다.
  * [EN] Extended color attachment interface used in the final render pass.
@@ -50,6 +52,11 @@ declare class FinalRender {
      * [KO] 렌더링할 뷰별 렌더 패스 디스크립터 배열
      * [EN] Array of per-view render pass descriptors to render
      */
-    render(redGPUContext: RedGPUContext, viewList_renderPassDescriptorList: GPURenderPassDescriptor[]): void;
+    render(redGPUContext: RedGPUContext, viewList_renderPassDescriptorList: GPURenderPassDescriptor[], targetViewList?: View3D[]): void;
+    /**
+     * [KO] 단일 뷰의 렌더링 결과물을 오프스크린 `RenderTargetTexture`에 출력하고 필요 시 밉맵을 생성합니다.
+     * [EN] Outputs a single view's rendered result to an offscreen `RenderTargetTexture` and generates mipmaps if enabled.
+     */
+    renderToTarget(redGPUContext: RedGPUContext, view: View3D, renderPassDescriptor: GPURenderPassDescriptor, renderTarget: RenderTargetTexture): void;
 }
 export default FinalRender;

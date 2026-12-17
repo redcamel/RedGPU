@@ -15,5 +15,10 @@ declare const PIPELINE_TYPE: {
      * [EN] Mouse picking rendering pipeline type
      */
     readonly PICKING: "picking";
+    /**
+     * [KO] `View2D` Direct LDR Overlay (`-srgb` 스왑체인 직접 합성) 렌더링 파이프라인 타입
+     * [EN] `View2D` Direct LDR Overlay (`-srgb` swapchain direct compositing) rendering pipeline type
+     */
+    readonly DIRECT_2D_OVERLAY: "direct2DOverlay";
 };
 export default PIPELINE_TYPE;

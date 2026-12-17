@@ -37,7 +37,7 @@ declare abstract class AUniformBaseBuffer extends ABaseBuffer {
      * [KO] 디버그용 레이블 (기본값: 빈 문자열)
      * [EN] Debug label (default: empty string)
      */
-    protected constructor(redGPUContext: RedGPUContext, MANAGED_STATE_KEY: string, usage: GPUBufferUsageFlags, data: ArrayBuffer, label?: string);
+    protected constructor(redGPUContext: RedGPUContext, MANAGED_STATE_KEY: string, usage: GPUBufferUsageFlags, data: ArrayBuffer, label?: string, cacheKey?: string);
     /**
      * [KO] 버퍼 디버그 레이블을 반환합니다.
      * [EN] Returns the buffer debug label.

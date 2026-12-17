@@ -132,5 +132,10 @@ declare class IBL extends RedGPUObject {
      */
     get luminance(): number;
     set luminance(value: number);
+    /**
+     * [KO] IBL 리소스와 내부 생성된 Environment, Prefilter, Irradiance 큐브 텍스처를 파괴합니다.
+     * [EN] Destroys the IBL resource and its internally generated Environment, Prefilter, and Irradiance cube textures.
+     */
+    destroy(): void;
 }
 export default IBL;

@@ -27,7 +27,7 @@ import HierarchicalZBuffer from "./hzb/HierarchicalZBuffer";
  * ### Example
  * ```typescript
  * const scene = new RedGPU.Display.Scene();
- * const camera = new RedGPU.Camera.ObitController(redGPUContext);
+ * const camera = new RedGPU.Camera.OrbitController(redGPUContext);
  * const view = new RedGPU.Display.View3D(redGPUContext, scene, camera);
  * redGPUContext.addView(view);
  * ```

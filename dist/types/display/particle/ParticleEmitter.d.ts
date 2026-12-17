@@ -1,511 +1,269 @@
 import RedGPUContext from "../../context/RedGPUContext";
+import Geometry from "../../geometry/Geometry";
+import Primitive from "../../primitive/core/Primitive";
 import Mesh from "../mesh/Mesh";
 import RenderViewStateData from "../view/core/RenderViewStateData";
+import PARTICLE_RENDER_MODE from "./PARTICLE_RENDER_MODE";
+import PARTICLE_SIMULATION_SPACE from "./PARTICLE_SIMULATION_SPACE";
+import ParticleCollisionModule from "./core/modules/ParticleCollisionModule";
+import ParticleColorOverLifetimeModule from "./core/modules/ParticleColorOverLifetimeModule";
+import ParticleEmissionModule from "./core/modules/ParticleEmissionModule";
+import ParticleFlipbookModule from "./core/modules/ParticleFlipbookModule";
+import ParticleForcesModule from "./core/modules/ParticleForcesModule";
+import ParticleShapeModule from "./core/modules/ParticleShapeModule";
+/**
+ * [KO] `ParticleEmitter` 생성자 옵션 인터페이스입니다.
+ * [EN] Constructor options interface for `ParticleEmitter`.
+ * @category Particle
+ */
+export interface ParticleEmitterOptions {
+    /**
+     * [KO] 시뮬레이션할 최대 파티클 개수 (`1 ~ 500,000`, 기본값: `2000`)
+     * [EN] Maximum number of simulated particles (`1 ~ 500,000`, default: `2000`)
+     */
+    maxParticles?: number;
+    /**
+     * [KO] 시뮬레이션 좌표 공간 (`'world'` | `'local'`, 기본값: `'world'`)
+     * [EN] Simulation coordinate space (`'world'` | `'local'`, default: `'world'`)
+     */
+    simulationSpace?: PARTICLE_SIMULATION_SPACE;
+}
 interface ParticleEmitter {
     /**
-     * [KO] 파티클을 카메라를 항상 마주보도록 할지 여부
-     * [EN] Whether to make particles always face the camera
+     * [KO] `ParticleEmitter` 인스턴스 판별 식별자
+     * [EN] Identifier for determining whether an object is a `ParticleEmitter` instance
      */
-    useBillboard: boolean;
-    /**
-     * [KO] ParticleEmitter 인스턴스인지 판별하는 식별자
-     * [EN] Identifier to determine if it is a ParticleEmitter instance
-     */
-    isInstanceofParticle: boolean;
+    isParticleEmitter: boolean;
 }
 /**
- * [KO] GPU 연산(Compute Shader) 기반의 고성능 파티클 시스템을 생성 및 관리하는 클래스입니다.
- * [EN] Class that creates and manages a high-performance particle system based on GPU computation (Compute Shader).
- *
- * [KO] 수천에서 수십만 개의 파티클을 GPU에서 시뮬레이션하고 병렬로 렌더링합니다. 수명, 크기, 시작/종료 트랜스폼(위치, 회전, 스케일), 알파값의 변화와 이를 보간하는 다양한 이징(Easing) 함수를 실시간으로 제어할 수 있습니다.
- * [EN] Simulates and renders thousands to hundreds of thousands of particles in parallel on the GPU. Allows real-time control over life, size, starting/ending transforms (position, rotation, scale), alpha values, and various easing functions for interpolation.
+ * [KO] GPU Compute Shader로 대량의 3D 파티클을 시뮬레이션하고 렌더링하는 이미터 클래스입니다.
+ * [EN] Emitter class that simulates and renders large-scale 3D particles using GPU Compute Shaders.
  *
  * ### Example
  * ```typescript
- * const emitter = new RedGPU.Display.ParticleEmitter(redGPUContext);
- * emitter.particleNum = 5000;
- *
- * // [KO] 파티클에 텍스처 적용 예시 (기본 제공되는 BitmapMaterial의 diffuseTexture 속성을 설정합니다)
- * // [EN] Example of applying texture to particles (sets the diffuseTexture property of the default BitmapMaterial)
- * const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, 'path/to/particle.png');
- * emitter.material.diffuseTexture = texture;
- *
+ * const emitter = new RedGPU.Display.ParticleEmitter(redGPUContext, { maxParticles: 5000 });
+ * emitter.emission.rate = 300;
  * scene.addChild(emitter);
  * ```
  *
  * <iframe src="/RedGPU/examples/3d/particle/basic/"></iframe>
  *
- * [KO] 아래는 ParticleEmitter의 구조와 동작을 이해하는 데 도움이 되는 추가 샘플 예제 목록입니다.
- * [EN] Below is a list of additional sample examples to help understand the structure and operation of ParticleEmitter.
- * @see [ParticleEmitter Performance](/RedGPU/examples/3d/particle/performance/)
- *
- * ## Roadmap
- * - **[KO] 다양한 파티클 이미터 타입 지원**
- * - **[EN] Support for various particle emitter types**
+ * @see [Particle Basic example](/RedGPU/examples/3d/particle/basic/)
+ * @see [Particle Shapes example](/RedGPU/examples/3d/particle/shape/)
+ * @see [Particle Stretched Billboard example](/RedGPU/examples/3d/particle/stretchedBillboard/)
+ * @see [Particle Material & Color LUT example](/RedGPU/examples/3d/particle/particleMaterial/)
+ * @see [Particle Flipbook example](/RedGPU/examples/3d/particle/flipbook/)
+ * @see [Soft Particle example](/RedGPU/examples/3d/particle/softParticle/)
+ * @see [Forces & Collision example](/RedGPU/examples/3d/particle/forcesAndCollision/)
+ * @see [Particle Performance example](/RedGPU/examples/3d/particle/performance/)
  * @category Particle
  */
 declare class ParticleEmitter extends Mesh {
     #private;
     /**
-     * [KO] ParticleEmitter 인스턴스를 생성합니다. 기본 지오메트리로 Plane, 기본 재질로 BitmapMaterial이 내부적으로 지정됩니다.
-     * [EN] Creates an instance of ParticleEmitter. Internally initializes Plane as the default geometry and BitmapMaterial as the default material.
+     * [KO] `ParticleEmitter` 인스턴스를 생성합니다.
+     * [EN] Creates a `ParticleEmitter` instance.
      *
      * @param redGPUContext -
-     * [KO] RedGPU 컨텍스트 객체
-     * [EN] RedGPU context object
+     * [KO] `RedGPUContext` 인스턴스
+     * [EN] `RedGPUContext` instance
+     * @param options -
+     * [KO] 초기 파티클 개수 및 시뮬레이션 공간 옵션
+     * [EN] Initial maximum particle count and simulation space options
      */
-    constructor(redGPUContext: RedGPUContext);
+    constructor(redGPUContext: RedGPUContext, options?: ParticleEmitterOptions);
     /**
-     * [KO] 파티클 개별 렌더링에 사용되는 인스턴스 기반 GPU 버텍스 버퍼 레이아웃 정보를 가져옵니다.
-     * [EN] Gets the instance-based GPU vertex buffer layout details used for rendering individual particles.
-     *
-     * @returns
-     * [KO] GPU 버텍스 버퍼 레이아웃 배열
-     * [EN] Array of GPU vertex buffer layouts
+     * [KO] 수명별 다중 색상/알파 그라디언트(1D LUT)를 제어하는 모듈을 반환합니다.
+     * [EN] Returns the Color over Lifetime (1D LUT) module.
+     */
+    get colorOverLifetime(): ParticleColorOverLifetimeModule;
+    /**
+     * [KO] 스프라이트 시트(Flipbook) 타일 애니메이션 및 2프레임 블렌딩을 제어하는 모듈을 반환합니다.
+     * [EN] Returns the Flipbook sprite sheet animation module.
+     */
+    get flipbook(): ParticleFlipbookModule;
+    /**
+     * [KO] 3D Curl Noise 난류 및 씬 전역 `WindManager` 바람장 외력을 제어하는 모듈을 반환합니다.
+     * [EN] Returns the forces module controlling 3D Curl Noise turbulence and scene `WindManager` wind.
+     */
+    get forces(): ParticleForcesModule;
+    /**
+     * [KO] 바닥 평면(`Plane`) 충돌 반발·마찰·수명 감쇠를 제어하는 모듈을 반환합니다.
+     * [EN] Returns the collision module controlling floor plane bounce, friction, and life loss.
+     */
+    get collision(): ParticleCollisionModule;
+    /**
+     * [KO] 지형·메쉬 교차 경계를 부드럽게 페이드할 Soft Particle 거리(월드 단위, `0`이면 비활성화)를 조회하거나 설정합니다.
+     * [EN] Gets or sets the Soft Particle depth fade distance (in world units, `0` disables soft particles).
+     */
+    get softParticleDistance(): number;
+    set softParticleDistance(value: number);
+    /**
+     * [KO] 방출 속도(`rate`), 지속 시간(`duration`), 반복(`loop`)을 제어하는 방출 모듈을 반환합니다.
+     * [EN] Returns the emission module controlling `rate`, `duration`, and `loop`.
+     */
+    get emission(): ParticleEmissionModule;
+    /**
+     * [KO] 8종 방출 형상 및 `MeshSurface`를 제어하는 형상 모듈을 반환합니다.
+     * [EN] Returns the shape module controlling the 8 emission shapes and `MeshSurface`.
+     */
+    get shape(): ParticleShapeModule;
+    /**
+     * [KO] 현재 렌더링에 적용 중인 지오메트리를 반환하거나 3D `mesh` 모드용 지오메트리를 설정합니다.
+     * `billboard` / `stretchedBillboard` 모드에서는 지정된 지오메트리를 보관만 하고 내부 전용 `Plane` 쿼드로 렌더링합니다.
+     * [EN] Gets the active render geometry or sets the geometry used in 3D `mesh` mode.
+     * In `billboard` / `stretchedBillboard` modes, the assigned geometry is preserved while rendering always uses the internal `Plane` quad.
+     */
+    get geometry(): Geometry | Primitive;
+    set geometry(value: Geometry | Primitive);
+    get material(): any;
+    set material(value: any);
+    /**
+     * [KO] 인스턴스 기반 GPU 버텍스 버퍼 레이아웃을 반환합니다. 앞 48바이트(`@location(4..6)`)만 페치하여 대역폭을 절감합니다.
+     * [EN] Returns the instance-based GPU vertex buffer layout, fetching only the first 48 bytes (`@location(4..6)`).
      */
     get vertexStateBuffers(): GPUVertexBufferLayout[];
     /**
-     * [KO] 시뮬레이션할 총 파티클 개수를 조회하거나 설정합니다. 설정 가능한 값의 범위는 1부터 최대 500,000개까지이며, 변경 시 GPU 시뮬레이션 버퍼가 재구축됩니다.
-     * [EN] Gets or sets the total number of particles to simulate. The value ranges from 1 to a maximum of 500,000, and modifying this will rebuild the GPU simulation buffers.
-     *
-     * @returns
-     * [KO] 시뮬레이션 총 파티클 개수
-     * [EN] Total number of simulated particles
+     * [KO] GPU 렌더링 시 인스턴스 슬롯 1에 바인딩되는 단일 64B 파티클 SSBO 버퍼를 반환합니다.
+     * [EN] Returns the single 64B particle SSBO bound to vertex buffer slot 1 during rendering.
      */
-    get particleNum(): number;
-    set particleNum(value: number);
+    get particleInstanceBuffer(): GPUBuffer | null;
     /**
-     * [KO] 파티클 수명의 최소값(ms)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum life value (in ms) of particles.
-     *
-     * @returns
-     * [KO] 최소 파티클 수명(ms)
-     * [EN] Minimum particle life (ms)
+     * [KO] 최대 파티클 개수 (`1 ~ 500,000`)를 조회하거나 설정합니다. 변경 시 GPU 버퍼가 재구축됩니다.
+     * [EN] Gets or sets the maximum number of particles (`1 ~ 500,000`). Rebuilds the GPU buffer on change.
      */
-    get minLife(): number;
-    set minLife(value: number);
+    get maxParticles(): number;
+    set maxParticles(value: number);
     /**
-     * [KO] 파티클 수명의 최대값(ms)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum life value (in ms) of particles.
-     *
-     * @returns
-     * [KO] 최대 파티클 수명(ms)
-     * [EN] Maximum particle life (ms)
+     * [KO] 시뮬레이션 좌표 공간(`'world'` | `'local'`)을 조회하거나 설정합니다.
+     * [EN] Gets or sets the simulation coordinate space (`'world'` | `'local'`).
      */
-    get maxLife(): number;
-    set maxLife(value: number);
+    get simulationSpace(): PARTICLE_SIMULATION_SPACE;
+    set simulationSpace(value: PARTICLE_SIMULATION_SPACE);
     /**
-     * [KO] 파티클이 처음 생성될 때 가질 수 있는 최소 X 좌표 위치를 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum start X coordinate position particles can have upon generation.
-     *
-     * @returns
-     * [KO] 최소 시작 X 좌표
-     * [EN] Minimum start X coordinate
+     * [KO] 파티클 렌더링 모드(`'billboard'` | `'stretchedBillboard'` | `'mesh'`)를 조회하거나 설정합니다.
+     * [EN] Gets or sets the particle rendering mode (`'billboard'` | `'stretchedBillboard'` | `'mesh'`).
      */
-    get minStartX(): number;
-    set minStartX(value: number);
+    get renderMode(): PARTICLE_RENDER_MODE;
+    set renderMode(value: PARTICLE_RENDER_MODE);
     /**
-     * [KO] 파티클이 처음 생성될 때 가질 수 있는 최소 Y 좌표 위치를 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum start Y coordinate position particles can have upon generation.
-     *
-     * @returns
-     * [KO] 최소 시작 Y 좌표
-     * [EN] Minimum start Y coordinate
+     * [KO] 현재 파티클 방출 재생 상태를 반환합니다.
+     * [EN] Returns whether particle emission is currently playing.
      */
-    get minStartY(): number;
-    set minStartY(value: number);
+    get isPlaying(): boolean;
     /**
-     * [KO] 파티클이 처음 생성될 때 가질 수 있는 최소 Z 좌표 위치를 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum start Z coordinate position particles can have upon generation.
-     *
-     * @returns
-     * [KO] 최소 시작 Z 좌표
-     * [EN] Minimum start Z coordinate
+     * [KO] 파티클 수명 범위 `[min, max]` (초)를 조회하거나 설정합니다.
+     * [EN] Gets or sets the particle lifetime range `[min, max]` in seconds.
      */
-    get minStartZ(): number;
-    set minStartZ(value: number);
+    get lifetimeRange(): [number, number];
+    set lifetimeRange(value: [number, number]);
     /**
-     * [KO] 파티클이 처음 생성될 때 가질 수 있는 최대 X 좌표 위치를 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum start X coordinate position particles can have upon generation.
-     *
-     * @returns
-     * [KO] 최대 시작 X 좌표
-     * [EN] Maximum start X coordinate
+     * [KO] 초기 발사 속력 범위 `[min, max]` (m/s)를 조회하거나 설정합니다.
+     * [EN] Gets or sets the initial launch speed range `[min, max]` in m/s.
      */
-    get maxStartX(): number;
-    set maxStartX(value: number);
+    get speedRange(): [number, number];
+    set speedRange(value: [number, number]);
     /**
-     * [KO] 파티클이 처음 생성될 때 가질 수 있는 최대 Y 좌표 위치를 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum start Y coordinate position particles can have upon generation.
-     *
-     * @returns
-     * [KO] 최대 시작 Y 좌표
-     * [EN] Maximum start Y coordinate
+     * [KO] 시작 크기 범위 `[min, max]`를 조회하거나 설정합니다.
+     * [EN] Gets or sets the starting size range `[min, max]`.
      */
-    get maxStartY(): number;
-    set maxStartY(value: number);
+    get startSizeRange(): [number, number];
+    set startSizeRange(value: [number, number]);
     /**
-     * [KO] 파티클이 처음 생성될 때 가질 수 있는 최대 Z 좌표 위치를 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum start Z coordinate position particles can have upon generation.
-     *
-     * @returns
-     * [KO] 최대 시작 Z 좌표
-     * [EN] Maximum start Z coordinate
+     * [KO] 종료 크기 범위 `[min, max]`를 조회하거나 설정합니다.
+     * [EN] Gets or sets the ending size range `[min, max]`.
      */
-    get maxStartZ(): number;
-    set maxStartZ(value: number);
+    get endSizeRange(): [number, number];
+    set endSizeRange(value: [number, number]);
     /**
-     * [KO] 파티클이 사라지기 전에 도달할 수 있는 최소 X 좌표 위치를 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum end X coordinate position particles can reach before dying.
-     *
-     * @returns
-     * [KO] 최소 종료 X 좌표
-     * [EN] Minimum end X coordinate
+     * [KO] 초기 회전각 범위 `[min, max]` (라디안)를 조회하거나 설정합니다.
+     * [EN] Gets or sets the initial rotation range `[min, max]` in radians.
      */
-    get minEndX(): number;
-    set minEndX(value: number);
+    get startRotationRange(): [number, number];
+    set startRotationRange(value: [number, number]);
     /**
-     * [KO] 파티클이 사라지기 전에 도달할 수 있는 최소 Y 좌표 위치를 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum end Y coordinate position particles can reach before dying.
-     *
-     * @returns
-     * [KO] 최소 종료 Y 좌표
-     * [EN] Minimum end Y coordinate
+     * [KO] 초당 회전 각속도 범위 `[min, max]` (rad/s)를 조회하거나 설정합니다.
+     * [EN] Gets or sets the angular velocity range `[min, max]` in rad/s.
      */
-    get minEndY(): number;
-    set minEndY(value: number);
+    get angularVelocityRange(): [number, number];
+    set angularVelocityRange(value: [number, number]);
     /**
-     * [KO] 파티클이 사라지기 전에 도달할 수 있는 최소 Z 좌표 위치를 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum end Z coordinate position particles can reach before dying.
-     *
-     * @returns
-     * [KO] 최소 종료 Z 좌표
-     * [EN] Minimum end Z coordinate
+     * [KO] 파티클 시작 불투명도(`0 ~ 1`)를 조회하거나 설정합니다.
+     * [EN] Gets or sets the starting alpha (`0 ~ 1`).
      */
-    get minEndZ(): number;
-    set minEndZ(value: number);
+    get startAlpha(): number;
+    set startAlpha(value: number);
     /**
-     * [KO] 파티클이 사라지기 전에 도달할 수 있는 최대 X 좌표 위치를 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum end X coordinate position particles can reach before dying.
-     *
-     * @returns
-     * [KO] 최대 종료 X 좌표
-     * [EN] Maximum end X coordinate
+     * [KO] 파티클 종료 불투명도(`0 ~ 1`)를 조회하거나 설정합니다.
+     * [EN] Gets or sets the ending alpha (`0 ~ 1`).
      */
-    get maxEndX(): number;
-    set maxEndX(value: number);
+    get endAlpha(): number;
+    set endAlpha(value: number);
     /**
-     * [KO] 파티클이 사라지기 전에 도달할 수 있는 최대 Y 좌표 위치를 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum end Y coordinate position particles can reach before dying.
-     *
-     * @returns
-     * [KO] 최대 종료 Y 좌표
-     * [EN] Maximum end Y coordinate
+     * [KO] `stretchedBillboard` 모드에서 속도 방향 기본 길이 배율(`>= 0`, 기본값: `1.0`)을 조회하거나 설정합니다.
+     * [EN] Gets or sets the base length multiplier along velocity in `stretchedBillboard` mode (`>= 0`, default: `1.0`).
      */
-    get maxEndY(): number;
-    set maxEndY(value: number);
+    get stretchLengthScale(): number;
+    set stretchLengthScale(value: number);
     /**
-     * [KO] 파티클이 사라지기 전에 도달할 수 있는 최대 Z 좌표 위치를 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum end Z coordinate position particles can reach before dying.
-     *
-     * @returns
-     * [KO] 최대 종료 Z 좌표
-     * [EN] Maximum end Z coordinate
+     * [KO] `stretchedBillboard` 모드에서 속력에 비례해 길이를 신장하는 계수(`>= 0`, 기본값: `0.3`)를 조회하거나 설정합니다.
+     * [EN] Gets or sets the speed-proportional stretch multiplier in `stretchedBillboard` mode (`>= 0`, default: `0.3`).
      */
-    get maxEndZ(): number;
-    set maxEndZ(value: number);
+    get stretchSpeedScale(): number;
+    set stretchSpeedScale(value: number);
     /**
-     * [KO] 파티클의 최소 시작 불투명도(Opacity)를 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum starting opacity of particles.
-     *
-     * @returns
-     * [KO] 최소 시작 불투명도
-     * [EN] Minimum starting opacity
+     * [KO] 중력 가속도 벡터 `[x, y, z]` (m/s²)를 조회하거나 설정합니다.
+     * [EN] Gets or sets the gravity acceleration vector `[x, y, z]` in m/s².
      */
-    get minStartAlpha(): number;
-    set minStartAlpha(value: number);
+    get gravity(): [number, number, number];
+    set gravity(value: [number, number, number]);
     /**
-     * [KO] 파티클의 최대 시작 불투명도(Opacity)를 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum starting opacity of particles.
-     *
-     * @returns
-     * [KO] 최대 시작 불투명도
-     * [EN] Maximum starting opacity
+     * [KO] 공기 저항 계수(`>= 0`)를 조회하거나 설정합니다.
+     * [EN] Gets or sets the air drag coefficient (`>= 0`).
      */
-    get maxStartAlpha(): number;
-    set maxStartAlpha(value: number);
+    get drag(): number;
+    set drag(value: number);
     /**
-     * [KO] 파티클의 최소 종료 불투명도(Opacity)를 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum ending opacity of particles.
-     *
-     * @returns
-     * [KO] 최소 종료 불투명도
-     * [EN] Minimum ending opacity
+     * [KO] 파티클 방출을 시작하거나 재개합니다.
+     * [EN] Starts or resumes particle emission.
      */
-    get minEndAlpha(): number;
-    set minEndAlpha(value: number);
+    play(): void;
     /**
-     * [KO] 파티클의 최대 종료 불투명도(Opacity)를 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum ending opacity of particles.
-     *
-     * @returns
-     * [KO] 최대 종료 불투명도
-     * [EN] Maximum ending opacity
+     * [KO] 파티클 방출을 일시 정지합니다. 이미 살아있는 파티클은 계속 시뮬레이션됩니다.
+     * [EN] Pauses particle emission while existing particles continue simulating.
      */
-    get maxEndAlpha(): number;
-    set maxEndAlpha(value: number);
+    pause(): void;
     /**
-     * [KO] 파티클의 최소 시작 스케일을 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum starting scale of particles.
+     * [KO] 파티클 방출을 중지합니다. `clear`가 `true`이면 살아있는 모든 파티클을 즉시 제거합니다.
+     * [EN] Stops particle emission. If `clear` is `true`, immediately clears all active particles.
      *
-     * @returns
-     * [KO] 최소 시작 스케일
-     * [EN] Minimum starting scale
+     * @param clear -
+     * [KO] 활성 파티클 즉시 제거 여부 (기본값: `false`)
+     * [EN] Whether to immediately clear all active particles (default: `false`)
      */
-    get minStartScale(): number;
-    set minStartScale(value: number);
+    stop(clear?: boolean): void;
     /**
-     * [KO] 파티클의 최대 시작 스케일을 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum starting scale of particles.
+     * [KO] 모든 파티클 상태를 초기화하고 처음부터 다시 재생합니다.
+     * [EN] Clears all particles and restarts emission from the beginning.
+     */
+    reset(): void;
+    /**
+     * [KO] 다음 시뮬레이션 프레임에 지정된 개수만큼 파티클을 즉시 일괄 방출(폭발)합니다.
+     * [EN] Immediately emits the specified number of particles in a burst on the next simulation frame.
      *
-     * @returns
-     * [KO] 최대 시작 스케일
-     * [EN] Maximum starting scale
+     * @param count -
+     * [KO] 일괄 방출할 파티클 개수
+     * [EN] Number of particles to emit in a burst
      */
-    get maxStartScale(): number;
-    set maxStartScale(value: number);
+    burst(count: number): void;
     /**
-     * [KO] 파티클의 최소 종료 스케일을 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum ending scale of particles.
-     *
-     * @returns
-     * [KO] 최소 종료 스케일
-     * [EN] Minimum ending scale
+     * [KO] 파티클 전용 커스텀 버텍스 셰이더 모듈을 컴파일하여 반환합니다.
+     * [EN] Compiles and returns the custom vertex shader module for particles.
      */
-    get minEndScale(): number;
-    set minEndScale(value: number);
+    createCustomMeshVertexShaderModule: () => GPUShaderModule;
     /**
-     * [KO] 파티클의 최대 종료 스케일을 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum ending scale of particles.
-     *
-     * @returns
-     * [KO] 최대 종료 스케일
-     * [EN] Maximum ending scale
-     */
-    get maxEndScale(): number;
-    set maxEndScale(value: number);
-    /**
-     * [KO] 파티클의 최소 시작 X축 회전각(도)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum starting X-axis rotation angle (in degrees) of particles.
-     *
-     * @returns
-     * [KO] 최소 시작 X축 회전각(도)
-     * [EN] Minimum starting X-axis rotation angle (degrees)
-     */
-    get minStartRotationX(): number;
-    set minStartRotationX(value: number);
-    /**
-     * [KO] 파티클의 최소 시작 Y축 회전각(도)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum starting Y-axis rotation angle (in degrees) of particles.
-     *
-     * @returns
-     * [KO] 최소 시작 Y축 회전각(도)
-     * [EN] Minimum starting Y-axis rotation angle (degrees)
-     */
-    get minStartRotationY(): number;
-    set minStartRotationY(value: number);
-    /**
-     * [KO] 파티클의 최소 시작 Z축 회전각(도)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum starting Z-axis rotation angle (in degrees) of particles.
-     *
-     * @returns
-     * [KO] 최소 시작 Z축 회전각(도)
-     * [EN] Minimum starting Z-axis rotation angle (degrees)
-     */
-    get minStartRotationZ(): number;
-    set minStartRotationZ(value: number);
-    /**
-     * [KO] 파티클의 최대 시작 X축 회전각(도)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum starting X-axis rotation angle (in degrees) of particles.
-     *
-     * @returns
-     * [KO] 최대 시작 X축 회전각(도)
-     * [EN] Maximum starting X-axis rotation angle (degrees)
-     */
-    get maxStartRotationX(): number;
-    set maxStartRotationX(value: number);
-    /**
-     * [KO] 파티클의 최대 시작 Y축 회전각(도)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum starting Y-axis rotation angle (in degrees) of particles.
-     *
-     * @returns
-     * [KO] 최대 시작 Y축 회전각(도)
-     * [EN] Maximum starting Y-axis rotation angle (degrees)
-     */
-    get maxStartRotationY(): number;
-    set maxStartRotationY(value: number);
-    /**
-     * [KO] 파티클의 최대 시작 Z축 회전각(도)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum starting Z-axis rotation angle (in degrees) of particles.
-     *
-     * @returns
-     * [KO] 최대 시작 Z축 회전각(도)
-     * [EN] Maximum starting Z-axis rotation angle (degrees)
-     */
-    get maxStartRotationZ(): number;
-    set maxStartRotationZ(value: number);
-    /**
-     * [KO] 파티클의 최소 종료 X축 회전각(도)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum ending X-axis rotation angle (in degrees) of particles.
-     *
-     * @returns
-     * [KO] 최소 종료 X축 회전각(도)
-     * [EN] Minimum ending X-axis rotation angle (degrees)
-     */
-    get minEndRotationX(): number;
-    set minEndRotationX(value: number);
-    /**
-     * [KO] 파티클의 최소 종료 Y축 회전각(도)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum ending Y-axis rotation angle (in degrees) of particles.
-     *
-     * @returns
-     * [KO] 최소 종료 Y축 회전각(도)
-     * [EN] Minimum ending Y-axis rotation angle (degrees)
-     */
-    get minEndRotationY(): number;
-    set minEndRotationY(value: number);
-    /**
-     * [KO] 파티클의 최소 종료 Z축 회전각(도)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum ending Z-axis rotation angle (in degrees) of particles.
-     *
-     * @returns
-     * [KO] 최소 종료 Z축 회전각(도)
-     * [EN] Minimum ending Z-axis rotation angle (degrees)
-     */
-    get minEndRotationZ(): number;
-    set minEndRotationZ(value: number);
-    /**
-     * [KO] 파티클의 최대 종료 X축 회전각(도)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum ending X-axis rotation angle (in degrees) of particles.
-     *
-     * @returns
-     * [KO] 최대 종료 X축 회전각(도)
-     * [EN] Maximum ending X-axis rotation angle (degrees)
-     */
-    get maxEndRotationX(): number;
-    set maxEndRotationX(value: number);
-    /**
-     * [KO] 파티클의 최대 종료 Y축 회전각(도)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum ending Y-axis rotation angle (in degrees) of particles.
-     *
-     * @returns
-     * [KO] 최대 종료 Y축 회전각(도)
-     * [EN] Maximum ending Y-axis rotation angle (degrees)
-     */
-    get maxEndRotationY(): number;
-    set maxEndRotationY(value: number);
-    /**
-     * [KO] 파티클의 최대 종료 Z축 회전각(도)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum ending Z-axis rotation angle (in degrees) of particles.
-     *
-     * @returns
-     * [KO] 최대 종료 Z축 회전각(도)
-     * [EN] Maximum ending Z-axis rotation angle (degrees)
-     */
-    get maxEndRotationZ(): number;
-    set maxEndRotationZ(value: number);
-    /**
-     * [KO] X축 방향 변화에 적용될 이징(Easing) 함수(PARTICLE_EASE 상수 값)를 가져오거나 설정합니다.
-     * [EN] Gets or sets the easing function (PARTICLE_EASE constant value) applied to the X-axis coordinate change.
-     *
-     * @returns
-     * [KO] X축 이징 상수 값
-     * [EN] X-axis easing constant value
-     */
-    get easeX(): number;
-    set easeX(value: number);
-    /**
-     * [KO] Y축 방향 변화에 적용될 이징(Easing) 함수(PARTICLE_EASE 상수 값)를 가져오거나 설정합니다.
-     * [EN] Gets or sets the easing function (PARTICLE_EASE constant value) applied to the Y-axis coordinate change.
-     *
-     * @returns
-     * [KO] Y축 이징 상수 값
-     * [EN] Y-axis easing constant value
-     */
-    get easeY(): number;
-    set easeY(value: number);
-    /**
-     * [KO] Z축 방향 변화에 적용될 이징(Easing) 함수(PARTICLE_EASE 상수 값)를 가져오거나 설정합니다.
-     * [EN] Gets or sets the easing function (PARTICLE_EASE constant value) applied to the Z-axis coordinate change.
-     *
-     * @returns
-     * [KO] Z축 이징 상수 값
-     * [EN] Z-axis easing constant value
-     */
-    get easeZ(): number;
-    set easeZ(value: number);
-    /**
-     * [KO] 알파(투명도) 수치 변화에 적용될 이징(Easing) 함수(PARTICLE_EASE 상수 값)를 가져오거나 설정합니다.
-     * [EN] Gets or sets the easing function (PARTICLE_EASE constant value) applied to the alpha (opacity) change.
-     *
-     * @returns
-     * [KO] 알파 이징 상수 값
-     * [EN] Alpha easing constant value
-     */
-    get easeAlpha(): number;
-    set easeAlpha(value: number);
-    /**
-     * [KO] 스케일 크기 변화에 적용될 이징(Easing) 함수(PARTICLE_EASE 상수 값)를 가져오거나 설정합니다.
-     * [EN] Gets or sets the easing function (PARTICLE_EASE constant value) applied to the scale change.
-     *
-     * @returns
-     * [KO] 스케일 이징 상수 값
-     * [EN] Scale easing constant value
-     */
-    get easeScale(): number;
-    set easeScale(value: number);
-    /**
-     * [KO] X축 회전 변화에 적용될 이징(Easing) 함수(PARTICLE_EASE 상수 값)를 가져오거나 설정합니다.
-     * [EN] Gets or sets the easing function (PARTICLE_EASE constant value) applied to the X-axis rotation change.
-     *
-     * @returns
-     * [KO] X축 회전 이징 상수 값
-     * [EN] X-axis rotation easing constant value
-     */
-    get easeRotationX(): number;
-    set easeRotationX(value: number);
-    /**
-     * [KO] Y축 회전 변화에 적용될 이징(Easing) 함수(PARTICLE_EASE 상수 값)를 가져오거나 설정합니다.
-     * [EN] Gets or sets the easing function (PARTICLE_EASE constant value) applied to the Y-axis rotation change.
-     *
-     * @returns
-     * [KO] Y축 회전 이징 상수 값
-     * [EN] Y-axis rotation easing constant value
-     */
-    get easeRotationY(): number;
-    set easeRotationY(value: number);
-    /**
-     * [KO] Z축 회전 변화에 적용될 이징(Easing) 함수(PARTICLE_EASE 상수 값)를 가져오거나 설정합니다.
-     * [EN] Gets or sets the easing function (PARTICLE_EASE constant value) applied to the Z-axis rotation change.
-     *
-     * @returns
-     * [KO] Z축 회전 이징 상수 값
-     * [EN] Z-axis rotation easing constant value
-     */
-    get easeRotationZ(): number;
-    set easeRotationZ(value: number);
-    /**
-     * [KO] 파티클 데이터 및 속성을 저장하는 GPUBuffer들의 배열을 가져옵니다.
-     * [EN] Gets the array of GPUBuffers storing particle data and attributes.
-     *
-     * @returns
-     * [KO] 파티클 GPUBuffer 배열
-     * [EN] Array of particle GPUBuffers
-     */
-    get particleBuffers(): GPUBuffer[];
-    /**
-     * [KO] 파티클 이미터를 렌더링 프레임 단위로 갱신 및 시뮬레이션합니다. 매 프레임마다 GPU 컴퓨트 패스(Compute Pass)를 수행하여 위치 정보를 재계산합니다.
-     * [EN] Updates and simulates the particle emitter on a per-frame basis. Triggers the GPU Compute Pass each frame to recalculate position and transform states.
+     * [KO] 프레임 단위로 GPU Compute 시뮬레이션을 예약하고 인스턴스 렌더 번들을 수집합니다.
+     * [EN] Schedules the GPU Compute simulation and collects the instanced render bundle per frame.
      *
      * @param renderViewStateData -
      * [KO] 렌더 뷰 상태 데이터 객체
@@ -513,17 +271,8 @@ declare class ParticleEmitter extends Mesh {
      */
     render(renderViewStateData: RenderViewStateData): void;
     /**
-     * [KO] 파티클용 커스텀 버텍스 셰이더 모듈을 컴파일하고 반환합니다.
-     * [EN] Compiles and returns a custom vertex shader module for particles.
-     *
-     * @returns
-     * [KO] 컴파일 완료된 GPUShaderModule
-     * [EN] Compiled GPUShaderModule
-     */
-    createCustomMeshVertexShaderModule: () => GPUShaderModule;
-    /**
-     * [KO] 파티클 이미터와 관련 GPU 버퍼 및 파이프라인 리소스를 해제하고 파괴합니다.
-     * [EN] Releases and destroys the particle emitter and its associated GPU buffers and pipeline resources.
+     * [KO] 파티클 이미터가 점유한 GPU 버퍼와 리소스를 안전하게 해제합니다.
+     * [EN] Safely releases all GPU buffers and resources owned by the particle emitter.
      */
     destroy(): void;
 }

@@ -6,6 +6,7 @@ import AController from "../../../camera/core/AController";
 import { RedResizeEvent } from "../../../context/core/RedGPUContextSizeManager";
 import RedGPUContext from "../../../context/RedGPUContext";
 import RedGPUObject from "../../../base/RedGPUObject";
+import RenderTargetTexture from "../../../resources/renderTarget/RenderTargetTexture";
 /**
  * [KO] 뷰의 위치, 크기 및 카메라 투영 행렬을 관리하는 기본 클래스입니다.
  * [EN] Base class that manages the position, size, and camera projection matrix of a view.
@@ -209,6 +210,17 @@ declare class ViewTransform extends RedGPUObject {
      * [EN] Resets the jitter offset to `[0, 0]`.
      */
     clearJitterOffset(): void;
+    /**
+     * [KO] 오프스크린 렌더링 대상 `RenderTargetTexture`을 반환하거나 설정합니다. (`null`이면 기본 캔버스 스왑체인에 출력)
+     * [EN] Gets or sets the offscreen `RenderTargetTexture` for this view (`null` renders to the default canvas swapchain).
+     */
+    get renderTarget(): RenderTargetTexture | null;
+    set renderTarget(value: RenderTargetTexture | null);
+    /**
+     * [KO] 지정된 `RenderTargetTexture`의 해상도에 맞춰 물리 픽셀 영역을 동기화합니다.
+     * [EN] Synchronizes the physical pixel rectangle to match the given `RenderTargetTexture` dimensions.
+     */
+    syncRenderTargetSize(target?: RenderTargetTexture | null): void;
     /**
      * [KO] 뷰의 위치(X, Y)를 설정하고 물리 픽셀 영역 좌표를 갱신합니다.
      * [EN] Sets the position (X, Y) of the view and updates the physical pixel rectangle coordinates.

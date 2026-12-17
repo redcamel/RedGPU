@@ -1,15 +1,6 @@
-import { Buffer, BufferView, GLTF } from "../GLTF";
-export type MeshoptCompressionMode = 'ATTRIBUTES' | 'TRIANGLES' | 'INDICES';
-export type MeshoptCompressionFilter = 'NONE' | 'OCTAHEDRAL' | 'QUATERNION' | 'EXPONENTIAL' | 'COLOR';
-export interface MeshoptBufferViewExtension {
-    buffer: number;
-    byteOffset?: number;
-    byteLength: number;
-    byteStride: number;
-    count: number;
-    mode: MeshoptCompressionMode;
-    filter?: MeshoptCompressionFilter;
-}
+import { Buffer, BufferView, GLTF, KHRMeshoptCompressionBufferView, MeshoptCompressionFilter, MeshoptCompressionMode } from "../GLTF";
+export type { MeshoptCompressionMode, MeshoptCompressionFilter };
+export type MeshoptBufferViewExtension = KHRMeshoptCompressionBufferView;
 export interface MeshoptDecoderLike {
     ready: Promise<void>;
     decodeGltfBuffer: (target: Uint8Array, count: number, size: number, source: Uint8Array, mode: MeshoptCompressionMode, filter?: MeshoptCompressionFilter) => void;

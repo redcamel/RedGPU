@@ -13,7 +13,7 @@ import RenderViewStateData from "../../../view/core/RenderViewStateData";
  *
  * ### Example
  * ```typescript
- * const info = new RedGPU.Display.SpriteSheetInfo(redGPUContext, 'sheet.png', 5, 3, 15, 0);
+ * const info = new RedGPU.Display.SpriteSheetInfo(redGPUContext, 'sheet.png', 5, 3);
  * const spriteSheet = new RedGPU.Display.SpriteSheet3D(redGPUContext, info);
  * scene.addChild(spriteSheet);
  * ```
@@ -33,7 +33,7 @@ declare class SpriteSheet3D extends ASpriteSheet {
      *
      * ### Example
      * ```typescript
-     * const info = new RedGPU.Display.SpriteSheetInfo(redGPUContext, 'sheet.png', 5, 3, 15, 0);
+     * const info = new RedGPU.Display.SpriteSheetInfo(redGPUContext, 'sheet.png', 5, 3);
      * const spriteSheet = new RedGPU.Display.SpriteSheet3D(redGPUContext, info);
      * ```
      *

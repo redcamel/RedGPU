@@ -1,5 +1,6 @@
 import RedGPUContext from "../context/RedGPUContext";
 import View3D from "../display/view/View3D";
+import RenderTargetTexture from "../resources/renderTarget/RenderTargetTexture";
 /**
  * [KO] RedGPU의 핵심 렌더러 클래스입니다.
  * [EN] The core renderer class of RedGPU.
@@ -11,7 +12,8 @@ import View3D from "../display/view/View3D";
  * ```typescript
  * const renderer = new RedGPU.Renderer();
  * renderer.start(redGPUContext, (time) => {
- *     // 사용자 정의 렌더링 로직 (User custom rendering logic)
+ *     // [KO] 사용자 정의 렌더링 로직
+ *     // [EN] User custom rendering logic
  * });
  * ```
  *
@@ -27,7 +29,8 @@ declare class Renderer {
      * ### Example
      * ```typescript
      * renderer.start(redGPUContext, (time) => {
-     *     // 매 프레임 호출되는 콜백 (Callback called every frame)
+     *     // [KO] 매 프레임 호출되는 콜백
+     *     // [EN] Callback called every frame
      * });
      * ```
      *
@@ -74,6 +77,18 @@ declare class Renderer {
      * [EN] Current time (ms)
      */
     renderFrame(redGPUContext: RedGPUContext, time: number): void;
+    /**
+     * [KO] 지정한 `View3D`를 화면이 아닌 오프스크린 `RenderTargetTexture`으로 즉시 렌더링합니다.
+     * [EN] Immediately renders the specified `View3D` into an offscreen `RenderTargetTexture` instead of the screen.
+     *
+     * @param view -
+     * [KO] 오프스크린 렌더링할 `View3D` 인스턴스
+     * [EN] `View3D` instance to render offscreen
+     * @param renderTarget -
+     * [KO] 출력 대상 `RenderTargetTexture` 인스턴스
+     * [EN] Destination `RenderTargetTexture` instance
+     */
+    renderToTarget(view: View3D, renderTarget: RenderTargetTexture): void;
     /**
      * [KO] 특정 View3D를 렌더링합니다.
      * [EN] Renders a specific View3D.

@@ -148,7 +148,7 @@ declare abstract class AView extends ViewTransform {
      * [KO] 변환된 월드 좌표 (`[x, y, z]`)
      * [EN] Converted world coordinates (`[x, y, z]`)
      */
-    screenToWorld(screenX: number, screenY: number): number[];
+    screenToWorld(screenX: number, screenY: number): [number, number, number];
     /**
      * [KO] 마우스 포인터가 현재 뷰의 픽셀 영역 내에 있는지 확인합니다.
      * [EN] Checks if the mouse pointer is within the pixel bounds of the current view.

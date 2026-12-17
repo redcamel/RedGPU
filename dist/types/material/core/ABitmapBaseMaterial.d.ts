@@ -64,5 +64,10 @@ declare abstract class ABitmapBaseMaterial extends ABaseMaterial {
      * [EN] New Sampler instance to bind
      */
     updateSampler(prevSampler: Sampler, newSampler: Sampler): void;
+    /**
+     * [KO] 바인딩된 텍스처 및 샘플러 리스너를 모두 해제하고 머티리얼을 파기합니다.
+     * [EN] Removes all bound texture and sampler listeners and destroys the material.
+     */
+    destroy(): void;
 }
 export default ABitmapBaseMaterial;

@@ -1,5 +1,5 @@
 import BitmapTexture from "../../../../texture/BitmapTexture";
-import DirectTexture from "../../../../texture/DirectTexture";
+import ADirectTexture from "../../../../texture/core/ADirectTexture";
 import ANoiseTexture from "../../../../texture/noiseTexture/core/ANoiseTexture";
 /**
  * [KO] 2D 비트맵 텍스처(`BitmapTexture`, `ANoiseTexture`, `DirectTexture`)의 리소스 관리 상태를 나타내는 클래스입니다.
@@ -17,7 +17,7 @@ declare class ResourceStateBitmapTexture {
      * [KO] 관리 대상 텍스처 인스턴스
      * [EN] Managed texture instance
      */
-    texture: BitmapTexture | ANoiseTexture | DirectTexture;
+    texture: BitmapTexture | ANoiseTexture | ADirectTexture;
     /**
      * [KO] 텍스처 소스 경로
      * [EN] Texture source path
@@ -46,6 +46,6 @@ declare class ResourceStateBitmapTexture {
      * [KO] 관리할 텍스처 인스턴스
      * [EN] Texture instance to manage
      */
-    constructor(texture: BitmapTexture | ANoiseTexture | DirectTexture);
+    constructor(texture: BitmapTexture | ANoiseTexture | ADirectTexture);
 }
 export default ResourceStateBitmapTexture;

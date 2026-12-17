@@ -1,14 +1,11 @@
-import { GLTF, MeshPrimitive } from "../GLTF";
+import { GLTF, KHRDracoMeshCompression, MeshPrimitive } from "../GLTF";
 /**
- * [KO] `KHR_draco_mesh_compression` 프리미티브 확장 스키마 인터페이스입니다.
- * [EN] Schema interface for the `KHR_draco_mesh_compression` primitive extension.
+ * [KO] `KHR_draco_mesh_compression` 프리미티브 확장 스키마 타입 별칭입니다.
+ * [EN] Type alias for the `KHR_draco_mesh_compression` primitive extension schema.
  *
  * @category GLTF
  */
-export interface DracoPrimitiveExtension {
-    bufferView: number;
-    attributes: Record<string, number>;
-}
+export type DracoPrimitiveExtension = KHRDracoMeshCompression;
 /**
  * [KO] glTF 데이터에서 `KHR_draco_mesh_compression` 확장 사용 여부를 확인합니다.
  * [EN] Checks whether the glTF data uses `KHR_draco_mesh_compression`.

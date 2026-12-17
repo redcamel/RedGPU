@@ -9,11 +9,11 @@ import AView from "../../display/view/core/AView";
  * ```
  *
  * @param screenX -
- * [KO] 화면 X 좌표 (CSS 픽셀 단위)
- * [EN] Screen X coordinate (in CSS pixels)
+ * [KO] 캔버스 기준 화면 X 좌표 (CSS 픽셀 단위)
+ * [EN] Canvas-relative screen X coordinate (in CSS pixels)
  * @param screenY -
- * [KO] 화면 Y 좌표 (CSS 픽셀 단위)
- * [EN] Screen Y coordinate (in CSS pixels)
+ * [KO] 캔버스 기준 화면 Y 좌표 (CSS 픽셀 단위)
+ * [EN] Canvas-relative screen Y coordinate (in CSS pixels)
  * @param view -
  * [KO] 변환 기준이 되는 `AView` 인스턴스
  * [EN] Target `AView` instance for transformation
@@ -23,5 +23,5 @@ import AView from "../../display/view/core/AView";
  * @see [Screen to World example](/RedGPU/examples/3d/coordinateTransformation/screenToWorld/)
  * @category Math
  */
-declare const screenToWorld: (screenX: number, screenY: number, view: AView) => number[];
+declare const screenToWorld: (screenX: number, screenY: number, view: AView) => [number, number, number];
 export default screenToWorld;

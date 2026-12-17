@@ -18,7 +18,6 @@ import LINE_TYPE from "./LINE_TYPE";
  * scene.addChild(line);
  * ```
  *
- * @see [Line2D Linear example](/RedGPU/examples/2d/line2D/linear/)
  * @category Line
  */
 declare class Line2D extends Line3D {

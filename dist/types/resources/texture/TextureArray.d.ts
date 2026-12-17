@@ -1,6 +1,33 @@
 import RedGPUContext from "../../context/RedGPUContext";
 import ManagementResourceBase from "../core/ManagementResourceBase";
 /**
+ * [KO] `TextureArray` 생성자 옵션 인터페이스입니다.
+ * [EN] Options interface for the `TextureArray` constructor.
+ * @category Texture
+ */
+export interface TextureArrayOptions {
+    /**
+     * [KO] 밉맵 생성 여부 (기본값: `true`)
+     * [EN] Whether to generate mipmaps (default: `true`)
+     */
+    useMipMap?: boolean;
+    /**
+     * [KO] 로드 완료 콜백
+     * [EN] Load completion callback
+     */
+    onLoad?: (textureInstance?: TextureArray) => void;
+    /**
+     * [KO] 로드 실패 콜백
+     * [EN] Load error callback
+     */
+    onError?: (error: Error) => void;
+    /**
+     * [KO] 텍스처 포맷 (기본값: 선호 캔버스 포맷의 `-srgb` 변형)
+     * [EN] Texture format (default: `-srgb` variant of preferred canvas format)
+     */
+    format?: GPUTextureFormat;
+}
+/**
  * [KO] 여러 이미지를 레이어별로 업로드하여 `texture_2d_array` GPU 텍스처를 생성합니다.
  * [EN] Uploads multiple images as layers to create a `texture_2d_array` GPU texture.
  *
@@ -12,8 +39,10 @@ import ManagementResourceBase from "../core/ManagementResourceBase";
  * const textureArray = new RedGPU.Resource.TextureArray(
  *     redGPUContext,
  *     ['layer0.png', 'layer1.png', 'layer2.png'],
- *     true,
- *     (texture) => console.log(texture.width, texture.height)
+ *     {
+ *         useMipMap: true,
+ *         onLoad: (texture) => console.log(texture.width, texture.height)
+ *     }
  * );
  * ```
  *
@@ -31,20 +60,11 @@ declare class TextureArray extends ManagementResourceBase {
      * @param srcList -
      * [KO] 레이어 순서대로 나열된 이미지 URL 목록
      * [EN] List of image URLs in layer order
-     * @param useMipMap -
-     * [KO] 밉맵 생성 여부 (기본값: true)
-     * [EN] Whether to generate mipmaps (default: true)
-     * @param onLoad -
-     * [KO] 로드 완료 콜백
-     * [EN] Load completion callback
-     * @param onError -
-     * [KO] 로드 실패 콜백
-     * [EN] Load failure callback
-     * @param format -
-     * [KO] 텍스처 포맷 (기본값: 선호 캔버스 포맷의 `-srgb` 변형)
-     * [EN] Texture format (default: `-srgb` variant of the preferred canvas format)
+     * @param options -
+     * [KO] 밉맵, 콜백, 포맷 설정 옵션
+     * [EN] Options for mipmaps, callbacks, and format
      */
-    constructor(redGPUContext: RedGPUContext, srcList: string[], useMipMap?: boolean, onLoad?: (textureInstance?: TextureArray) => void, onError?: (error: Error) => void, format?: GPUTextureFormat);
+    constructor(redGPUContext: RedGPUContext, srcList: string[], options?: TextureArrayOptions);
     /**
      * [KO] 배열 텍스처의 가로 크기(픽셀)를 반환합니다.
      * [EN] Returns the width of the texture array in pixels.
@@ -90,6 +110,11 @@ declare class TextureArray extends ManagementResourceBase {
      * [EN] Whether mipmaps are enabled
      */
     get useMipmap(): boolean;
+    /**
+     * [KO] 텍스처 배열의 비디오 메모리 사용량(바이트 단위)을 반환합니다.
+     * [EN] Returns the video memory size of this texture array in bytes.
+     */
+    get videoMemorySize(): number;
     /**
      * [KO] 텍스처 배열의 GPU 리소스를 파괴합니다.
      * [EN] Destroys the GPU texture resource of this texture array.

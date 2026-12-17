@@ -22,11 +22,6 @@ interface ASpriteSheet {
      */
     segmentH: number;
     /**
-     * [KO] 총 프레임 수
-     * [EN] Total number of frames
-     */
-    totalFrame: number;
-    /**
      * [KO] 현재 프레임 인덱스
      * [EN] Current frame index
      */
@@ -85,6 +80,35 @@ declare class ASpriteSheet extends Mesh {
     get loop(): boolean;
     set loop(value: boolean);
     /**
+     * [KO] 시트 격자의 총 프레임 슬롯 수(`segmentW * segmentH`)를 반환합니다.
+     * [EN] Returns the total frame slot count of the sheet grid (`segmentW * segmentH`).
+     *
+     * @returns
+     * [KO] 총 프레임 슬롯 수
+     * [EN] Total frame slot count
+     */
+    get totalFrame(): number;
+    /**
+     * [KO] 애니메이션 재생 시작 프레임 인덱스(inclusive)를 반환하거나 설정합니다. (`0 ~ totalFrame - 1` 범위로 클램프)
+     * [EN] Gets or sets the starting frame index (inclusive) of the animation clip. (Clamped to `0 ~ totalFrame - 1`)
+     *
+     * @returns
+     * [KO] 시작 프레임 인덱스
+     * [EN] Starting frame index
+     */
+    get startIndex(): number;
+    set startIndex(value: number);
+    /**
+     * [KO] 애니메이션 재생 종료 프레임 인덱스(inclusive)를 반환하거나 설정합니다. (`0 ~ totalFrame - 1` 범위로 클램프)
+     * [EN] Gets or sets the ending frame index (inclusive) of the animation clip. (Clamped to `0 ~ totalFrame - 1`)
+     *
+     * @returns
+     * [KO] 종료 프레임 인덱스
+     * [EN] Ending frame index
+     */
+    get endIndex(): number;
+    set endIndex(value: number);
+    /**
      * [KO] 초당 프레임 수(FPS)를 반환하거나 설정합니다. 음수 입력 시 `0`으로 보정됩니다.
      * [EN] Returns or sets the frame rate (FPS). Negative values are clamped to `0`.
      *
@@ -125,18 +149,31 @@ declare class ASpriteSheet extends Mesh {
     get spriteSheetInfo(): SpriteSheetInfo;
     set spriteSheetInfo(value: SpriteSheetInfo);
     /**
-     * [KO] 애니메이션 재생을 시작하고 상태를 `'play'`로 변경합니다.
-     * [EN] Starts animation playback and changes the state to `'play'`.
+     * [KO] 애니메이션 재생을 시작하고 상태를 `'play'`로 변경합니다. 선택 인자로 구간(`from ~ to`), 반복 여부(`loop`), 프레임 레이트(`frameRate`)를 즉시 지정할 수 있으며 `from > to` 시 역방향 재생합니다.
+     * [EN] Starts animation playback and changes the state to `'play'`. Optional arguments allow setting the clip range (`from ~ to`), loop mode (`loop`), and frame rate (`frameRate`); when `from > to`, plays in reverse.
+     *
+     * @param from -
+     * [KO] 시작 프레임 인덱스(inclusive, 선택)
+     * [EN] Starting frame index (inclusive, optional)
+     * @param to -
+     * [KO] 종료 프레임 인덱스(inclusive, 선택)
+     * [EN] Ending frame index (inclusive, optional)
+     * @param loop -
+     * [KO] 반복 재생 여부 (선택)
+     * [EN] Whether to loop playback (optional)
+     * @param frameRate -
+     * [KO] 초당 프레임 수 (선택)
+     * [EN] Frames per second (optional)
      */
-    play(): void;
+    play(from?: number, to?: number, loop?: boolean, frameRate?: number): void;
     /**
      * [KO] 현재 프레임에서 애니메이션을 일시정지하고 상태를 `'pause'`로 변경합니다.
      * [EN] Pauses the animation at the current frame and changes the state to `'pause'`.
      */
     pause(): void;
     /**
-     * [KO] 애니메이션을 정지하고 첫 번째 프레임(`0`)으로 초기화한 뒤 상태를 `'stop'`으로 변경합니다.
-     * [EN] Stops the animation, resets to the first frame (`0`), and changes the state to `'stop'`.
+     * [KO] 애니메이션을 정지하고 현재 클립의 시작 프레임(`startIndex`)으로 초기화한 뒤 상태를 `'stop'`으로 변경합니다.
+     * [EN] Stops the animation, resets to the current clip's starting frame (`startIndex`), and changes the state to `'stop'`.
      */
     stop(): void;
     /**

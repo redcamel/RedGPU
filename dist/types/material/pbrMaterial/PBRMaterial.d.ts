@@ -429,7 +429,7 @@ interface PBRMaterial {
      * [KO] 발광 강도 배율 (`KHR_materials_emissive_strength`)
      * [EN] Emissive strength multiplier (`KHR_materials_emissive_strength`)
      */
-    emissiveStrength: number[];
+    emissiveStrength: number;
     /**
      * [KO] 오클루전(AO) 텍스처
      * [EN] Occlusion (AO) texture
@@ -489,7 +489,7 @@ interface PBRMaterial {
      * [KO] `KHR_materials_dispersion` 색분산 강도
      * [EN] `KHR_materials_dispersion` dispersion strength
      */
-    KHR_dispersion: boolean;
+    KHR_dispersion: number;
 }
 /**
  * [KO] 물리 기반 렌더링(Physically Based Rendering) 및 glTF 2.0 재질 확장을 지원하는 머티리얼 클래스입니다.
@@ -581,5 +581,10 @@ declare class PBRMaterial extends AUVTransformBaseMaterial {
      * [EN] Merges iridescence and iridescence thickness textures into a single packed texture.
      */
     setupPackedKHR_iridescence(): Promise<void>;
+    /**
+     * [KO] PBR 머티리얼과 내부 생성된 모든 패킹 텍스처(ORM, Clearcoat/Transmission, DiffuseTransmission, Sheen, Iridescence)를 파기합니다.
+     * [EN] Destroys the PBR material and all internally generated packed textures.
+     */
+    destroy(): void;
 }
 export default PBRMaterial;

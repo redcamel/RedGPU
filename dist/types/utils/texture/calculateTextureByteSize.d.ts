@@ -14,4 +14,6 @@
  * @category Texture
  */
 declare function calculateTextureByteSize(texture: GPUTexture): number;
+declare function getTextureFormatByteSize(format: GPUTextureFormat): number;
+export { getTextureFormatByteSize };
 export default calculateTextureByteSize;

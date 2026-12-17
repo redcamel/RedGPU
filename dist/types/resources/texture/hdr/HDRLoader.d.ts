@@ -49,7 +49,7 @@ export interface FileValidation {
  *
  * ### Example
  * ```typescript
- * const loader = new RedGPU.Resource.HDRLoader();
+ * const loader = new HDRLoader();
  * const hdrData = await loader.loadHDRFile('path/to/environment.hdr');
  * ```
  * @category IBL
