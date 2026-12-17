@@ -93,10 +93,22 @@ const renderTestPane = (redGPUContext, videoTexture, screenMaterial, video) => {
     fileInput.style.display = 'none';
     document.body.appendChild(fileInput);
 
-    fileInput.addEventListener('change', () => {
+    const ALLOWED_VIDEO_TYPES = new Set([
+        'video/mp4',
+        'video/webm',
+        'video/ogg',
+        'video/quicktime',
+    ]);
+    let currentObjectUrl = null;
+
+    fileInput.addEventListener('change', async () => {
         const file = fileInput.files?.[0];
-        if (!file) return;
-        video.src = URL.createObjectURL(file);
+        if (!file || !file.type.startsWith('video/')) return;
+        const mimeType = ALLOWED_VIDEO_TYPES.has(file.type) ? file.type : 'video/mp4';
+        const buffer = await file.arrayBuffer();
+        if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = URL.createObjectURL(new Blob([buffer], {type: mimeType}));
+        video.src = currentObjectUrl;
         video.play().catch(() => {
         });
     });

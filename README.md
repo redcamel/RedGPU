@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="examples/assets/logo/logo-128.png" alt="RedGPU Logo" width="84" />
+  <img src="https://redcamel.github.io/RedGPU/examples/assets/logo/logo-128.png" alt="RedGPU Logo" width="84" />
 </p>
 
 <h1 align="center">RedGPU</h1>
 
 <p align="center">
   <strong>TypeScript WebGPU 3D/2D graphics engine</strong><br/>
-  Built from the ground up for WebGPU — PBR, glTF 2.0 (23 extensions), Post-Effects, and Physics.
+  Built from the ground up for WebGPU — PBR, Custom WGSL, GPU Particles, glTF 2.0 (23 extensions), and Post-Effects.
 </p>
 
 <p align="center">
@@ -45,7 +45,7 @@ directional shadows.
 
 <video controls src="https://github.com/user-attachments/assets/e46b2e21-3173-43fb-948f-a68f6fcfb424" width="100%"></video>
 
-### 📦 glTF 2.0 & PBR Showcase (V4.6.0)
+### 📦 glTF 2.0 & PBR Showcase
 
 23 official glTF 2.0 extensions, on-demand WASM decoders (Draco · Meshopt · KTX2), real-time material variants, and
 stabilized TAA transmission.
@@ -128,8 +128,8 @@ scene.addChild(loader.resultMesh);
 
 ## 🎮 Live Examples
 
-Explore hundreds of interactive WebGPU examples covering 3D/2D rendering, PBR, glTF 2.0, post-effects, atmosphere,
-water, and physics.
+Explore hundreds of interactive WebGPU examples covering 3D/2D rendering, GPU particles, custom WGSL shaders, render
+targets, PBR, glTF 2.0, post-effects, atmosphere, water, and physics.
 
 - [**Browse Live Examples →**](https://redcamel.github.io/RedGPU/examples/)
 - [**Read User Manual →**](https://redcamel.github.io/RedGPU/manual/)
