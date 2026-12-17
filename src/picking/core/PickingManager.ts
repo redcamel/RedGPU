@@ -399,7 +399,7 @@ class PickingManager extends RedGPUObject {
         }, {});
 
     #createPickingEvent(uint32Color, mouseX, mouseY, tMesh, time, eventType, nativeEvent) {
-        const isView2D = this.#view.rawCamera.constructor.name === 'Camera2D';
+        const isView2D = Boolean((this.#view.rawCamera as any)?.isCamera2D);
         const raycaster = isView2D ? this.#raycaster2D : this.#raycaster3D;
         raycaster.setFromCamera(mouseX, mouseY, this.#view as any);
         let hit;

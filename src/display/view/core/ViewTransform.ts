@@ -290,7 +290,7 @@ class ViewTransform extends RedGPUObject {
         const {redGPUContext} = this
         const {antialiasingManager} = redGPUContext
         mat4.copy(this.#projectionMatrix, this.noneJitterProjectionMatrix)
-        const needJitter = this.constructor.name === 'View3D' && (this.camera.constructor.name !== 'IsometricController') && antialiasingManager.useTAA
+        const needJitter = Boolean((this as any).isView3D) && !Boolean((this.camera as any)?.isIsometricController) && antialiasingManager.useTAA
 
         if (needJitter) {
             if (

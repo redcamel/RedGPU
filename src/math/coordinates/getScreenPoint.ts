@@ -28,7 +28,7 @@ const resultPosition = {x: 0, y: 0, z: 0, w: 0};
  * @category Math
  */
 const getScreenPoint = (view: View3D, targetMatrix: mat4): [number, number] => {
-    if (!(view?.constructor?.name === 'View3D')) consoleAndThrowError('allow only View3D instance')
+    if (!((view as any)?.isView3D === true || view?.constructor?.name === 'View3D')) consoleAndThrowError('allow only View3D instance')
     mat4.identity(resultMTX);
     const {noneJitterProjectionMatrix, rawCamera, pixelRectArray, redGPUContext} = view;
     const scale = (window.devicePixelRatio || 1) * (redGPUContext?.renderScale || 1);

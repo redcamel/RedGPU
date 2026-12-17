@@ -91,4 +91,15 @@ describe('RuntimeChecker', () => {
         expect(() => validateRedGPUContext(null as never)).toThrow();
         expect(() => validateRedGPUContext(undefined as never)).toThrow();
     });
+
+    // 번들러 클래스명 난독화(mangling) 환경에서도 isRedGPUContext 식별자로 정상 통과 검증
+    it('accepts minified RedGPUContext instances via isRedGPUContext guard', () => {
+        class MangledContext {
+            get isRedGPUContext(): boolean {
+                return true;
+            }
+        }
+
+        expect(validateRedGPUContext(new MangledContext())).toBe(true);
+    });
 });

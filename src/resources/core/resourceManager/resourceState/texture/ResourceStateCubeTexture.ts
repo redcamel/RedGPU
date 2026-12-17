@@ -49,7 +49,7 @@ class ResourceStateCubeTexture {
      */
     constructor(cubeTexture: CubeTexture | DirectCubeTexture) {
         this.texture = cubeTexture
-        this.srcList = cubeTexture.constructor.name === 'CubeTexture' ? (cubeTexture as CubeTexture).srcList : undefined
+        this.srcList = Boolean((cubeTexture as any)?.isCubeTexture) ? (cubeTexture as CubeTexture).srcList : undefined
         this.cacheKey = cubeTexture.cacheKey
         this.useNum = 0
         this.uuid = cubeTexture.uuid

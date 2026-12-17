@@ -83,6 +83,14 @@ class CubeTexture extends ManagementResourceBase {
     readonly #onError: (error: Error) => void;
 
     /**
+     * [KO] `CubeTexture` 인스턴스 식별자입니다. 번들러 난독화 환경에서도 안전하게 타입을 판별합니다.
+     * [EN] Type guard flag for `CubeTexture` instances, safe under bundler class-name minification.
+     */
+    get isCubeTexture(): boolean {
+        return true;
+    }
+
+    /**
      * [KO] CubeTexture 인스턴스를 생성합니다. 동일한 `cacheKey`가 이미 존재할 경우 기존 캐시된 인스턴스를 반환합니다.
      * [EN] Creates a CubeTexture instance. Returns the existing cached instance if the same `cacheKey` already exists.
      *

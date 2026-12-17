@@ -90,6 +90,14 @@ interface LODGPURenderInfo {
  */
 class InstancingMesh extends Mesh {
     /**
+     * [KO] `InstancingMesh` 인스턴스 식별자입니다. 번들러 난독화 환경에서도 안전하게 타입을 판별합니다.
+     * [EN] Type guard flag for `InstancingMesh` instances, safe under bundler class-name minification.
+     */
+    get isInstancingMesh(): boolean {
+        return true;
+    }
+
+    /**
      * [KO] 개별 인스턴스 변환/속성 데이터가 변경되어 GPU 버퍼 갱신이 필요한지 여부
      * [EN] Whether individual instance transform or property data has changed and requires a GPU buffer update
      */
