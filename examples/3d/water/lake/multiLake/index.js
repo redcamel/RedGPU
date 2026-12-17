@@ -44,20 +44,10 @@ RedGPU.init(
         // [EN] Create shared normal map textures (linear format 'rgba8unorm')
         const sharedNormalTexture = new RedGPU.Resource.BitmapTexture(
             redGPUContext,
-            '../../../../assets/water/lake_normal.png',
-            true,
-            null,
-            null,
-            'rgba8unorm'
-        );
+            '../../../../assets/water/lake_normal.png', {format: 'rgba8unorm'});
         const sharedNormalDetailTexture = new RedGPU.Resource.BitmapTexture(
             redGPUContext,
-            '../../../../assets/water/lake_normal_detail.png',
-            true,
-            null,
-            null,
-            'rgba8unorm'
-        );
+            '../../../../assets/water/lake_normal_detail.png', {format: 'rgba8unorm'});
 
         // [KO] 5개의 독립된 수영장(Lake) 규격 정의 및 생성
         // [EN] Define and create 5 independent pool Lake instances

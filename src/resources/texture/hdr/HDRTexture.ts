@@ -14,6 +14,24 @@ const MANAGED_STATE_KEY = 'managedHDRTextureState'
 export type HDRSrcInfo = string | { src: string, cacheKey: string }
 
 /**
+ * [KO] `HDRTexture` 생성자 옵션 인터페이스입니다.
+ * [EN] Options interface for the `HDRTexture` constructor.
+ * @category Texture
+ */
+export interface HDRTextureOptions {
+    /**
+     * [KO] 로드 완료 콜백
+     * [EN] Load completion callback
+     */
+    onLoad?: (textureInstance?: HDRTexture) => void;
+    /**
+     * [KO] 에러 콜백
+     * [EN] Error callback
+     */
+    onError?: (error: Error) => void;
+}
+
+/**
  * [KO] Radiance HDR(.hdr) 파일을 사용하는 2D 텍스처 클래스입니다.
  * [EN] 2D texture class that uses Radiance HDR (.hdr) files.
  *
@@ -43,8 +61,10 @@ class HDRTexture extends ManagementResourceBase {
      *
      * ### Example
      * ```typescript
-     * const texture = new RedGPU.Resource.HDRTexture(redGPUContext, 'assets/hdr/sky.hdr', (v) => {
-     *     console.log('Loaded:', v);
+     * const texture = new RedGPU.Resource.HDRTexture(redGPUContext, 'assets/hdr/sky.hdr', {
+     *     onLoad: (v) => {
+     *         console.log('Loaded:', v);
+     *     }
      * });
      * ```
      *
@@ -54,20 +74,17 @@ class HDRTexture extends ManagementResourceBase {
      * @param src -
      * [KO] HDR 파일 경로 또는 정보
      * [EN] HDR file path or information
-     * @param onLoad -
-     * [KO] 로드 완료 콜백
-     * [EN] Load complete callback
-     * @param onError -
-     * [KO] 에러 콜백
-     * [EN] Error callback
+     * @param options -
+     * [KO] 로드 완료 및 에러 콜백 옵션
+     * [EN] Options for load completion and error callbacks
      */
     constructor(
         redGPUContext: RedGPUContext,
         src: HDRSrcInfo,
-        onLoad?: (textureInstance?: HDRTexture) => void,
-        onError?: (error: Error) => void
+        options?: HDRTextureOptions
     ) {
         super(redGPUContext, MANAGED_STATE_KEY);
+        const {onLoad, onError} = options || {};
         this.#onLoad = onLoad
         this.#onError = onError
 

@@ -1,5 +1,6 @@
 import GPU_BLEND_FACTOR from "../../../gpuConst/GPU_BLEND_FACTOR";
 import GPU_BLEND_OPERATION from "../../../gpuConst/GPU_BLEND_OPERATION";
+import GPU_COMPARE_FUNCTION from "../../../gpuConst/GPU_COMPARE_FUNCTION";
 import BLEND_MODE from "../../../material/BLEND_MODE";
 
 /**
@@ -61,6 +62,17 @@ function mixInMesh2D<TBase extends new (...args: any[]) => Mesh2DBase>(Base: TBa
     const resultClass = class extends Base {
         #rotation: number = 0
         #blendMode: number = BLEND_MODE.NORMAL;
+
+        constructor(...args: any[]) {
+            super(...args);
+            // @ts-ignore
+            if (this.depthStencilState) {
+                // @ts-ignore
+                this.depthStencilState.depthWriteEnabled = false;
+                // @ts-ignore
+                this.depthStencilState.depthCompare = GPU_COMPARE_FUNCTION.ALWAYS;
+            }
+        }
 
         /**
          * [KO] 2D 객체의 블렌드 모드를 가져오거나 설정합니다.
@@ -160,78 +172,59 @@ function mixInMesh2D<TBase extends new (...args: any[]) => Mesh2DBase>(Base: TBa
 
         #setBlendFactor(mode: number) {
             // @ts-ignore
+            if (!this._material) return;
+            // @ts-ignore
             const {blendColorState, blendAlphaState} = this._material
+            blendAlphaState.operation = GPU_BLEND_OPERATION.ADD;
+            blendAlphaState.srcFactor = GPU_BLEND_FACTOR.ONE;
+            blendAlphaState.dstFactor = GPU_BLEND_FACTOR.ONE_MINUS_SRC_ALPHA;
             switch (mode) {
                 case BLEND_MODE.NORMAL: {
                     blendColorState.operation = GPU_BLEND_OPERATION.ADD;
                     blendColorState.srcFactor = GPU_BLEND_FACTOR.SRC_ALPHA;
                     blendColorState.dstFactor = GPU_BLEND_FACTOR.ONE_MINUS_SRC_ALPHA;
-                    blendAlphaState.operation = GPU_BLEND_OPERATION.ADD;
-                    blendAlphaState.srcFactor = GPU_BLEND_FACTOR.SRC_ALPHA;
-                    blendAlphaState.dstFactor = GPU_BLEND_FACTOR.ONE_MINUS_SRC_ALPHA;
                     break;
                 }
                 case BLEND_MODE.MULTIPLY: {
                     blendColorState.operation = GPU_BLEND_OPERATION.ADD;
-                    blendColorState.srcFactor = GPU_BLEND_FACTOR.ONE_MINUS_DST_ALPHA;
+                    blendColorState.srcFactor = GPU_BLEND_FACTOR.DST;
                     blendColorState.dstFactor = GPU_BLEND_FACTOR.ONE_MINUS_SRC_ALPHA;
-                    blendAlphaState.operation = GPU_BLEND_OPERATION.ADD;
-                    blendAlphaState.srcFactor = GPU_BLEND_FACTOR.SRC_ALPHA;
-                    blendAlphaState.dstFactor = GPU_BLEND_FACTOR.ONE_MINUS_SRC_ALPHA;
                     break;
                 }
                 case BLEND_MODE.LIGHTEN: {
                     blendColorState.operation = GPU_BLEND_OPERATION.MAX;
                     blendColorState.srcFactor = GPU_BLEND_FACTOR.ONE;
                     blendColorState.dstFactor = GPU_BLEND_FACTOR.ONE;
-                    blendAlphaState.operation = GPU_BLEND_OPERATION.ADD;
-                    blendAlphaState.srcFactor = GPU_BLEND_FACTOR.SRC_ALPHA;
-                    blendAlphaState.dstFactor = GPU_BLEND_FACTOR.ONE_MINUS_SRC_ALPHA;
                     break;
                 }
                 case BLEND_MODE.SCREEN: {
                     blendColorState.operation = GPU_BLEND_OPERATION.ADD;
                     blendColorState.srcFactor = GPU_BLEND_FACTOR.ONE;
                     blendColorState.dstFactor = GPU_BLEND_FACTOR.ONE_MINUS_SRC;
-                    blendAlphaState.operation = GPU_BLEND_OPERATION.ADD;
-                    blendAlphaState.srcFactor = GPU_BLEND_FACTOR.SRC_ALPHA;
-                    blendAlphaState.dstFactor = GPU_BLEND_FACTOR.ONE_MINUS_SRC_ALPHA;
                     break;
                 }
                 case BLEND_MODE.LINEAR_DODGE: {
                     blendColorState.operation = GPU_BLEND_OPERATION.ADD;
-                    blendColorState.srcFactor = GPU_BLEND_FACTOR.ONE;
+                    blendColorState.srcFactor = GPU_BLEND_FACTOR.SRC_ALPHA;
                     blendColorState.dstFactor = GPU_BLEND_FACTOR.ONE;
-                    blendAlphaState.operation = GPU_BLEND_OPERATION.ADD;
-                    blendAlphaState.srcFactor = GPU_BLEND_FACTOR.SRC_ALPHA;
-                    blendAlphaState.dstFactor = GPU_BLEND_FACTOR.ONE;
                     break;
                 }
                 case BLEND_MODE.SUBTRACT: {
                     blendColorState.operation = GPU_BLEND_OPERATION.REVERSE_SUBTRACT;
                     blendColorState.srcFactor = GPU_BLEND_FACTOR.SRC_ALPHA;
-                    blendColorState.dstFactor = GPU_BLEND_FACTOR.ONE_MINUS_SRC_ALPHA;
-                    blendAlphaState.operation = GPU_BLEND_OPERATION.REVERSE_SUBTRACT;
-                    blendAlphaState.srcFactor = GPU_BLEND_FACTOR.ONE;
-                    blendAlphaState.dstFactor = GPU_BLEND_FACTOR.ONE;
+                    blendColorState.dstFactor = GPU_BLEND_FACTOR.ONE;
                     break;
                 }
                 case BLEND_MODE.DIFFERENCE: {
                     blendColorState.operation = GPU_BLEND_OPERATION.SUBTRACT;
                     blendColorState.srcFactor = GPU_BLEND_FACTOR.ONE;
                     blendColorState.dstFactor = GPU_BLEND_FACTOR.ONE;
-                    blendAlphaState.operation = GPU_BLEND_OPERATION.SUBTRACT;
-                    blendAlphaState.srcFactor = GPU_BLEND_FACTOR.ONE;
-                    blendAlphaState.dstFactor = GPU_BLEND_FACTOR.ONE;
                     break;
                 }
                 case BLEND_MODE.EXCLUSION: {
                     blendColorState.operation = GPU_BLEND_OPERATION.ADD;
-                    blendColorState.srcFactor = GPU_BLEND_FACTOR.ONE_MINUS_DST_ALPHA;
-                    blendColorState.dstFactor = GPU_BLEND_FACTOR.ONE_MINUS_SRC_ALPHA;
-                    blendAlphaState.operation = GPU_BLEND_OPERATION.ADD;
-                    blendAlphaState.srcFactor = GPU_BLEND_FACTOR.ONE;
-                    blendAlphaState.dstFactor = GPU_BLEND_FACTOR.ONE;
+                    blendColorState.srcFactor = GPU_BLEND_FACTOR.ONE_MINUS_DST;
+                    blendColorState.dstFactor = GPU_BLEND_FACTOR.ONE_MINUS_SRC;
                     break;
                 }
                 default: {

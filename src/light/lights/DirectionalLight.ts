@@ -222,6 +222,7 @@ class DirectionalLight extends ABaseLight {
         const z = -this.#directionZ;
 
         const len = Math.sqrt(x * x + y * y + z * z);
+        if (len === 0) return;
         const nx = x / len;
         const ny = y / len;
         const nz = z / len;

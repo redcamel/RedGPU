@@ -61,7 +61,19 @@ Since WebGPU is a cutting-edge technology, ensure your execution environment mee
 
 ## 2. Installation
 
-RedGPU can be integrated into your project immediately via ES Module (ESM), without any complex installation process.
+### Install via npm
+
+```bash
+npm install redgpu
+```
+
+```typescript
+import * as RedGPU from "redgpu";
+```
+
+### Browser ES Module (No Bundler Required)
+
+You can also import RedGPU directly in the browser via ES Module (ESM) without any build step.
 
 ```javascript
 import * as RedGPU from "https://redcamel.github.io/RedGPU/dist/index.js";

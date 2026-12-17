@@ -13,7 +13,6 @@ struct SpriteSheet3DVertexUniforms {
     useBillboard: u32,
     segmentW: f32,
     segmentH: f32,
-    totalFrame: f32,
     currentIndex: f32,
     usePixelSize: u32,
     pixelSize: f32,
@@ -85,7 +84,7 @@ fn main(inputData: InputData) -> VertexOutput {
     // [EN] Calculate UV coordinates (apply sprite sheet animation)
     output.uv = vec2<f32>(
         inputData.uv.x / vertexUniforms.segmentW + ((vertexUniforms.currentIndex % vertexUniforms.segmentW) / vertexUniforms.segmentW),
-        inputData.uv.y / vertexUniforms.segmentH - (floor(vertexUniforms.currentIndex / vertexUniforms.segmentH) / vertexUniforms.segmentH)
+        inputData.uv.y / vertexUniforms.segmentH + (floor(vertexUniforms.currentIndex / vertexUniforms.segmentW) / vertexUniforms.segmentH)
     );
     
     output.combinedOpacity = globalVertexData.combinedOpacity;

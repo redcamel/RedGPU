@@ -1,1123 +1,1005 @@
 import RedGPUContext from "../../context/RedGPUContext";
-import BitmapMaterial from "../../material/bitmapMaterial/BitmapMaterial";
+import Geometry from "../../geometry/Geometry";
 import Plane from "../../primitive/Plane";
-import copyGPUBuffer from "../../utils/copyGPUBuffer";
+import Primitive from "../../primitive/core/Primitive";
+import validateUintRange from "../../runtimeChecker/validateFunc/validateUintRange";
 import Mesh from "../mesh/Mesh";
-import {COMMAND_ENCODER_TYPE} from "../../commandEncoderManager/COMMAND_ENCODER_TYPE";
 import RenderViewStateData from "../view/core/RenderViewStateData";
-import PARTICLE_EASE from "./PARTICLE_EASE";
+import PARTICLE_RENDER_MODE from "./PARTICLE_RENDER_MODE";
+import PARTICLE_SIMULATION_SPACE from "./PARTICLE_SIMULATION_SPACE";
+import ParticleMaterial from "./core/material/ParticleMaterial";
+import ParticleCollisionModule from "./core/modules/ParticleCollisionModule";
+import ParticleColorOverLifetimeModule from "./core/modules/ParticleColorOverLifetimeModule";
+import ParticleEmissionModule from "./core/modules/ParticleEmissionModule";
+import ParticleFlipbookModule from "./core/modules/ParticleFlipbookModule";
+import ParticleForcesModule from "./core/modules/ParticleForcesModule";
+import ParticleShapeModule from "./core/modules/ParticleShapeModule";
+import PARTICLE_COLLISION_MODE from "./PARTICLE_COLLISION_MODE";
 import computeModuleSource from "./shader/compute.wgsl";
 import vertexModuleSource from "./shader/particleVertex.wgsl";
-import defineBoolean from "../../defineProperty/funcs/defineBoolean";
 
-const VERTEX_SHADER_MODULE_NAME = 'VERTEX_MODULE_PARTICLE_EMITTER'
+const VERTEX_SHADER_MODULE_NAME = 'VERTEX_MODULE_PARTICLE_EMITTER';
+const COMPUTE_WORKGROUP_SIZE = 64;
+const PARTICLE_BYTE_STRIDE = 64; // 16 floats (64 bytes, 16B aligned, 0B padding)
+const MAX_PARTICLES_LIMIT = 500000;
+const MAX_DELTA_TIME_SEC = 0.05;
 
+interface CachedComputePipeline {
+    bindGroupLayout: GPUBindGroupLayout;
+    pipeline: GPUComputePipeline;
+    dummyMeshSurfaceBuffer: GPUBuffer;
+}
+
+const computePipelineCache = new WeakMap<GPUDevice, CachedComputePipeline>();
+
+const getOrCreateComputePipeline = (redGPUContext: RedGPUContext): CachedComputePipeline => {
+    const {gpuDevice, resourceManager} = redGPUContext;
+    const cached = computePipelineCache.get(gpuDevice);
+    if (cached) {
+        return cached;
+    }
+
+    const computeModule = resourceManager.createGPUShaderModule('PARTICLE_EMITTER_COMPUTE_MODULE', {
+        code: computeModuleSource,
+    });
+
+    const bindGroupLayout = gpuDevice.createBindGroupLayout({
+        label: 'PARTICLE_EMITTER_COMPUTE_BGL',
+        entries: [
+            {
+                binding: 0,
+                visibility: GPUShaderStage.COMPUTE,
+                buffer: {type: 'uniform'},
+            },
+            {
+                binding: 1,
+                visibility: GPUShaderStage.COMPUTE,
+                buffer: {type: 'storage'},
+            },
+            {
+                binding: 2,
+                visibility: GPUShaderStage.COMPUTE,
+                buffer: {type: 'read-only-storage'},
+            },
+        ],
+    });
+
+    const pipelineLayout = gpuDevice.createPipelineLayout({
+        label: 'PARTICLE_EMITTER_COMPUTE_PIPELINE_LAYOUT',
+        bindGroupLayouts: [bindGroupLayout],
+    });
+
+    const pipeline = gpuDevice.createComputePipeline({
+        label: 'PARTICLE_EMITTER_COMPUTE_PIPELINE',
+        layout: pipelineLayout,
+        compute: {
+            module: computeModule,
+            entryPoint: 'main',
+        },
+    });
+
+    // MeshSurface 미사용 이미터용 공용 64B 더미 스토리지 버퍼 (디바이스당 1개)
+    const dummyMeshSurfaceBuffer = gpuDevice.createBuffer({
+        label: 'PARTICLE_EMITTER_DUMMY_MESH_SURFACE',
+        size: 64,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+    });
+
+    const entry: CachedComputePipeline = {bindGroupLayout, pipeline, dummyMeshSurfaceBuffer};
+    computePipelineCache.set(gpuDevice, entry);
+    return entry;
+};
+
+const hashSeed = (input: number): number => {
+    let state = (Math.imul(input, 747796405) + 2891336453) >>> 0;
+    const shift = ((state >>> 28) + 4) >>> 0;
+    const word = Math.imul((state >>> shift) ^ state, 277803737) >>> 0;
+    return ((word >>> 22) ^ word) >>> 0;
+};
+
+/**
+ * [KO] `ParticleEmitter` 생성자 옵션 인터페이스입니다.
+ * [EN] Constructor options interface for `ParticleEmitter`.
+ * @category Particle
+ */
+export interface ParticleEmitterOptions {
+    /**
+     * [KO] 시뮬레이션할 최대 파티클 개수 (`1 ~ 500,000`, 기본값: `2000`)
+     * [EN] Maximum number of simulated particles (`1 ~ 500,000`, default: `2000`)
+     */
+    maxParticles?: number;
+    /**
+     * [KO] 시뮬레이션 좌표 공간 (`'world'` | `'local'`, 기본값: `'world'`)
+     * [EN] Simulation coordinate space (`'world'` | `'local'`, default: `'world'`)
+     */
+    simulationSpace?: PARTICLE_SIMULATION_SPACE;
+}
 
 interface ParticleEmitter {
     /**
-     * [KO] 파티클을 카메라를 항상 마주보도록 할지 여부
-     * [EN] Whether to make particles always face the camera
+     * [KO] `ParticleEmitter` 인스턴스 판별 식별자
+     * [EN] Identifier for determining whether an object is a `ParticleEmitter` instance
      */
-    useBillboard: boolean;
-    /**
-     * [KO] ParticleEmitter 인스턴스인지 판별하는 식별자
-     * [EN] Identifier to determine if it is a ParticleEmitter instance
-     */
-    isInstanceofParticle: boolean
+    isParticleEmitter: boolean;
 }
 
 /**
- * [KO] GPU 연산(Compute Shader) 기반의 고성능 파티클 시스템을 생성 및 관리하는 클래스입니다.
- * [EN] Class that creates and manages a high-performance particle system based on GPU computation (Compute Shader).
- *
- * [KO] 수천에서 수십만 개의 파티클을 GPU에서 시뮬레이션하고 병렬로 렌더링합니다. 수명, 크기, 시작/종료 트랜스폼(위치, 회전, 스케일), 알파값의 변화와 이를 보간하는 다양한 이징(Easing) 함수를 실시간으로 제어할 수 있습니다.
- * [EN] Simulates and renders thousands to hundreds of thousands of particles in parallel on the GPU. Allows real-time control over life, size, starting/ending transforms (position, rotation, scale), alpha values, and various easing functions for interpolation.
+ * [KO] GPU Compute Shader로 대량의 3D 파티클을 시뮬레이션하고 렌더링하는 이미터 클래스입니다.
+ * [EN] Emitter class that simulates and renders large-scale 3D particles using GPU Compute Shaders.
  *
  * ### Example
  * ```typescript
- * const emitter = new RedGPU.Display.ParticleEmitter(redGPUContext);
- * emitter.particleNum = 5000;
- *
- * // [KO] 파티클에 텍스처 적용 예시 (기본 제공되는 BitmapMaterial의 diffuseTexture 속성을 설정합니다)
- * // [EN] Example of applying texture to particles (sets the diffuseTexture property of the default BitmapMaterial)
- * const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, 'path/to/particle.png');
- * emitter.material.diffuseTexture = texture;
- *
+ * const emitter = new RedGPU.Display.ParticleEmitter(redGPUContext, { maxParticles: 5000 });
+ * emitter.emission.rate = 300;
  * scene.addChild(emitter);
  * ```
  *
  * <iframe src="/RedGPU/examples/3d/particle/basic/"></iframe>
  *
- * [KO] 아래는 ParticleEmitter의 구조와 동작을 이해하는 데 도움이 되는 추가 샘플 예제 목록입니다.
- * [EN] Below is a list of additional sample examples to help understand the structure and operation of ParticleEmitter.
- * @see [ParticleEmitter Performance](/RedGPU/examples/3d/particle/performance/)
- *
- * ## Roadmap
- * - **[KO] 다양한 파티클 이미터 타입 지원**
- * - **[EN] Support for various particle emitter types**
+ * @see [Particle Basic example](/RedGPU/examples/3d/particle/basic/)
+ * @see [Particle Shapes example](/RedGPU/examples/3d/particle/shape/)
+ * @see [Particle Stretched Billboard example](/RedGPU/examples/3d/particle/stretchedBillboard/)
+ * @see [Particle Material & Color LUT example](/RedGPU/examples/3d/particle/particleMaterial/)
+ * @see [Particle Flipbook example](/RedGPU/examples/3d/particle/flipbook/)
+ * @see [Soft Particle example](/RedGPU/examples/3d/particle/softParticle/)
+ * @see [Forces & Collision example](/RedGPU/examples/3d/particle/forcesAndCollision/)
+ * @see [Particle Performance example](/RedGPU/examples/3d/particle/performance/)
  * @category Particle
  */
 class ParticleEmitter extends Mesh {
-    #minLife: number = 1000
-    #maxLife: number = 5000
+    #maxParticles: number = 2000;
+    #simulationSpace: PARTICLE_SIMULATION_SPACE = PARTICLE_SIMULATION_SPACE.WORLD;
+    #renderMode: PARTICLE_RENDER_MODE = PARTICLE_RENDER_MODE.BILLBOARD;
+    #billboardGeometry: Plane;
+    #meshGeometry: Geometry | Primitive | null = null;
 
-    #minStartX: number = 0
-    #minStartY: number = 0
-    #minStartZ: number = 0
+    #emission: ParticleEmissionModule = new ParticleEmissionModule();
+    #shape: ParticleShapeModule;
+    #colorOverLifetime: ParticleColorOverLifetimeModule;
+    #flipbook: ParticleFlipbookModule;
+    #forces: ParticleForcesModule = new ParticleForcesModule();
+    #collision: ParticleCollisionModule = new ParticleCollisionModule();
+    #isPlaying: boolean = true;
+    #elapsedTime: number = 0;
+    #pendingBurstCount: number = 0;
+    #clearRequested: boolean = false;
+    #dirtyComputeBindGroup: boolean = false;
 
-    #maxStartX: number = 0
-    #maxStartY: number = 0
-    #maxStartZ: number = 0
+    #lifeMin: number = 1.5;
+    #lifeMax: number = 3.0;
+    #speedMin: number = 2.0;
+    #speedMax: number = 5.0;
 
-    #minEndX: number = -5
-    #minEndY: number = -5
-    #minEndZ: number = -5
+    #startSizeMin: number = 0.4;
+    #startSizeMax: number = 0.9;
+    #endSizeMin: number = 0.0;
+    #endSizeMax: number = 0.1;
 
-    #maxEndX: number = 5
-    #maxEndY: number = 5
-    #maxEndZ: number = 5
+    #startRotationMin: number = -Math.PI;
+    #startRotationMax: number = Math.PI;
+    #angularVelocityMin: number = -2.0;
+    #angularVelocityMax: number = 2.0;
 
-    #minStartAlpha: number = 1
-    #maxStartAlpha: number = 1
-    #minEndAlpha: number = 1
-    #maxEndAlpha: number = 1
+    #startAlpha: number = 1.0;
+    #endAlpha: number = 0.0;
+    #stretchLengthScale: number = 1.0;
+    #stretchSpeedScale: number = 0.3;
 
-    #minStartScale: number = 0
-    #maxStartScale: number = 1
-    #minEndScale: number = 0
-    #maxEndScale: number = 0
+    #gravityX: number = 0.0;
+    #gravityY: number = -4.0;
+    #gravityZ: number = 0.0;
+    #drag: number = 0.2;
 
-    #minStartRotationX: number = -360
-    #minStartRotationY: number = -360
-    #minStartRotationZ: number = -360
-    #maxStartRotationX: number = 360
-    #maxStartRotationY: number = 360
-    #maxStartRotationZ: number = 360
-    #minEndRotationX: number = -360
-    #minEndRotationY: number = -360
-    #minEndRotationZ: number = -360
-    #maxEndRotationX: number = 360
-    #maxEndRotationY: number = 360
-    #maxEndRotationZ: number = 360
+    #spawnCursor: number = 0;
+    #spawnAccumulator: number = 0;
+    #lastTimestamp: number = 0;
+    #totalTime: number = 0;
+    #frameCounter: number = 1;
 
-    #easeX: number = PARTICLE_EASE.CubicOut
-    #easeY: number = PARTICLE_EASE.CubicOut
-    #easeZ: number = PARTICLE_EASE.CubicOut
-    #easeAlpha: number = PARTICLE_EASE.Linear
-    #easeScale: number = PARTICLE_EASE.Linear
-    #easeRotationX: number = PARTICLE_EASE.CubicOut
-    #easeRotationY: number = PARTICLE_EASE.CubicOut
-    #easeRotationZ: number = PARTICLE_EASE.CubicOut
+    // Zero-GC 사전 할당 버퍼
+    #simParamData: Float32Array = new Float32Array(64); // 256 bytes (16 x vec4)
+    #vertexUniformBufferData: ArrayBuffer = new ArrayBuffer(64); // 64 bytes (4 x vec4)
+    #vertexUniformU32: Uint32Array = new Uint32Array(this.#vertexUniformBufferData, 0, 4);
+    #vertexUniformF32: Float32Array = new Float32Array(this.#vertexUniformBufferData, 16, 4);
+    #vertexUniformFlipbookF32: Float32Array = new Float32Array(this.#vertexUniformBufferData, 32, 4);
+    #vertexUniformConfig2F32: Float32Array = new Float32Array(this.#vertexUniformBufferData, 48, 4);
+    #dirtyVertexUniform: boolean = true;
+    #lastSyncedVertexUniformBuffer: GPUBuffer | null = null;
+    #lastSoftParticleDistance: number = 0;
 
-    #simParamBuffer: GPUBuffer
-    #particleBuffers: GPUBuffer[]
-    #simParamData: Float32Array
-    #computePipeline: GPUComputePipeline
-    #computeBindGroup: GPUBindGroup
-    #particleNum: number = 2000
+    #simParamBuffer: GPUBuffer | null = null;
+    #particleBuffer: GPUBuffer | null = null;
+    #computePipeline: GPUComputePipeline | null = null;
+    #computeBindGroup: GPUBindGroup | null = null;
+    #destroyed: boolean = false;
 
     /**
-     * [KO] ParticleEmitter 인스턴스를 생성합니다. 기본 지오메트리로 Plane, 기본 재질로 BitmapMaterial이 내부적으로 지정됩니다.
-     * [EN] Creates an instance of ParticleEmitter. Internally initializes Plane as the default geometry and BitmapMaterial as the default material.
+     * [KO] `ParticleEmitter` 인스턴스를 생성합니다.
+     * [EN] Creates a `ParticleEmitter` instance.
      *
      * @param redGPUContext -
-     * [KO] RedGPU 컨텍스트 객체
-     * [EN] RedGPU context object
+     * [KO] `RedGPUContext` 인스턴스
+     * [EN] `RedGPUContext` instance
+     * @param options -
+     * [KO] 초기 파티클 개수 및 시뮬레이션 공간 옵션
+     * [EN] Initial maximum particle count and simulation space options
      */
-    constructor(redGPUContext: RedGPUContext) {
+    constructor(redGPUContext: RedGPUContext, options?: ParticleEmitterOptions) {
         super(redGPUContext);
-        this.geometry = new Plane(redGPUContext)
-        this.material = new BitmapMaterial(redGPUContext)
-        this.ignoreFrustumCulling = true
+        if (options?.maxParticles !== undefined) {
+            validateUintRange(options.maxParticles, 1, MAX_PARTICLES_LIMIT);
+            this.#maxParticles = options.maxParticles;
+        }
+        if (options?.simulationSpace !== undefined) {
+            this.#simulationSpace = options.simulationSpace;
+        }
+        this.#shape = new ParticleShapeModule(redGPUContext, () => {
+            this.#dirtyComputeBindGroup = true;
+        });
+        this.#colorOverLifetime = new ParticleColorOverLifetimeModule(redGPUContext, () => {
+            this.#syncColorLutToMaterial();
+            this.#dirtyVertexUniform = true;
+        });
+        this.#flipbook = new ParticleFlipbookModule(() => {
+            this.#dirtyVertexUniform = true;
+        });
+        this.#billboardGeometry = new Plane(redGPUContext);
+        super.geometry = this.#billboardGeometry;
+        this.material = new ParticleMaterial(redGPUContext);
+        this.depthStencilState.depthWriteEnabled = false;
+        this.ignoreFrustumCulling = true;
     }
 
     /**
-     * [KO] 파티클 개별 렌더링에 사용되는 인스턴스 기반 GPU 버텍스 버퍼 레이아웃 정보를 가져옵니다.
-     * [EN] Gets the instance-based GPU vertex buffer layout details used for rendering individual particles.
-     *
-     * @returns
-     * [KO] GPU 버텍스 버퍼 레이아웃 배열
-     * [EN] Array of GPU vertex buffer layouts
+     * [KO] 수명별 다중 색상/알파 그라디언트(1D LUT)를 제어하는 모듈을 반환합니다.
+     * [EN] Returns the Color over Lifetime (1D LUT) module.
+     */
+    get colorOverLifetime(): ParticleColorOverLifetimeModule {
+        return this.#colorOverLifetime;
+    }
+
+    /**
+     * [KO] 스프라이트 시트(Flipbook) 타일 애니메이션 및 2프레임 블렌딩을 제어하는 모듈을 반환합니다.
+     * [EN] Returns the Flipbook sprite sheet animation module.
+     */
+    get flipbook(): ParticleFlipbookModule {
+        return this.#flipbook;
+    }
+
+    /**
+     * [KO] 3D Curl Noise 난류 및 씬 전역 `WindManager` 바람장 외력을 제어하는 모듈을 반환합니다.
+     * [EN] Returns the forces module controlling 3D Curl Noise turbulence and scene `WindManager` wind.
+     */
+    get forces(): ParticleForcesModule {
+        return this.#forces;
+    }
+
+    /**
+     * [KO] 바닥 평면(`Plane`) 충돌 반발·마찰·수명 감쇠를 제어하는 모듈을 반환합니다.
+     * [EN] Returns the collision module controlling floor plane bounce, friction, and life loss.
+     */
+    get collision(): ParticleCollisionModule {
+        return this.#collision;
+    }
+
+    /**
+     * [KO] 지형·메쉬 교차 경계를 부드럽게 페이드할 Soft Particle 거리(월드 단위, `0`이면 비활성화)를 조회하거나 설정합니다.
+     * [EN] Gets or sets the Soft Particle depth fade distance (in world units, `0` disables soft particles).
+     */
+    get softParticleDistance(): number {
+        return this.material instanceof ParticleMaterial ? this.material.softParticleDistance : 0;
+    }
+
+    set softParticleDistance(value: number) {
+        if (this.material instanceof ParticleMaterial) {
+            this.material.softParticleDistance = value;
+            this.#dirtyVertexUniform = true;
+        }
+    }
+
+    /**
+     * [KO] 방출 속도(`rate`), 지속 시간(`duration`), 반복(`loop`)을 제어하는 방출 모듈을 반환합니다.
+     * [EN] Returns the emission module controlling `rate`, `duration`, and `loop`.
+     */
+    get emission(): ParticleEmissionModule {
+        return this.#emission;
+    }
+
+    /**
+     * [KO] 8종 방출 형상 및 `MeshSurface`를 제어하는 형상 모듈을 반환합니다.
+     * [EN] Returns the shape module controlling the 8 emission shapes and `MeshSurface`.
+     */
+    get shape(): ParticleShapeModule {
+        return this.#shape;
+    }
+
+    /**
+     * [KO] 현재 렌더링에 적용 중인 지오메트리를 반환하거나 3D `mesh` 모드용 지오메트리를 설정합니다.
+     * `billboard` / `stretchedBillboard` 모드에서는 지정된 지오메트리를 보관만 하고 내부 전용 `Plane` 쿼드로 렌더링합니다.
+     * [EN] Gets the active render geometry or sets the geometry used in 3D `mesh` mode.
+     * In `billboard` / `stretchedBillboard` modes, the assigned geometry is preserved while rendering always uses the internal `Plane` quad.
+     */
+    get geometry(): Geometry | Primitive {
+        return super.geometry;
+    }
+
+    set geometry(value: Geometry | Primitive) {
+        this.#meshGeometry = value;
+        if (this.#renderMode === PARTICLE_RENDER_MODE.MESH) {
+            super.geometry = value || this.#billboardGeometry;
+        }
+    }
+
+    get material(): any {
+        return super.material;
+    }
+
+    set material(value: any) {
+        super.material = value;
+        if (this.#colorOverLifetime) {
+            this.#syncColorLutToMaterial();
+        }
+    }
+
+    /**
+     * [KO] 인스턴스 기반 GPU 버텍스 버퍼 레이아웃을 반환합니다. 앞 48바이트(`@location(4..6)`)만 페치하여 대역폭을 절감합니다.
+     * [EN] Returns the instance-based GPU vertex buffer layout, fetching only the first 48 bytes (`@location(4..6)`).
      */
     get vertexStateBuffers(): GPUVertexBufferLayout[] {
         const primitiveBuffer = this.geometry.gpuRenderInfo.buffers[0];
-        const vertexAttributeCount = Array.from(primitiveBuffer.attributes).length;
         return [
             primitiveBuffer,
             {
-                arrayStride: 12 * 4,
-                stepMode: "instance",
+                arrayStride: PARTICLE_BYTE_STRIDE,
+                stepMode: 'instance',
                 attributes: [
-                    {
-                        shaderLocation: vertexAttributeCount, offset: 4 * 4, format: 'float32x3'
-                    },
-                    {
-                        shaderLocation: vertexAttributeCount + 1, offset: 7 * 4, format: 'float32'
-                    },
-                    {
-                        shaderLocation: vertexAttributeCount + 2, offset: 8 * 4, format: 'float32x3'
-                    },
-                    {
-                        shaderLocation: vertexAttributeCount + 3, offset: 11 * 4, format: 'float32'
-                    },
-                ]
+                    {shaderLocation: 4, offset: 0, format: 'float32x4'},
+                    {shaderLocation: 5, offset: 16, format: 'float32x4'},
+                    {shaderLocation: 6, offset: 32, format: 'float32x4'},
+                ],
             },
-        ]
+        ];
     }
 
     /**
-     * [KO] 시뮬레이션할 총 파티클 개수를 조회하거나 설정합니다. 설정 가능한 값의 범위는 1부터 최대 500,000개까지이며, 변경 시 GPU 시뮬레이션 버퍼가 재구축됩니다.
-     * [EN] Gets or sets the total number of particles to simulate. The value ranges from 1 to a maximum of 500,000, and modifying this will rebuild the GPU simulation buffers.
-     *
-     * @returns
-     * [KO] 시뮬레이션 총 파티클 개수
-     * [EN] Total number of simulated particles
+     * [KO] GPU 렌더링 시 인스턴스 슬롯 1에 바인딩되는 단일 64B 파티클 SSBO 버퍼를 반환합니다.
+     * [EN] Returns the single 64B particle SSBO bound to vertex buffer slot 1 during rendering.
      */
-    get particleNum(): number {
-        return this.#particleNum;
-    }
-
-    set particleNum(value: number) {
-        this.#particleNum = Math.max(Math.min(value, 500000), 1);
-        if (!this.#simParamBuffer) this.#init()
-        this.#setParticleData()
+    get particleInstanceBuffer(): GPUBuffer | null {
+        return this.#particleBuffer;
     }
 
     /**
-     * [KO] 파티클 수명의 최소값(ms)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum life value (in ms) of particles.
-     *
-     * @returns
-     * [KO] 최소 파티클 수명(ms)
-     * [EN] Minimum particle life (ms)
+     * [KO] 최대 파티클 개수 (`1 ~ 500,000`)를 조회하거나 설정합니다. 변경 시 GPU 버퍼가 재구축됩니다.
+     * [EN] Gets or sets the maximum number of particles (`1 ~ 500,000`). Rebuilds the GPU buffer on change.
      */
-    get minLife(): number {
-        return this.#minLife;
+    get maxParticles(): number {
+        return this.#maxParticles;
     }
 
-    set minLife(value: number) {
-        this.#minLife = value;
+    set maxParticles(value: number) {
+        validateUintRange(value, 1, MAX_PARTICLES_LIMIT);
+        if (this.#maxParticles === value) return;
+        this.#maxParticles = value;
+        this.#spawnCursor = 0;
+        this.#spawnAccumulator = 0;
+        if (this.#simParamBuffer) {
+            this.#rebuildParticleBuffer();
+        }
     }
 
     /**
-     * [KO] 파티클 수명의 최대값(ms)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum life value (in ms) of particles.
-     *
-     * @returns
-     * [KO] 최대 파티클 수명(ms)
-     * [EN] Maximum particle life (ms)
+     * [KO] 시뮬레이션 좌표 공간(`'world'` | `'local'`)을 조회하거나 설정합니다.
+     * [EN] Gets or sets the simulation coordinate space (`'world'` | `'local'`).
      */
-    get maxLife(): number {
-        return this.#maxLife;
+    get simulationSpace(): PARTICLE_SIMULATION_SPACE {
+        return this.#simulationSpace;
     }
 
-    set maxLife(value: number) {
-        this.#maxLife = value;
+    set simulationSpace(value: PARTICLE_SIMULATION_SPACE) {
+        if (this.#simulationSpace === value) return;
+        this.#simulationSpace = value;
+        this.#dirtyVertexUniform = true;
     }
 
     /**
-     * [KO] 파티클이 처음 생성될 때 가질 수 있는 최소 X 좌표 위치를 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum start X coordinate position particles can have upon generation.
-     *
-     * @returns
-     * [KO] 최소 시작 X 좌표
-     * [EN] Minimum start X coordinate
+     * [KO] 파티클 렌더링 모드(`'billboard'` | `'stretchedBillboard'` | `'mesh'`)를 조회하거나 설정합니다.
+     * [EN] Gets or sets the particle rendering mode (`'billboard'` | `'stretchedBillboard'` | `'mesh'`).
      */
-    get minStartX(): number {
-        return this.#minStartX;
+    get renderMode(): PARTICLE_RENDER_MODE {
+        return this.#renderMode;
     }
 
-    set minStartX(value: number) {
-        this.#minStartX = value;
+    set renderMode(value: PARTICLE_RENDER_MODE) {
+        if (this.#renderMode === value) return;
+        this.#renderMode = value;
+        super.geometry = value === PARTICLE_RENDER_MODE.MESH
+            ? (this.#meshGeometry || this.#billboardGeometry)
+            : this.#billboardGeometry;
+        this.#dirtyVertexUniform = true;
     }
 
     /**
-     * [KO] 파티클이 처음 생성될 때 가질 수 있는 최소 Y 좌표 위치를 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum start Y coordinate position particles can have upon generation.
-     *
-     * @returns
-     * [KO] 최소 시작 Y 좌표
-     * [EN] Minimum start Y coordinate
+     * [KO] 현재 파티클 방출 재생 상태를 반환합니다.
+     * [EN] Returns whether particle emission is currently playing.
      */
-    get minStartY(): number {
-        return this.#minStartY;
-    }
-
-    set minStartY(value: number) {
-        this.#minStartY = value;
+    get isPlaying(): boolean {
+        return this.#isPlaying;
     }
 
     /**
-     * [KO] 파티클이 처음 생성될 때 가질 수 있는 최소 Z 좌표 위치를 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum start Z coordinate position particles can have upon generation.
-     *
-     * @returns
-     * [KO] 최소 시작 Z 좌표
-     * [EN] Minimum start Z coordinate
+     * [KO] 파티클 수명 범위 `[min, max]` (초)를 조회하거나 설정합니다.
+     * [EN] Gets or sets the particle lifetime range `[min, max]` in seconds.
      */
-    get minStartZ(): number {
-        return this.#minStartZ;
+    get lifetimeRange(): [number, number] {
+        return [this.#lifeMin, this.#lifeMax];
     }
 
-    set minStartZ(value: number) {
-        this.#minStartZ = value;
+    set lifetimeRange(value: [number, number]) {
+        this.#lifeMin = Math.max(value[0], 0.001);
+        this.#lifeMax = Math.max(value[1], this.#lifeMin);
     }
 
     /**
-     * [KO] 파티클이 처음 생성될 때 가질 수 있는 최대 X 좌표 위치를 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum start X coordinate position particles can have upon generation.
-     *
-     * @returns
-     * [KO] 최대 시작 X 좌표
-     * [EN] Maximum start X coordinate
+     * [KO] 초기 발사 속력 범위 `[min, max]` (m/s)를 조회하거나 설정합니다.
+     * [EN] Gets or sets the initial launch speed range `[min, max]` in m/s.
      */
-    get maxStartX(): number {
-        return this.#maxStartX;
+    get speedRange(): [number, number] {
+        return [this.#speedMin, this.#speedMax];
     }
 
-    set maxStartX(value: number) {
-        this.#maxStartX = value;
+    set speedRange(value: [number, number]) {
+        this.#speedMin = value[0];
+        this.#speedMax = Math.max(value[1], value[0]);
     }
 
     /**
-     * [KO] 파티클이 처음 생성될 때 가질 수 있는 최대 Y 좌표 위치를 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum start Y coordinate position particles can have upon generation.
-     *
-     * @returns
-     * [KO] 최대 시작 Y 좌표
-     * [EN] Maximum start Y coordinate
+     * [KO] 시작 크기 범위 `[min, max]`를 조회하거나 설정합니다.
+     * [EN] Gets or sets the starting size range `[min, max]`.
      */
-    get maxStartY(): number {
-        return this.#maxStartY;
+    get startSizeRange(): [number, number] {
+        return [this.#startSizeMin, this.#startSizeMax];
     }
 
-    set maxStartY(value: number) {
-        this.#maxStartY = value;
+    set startSizeRange(value: [number, number]) {
+        this.#startSizeMin = Math.max(value[0], 0);
+        this.#startSizeMax = Math.max(value[1], this.#startSizeMin);
     }
 
     /**
-     * [KO] 파티클이 처음 생성될 때 가질 수 있는 최대 Z 좌표 위치를 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum start Z coordinate position particles can have upon generation.
-     *
-     * @returns
-     * [KO] 최대 시작 Z 좌표
-     * [EN] Maximum start Z coordinate
+     * [KO] 종료 크기 범위 `[min, max]`를 조회하거나 설정합니다.
+     * [EN] Gets or sets the ending size range `[min, max]`.
      */
-    get maxStartZ(): number {
-        return this.#maxStartZ;
+    get endSizeRange(): [number, number] {
+        return [this.#endSizeMin, this.#endSizeMax];
     }
 
-    set maxStartZ(value: number) {
-        this.#maxStartZ = value;
+    set endSizeRange(value: [number, number]) {
+        this.#endSizeMin = Math.max(value[0], 0);
+        this.#endSizeMax = Math.max(value[1], this.#endSizeMin);
     }
 
     /**
-     * [KO] 파티클이 사라지기 전에 도달할 수 있는 최소 X 좌표 위치를 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum end X coordinate position particles can reach before dying.
-     *
-     * @returns
-     * [KO] 최소 종료 X 좌표
-     * [EN] Minimum end X coordinate
+     * [KO] 초기 회전각 범위 `[min, max]` (라디안)를 조회하거나 설정합니다.
+     * [EN] Gets or sets the initial rotation range `[min, max]` in radians.
      */
-    get minEndX(): number {
-        return this.#minEndX;
+    get startRotationRange(): [number, number] {
+        return [this.#startRotationMin, this.#startRotationMax];
     }
 
-    set minEndX(value: number) {
-        this.#minEndX = value;
+    set startRotationRange(value: [number, number]) {
+        this.#startRotationMin = value[0];
+        this.#startRotationMax = Math.max(value[1], value[0]);
     }
 
     /**
-     * [KO] 파티클이 사라지기 전에 도달할 수 있는 최소 Y 좌표 위치를 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum end Y coordinate position particles can reach before dying.
-     *
-     * @returns
-     * [KO] 최소 종료 Y 좌표
-     * [EN] Minimum end Y coordinate
+     * [KO] 초당 회전 각속도 범위 `[min, max]` (rad/s)를 조회하거나 설정합니다.
+     * [EN] Gets or sets the angular velocity range `[min, max]` in rad/s.
      */
-    get minEndY(): number {
-        return this.#minEndY;
+    get angularVelocityRange(): [number, number] {
+        return [this.#angularVelocityMin, this.#angularVelocityMax];
     }
 
-    set minEndY(value: number) {
-        this.#minEndY = value;
+    set angularVelocityRange(value: [number, number]) {
+        this.#angularVelocityMin = value[0];
+        this.#angularVelocityMax = Math.max(value[1], value[0]);
     }
 
     /**
-     * [KO] 파티클이 사라지기 전에 도달할 수 있는 최소 Z 좌표 위치를 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum end Z coordinate position particles can reach before dying.
-     *
-     * @returns
-     * [KO] 최소 종료 Z 좌표
-     * [EN] Minimum end Z coordinate
+     * [KO] 파티클 시작 불투명도(`0 ~ 1`)를 조회하거나 설정합니다.
+     * [EN] Gets or sets the starting alpha (`0 ~ 1`).
      */
-    get minEndZ(): number {
-        return this.#minEndZ;
+    get startAlpha(): number {
+        return this.#startAlpha;
     }
 
-    set minEndZ(value: number) {
-        this.#minEndZ = value;
+    set startAlpha(value: number) {
+        const clamped = Math.min(Math.max(value, 0), 1);
+        if (this.#startAlpha === clamped) return;
+        this.#startAlpha = clamped;
+        this.#dirtyVertexUniform = true;
     }
 
     /**
-     * [KO] 파티클이 사라지기 전에 도달할 수 있는 최대 X 좌표 위치를 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum end X coordinate position particles can reach before dying.
-     *
-     * @returns
-     * [KO] 최대 종료 X 좌표
-     * [EN] Maximum end X coordinate
+     * [KO] 파티클 종료 불투명도(`0 ~ 1`)를 조회하거나 설정합니다.
+     * [EN] Gets or sets the ending alpha (`0 ~ 1`).
      */
-    get maxEndX(): number {
-        return this.#maxEndX;
+    get endAlpha(): number {
+        return this.#endAlpha;
     }
 
-    set maxEndX(value: number) {
-        this.#maxEndX = value;
+    set endAlpha(value: number) {
+        const clamped = Math.min(Math.max(value, 0), 1);
+        if (this.#endAlpha === clamped) return;
+        this.#endAlpha = clamped;
+        this.#dirtyVertexUniform = true;
     }
 
     /**
-     * [KO] 파티클이 사라지기 전에 도달할 수 있는 최대 Y 좌표 위치를 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum end Y coordinate position particles can reach before dying.
-     *
-     * @returns
-     * [KO] 최대 종료 Y 좌표
-     * [EN] Maximum end Y coordinate
+     * [KO] `stretchedBillboard` 모드에서 속도 방향 기본 길이 배율(`>= 0`, 기본값: `1.0`)을 조회하거나 설정합니다.
+     * [EN] Gets or sets the base length multiplier along velocity in `stretchedBillboard` mode (`>= 0`, default: `1.0`).
      */
-    get maxEndY(): number {
-        return this.#maxEndY;
+    get stretchLengthScale(): number {
+        return this.#stretchLengthScale;
     }
 
-    set maxEndY(value: number) {
-        this.#maxEndY = value;
+    set stretchLengthScale(value: number) {
+        const clamped = Math.max(value, 0);
+        if (this.#stretchLengthScale === clamped) return;
+        this.#stretchLengthScale = clamped;
+        this.#dirtyVertexUniform = true;
     }
 
     /**
-     * [KO] 파티클이 사라지기 전에 도달할 수 있는 최대 Z 좌표 위치를 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum end Z coordinate position particles can reach before dying.
-     *
-     * @returns
-     * [KO] 최대 종료 Z 좌표
-     * [EN] Maximum end Z coordinate
+     * [KO] `stretchedBillboard` 모드에서 속력에 비례해 길이를 신장하는 계수(`>= 0`, 기본값: `0.3`)를 조회하거나 설정합니다.
+     * [EN] Gets or sets the speed-proportional stretch multiplier in `stretchedBillboard` mode (`>= 0`, default: `0.3`).
      */
-    get maxEndZ(): number {
-        return this.#maxEndZ;
+    get stretchSpeedScale(): number {
+        return this.#stretchSpeedScale;
     }
 
-    set maxEndZ(value: number) {
-        this.#maxEndZ = value;
+    set stretchSpeedScale(value: number) {
+        const clamped = Math.max(value, 0);
+        if (this.#stretchSpeedScale === clamped) return;
+        this.#stretchSpeedScale = clamped;
+        this.#dirtyVertexUniform = true;
     }
 
     /**
-     * [KO] 파티클의 최소 시작 불투명도(Opacity)를 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum starting opacity of particles.
-     *
-     * @returns
-     * [KO] 최소 시작 불투명도
-     * [EN] Minimum starting opacity
+     * [KO] 중력 가속도 벡터 `[x, y, z]` (m/s²)를 조회하거나 설정합니다.
+     * [EN] Gets or sets the gravity acceleration vector `[x, y, z]` in m/s².
      */
-    get minStartAlpha(): number {
-        return this.#minStartAlpha;
+    get gravity(): [number, number, number] {
+        return [this.#gravityX, this.#gravityY, this.#gravityZ];
     }
 
-    set minStartAlpha(value: number) {
-        this.#minStartAlpha = value;
+    set gravity(value: [number, number, number]) {
+        this.#gravityX = value[0];
+        this.#gravityY = value[1];
+        this.#gravityZ = value[2];
     }
 
     /**
-     * [KO] 파티클의 최대 시작 불투명도(Opacity)를 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum starting opacity of particles.
-     *
-     * @returns
-     * [KO] 최대 시작 불투명도
-     * [EN] Maximum starting opacity
+     * [KO] 공기 저항 계수(`>= 0`)를 조회하거나 설정합니다.
+     * [EN] Gets or sets the air drag coefficient (`>= 0`).
      */
-    get maxStartAlpha(): number {
-        return this.#maxStartAlpha;
+    get drag(): number {
+        return this.#drag;
     }
 
-    set maxStartAlpha(value: number) {
-        this.#maxStartAlpha = value;
+    set drag(value: number) {
+        this.#drag = Math.max(value, 0);
     }
 
     /**
-     * [KO] 파티클의 최소 종료 불투명도(Opacity)를 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum ending opacity of particles.
-     *
-     * @returns
-     * [KO] 최소 종료 불투명도
-     * [EN] Minimum ending opacity
+     * [KO] 파티클 방출을 시작하거나 재개합니다.
+     * [EN] Starts or resumes particle emission.
      */
-    get minEndAlpha(): number {
-        return this.#minEndAlpha;
-    }
-
-    set minEndAlpha(value: number) {
-        this.#minEndAlpha = value;
+    play(): void {
+        this.#isPlaying = true;
     }
 
     /**
-     * [KO] 파티클의 최대 종료 불투명도(Opacity)를 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum ending opacity of particles.
-     *
-     * @returns
-     * [KO] 최대 종료 불투명도
-     * [EN] Maximum ending opacity
+     * [KO] 파티클 방출을 일시 정지합니다. 이미 살아있는 파티클은 계속 시뮬레이션됩니다.
+     * [EN] Pauses particle emission while existing particles continue simulating.
      */
-    get maxEndAlpha(): number {
-        return this.#maxEndAlpha;
-    }
-
-    set maxEndAlpha(value: number) {
-        this.#maxEndAlpha = value;
+    pause(): void {
+        this.#isPlaying = false;
     }
 
     /**
-     * [KO] 파티클의 최소 시작 스케일을 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum starting scale of particles.
+     * [KO] 파티클 방출을 중지합니다. `clear`가 `true`이면 살아있는 모든 파티클을 즉시 제거합니다.
+     * [EN] Stops particle emission. If `clear` is `true`, immediately clears all active particles.
      *
-     * @returns
-     * [KO] 최소 시작 스케일
-     * [EN] Minimum starting scale
+     * @param clear -
+     * [KO] 활성 파티클 즉시 제거 여부 (기본값: `false`)
+     * [EN] Whether to immediately clear all active particles (default: `false`)
      */
-    get minStartScale(): number {
-        return this.#minStartScale;
-    }
-
-    set minStartScale(value: number) {
-        this.#minStartScale = value;
+    stop(clear: boolean = false): void {
+        this.#isPlaying = false;
+        this.#elapsedTime = 0;
+        this.#spawnAccumulator = 0;
+        this.#pendingBurstCount = 0;
+        if (clear) {
+            this.#clearRequested = true;
+            this.#spawnCursor = 0;
+        }
     }
 
     /**
-     * [KO] 파티클의 최대 시작 스케일을 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum starting scale of particles.
+     * [KO] 모든 파티클 상태를 초기화하고 처음부터 다시 재생합니다.
+     * [EN] Clears all particles and restarts emission from the beginning.
+     */
+    reset(): void {
+        this.#clearRequested = true;
+        this.#spawnCursor = 0;
+        this.#spawnAccumulator = 0;
+        this.#pendingBurstCount = 0;
+        this.#elapsedTime = 0;
+        this.#totalTime = 0;
+        this.#isPlaying = true;
+    }
+
+    /**
+     * [KO] 다음 시뮬레이션 프레임에 지정된 개수만큼 파티클을 즉시 일괄 방출(폭발)합니다.
+     * [EN] Immediately emits the specified number of particles in a burst on the next simulation frame.
      *
-     * @returns
-     * [KO] 최대 시작 스케일
-     * [EN] Maximum starting scale
+     * @param count -
+     * [KO] 일괄 방출할 파티클 개수
+     * [EN] Number of particles to emit in a burst
      */
-    get maxStartScale(): number {
-        return this.#maxStartScale;
-    }
-
-    set maxStartScale(value: number) {
-        this.#maxStartScale = value;
+    burst(count: number): void {
+        validateUintRange(count, 1, MAX_PARTICLES_LIMIT);
+        this.#pendingBurstCount += count;
     }
 
     /**
-     * [KO] 파티클의 최소 종료 스케일을 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum ending scale of particles.
-     *
-     * @returns
-     * [KO] 최소 종료 스케일
-     * [EN] Minimum ending scale
+     * [KO] 파티클 전용 커스텀 버텍스 셰이더 모듈을 컴파일하여 반환합니다.
+     * [EN] Compiles and returns the custom vertex shader module for particles.
      */
-    get minEndScale(): number {
-        return this.#minEndScale;
-    }
-
-    set minEndScale(value: number) {
-        this.#minEndScale = value;
-    }
+    createCustomMeshVertexShaderModule = (): GPUShaderModule => {
+        const SHADER_INFO = this.redGPUContext.resourceManager.wgslParser.parse('PARTICLE_EMITTER_VERTEX', vertexModuleSource);
+        const UNIFORM_STRUCT = SHADER_INFO.uniforms.vertexUniforms;
+        this.#dirtyVertexUniform = true;
+        return this.createMeshVertexShaderModuleBASIC(VERTEX_SHADER_MODULE_NAME, SHADER_INFO, UNIFORM_STRUCT, vertexModuleSource);
+    };
 
     /**
-     * [KO] 파티클의 최대 종료 스케일을 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum ending scale of particles.
-     *
-     * @returns
-     * [KO] 최대 종료 스케일
-     * [EN] Maximum ending scale
-     */
-    get maxEndScale(): number {
-        return this.#maxEndScale;
-    }
-
-    set maxEndScale(value: number) {
-        this.#maxEndScale = value;
-    }
-
-    /**
-     * [KO] 파티클의 최소 시작 X축 회전각(도)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum starting X-axis rotation angle (in degrees) of particles.
-     *
-     * @returns
-     * [KO] 최소 시작 X축 회전각(도)
-     * [EN] Minimum starting X-axis rotation angle (degrees)
-     */
-    get minStartRotationX(): number {
-        return this.#minStartRotationX;
-    }
-
-    set minStartRotationX(value: number) {
-        this.#minStartRotationX = value;
-    }
-
-    /**
-     * [KO] 파티클의 최소 시작 Y축 회전각(도)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum starting Y-axis rotation angle (in degrees) of particles.
-     *
-     * @returns
-     * [KO] 최소 시작 Y축 회전각(도)
-     * [EN] Minimum starting Y-axis rotation angle (degrees)
-     */
-    get minStartRotationY(): number {
-        return this.#minStartRotationY;
-    }
-
-    set minStartRotationY(value: number) {
-        this.#minStartRotationY = value;
-    }
-
-    /**
-     * [KO] 파티클의 최소 시작 Z축 회전각(도)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum starting Z-axis rotation angle (in degrees) of particles.
-     *
-     * @returns
-     * [KO] 최소 시작 Z축 회전각(도)
-     * [EN] Minimum starting Z-axis rotation angle (degrees)
-     */
-    get minStartRotationZ(): number {
-        return this.#minStartRotationZ;
-    }
-
-    set minStartRotationZ(value: number) {
-        this.#minStartRotationZ = value;
-    }
-
-    /**
-     * [KO] 파티클의 최대 시작 X축 회전각(도)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum starting X-axis rotation angle (in degrees) of particles.
-     *
-     * @returns
-     * [KO] 최대 시작 X축 회전각(도)
-     * [EN] Maximum starting X-axis rotation angle (degrees)
-     */
-    get maxStartRotationX(): number {
-        return this.#maxStartRotationX;
-    }
-
-    set maxStartRotationX(value: number) {
-        this.#maxStartRotationX = value;
-    }
-
-    /**
-     * [KO] 파티클의 최대 시작 Y축 회전각(도)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum starting Y-axis rotation angle (in degrees) of particles.
-     *
-     * @returns
-     * [KO] 최대 시작 Y축 회전각(도)
-     * [EN] Maximum starting Y-axis rotation angle (degrees)
-     */
-    get maxStartRotationY(): number {
-        return this.#maxStartRotationY;
-    }
-
-    set maxStartRotationY(value: number) {
-        this.#maxStartRotationY = value;
-    }
-
-    /**
-     * [KO] 파티클의 최대 시작 Z축 회전각(도)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum starting Z-axis rotation angle (in degrees) of particles.
-     *
-     * @returns
-     * [KO] 최대 시작 Z축 회전각(도)
-     * [EN] Maximum starting Z-axis rotation angle (degrees)
-     */
-    get maxStartRotationZ(): number {
-        return this.#maxStartRotationZ;
-    }
-
-    set maxStartRotationZ(value: number) {
-        this.#maxStartRotationZ = value;
-    }
-
-    /**
-     * [KO] 파티클의 최소 종료 X축 회전각(도)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum ending X-axis rotation angle (in degrees) of particles.
-     *
-     * @returns
-     * [KO] 최소 종료 X축 회전각(도)
-     * [EN] Minimum ending X-axis rotation angle (degrees)
-     */
-    get minEndRotationX(): number {
-        return this.#minEndRotationX;
-    }
-
-    set minEndRotationX(value: number) {
-        this.#minEndRotationX = value;
-    }
-
-    /**
-     * [KO] 파티클의 최소 종료 Y축 회전각(도)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum ending Y-axis rotation angle (in degrees) of particles.
-     *
-     * @returns
-     * [KO] 최소 종료 Y축 회전각(도)
-     * [EN] Minimum ending Y-axis rotation angle (degrees)
-     */
-    get minEndRotationY(): number {
-        return this.#minEndRotationY;
-    }
-
-    set minEndRotationY(value: number) {
-        this.#minEndRotationY = value;
-    }
-
-    /**
-     * [KO] 파티클의 최소 종료 Z축 회전각(도)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the minimum ending Z-axis rotation angle (in degrees) of particles.
-     *
-     * @returns
-     * [KO] 최소 종료 Z축 회전각(도)
-     * [EN] Minimum ending Z-axis rotation angle (degrees)
-     */
-    get minEndRotationZ(): number {
-        return this.#minEndRotationZ;
-    }
-
-    set minEndRotationZ(value: number) {
-        this.#minEndRotationZ = value;
-    }
-
-    /**
-     * [KO] 파티클의 최대 종료 X축 회전각(도)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum ending X-axis rotation angle (in degrees) of particles.
-     *
-     * @returns
-     * [KO] 최대 종료 X축 회전각(도)
-     * [EN] Maximum ending X-axis rotation angle (degrees)
-     */
-    get maxEndRotationX(): number {
-        return this.#maxEndRotationX;
-    }
-
-    set maxEndRotationX(value: number) {
-        this.#maxEndRotationX = value;
-    }
-
-    /**
-     * [KO] 파티클의 최대 종료 Y축 회전각(도)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum ending Y-axis rotation angle (in degrees) of particles.
-     *
-     * @returns
-     * [KO] 최대 종료 Y축 회전각(도)
-     * [EN] Maximum ending Y-axis rotation angle (degrees)
-     */
-    get maxEndRotationY(): number {
-        return this.#maxEndRotationY;
-    }
-
-    set maxEndRotationY(value: number) {
-        this.#maxEndRotationY = value;
-    }
-
-    /**
-     * [KO] 파티클의 최대 종료 Z축 회전각(도)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the maximum ending Z-axis rotation angle (in degrees) of particles.
-     *
-     * @returns
-     * [KO] 최대 종료 Z축 회전각(도)
-     * [EN] Maximum ending Z-axis rotation angle (degrees)
-     */
-    get maxEndRotationZ(): number {
-        return this.#maxEndRotationZ;
-    }
-
-    set maxEndRotationZ(value: number) {
-        this.#maxEndRotationZ = value;
-    }
-
-    /**
-     * [KO] X축 방향 변화에 적용될 이징(Easing) 함수(PARTICLE_EASE 상수 값)를 가져오거나 설정합니다.
-     * [EN] Gets or sets the easing function (PARTICLE_EASE constant value) applied to the X-axis coordinate change.
-     *
-     * @returns
-     * [KO] X축 이징 상수 값
-     * [EN] X-axis easing constant value
-     */
-    get easeX(): number {
-        return this.#easeX;
-    }
-
-    set easeX(value: number) {
-        this.#easeX = value;
-    }
-
-    /**
-     * [KO] Y축 방향 변화에 적용될 이징(Easing) 함수(PARTICLE_EASE 상수 값)를 가져오거나 설정합니다.
-     * [EN] Gets or sets the easing function (PARTICLE_EASE constant value) applied to the Y-axis coordinate change.
-     *
-     * @returns
-     * [KO] Y축 이징 상수 값
-     * [EN] Y-axis easing constant value
-     */
-    get easeY(): number {
-        return this.#easeY;
-    }
-
-    set easeY(value: number) {
-        this.#easeY = value;
-    }
-
-    /**
-     * [KO] Z축 방향 변화에 적용될 이징(Easing) 함수(PARTICLE_EASE 상수 값)를 가져오거나 설정합니다.
-     * [EN] Gets or sets the easing function (PARTICLE_EASE constant value) applied to the Z-axis coordinate change.
-     *
-     * @returns
-     * [KO] Z축 이징 상수 값
-     * [EN] Z-axis easing constant value
-     */
-    get easeZ(): number {
-        return this.#easeZ;
-    }
-
-    set easeZ(value: number) {
-        this.#easeZ = value;
-    }
-
-    /**
-     * [KO] 알파(투명도) 수치 변화에 적용될 이징(Easing) 함수(PARTICLE_EASE 상수 값)를 가져오거나 설정합니다.
-     * [EN] Gets or sets the easing function (PARTICLE_EASE constant value) applied to the alpha (opacity) change.
-     *
-     * @returns
-     * [KO] 알파 이징 상수 값
-     * [EN] Alpha easing constant value
-     */
-    get easeAlpha(): number {
-        return this.#easeAlpha;
-    }
-
-    set easeAlpha(value: number) {
-        this.#easeAlpha = value;
-    }
-
-    /**
-     * [KO] 스케일 크기 변화에 적용될 이징(Easing) 함수(PARTICLE_EASE 상수 값)를 가져오거나 설정합니다.
-     * [EN] Gets or sets the easing function (PARTICLE_EASE constant value) applied to the scale change.
-     *
-     * @returns
-     * [KO] 스케일 이징 상수 값
-     * [EN] Scale easing constant value
-     */
-    get easeScale(): number {
-        return this.#easeScale;
-    }
-
-    set easeScale(value: number) {
-        this.#easeScale = value;
-    }
-
-    /**
-     * [KO] X축 회전 변화에 적용될 이징(Easing) 함수(PARTICLE_EASE 상수 값)를 가져오거나 설정합니다.
-     * [EN] Gets or sets the easing function (PARTICLE_EASE constant value) applied to the X-axis rotation change.
-     *
-     * @returns
-     * [KO] X축 회전 이징 상수 값
-     * [EN] X-axis rotation easing constant value
-     */
-    get easeRotationX(): number {
-        return this.#easeRotationX;
-    }
-
-    set easeRotationX(value: number) {
-        this.#easeRotationX = value;
-    }
-
-    /**
-     * [KO] Y축 회전 변화에 적용될 이징(Easing) 함수(PARTICLE_EASE 상수 값)를 가져오거나 설정합니다.
-     * [EN] Gets or sets the easing function (PARTICLE_EASE constant value) applied to the Y-axis rotation change.
-     *
-     * @returns
-     * [KO] Y축 회전 이징 상수 값
-     * [EN] Y-axis rotation easing constant value
-     */
-    get easeRotationY(): number {
-        return this.#easeRotationY;
-    }
-
-    set easeRotationY(value: number) {
-        this.#easeRotationY = value;
-    }
-
-    /**
-     * [KO] Z축 회전 변화에 적용될 이징(Easing) 함수(PARTICLE_EASE 상수 값)를 가져오거나 설정합니다.
-     * [EN] Gets or sets the easing function (PARTICLE_EASE constant value) applied to the Z-axis rotation change.
-     *
-     * @returns
-     * [KO] Z축 회전 이징 상수 값
-     * [EN] Z-axis rotation easing constant value
-     */
-    get easeRotationZ(): number {
-        return this.#easeRotationZ;
-    }
-
-    set easeRotationZ(value: number) {
-        this.#easeRotationZ = value;
-    }
-
-    /**
-     * [KO] 파티클 데이터 및 속성을 저장하는 GPUBuffer들의 배열을 가져옵니다.
-     * [EN] Gets the array of GPUBuffers storing particle data and attributes.
-     *
-     * @returns
-     * [KO] 파티클 GPUBuffer 배열
-     * [EN] Array of particle GPUBuffers
-     */
-    get particleBuffers(): GPUBuffer[] {
-        return this.#particleBuffers;
-    }
-
-    /**
-     * [KO] 파티클 이미터를 렌더링 프레임 단위로 갱신 및 시뮬레이션합니다. 매 프레임마다 GPU 컴퓨트 패스(Compute Pass)를 수행하여 위치 정보를 재계산합니다.
-     * [EN] Updates and simulates the particle emitter on a per-frame basis. Triggers the GPU Compute Pass each frame to recalculate position and transform states.
+     * [KO] 프레임 단위로 GPU Compute 시뮬레이션을 예약하고 인스턴스 렌더 번들을 수집합니다.
+     * [EN] Schedules the GPU Compute simulation and collects the instanced render bundle per frame.
      *
      * @param renderViewStateData -
      * [KO] 렌더 뷰 상태 데이터 객체
      * [EN] Render view state data object
      */
-    render(renderViewStateData: RenderViewStateData) {
-        if (!this.#simParamBuffer) this.#init()
-        this.#renderComputePass(renderViewStateData.timestamp)
-        super.render(renderViewStateData)
+    render(renderViewStateData: RenderViewStateData): void {
+        if (this.#destroyed) return;
+        if (!this.#simParamBuffer) {
+            this.#initGPUResources();
+        }
+        super.render(renderViewStateData);
+        this.#syncVertexUniforms();
+        this.#renderComputePass(renderViewStateData);
     }
 
     /**
-     * [KO] 파티클용 커스텀 버텍스 셰이더 모듈을 컴파일하고 반환합니다.
-     * [EN] Compiles and returns a custom vertex shader module for particles.
-     *
-     * @returns
-     * [KO] 컴파일 완료된 GPUShaderModule
-     * [EN] Compiled GPUShaderModule
+     * [KO] 파티클 이미터가 점유한 GPU 버퍼와 리소스를 안전하게 해제합니다.
+     * [EN] Safely releases all GPU buffers and resources owned by the particle emitter.
      */
-    createCustomMeshVertexShaderModule = (): GPUShaderModule => {
-        const SHADER_INFO = this.redGPUContext.resourceManager.wgslParser.parse('PARTICLE_EMITTER_VERTEX', vertexModuleSource);
-        const UNIFORM_STRUCT = SHADER_INFO.uniforms.vertexUniforms;
-        return this.createMeshVertexShaderModuleBASIC(VERTEX_SHADER_MODULE_NAME, SHADER_INFO, UNIFORM_STRUCT, vertexModuleSource)
-    }
-
-    #init() {
-        this.#simParamData = new Float32Array(46);
-        let bufferDescriptor = {
-            size: this.#simParamData.byteLength,
-            usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
-        };
-        const {gpuDevice} = this.redGPUContext
-        this.#simParamBuffer = gpuDevice.createBuffer(bufferDescriptor);
-        gpuDevice.queue.writeBuffer(this.#simParamBuffer, 0, this.#simParamData as BufferSource);
-        this.#setParticleData()
-
-        this.depthStencilState.depthWriteEnabled = false
-    }
-
-    /**
-     * [KO] 파티클 이미터와 관련 GPU 버퍼 및 파이프라인 리소스를 해제하고 파괴합니다.
-     * [EN] Releases and destroys the particle emitter and its associated GPU buffers and pipeline resources.
-     */
-    destroy() {
-        super.destroy();
+    destroy(): void {
+        if (this.#destroyed) return;
+        this.#destroyed = true;
+        const {commandEncoderManager} = this.redGPUContext;
+        this.#shape.destroy();
+        this.#colorOverLifetime.destroy();
         if (this.#simParamBuffer) {
-            try {
-                this.#simParamBuffer.destroy();
-            } catch (e) {
-            }
+            commandEncoderManager.addDeferredDestroy(this.#simParamBuffer);
             this.#simParamBuffer = null;
         }
-        if (this.#particleBuffers) {
-            this.#particleBuffers.forEach(buffer => {
-                if (buffer) {
-                    try {
-                        buffer.destroy();
-                    } catch (e) {
-                    }
-                }
-            });
-            this.#particleBuffers = [];
+        if (this.#particleBuffer) {
+            commandEncoderManager.addDeferredDestroy(this.#particleBuffer);
+            this.#particleBuffer = null;
         }
         this.#computeBindGroup = null;
         this.#computePipeline = null;
+        this.#lastSyncedVertexUniformBuffer = null;
+        super.destroy();
     }
 
-    #renderComputePass(time: number) {
-        const worldPosition = this.localToWorld(this.x, this.y, this.z)
-        this.#simParamData.set(
-            [
-                time,
-                ...worldPosition,
-                this.#minLife, this.#maxLife,
-                this.#minStartX, this.#maxStartX, this.#minEndX, this.#maxEndX, this.#easeX,
-                this.#minStartY, this.#maxStartY, this.#minEndY, this.#maxEndY, this.#easeY,
-                this.#minStartZ, this.#maxStartZ, this.#minEndZ, this.#maxEndZ, this.#easeZ,
-                this.#minStartAlpha, this.#maxStartAlpha, this.#minEndAlpha, this.#maxEndAlpha, this.#easeAlpha,
-                this.#minStartScale, this.#maxStartScale, this.#minEndScale, this.#maxEndScale, this.#easeScale,
-                this.#minStartRotationX, this.#maxStartRotationX, this.#minEndRotationX, this.#maxEndRotationX, this.#easeRotationX,
-                this.#minStartRotationY, this.#maxStartRotationY, this.#minEndRotationY, this.#maxEndRotationY, this.#easeRotationY,
-                this.#minStartRotationZ, this.#maxStartRotationZ, this.#minEndRotationZ, this.#maxEndRotationZ, this.#easeRotationZ
-            ],
-            0
-        );
-        const {commandEncoderManager} = this.redGPUContext
-        this.redGPUContext.gpuDevice.queue.writeBuffer(this.#simParamBuffer, 0, this.#simParamData as BufferSource);
-        commandEncoderManager.addPreProcessComputePass('PARTICLE_EMITTER_COMPUTE_PASS', (computePass) => {
-            computePass.setPipeline(this.#computePipeline);
-            computePass.setBindGroup(0, this.#computeBindGroup);
-            computePass.dispatchWorkgroups(Math.ceil(this.#particleNum / 64));
-        });
-    }
+    // Zero-GC 고정 Compute Pass 실행 콜백
+    #computePassExecutor = (computePass: GPUComputePassEncoder): void => {
+        if (!this.#computePipeline || !this.#computeBindGroup) return;
+        computePass.setPipeline(this.#computePipeline);
+        computePass.setBindGroup(0, this.#computeBindGroup);
+        computePass.dispatchWorkgroups(Math.ceil(this.#maxParticles / COMPUTE_WORKGROUP_SIZE));
+    };
 
-    #setParticleData() {
-        this.dirtyPipeline = true
-        let redGPUContext = this.redGPUContext;
-        const initialParticleData = new Float32Array(this.#particleNum * 12);
-        const initialParticleInfoPosition = new Float32Array(this.#particleNum * 12);
-        const initialParticleInfoRotation = new Float32Array(this.#particleNum * 12);
-        const initialParticleInfoScale = new Float32Array(this.#particleNum * 4);
-        const initialParticleInfoAlpha = new Float32Array(this.#particleNum * 4);
-        const currentTime = performance.now();
-        const worldPosition = this.localToWorld(this.x, this.y, this.z)
-        for (let i = 0; i < this.#particleNum; ++i) {
-            let life = Math.random() * this.#maxLife;
-            let age = Math.random() * life;
-            const startX = worldPosition[0] + Math.random() * (this.#maxStartX - this.#minStartX) + this.#minStartX
-            const startY = worldPosition[1] + Math.random() * (this.#maxStartY - this.#minStartY) + this.#minStartY
-            const startZ = worldPosition[2] + Math.random() * (this.#maxStartZ - this.#minStartZ) + this.#minStartZ
-            const startRX = Math.random() * (this.#maxStartRotationX - this.#minStartRotationX) + this.#minStartRotationX
-            const startRY = Math.random() * (this.#maxStartRotationY - this.#minStartRotationY) + this.#minStartRotationY
-            const startRZ = Math.random() * (this.#maxStartRotationZ - this.#minStartRotationZ) + this.#minStartRotationZ
-            initialParticleData[12 * i] = currentTime - age;
-            initialParticleData[12 * i + 1] = life;
-            initialParticleData[12 * i + 4] = startX;
-            initialParticleData[12 * i + 5] = startY;
-            initialParticleData[12 * i + 6] = startZ;
-            initialParticleData[12 * i + 7] = 0
-            initialParticleData[12 * i + 8] = startRX;
-            initialParticleData[12 * i + 9] = startRY;
-            initialParticleData[12 * i + 10] = startRZ;
-            initialParticleData[12 * i + 11] = 0
-            initialParticleInfoPosition[4 * i] = startX;
-            initialParticleInfoPosition[4 * i + 1] = Math.random() * (this.#maxEndX - this.#minEndX) + this.#minEndX;
-            initialParticleInfoPosition[4 * i + 2] = this.#easeX;
-            initialParticleInfoPosition[4 * i + 3] = worldPosition[0];
-            initialParticleInfoPosition[4 * i + 4] = startY;
-            initialParticleInfoPosition[4 * i + 5] = Math.random() * (this.#maxEndY - this.#minEndY) + this.#minEndY;
-            initialParticleInfoPosition[4 * i + 6] = this.#easeY;
-            initialParticleInfoPosition[4 * i + 7] = worldPosition[1];
-            initialParticleInfoPosition[4 * i + 8] = startZ;
-            initialParticleInfoPosition[4 * i + 9] = Math.random() * (this.#maxEndZ - this.#minEndZ) + this.#minEndZ;
-            initialParticleInfoPosition[4 * i + 10] = this.#easeZ;
-            initialParticleInfoPosition[4 * i + 11] = worldPosition[2];
-            initialParticleInfoRotation[4 * i] = startRX;
-            initialParticleInfoRotation[4 * i + 1] = Math.random() * (this.#maxEndRotationX - this.#minEndRotationX) + this.#minEndRotationX;
-            initialParticleInfoRotation[4 * i + 2] = this.#easeRotationX;
-            initialParticleInfoRotation[4 * i + 3] = 0;
-            initialParticleInfoRotation[4 * i + 4] = startRY;
-            initialParticleInfoRotation[4 * i + 5] = Math.random() * (this.#maxEndRotationY - this.#minEndRotationY) + this.#minEndRotationY;
-            initialParticleInfoRotation[4 * i + 6] = this.#easeRotationY;
-            initialParticleInfoRotation[4 * i + 7] = 0;
-            initialParticleInfoRotation[4 * i + 8] = startRZ;
-            initialParticleInfoRotation[4 * i + 9] = Math.random() * (this.#maxEndRotationZ - this.#minEndRotationZ) + this.#minEndRotationZ;
-            initialParticleInfoRotation[4 * i + 10] = this.#easeRotationZ;
-            initialParticleInfoRotation[4 * i + 11] = 0;
-            initialParticleInfoScale[4 * i] = 0;
-            initialParticleInfoScale[4 * i + 1] = Math.random() * (this.#maxEndScale - this.#minEndScale) + this.#minEndScale;
-            initialParticleInfoScale[4 * i + 2] = this.#easeScale;
-            initialParticleInfoScale[4 * i + 3] = 0;
-            initialParticleInfoAlpha[4 * i] = 0;
-            initialParticleInfoAlpha[4 * i + 1] = Math.random() * (this.#maxEndAlpha - this.#minEndAlpha) + this.#minEndAlpha;
-            initialParticleInfoAlpha[4 * i + 2] = this.#easeAlpha;
-            initialParticleInfoAlpha[4 * i + 3] = 0;
+    #syncColorLutToMaterial(): void {
+        if (this.material instanceof ParticleMaterial) {
+            this.material.colorLutTexture = this.#colorOverLifetime.dataTexture;
         }
-        const prevBuffer = this.#particleBuffers
-        this.#particleBuffers = [];
-        const dataList = [
-            initialParticleData,
-            initialParticleInfoPosition,
-            initialParticleInfoRotation,
-            initialParticleInfoScale,
-            initialParticleInfoAlpha,
-        ]
-        const {commandEncoderManager, gpuDevice} = redGPUContext;
-        commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.RESOURCE, (encoder) => {
-            dataList.forEach((v, index) => {
-                const t0 = gpuDevice.createBuffer({
-                    size: v.byteLength,
-                    usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC | GPUBufferUsage.VERTEX | GPUBufferUsage.STORAGE
-                });
-                gpuDevice.queue.writeBuffer(t0, 0, v);
-                this.#particleBuffers.push(t0)
-                if (prevBuffer?.length) {
-                    copyGPUBuffer(encoder, prevBuffer[index], t0)
-                }
-            })
+    }
+
+    #initGPUResources(): void {
+        const {gpuDevice} = this.redGPUContext;
+        this.#simParamBuffer = gpuDevice.createBuffer({
+            label: 'PARTICLE_EMITTER_SIM_PARAMS',
+            size: this.#simParamData.byteLength,
+            usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
         });
+        gpuDevice.queue.writeBuffer(this.#simParamBuffer, 0, this.#simParamData as BufferSource);
+        this.#rebuildParticleBuffer();
+    }
+
+    #rebuildParticleBuffer(): void {
+        const {gpuDevice, commandEncoderManager} = this.redGPUContext;
+        const prevBuffer = this.#particleBuffer;
+
+        const byteLength = this.#maxParticles * PARTICLE_BYTE_STRIDE;
+        const initialBuffer = new ArrayBuffer(byteLength);
+        const u32View = new Uint32Array(initialBuffer);
+        // 모든 파티클은 life = 0.0 (Dead) 상태로 시작하고, offset 60 (u32 인덱스 15)에 고유 PCG 시드 주입
+        for (let i = 0; i < this.#maxParticles; i++) {
+            u32View[i * 16 + 15] = hashSeed(i + 1);
+        }
+
+        const nextBuffer = gpuDevice.createBuffer({
+            label: 'PARTICLE_EMITTER_SSBO',
+            size: byteLength,
+            usage: GPUBufferUsage.STORAGE | GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+        });
+        gpuDevice.queue.writeBuffer(nextBuffer, 0, initialBuffer);
+        this.#particleBuffer = nextBuffer;
+
         if (prevBuffer) {
-            prevBuffer.forEach(v => commandEncoderManager.addDeferredDestroy(v));
+            commandEncoderManager.addDeferredDestroy(prevBuffer);
         }
-        let computeSource = computeModuleSource;
-        let shaderModuleDescriptor = {
-            code: computeSource,
-        };
 
-        let computeModule = redGPUContext.resourceManager.createGPUShaderModule('PARTICLE_EMITTER_MODULE', shaderModuleDescriptor);
-        const computeBindGroupLayoutEntries: any = [
-            {
-                binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: {
-                    type: 'uniform',
+        this.#rebuildComputeBindGroup();
+        this.dirtyPipeline = true;
+    }
+
+    #rebuildComputeBindGroup(): void {
+        if (!this.#simParamBuffer || !this.#particleBuffer) return;
+        const {gpuDevice} = this.redGPUContext;
+        const {bindGroupLayout, pipeline, dummyMeshSurfaceBuffer} = getOrCreateComputePipeline(this.redGPUContext);
+        const meshBuffer = this.#shape.meshSurfaceBuffer || dummyMeshSurfaceBuffer;
+
+        this.#computePipeline = pipeline;
+        this.#computeBindGroup = gpuDevice.createBindGroup({
+            label: 'PARTICLE_EMITTER_COMPUTE_BG',
+            layout: bindGroupLayout,
+            entries: [
+                {
+                    binding: 0,
+                    resource: {
+                        buffer: this.#simParamBuffer,
+                        offset: 0,
+                        size: this.#simParamData.byteLength,
+                    },
                 },
-            },
-        ]
-        const computeBindGroupEntries = [
-            {
-                binding: 0,
-                resource: {
-                    buffer: this.#simParamBuffer,
-                    offset: 0,
-                    size: this.#simParamData.byteLength
+                {
+                    binding: 1,
+                    resource: {
+                        buffer: this.#particleBuffer,
+                        offset: 0,
+                        size: this.#maxParticles * PARTICLE_BYTE_STRIDE,
+                    },
                 },
-            },
-        ]
-        dataList.forEach((v, index) => {
-            computeBindGroupLayoutEntries.push({
-                binding: index + 1, visibility: GPUShaderStage.COMPUTE, buffer: {
-                    type: 'storage',
+                {
+                    binding: 2,
+                    resource: {
+                        buffer: meshBuffer,
+                        offset: 0,
+                        size: meshBuffer.size,
+                    },
+                },
+            ],
+        });
+        this.#dirtyComputeBindGroup = false;
+    }
+
+    #syncVertexUniforms(): void {
+        const vertexUniformBuffer = this.gpuRenderInfo?.vertexUniformBuffer?.gpuBuffer;
+        if (!vertexUniformBuffer) return;
+
+        const softDist = this.material instanceof ParticleMaterial ? this.material.softParticleDistance : 0;
+        if (softDist !== this.#lastSoftParticleDistance) {
+            this.#lastSoftParticleDistance = softDist;
+            this.#dirtyVertexUniform = true;
+        }
+
+        if (!this.#dirtyVertexUniform && this.#lastSyncedVertexUniformBuffer === vertexUniformBuffer) {
+            return;
+        }
+
+        let renderModeCode = 0;
+        if (this.#renderMode === PARTICLE_RENDER_MODE.STRETCHED_BILLBOARD) {
+            renderModeCode = 1;
+        } else if (this.#renderMode === PARTICLE_RENDER_MODE.MESH) {
+            renderModeCode = 2;
+        }
+
+        this.#vertexUniformU32[0] = renderModeCode;
+        this.#vertexUniformU32[1] = this.#simulationSpace === PARTICLE_SIMULATION_SPACE.LOCAL ? 1 : 0;
+        this.#vertexUniformU32[2] = this.globalVertexSlotIndex;
+        this.#vertexUniformU32[3] = this.#colorOverLifetime.enabled ? 1 : 0;
+
+        this.#vertexUniformF32[0] = this.#startAlpha;
+        this.#vertexUniformF32[1] = this.#endAlpha;
+        this.#vertexUniformF32[2] = this.#stretchLengthScale;
+        this.#vertexUniformF32[3] = this.#stretchSpeedScale;
+
+        this.#vertexUniformFlipbookF32[0] = this.#flipbook.columns;
+        this.#vertexUniformFlipbookF32[1] = this.#flipbook.rows;
+        this.#vertexUniformFlipbookF32[2] = this.#flipbook.cycles;
+        this.#vertexUniformFlipbookF32[3] = this.#flipbook.useFrameBlend ? 1.0 : 0.0;
+
+        this.#vertexUniformConfig2F32[0] = softDist;
+        this.#vertexUniformConfig2F32[1] = 0;
+        this.#vertexUniformConfig2F32[2] = 0;
+        this.#vertexUniformConfig2F32[3] = 0;
+
+        this.redGPUContext.gpuDevice.queue.writeBuffer(
+            vertexUniformBuffer,
+            0,
+            this.#vertexUniformBufferData
+        );
+
+        this.#dirtyVertexUniform = false;
+        this.#lastSyncedVertexUniformBuffer = vertexUniformBuffer;
+    }
+
+    #renderComputePass(renderViewStateData: RenderViewStateData): void {
+        if (this.#dirtyComputeBindGroup) {
+            this.#rebuildComputeBindGroup();
+        }
+        if (!this.#simParamBuffer || !this.#computePipeline || !this.#computeBindGroup) return;
+
+        const timestamp = renderViewStateData.timestamp;
+
+        const rawDt = this.#lastTimestamp > 0 ? (timestamp - this.#lastTimestamp) * 0.001 : 0.016;
+        this.#lastTimestamp = timestamp;
+        const dt = rawDt > MAX_DELTA_TIME_SEC ? MAX_DELTA_TIME_SEC : (rawDt < 0 ? 0 : rawDt);
+        this.#totalTime += dt;
+        this.#frameCounter = (this.#frameCounter + 1) >>> 0;
+
+        let spawnCount = 0;
+        if (!this.#clearRequested) {
+            if (this.#isPlaying) {
+                this.#elapsedTime += dt;
+                const inDuration = this.#emission.loop || this.#elapsedTime <= this.#emission.duration;
+                if (inDuration && this.#emission.rate > 0) {
+                    this.#spawnAccumulator += this.#emission.rate * dt;
+                    const rateCount = Math.floor(this.#spawnAccumulator);
+                    if (rateCount > 0) {
+                        this.#spawnAccumulator -= rateCount;
+                        spawnCount += rateCount;
+                    }
                 }
-            })
-            computeBindGroupEntries.push({
-                binding: index + 1,
-                resource: {
-                    buffer: this.#particleBuffers[index],
-                    offset: 0,
-                    size: v.byteLength,
-                },
-            })
-        })
-        const computeBindGroupLayout = redGPUContext.gpuDevice.createBindGroupLayout({
-            entries: computeBindGroupLayoutEntries
-        });
-        const computePipelineLayout = redGPUContext.gpuDevice.createPipelineLayout({
-            bindGroupLayouts: [computeBindGroupLayout],
-        });
-        this.#computeBindGroup = redGPUContext.gpuDevice.createBindGroup({
-            label: 'PARTICLE_EMITTER_BIND_GROUP',
-            layout: computeBindGroupLayout,
-            entries: computeBindGroupEntries
-        });
-        this.#computePipeline = redGPUContext.gpuDevice.createComputePipeline({
-            label: 'PARTICLE_EMITTER_PIPELINE',
-            layout: computePipelineLayout,
-            compute: {
-                module: computeModule,
-                entryPoint: "main"
-            },
-        });
+            }
+            if (this.#pendingBurstCount > 0) {
+                spawnCount += this.#pendingBurstCount;
+                this.#pendingBurstCount = 0;
+            }
+            if (spawnCount > this.#maxParticles) {
+                spawnCount = this.#maxParticles;
+            }
+        }
+
+        const spawnStartIndex = this.#spawnCursor;
+        if (spawnCount > 0) {
+            this.#spawnCursor = (this.#spawnCursor + spawnCount) % this.#maxParticles;
+        }
+
+        let flags = 0;
+        if (this.#clearRequested) {
+            flags |= 1;
+            this.#clearRequested = false;
+        }
+        if (this.#renderMode === PARTICLE_RENDER_MODE.MESH) {
+            flags |= 2;
+        }
+
+        const data = this.#simParamData;
+        // vec4[0]: timeAndCounts
+        data[0] = dt;
+        data[1] = this.#totalTime;
+        data[2] = this.#maxParticles;
+        data[3] = this.#simulationSpace === PARTICLE_SIMULATION_SPACE.LOCAL ? 1 : 0;
+
+        // vec4[1]: spawnParams
+        data[4] = spawnStartIndex;
+        data[5] = spawnCount;
+        data[6] = this.#frameCounter;
+        data[7] = flags;
+
+        // vec4[2..5]: emitterWorldMatrix (16 floats, Zero-GC 직접 복사)
+        const m = this.modelMatrix;
+        data[8] = m[0];
+        data[9] = m[1];
+        data[10] = m[2];
+        data[11] = m[3];
+        data[12] = m[4];
+        data[13] = m[5];
+        data[14] = m[6];
+        data[15] = m[7];
+        data[16] = m[8];
+        data[17] = m[9];
+        data[18] = m[10];
+        data[19] = m[11];
+        data[20] = m[12];
+        data[21] = m[13];
+        data[22] = m[14];
+        data[23] = m[15];
+
+        // vec4[6]: lifeAndSpeed
+        data[24] = this.#lifeMin;
+        data[25] = this.#lifeMax;
+        data[26] = this.#speedMin;
+        data[27] = this.#speedMax;
+
+        // vec4[7]: sizeRange
+        data[28] = this.#startSizeMin;
+        data[29] = this.#startSizeMax;
+        data[30] = this.#endSizeMin;
+        data[31] = this.#endSizeMax;
+
+        // vec4[8]: rotationRange
+        data[32] = this.#startRotationMin;
+        data[33] = this.#startRotationMax;
+        data[34] = this.#angularVelocityMin;
+        data[35] = this.#angularVelocityMax;
+
+        // vec4[9..10]: shapeParams0, shapeParams1 (index 36..43)
+        this.#shape.writeSimParams(data);
+
+        // vec4[11]: gravityAndDrag (index 44..47)
+        data[44] = this.#gravityX;
+        data[45] = this.#gravityY;
+        data[46] = this.#gravityZ;
+        data[47] = this.#drag;
+
+        // vec4[12]: curlParams (index 48..51)
+        data[48] = this.#forces.curlNoiseStrength;
+        data[49] = this.#forces.curlNoiseFrequency;
+        data[50] = this.#forces.curlNoiseScrollSpeed;
+        data[51] = 0;
+
+        // vec4[13]: windParams (index 52..55)
+        const windManager = this.#forces.useWind ? renderViewStateData.view?.scene?.windManager : null;
+        if (windManager && windManager.enabled) {
+            const wScale = windManager.strength * this.#forces.windMultiplier;
+            data[52] = windManager.directionX * wScale;
+            data[53] = 0;
+            data[54] = windManager.directionZ * wScale;
+            data[55] = windManager.speed;
+        } else {
+            data[52] = 0;
+            data[53] = 0;
+            data[54] = 0;
+            data[55] = 0;
+        }
+
+        // vec4[14..15]: collisionParams0, collisionParams1 (index 56..63)
+        data[56] = this.#collision.mode === PARTICLE_COLLISION_MODE.PLANE ? 1 : 0;
+        data[57] = this.#collision.planeY;
+        data[58] = this.#collision.bounce;
+        data[59] = this.#collision.friction;
+        data[60] = this.#collision.lifeLoss;
+        data[61] = 0;
+        data[62] = 0;
+        data[63] = 0;
+
+        const {gpuDevice, commandEncoderManager} = this.redGPUContext;
+        gpuDevice.queue.writeBuffer(this.#simParamBuffer, 0, data as BufferSource);
+        commandEncoderManager.addPreProcessComputePass('PARTICLE_EMITTER_COMPUTE_PASS', this.#computePassExecutor);
     }
 }
 
-Object.defineProperty(ParticleEmitter.prototype, 'isInstanceofParticle', {
+Object.defineProperty(ParticleEmitter.prototype, 'isParticleEmitter', {
     value: true,
-    writable: false
+    writable: false,
 });
-defineBoolean(ParticleEmitter, [
-    {key: 'useBillboard', value: true},
-])
-Object.freeze(ParticleEmitter)
-export default ParticleEmitter
+Object.freeze(ParticleEmitter);
+export default ParticleEmitter;

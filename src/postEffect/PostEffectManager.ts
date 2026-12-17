@@ -1,5 +1,7 @@
 import {mat4} from "gl-matrix";
 import RedGPUObject from "../base/RedGPUObject";
+import OrthographicCamera from "../camera/camera/OrthographicCamera";
+import PerspectiveCamera from "../camera/camera/PerspectiveCamera";
 import type View3D from "../display/view/View3D";
 import UniformBuffer from "../resources/buffer/uniformBuffer/UniformBuffer";
 import AMultiPassPostEffect from "./core/AMultiPassPostEffect";
@@ -334,7 +336,13 @@ class PostEffectManager extends RedGPUObject {
             currentTextureView = this.#applySingleEffect(builtInEffectManager.heightFog, currentTextureView, width, height);
         }
 
-        if (useTAA && view.constructor.name === 'View3D') {
+        const isTAASupported =
+            view.constructor.name === 'View3D' &&
+            rawCamera instanceof PerspectiveCamera &&
+            !(rawCamera instanceof OrthographicCamera) &&
+            view.camera.constructor.name !== 'IsometricController';
+
+        if (useTAA && isTAASupported) {
             currentTextureView = this.#applySingleEffect(view.taa, currentTextureView, width, height);
         }
 

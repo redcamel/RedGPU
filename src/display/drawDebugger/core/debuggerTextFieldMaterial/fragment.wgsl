@@ -16,8 +16,12 @@ struct InputData {
 fn main(inputData: InputData) -> @location(0) vec4<f32> {
     let globalFragmentData = globalFragmentSSBO_BuiltIn[inputData.globalFragmentSlotIndex];
     var finalColor: vec4<f32> = textureSample(diffuseTexture, diffuseTextureSampler, inputData.uv);
-    finalColor = vec4<f32>(finalColor.rgb / finalColor.a, finalColor.a * globalFragmentData.opacity * inputData.combinedOpacity);
-    if (finalColor.a == 0.0) {
+    if (finalColor.a <= 0.0001) {
+        discard;
+    }
+    let straightSrgb = clamp(finalColor.rgb / finalColor.a, vec3<f32>(0.0), vec3<f32>(1.0));
+    finalColor = vec4<f32>(straightSrgb, finalColor.a * globalFragmentData.opacity * inputData.combinedOpacity);
+    if (finalColor.a <= 0.0001) {
         discard;
     }
     return finalColor;

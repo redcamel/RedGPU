@@ -5,7 +5,8 @@ order: 5
 
 # 대규모 식생과 임포스터
 
-`RedGPU.Landscape.FoliageManager` 는 지형 위에 나무, 바위, 관목 등 수만~수십만 개의 3D 메시를 서브 셀 (Sub-Cell) 단위로 스트리밍하고, 거리별 다단계 메시 LOD와
+`RedGPU.Landscape.Foliage.FoliageManager` 는 지형 위에 나무, 바위, 관목 등 수만~수십만 개의 3D 메시를 서브 셀 (Sub-Cell) 단위로 스트리밍하고, 거리별 다단계 메시
+LOD와
 **팔면체
 임포스터**(Octahedral Impostor)를 결합하여 고속으로 렌더링합니다.
 

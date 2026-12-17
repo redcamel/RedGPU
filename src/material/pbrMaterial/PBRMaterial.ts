@@ -603,7 +603,7 @@ interface PBRMaterial {
      * [KO] 발광 강도 배율 (`KHR_materials_emissive_strength`)
      * [EN] Emissive strength multiplier (`KHR_materials_emissive_strength`)
      */
-    emissiveStrength: number[]
+    emissiveStrength: number
     /**
      * [KO] 오클루전(AO) 텍스처
      * [EN] Occlusion (AO) texture
@@ -663,7 +663,7 @@ interface PBRMaterial {
      * [KO] `KHR_materials_dispersion` 색분산 강도
      * [EN] `KHR_materials_dispersion` dispersion strength
      */
-    KHR_dispersion: boolean
+    KHR_dispersion: number
 }
 
 /**
@@ -808,6 +808,14 @@ class PBRMaterial extends AUVTransformBaseMaterial {
      * [EN] Packs clearcoat, clearcoat roughness, transmission, and volume thickness textures into a single 4-channel texture.
      */
     async setupPackedKHR_clearcoatTexture_transmission() {
+        if (!(
+            this.KHR_clearcoatTexture
+            || this.KHR_clearcoatRoughnessTexture
+            || this.KHR_transmissionTexture
+            || this.KHR_thicknessTexture
+        )) {
+            return
+        }
         if (!this.#packedKHR_clearcoatTexture_transmission) {
             this.#packedKHR_clearcoatTexture_transmission = new PackedTexture(this.redGPUContext)
         }
@@ -937,6 +945,34 @@ class PBRMaterial extends AUVTransformBaseMaterial {
             height,
             'packedKHR_iridescence'
         )
+    }
+
+    /**
+     * [KO] PBR 머티리얼과 내부 생성된 모든 패킹 텍스처(ORM, Clearcoat/Transmission, DiffuseTransmission, Sheen, Iridescence)를 파기합니다.
+     * [EN] Destroys the PBR material and all internally generated packed textures.
+     */
+    destroy() {
+        if (this.#packedORMTexture) {
+            this.#packedORMTexture.destroy();
+            this.#packedORMTexture = null;
+        }
+        if (this.#packedKHR_clearcoatTexture_transmission) {
+            this.#packedKHR_clearcoatTexture_transmission.destroy();
+            this.#packedKHR_clearcoatTexture_transmission = null;
+        }
+        if (this.#packedKHR_diffuse_transmission) {
+            this.#packedKHR_diffuse_transmission.destroy();
+            this.#packedKHR_diffuse_transmission = null;
+        }
+        if (this.#packedKHR_sheen) {
+            this.#packedKHR_sheen.destroy();
+            this.#packedKHR_sheen = null;
+        }
+        if (this.#packedKHR_iridescence) {
+            this.#packedKHR_iridescence.destroy();
+            this.#packedKHR_iridescence = null;
+        }
+        super.destroy();
     }
 }
 

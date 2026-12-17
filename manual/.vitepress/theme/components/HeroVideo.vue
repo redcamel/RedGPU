@@ -18,8 +18,9 @@ const topics = computed(() => {
       {title: '컨텍스트 (Context)', desc: '초기화 및 전역 설정', link: `${prefix}/context/`},
       {title: '뷰 시스템 (View System)', desc: 'Scene · View3D · Camera', link: `${prefix}/view-system/`},
       {title: '기본 객체 (Basic Objects)', desc: 'Mesh · Geometry · Material · 텍스처', link: `${prefix}/basic-objects/`},
-      {title: '조명과 그림자', desc: 'PBR · 라이트 · 캐스케이드 섀도우', link: `${prefix}/lighting-and-shadow/`},
-      {title: '환경 설정 (Environment)', desc: 'SkyBox · IBL · 안개 · 전역 바람', link: `${prefix}/environment/`},
+      {title: '조명과 그림자', desc: 'PBR · ShaderMaterial · 라이트 · 섀도우', link: `${prefix}/lighting-and-shadow/`},
+      {title: '환경 설정 (Environment)', desc: 'SkyBox · IBL · SkyAtmosphere · 전역 바람', link: `${prefix}/environment/`},
+      {title: '파티클 (Particle)', desc: 'GPU 파티클 · 외력/충돌 · RibbonTrail', link: `${prefix}/particle/`},
       {
         title: '확장 객체 (Extended Objects)',
         desc: 'glTF 2.0 · 인스턴스 메시 · 스프라이트 · 텍스트',
@@ -40,8 +41,13 @@ const topics = computed(() => {
     {title: 'Context', desc: 'Initialization & global settings', link: `${prefix}/context/`},
     {title: 'View System', desc: 'Scene · View3D · Camera', link: `${prefix}/view-system/`},
     {title: 'Basic Objects', desc: 'Mesh · Geometry · Material · Textures', link: `${prefix}/basic-objects/`},
-    {title: 'Lighting & Shadow', desc: 'PBR · Lights · Cascaded shadows', link: `${prefix}/lighting-and-shadow/`},
-    {title: 'Environment', desc: 'SkyBox · IBL · Fog · Global Wind', link: `${prefix}/environment/`},
+    {
+      title: 'Lighting & Shadow',
+      desc: 'PBR · ShaderMaterial · Lights · Shadows',
+      link: `${prefix}/lighting-and-shadow/`
+    },
+    {title: 'Environment', desc: 'SkyBox · IBL · SkyAtmosphere · Global Wind', link: `${prefix}/environment/`},
+    {title: 'Particle', desc: 'GPU Particles · Forces/Collision · RibbonTrail', link: `${prefix}/particle/`},
     {title: 'Extended Objects', desc: 'glTF 2.0 · InstancedMesh · Sprites · Text', link: `${prefix}/extended-objects/`},
     {title: 'Interaction', desc: 'Mouse picking & keyboard events', link: `${prefix}/interaction/`},
     {title: 'Post-Effect', desc: 'SSR · DOF · Bloom · Tone mapping', link: `${prefix}/post-effect/`},
@@ -71,6 +77,7 @@ const topics = computed(() => {
         <div style="display: flex; flex-direction: column; gap: 12px;">
           <div class="hero-video-container">
             <video
+                :poster="withBase('/posters/showcase-auto-exposure.webp')"
                 autoplay
                 class="hero-video"
                 controls
@@ -85,6 +92,7 @@ const topics = computed(() => {
           </div>
           <div class="hero-video-container">
             <video
+                :poster="withBase('/posters/showcase-open-world.webp')"
                 autoplay
                 class="hero-video"
                 controls
@@ -99,6 +107,7 @@ const topics = computed(() => {
           </div>
           <div class="hero-video-container">
             <video
+                :poster="withBase('/posters/showcase-pbr-posteffect.webp')"
                 autoplay
                 class="hero-video"
                 controls

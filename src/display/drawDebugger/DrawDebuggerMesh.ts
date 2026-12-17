@@ -326,6 +326,27 @@ class DrawDebuggerMesh extends RedGPUObject {
         }
         vertexBuffer.updateAllData(vertexData);
     }
+
+    /**
+     * [KO] 바운딩 박스 디버거의 메시 및 GPU 리소스를 파괴합니다.
+     * [EN] Destroys the bounding box debugger's meshes and GPU resources.
+     */
+    destroy(): void {
+        if (this.#debugMesh) {
+            this.#debugMesh.destroy();
+            this.#debugMesh = null;
+        }
+        if (this.#aabbDebugMesh) {
+            this.#aabbDebugMesh.destroy();
+            this.#aabbDebugMesh = null;
+        }
+        this.#material = null;
+        this.#aabbMaterial = null;
+        this.#vertexBuffer = null;
+        this.#target = null;
+        this.#cachedOBB = null;
+        this.#cachedAABB = null;
+    }
 }
 
 Object.freeze(DrawDebuggerMesh);

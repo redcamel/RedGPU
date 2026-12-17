@@ -381,8 +381,8 @@ export const ExampleList: ExampleListType = [
                                 name: 'SpriteSheet3D',
                                 path: '3d/sprite/spriteSheet3D',
                                 description: {
-                                    ko: `SpriteSheet3D 객체의 사용법을 보여주는 예제입니다.`,
-                                    en: `An example demonstrating the usage of a SpriteSheet3D object.`
+                                    ko: 'SpriteSheet3D의 구간 재생(startIndex~endIndex), 역재생, 프레임 속도 및 루프 제어를 시연합니다.',
+                                    en: 'Demonstrates SpriteSheet3D clip range playback (startIndex to endIndex), reverse playback, frame rate, and loop control.'
                                 },
                             },
                             {
@@ -419,7 +419,7 @@ export const ExampleList: ExampleListType = [
                 ]
             },
             {
-                name: 'Material & Texture',
+                name: 'Material',
                 list: [
                     {
                         name: 'Material',
@@ -480,11 +480,72 @@ export const ExampleList: ExampleListType = [
                                     en: `An example testing fragment variants of shaders.`
                                 },
                             },
-
                         ]
                     },
                     {
-                        name: 'Texture & Sampler',
+                        name: 'ShaderMaterial',
+                        list: [
+                            {
+                                name: 'Toon Shading',
+                                path: '3d/material/shaderMaterial/toonShading',
+                                description: {
+                                    ko: 'ShaderMaterial의 fragmentBody로 단계별 툰 셰이딩과 림 라이트를 구현합니다.',
+                                    en: 'Implements stepped toon shading and rim lighting with ShaderMaterial fragmentBody.'
+                                },
+                            },
+                            {
+                                name: 'Hologram',
+                                path: '3d/material/shaderMaterial/hologram',
+                                description: {
+                                    ko: '반투명 ShaderMaterial로 프레넬 발광과 애니메이션 스캔라인 홀로그램을 구현합니다.',
+                                    en: 'Creates a transparent hologram with Fresnel glow and animated scanlines using ShaderMaterial.'
+                                },
+                            },
+                            {
+                                name: 'Dissolve',
+                                path: '3d/material/shaderMaterial/dissolve',
+                                description: {
+                                    ko: 'SimplexTexture 노이즈를 ShaderMaterial에 바인딩해 발광 디졸브 효과를 구현합니다.',
+                                    en: 'Binds a SimplexTexture noise map to ShaderMaterial for a glowing dissolve effect.'
+                                },
+                            },
+                        ]
+                    },
+                    {
+                        name: 'Tint',
+                        experimental: true,
+                        list: [
+                            {
+                                experimental: true,
+                                name: 'Tint',
+                                path: '3d/tint/basic',
+                                description: {
+                                    ko: '재질의 색상 틴트(Tint)와 블렌드 모드(tintBlendMode)를 테스트합니다.',
+                                    en: 'Tests material color tinting and tintBlendMode configurations.'
+                                },
+                            },
+                        ]
+                    },
+                    {
+                        name: 'Transparent Sort',
+                        list: [
+                            {
+                                name: 'Transparent Sort',
+                                path: '3d/transparentSort',
+                                description: {
+                                    ko: '반투명(transparent) 객체들의 깊이 정렬 및 렌더링 순서를 확인합니다.',
+                                    en: 'Demonstrates depth sorting and rendering order of translucent objects.'
+                                },
+                            },
+                        ]
+                    },
+                ]
+            },
+            {
+                name: 'Texture & Sampler',
+                list: [
+                    {
+                        name: 'BitmapTexture & Sampler',
                         list: [
                             {
                                 name: 'BitmapTexture & Sampler',
@@ -518,15 +579,105 @@ export const ExampleList: ExampleListType = [
                                     en: `An example showing the Anisotropy option for a texture.`
                                 },
                             },
-
                         ],
-
+                    },
+                    {
+                        name: 'DataTexture',
+                        list: [
+                            {
+                                name: 'Basic (Procedural & Resize)',
+                                path: '3d/texture/dataTexture/basic',
+                                description: {
+                                    ko: '이미지 파일 없이 순수 Uint8Array로 DataTexture를 생성하고 resize()로 해상도를 실시간 전환합니다.',
+                                    en: 'Creates a DataTexture directly from a pure Uint8Array without images and switches resolution via resize().'
+                                },
+                            },
+                            {
+                                name: 'Partial Update',
+                                path: '3d/texture/dataTexture/partialUpdate',
+                                description: {
+                                    ko: '변경된 사각형 영역만 updateData(patch, x, y, width, height)로 부분 업로드하여 GPU 전송 대역폭을 절감합니다.',
+                                    en: 'Uploads only the modified rectangular sub-region via updateData(patch, x, y, width, height) to save GPU transfer bandwidth.'
+                                },
+                            },
+                            {
+                                name: 'Dynamic Heatmap (Streaming)',
+                                path: '3d/texture/dataTexture/heatmap',
+                                description: {
+                                    ko: '매 프레임 updateData()로 열화상·파동 수치 배열을 GPU 텍스처로 실시간 스트리밍합니다.',
+                                    en: 'Streams live thermal heatmap and wave interference arrays to a GPU texture each frame via updateData().'
+                                },
+                            },
+                        ],
+                    },
+                    {
+                        name: 'CanvasTexture',
+                        list: [
+                            {
+                                name: 'Basic',
+                                path: '3d/texture/canvasTexture/basic',
+                                description: {
+                                    ko: '2D HTMLCanvasElement에 그린 실시간 그래픽을 CanvasTexture.update()로 3D 메쉬에 즉시 반영합니다.',
+                                    en: 'Uploads live 2D HTMLCanvasElement graphics onto a 3D mesh in real time via CanvasTexture.update().'
+                                },
+                            },
+                            {
+                                name: 'Media Wall',
+                                path: '3d/texture/canvasTexture/mediaWall',
+                                description: {
+                                    ko: '2D 캔버스에 실시간 이퀄라이저와 파형을 그려 CanvasTexture로 3면 3D 미디어월에 반영합니다.',
+                                    en: 'Draws a live equalizer and waveform on a 2D canvas and updates a 3-panel 3D media wall using CanvasTexture.'
+                                },
+                            },
+                        ],
+                    },
+                    {
+                        name: 'VideoTexture',
+                        list: [
+                            {
+                                name: 'VideoTexture',
+                                path: '3d/texture/videoTexture',
+                                description: {
+                                    ko: '공개 CC0 비디오 URL 또는 로컬 비디오 파일을 VideoTexture로 3D 미디어월에 재생합니다.',
+                                    en: 'Plays a public CC0 video URL or local video file on a 3D media wall using VideoTexture.'
+                                },
+                            },
+                        ],
+                    },
+                    {
+                        name: 'RenderTargetTexture',
+                        list: [
+                            {
+                                name: 'Minimap (PIP)',
+                                path: '3d/renderTarget/minimap',
+                                description: {
+                                    ko: '상공 직교 카메라 뷰를 RenderTargetTexture에 렌더링해 View2D 좌상단 PIP 미니맵으로 표시합니다.',
+                                    en: 'Renders a top-down orthographic view into a RenderTargetTexture and displays it as a top-left View2D PIP minimap.'
+                                },
+                            },
+                            {
+                                name: 'Security Monitor (CCTV)',
+                                path: '3d/renderTarget/securityMonitor',
+                                description: {
+                                    ko: '별도 CCTV 카메라 뷰를 RenderTargetTexture에 렌더링해 3D 모니터 화면에 실시간 송출합니다.',
+                                    en: 'Streams an offscreen CCTV camera RenderTargetTexture onto a 3D security monitor screen in real time.'
+                                },
+                            },
+                            {
+                                name: 'Planar Reflection',
+                                path: '3d/renderTarget/planarReflection',
+                                description: {
+                                    ko: 'Y축 대칭 반사 카메라를 RenderTargetTexture에 오프스크린 렌더링해 실시간 평면 거울 반사를 구현합니다.',
+                                    en: 'Renders a Y-mirrored reflection camera into a RenderTargetTexture for real-time planar mirror reflection.'
+                                },
+                            },
+                        ],
                     },
                     {
                         name: 'KTX2 Texture',
                         list: [
                             {
-                                name: 'Basic (Three.js 18 Standard)',
+                                name: 'Basic (Standard KTX2)',
                                 path: '3d/texture/ktx2/basic',
                                 description: {
                                     ko: '표준 KTX2 텍스처(비압축, 블록 압축, Basis 트랜스코딩)를 테스트합니다.',
@@ -629,38 +780,10 @@ export const ExampleList: ExampleListType = [
                             },
                         ]
                     },
-                    {
-                        name: 'Tint',
-                        experimental: true,
-                        list: [
-                            {
-                                experimental: true,
-                                name: 'Tint',
-                                path: '3d/tint/basic',
-                                description: {
-                                    ko: '재질의 색상 틴트(Tint)와 블렌드 모드(tintBlendMode)를 테스트합니다.',
-                                    en: 'Tests material color tinting and tintBlendMode configurations.'
-                                },
-                            },
-                        ]
-                    },
-                    {
-                        name: 'Transparent Sort',
-                        list: [
-                            {
-                                name: 'Transparent Sort',
-                                path: '3d/transparentSort',
-                                description: {
-                                    ko: '반투명(transparent) 객체들의 깊이 정렬 및 렌더링 순서를 확인합니다.',
-                                    en: 'Demonstrates depth sorting and rendering order of translucent objects.'
-                                },
-                            },
-                        ]
-                    }
                 ]
             },
             {
-                name: 'Lighting & Environment',
+                name: 'Lighting',
                 list: [
                     {
                         name: 'Light',
@@ -682,19 +805,24 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
-                                name: 'PointLight with glTF',
-                                path: '3d/light/pointLightWithGltf',
-                                description: {
-                                    ko: '물리적 거리 감쇄 PointLight와 glTF PBR 모델의 조명 예제입니다.',
-                                    en: 'Demonstrates PointLight attenuation interacting with a glTF PBR model.'
-                                },
-                            },
-                            {
                                 name: 'SpotLight',
                                 path: '3d/light/spotLight',
                                 description: {
                                     ko: '특정 방향으로 원뿔형 빛을 비추는 스포트라이트(SpotLight) 예제입니다.',
                                     en: 'Demonstrates cone-shaped SpotLight properties and angle controls.'
+                                },
+                            },
+                        ]
+                    },
+                    {
+                        name: 'Light with glTF',
+                        list: [
+                            {
+                                name: 'PointLight with glTF',
+                                path: '3d/light/pointLightWithGltf',
+                                description: {
+                                    ko: '물리적 거리 감쇄 PointLight와 glTF PBR 모델의 조명 예제입니다.',
+                                    en: 'Demonstrates PointLight attenuation interacting with a glTF PBR model.'
                                 },
                             },
                             {
@@ -705,6 +833,11 @@ export const ExampleList: ExampleListType = [
                                     en: 'Demonstrates SpotLight angle attenuation on a glTF PBR model.'
                                 },
                             },
+                        ]
+                    },
+                    {
+                        name: 'Light Performance',
+                        list: [
                             {
                                 name: 'PointLight Performance (Cluster)',
                                 path: '3d/light/pointLightPerformance',
@@ -744,150 +877,127 @@ export const ExampleList: ExampleListType = [
                             },
                         ]
                     },
+                ]
+            },
+            {
+                name: 'Environment',
+                list: [
                     {
-                        name: 'SkyBox & IBL',
+                        name: 'SkyBox',
                         list: [
                             {
-                                name: 'SkyBox',
-                                list: [
-                                    {
-                                        name: 'Skybox using 6 assets',
-                                        path: '3d/skybox/skybox',
-                                        description: {
-                                            ko: `6개의 이미지를 사용하여 스카이박스를 구성하는 예제입니다.`,
-                                            en: `An example of constructing a skybox using 6 images.`
-                                        },
-                                    },
-                                    {
-                                        name: 'Skybox transition',
-                                        list: [
-                                            {
-                                                name: 'Basic transition',
-                                                path: '3d/skybox/transition/skyboxTransition',
-                                                description: {
-                                                    ko: `스카이박스 간의 부드러운 전환 효과를 보여주는 예제입니다.`,
-                                                    en: `An example showing smooth transition effects between skyboxes.`
-                                                },
-                                            },
-                                            {
-                                                name: 'transitionAlphaTexture - with NoiseTexture',
-                                                path: '3d/skybox/transition/skyboxTransitionWithNoiseTexture',
-                                                description: {
-                                                    ko: '노이즈 알파 텍스처를 활용해 두 스카이박스 간의 전환 효과를 연출합니다.',
-                                                    en: 'Creates smooth skybox transition effects using noise alpha textures.'
-                                                },
-                                            },
-                                        ]
-                                    }
-
-                                ]
+                                name: 'Skybox using 6 assets',
+                                path: '3d/skybox/skybox',
+                                description: {
+                                    ko: `6개의 이미지를 사용하여 스카이박스를 구성하는 예제입니다.`,
+                                    en: `An example of constructing a skybox using 6 images.`
+                                },
                             },
                             {
-                                name: 'IBL',
+                                name: 'Skybox transition',
                                 list: [
                                     {
-                                        name: 'Skybox using IBL',
-                                        path: '3d/skybox/ibl/skyboxWithIbl',
+                                        name: 'Basic transition',
+                                        path: '3d/skybox/transition/skyboxTransition',
                                         description: {
-                                            ko: 'HDR 환경맵 기반의 IBL(이미지 기반 조명)과 스카이박스를 생성합니다.',
-                                            en: 'Creates a skybox and scene lighting using HDR Image-Based Lighting.'
+                                            ko: `스카이박스 간의 부드러운 전환 효과를 보여주는 예제입니다.`,
+                                            en: `An example showing smooth transition effects between skyboxes.`
                                         },
                                     },
                                     {
-                                        name: 'IBL Test',
-                                        path: '3d/skybox/ibl/iblTest',
+                                        name: 'Transition with NoiseTexture',
+                                        path: '3d/skybox/transition/skyboxTransitionWithNoiseTexture',
                                         description: {
-                                            ko: `이미지 기반 조명(IBL)을 테스트하는 예제입니다.`,
-                                            en: `An example testing Image-Based Lighting (IBL).`
-                                        },
-                                    },
-                                    {
-                                        name: 'Custom IBL Texture Size',
-                                        path: '3d/skybox/ibl/iblTextureSize',
-                                        description: {
-                                            ko: `IBL 텍스처의 크기를 사용자 정의하는 예제입니다.`,
-                                            en: `An example of customizing the size of the IBL texture.`
-                                        },
-                                    },
-                                    {
-                                        name: 'BRDF LUT Test (Dev Only)',
-                                        path: '3d/skybox/ibl/brdfLutTest',
-                                        description: {
-                                            ko: 'IBL 스페큘러 반사 연산을 위한 BRDF LUT 텍스처 생성을 검증합니다.',
-                                            en: 'Verifies BRDF LUT texture generation for IBL specular reflections.'
-                                        },
-                                    },
-                                    {
-                                        name: 'Irradiance Test (Dev Only)',
-                                        path: '3d/skybox/ibl/irradianceTest',
-                                        description: {
-                                            ko: '환경맵으로부터 확산 반사용 Irradiance 큐브맵 생성을 검증합니다.',
-                                            en: 'Verifies diffuse Irradiance cubemap generation from an environment map.'
+                                            ko: '노이즈 알파 텍스처를 활용해 두 스카이박스 간의 전환 효과를 연출합니다.',
+                                            en: 'Creates smooth skybox transition effects using noise alpha textures.'
                                         },
                                     },
                                 ]
                             },
-                            {
-                                name: 'FrustumCulling',
-                                list: [
-                                    {
-                                        name: 'FrustumCulling',
-                                        path: '3d/frustumCulling/frustumCulling',
-                                        description: {
-                                            ko: '카메라 시야 밖의 객체를 렌더링에서 제외하는 절두체 컬링을 시연합니다.',
-                                            en: 'Excludes objects outside the camera frustum from rendering.'
-                                        },
-                                    },
-                                    {
-                                        name: 'DistanceCulling',
-                                        path: '3d/frustumCulling/distanceCulling',
-                                        description: {
-                                            ko: '카메라와의 거리에 따라 원거리 객체를 렌더링에서 제외하는 거리 컬링입니다.',
-                                            en: 'Excludes distant objects from rendering based on camera distance.'
-                                        },
-                                    },
-                                ]
-                            },
-                            {
-                                name: 'SkyAtmosphere',
-                                list: [
-                                    {
-                                        name: 'SkyAtmosphere Basic',
-                                        path: '3d/skyAtmosphere/skyAtmosphere',
-                                        description: {
-                                            ko: '물리 기반 대기 산란(SkyAtmosphere)과 실시간 태양 광원 연동을 시연합니다.',
-                                            en: 'Physics-based SkyAtmosphere scattering synchronized with sun direction.'
-                                        },
-                                    },
-                                    {
-                                        name: 'Material Scattering (Aerial Perspective)',
-                                        path: '3d/skyAtmosphere/scatteringTest',
-                                        description: {
-                                            ko: '거리에 따른 대기 산란(공중 투시) 효과가 재질에 미치는 영향을 비교합니다.',
-                                            en: 'Compares distance-based aerial perspective across various materials.'
-                                        },
-                                    },
-                                    {
-                                        name: 'Atmosphere & IBL Harmony',
-                                        path: '3d/skyAtmosphere/gltf',
-                                        description: {
-                                            ko: '대기 산란, IBL 환경광, 스카이박스를 결합한 glTF PBR 통합 렌더링입니다.',
-                                            en: 'Combines SkyAtmosphere, IBL, and skybox lighting on a glTF PBR model.'
-                                        },
-                                    },
-
-                                    {
-                                        name: 'SkyAtmosphere LUT Generator',
-                                        path: '3d/skyAtmosphere/generator',
-                                        description: {
-                                            ko: '대기 산란 계산에 사용되는 투과율·하늘 뷰 등 내부 LUT를 시각화합니다.',
-                                            en: 'Visualizes internal Transmittance and SkyView LUTs for SkyAtmosphere.'
-                                        },
-                                    }
-                                ]
-                            }
                         ]
-                    }
+                    },
+                    {
+                        name: 'IBL',
+                        list: [
+                            {
+                                name: 'Skybox using IBL',
+                                path: '3d/skybox/ibl/skyboxWithIbl',
+                                description: {
+                                    ko: 'HDR 환경맵 기반의 IBL(이미지 기반 조명)과 스카이박스를 생성합니다.',
+                                    en: 'Creates a skybox and scene lighting using HDR Image-Based Lighting.'
+                                },
+                            },
+                            {
+                                name: 'IBL Test',
+                                path: '3d/skybox/ibl/iblTest',
+                                description: {
+                                    ko: `이미지 기반 조명(IBL)을 테스트하는 예제입니다.`,
+                                    en: `An example testing Image-Based Lighting (IBL).`
+                                },
+                            },
+                            {
+                                name: 'Custom IBL Texture Size',
+                                path: '3d/skybox/ibl/iblTextureSize',
+                                description: {
+                                    ko: `IBL 텍스처의 크기를 사용자 정의하는 예제입니다.`,
+                                    en: `An example of customizing the size of the IBL texture.`
+                                },
+                            },
+                            {
+                                name: 'BRDF LUT Test (Dev Only)',
+                                path: '3d/skybox/ibl/brdfLutTest',
+                                description: {
+                                    ko: 'IBL 스페큘러 반사 연산을 위한 BRDF LUT 텍스처 생성을 검증합니다.',
+                                    en: 'Verifies BRDF LUT texture generation for IBL specular reflections.'
+                                },
+                            },
+                            {
+                                name: 'Irradiance Test (Dev Only)',
+                                path: '3d/skybox/ibl/irradianceTest',
+                                description: {
+                                    ko: '환경맵으로부터 확산 반사용 Irradiance 큐브맵 생성을 검증합니다.',
+                                    en: 'Verifies diffuse Irradiance cubemap generation from an environment map.'
+                                },
+                            },
+                        ]
+                    },
+                    {
+                        name: 'SkyAtmosphere',
+                        list: [
+                            {
+                                name: 'SkyAtmosphere Basic',
+                                path: '3d/skyAtmosphere/skyAtmosphere',
+                                description: {
+                                    ko: '물리 기반 대기 산란(SkyAtmosphere)과 실시간 태양 광원 연동을 시연합니다.',
+                                    en: 'Physics-based SkyAtmosphere scattering synchronized with sun direction.'
+                                },
+                            },
+                            {
+                                name: 'Material Scattering (Aerial Perspective)',
+                                path: '3d/skyAtmosphere/scatteringTest',
+                                description: {
+                                    ko: '거리에 따른 대기 산란(공중 투시) 효과가 재질에 미치는 영향을 비교합니다.',
+                                    en: 'Compares distance-based aerial perspective across various materials.'
+                                },
+                            },
+                            {
+                                name: 'Atmosphere & IBL Harmony',
+                                path: '3d/skyAtmosphere/gltf',
+                                description: {
+                                    ko: '대기 산란, IBL 환경광, 스카이박스를 결합한 glTF PBR 통합 렌더링입니다.',
+                                    en: 'Combines SkyAtmosphere, IBL, and skybox lighting on a glTF PBR model.'
+                                },
+                            },
+                            {
+                                name: 'SkyAtmosphere LUT Generator',
+                                path: '3d/skyAtmosphere/generator',
+                                description: {
+                                    ko: '대기 산란 계산에 사용되는 투과율·하늘 뷰 등 내부 LUT를 시각화합니다.',
+                                    en: 'Visualizes internal Transmittance and SkyView LUTs for SkyAtmosphere.'
+                                },
+                            },
+                        ]
+                    },
                 ]
             },
             {
@@ -939,6 +1049,14 @@ export const ExampleList: ExampleListType = [
                                             en: 'High-precision raycasting detecting exact hit points and face indices.'
                                         },
                                     },
+                                    {
+                                        name: 'Multi-View Picking',
+                                        path: '3d/interaction/mouseEvent/multiView',
+                                        description: {
+                                            ko: '4분할 Multi-View(Perspective · Orthographic)와 renderScale 환경에서 피킹 및 레이캐스팅 정확도를 검증합니다.',
+                                            en: 'Verifies GPU picking and raycasting accuracy across a 4-way Multi-View (Perspective & Orthographic) layout with renderScale.'
+                                        },
+                                    },
                                 ]
                             },
                             {
@@ -965,19 +1083,83 @@ export const ExampleList: ExampleListType = [
                         name: 'ParticleSystem',
                         list: [
                             {
-                                name: 'Particle',
+                                name: 'Basic',
                                 path: '3d/particle/basic',
                                 description: {
-                                    ko: `기본적인 파티클 시스템을 시연하는 예제입니다.`,
-                                    en: `An example demonstrating a basic particle system.`
+                                    ko: 'GPU 파티클의 기본 물리(중력·저항), 방출 제어(Rate·Burst), Billboard/Mesh 렌더 모드를 시연합니다.',
+                                    en: 'Demonstrates GPU particle physics (gravity, drag), emission control (rate, burst), and Billboard/Mesh render modes.'
                                 }
                             },
                             {
-                                name: 'Multi Particle Performance',
+                                name: 'Shapes',
+                                path: '3d/particle/shape',
+                                description: {
+                                    ko: 'Point, Box, Sphere, Hemisphere, Cone, Circle/Ring, Cylinder, MeshSurface 8종 내장 방출 형상을 시연합니다.',
+                                    en: 'Demonstrates all 8 built-in emitter shapes: Point, Box, Sphere, Hemisphere, Cone, Circle/Ring, Cylinder, and MeshSurface.'
+                                }
+                            },
+                            {
+                                name: 'Stretched Billboard',
+                                path: '3d/particle/stretchedBillboard',
+                                description: {
+                                    ko: '속도 벡터 방향으로 정렬되고 속력에 비례해 신장되는 Stretched Billboard 파티클(스파크 분수·폭우 프리셋)을 시연합니다.',
+                                    en: 'Demonstrates velocity-aligned Stretched Billboard particles with Sparks Fountain and Rain presets.'
+                                }
+                            },
+                            {
+                                name: 'Material & Color LUT',
+                                path: '3d/particle/particleMaterial',
+                                description: {
+                                    ko: 'ParticleMaterial의 3종 블렌드 모드(Additive, Premultiplied, Alpha)와 수명별 색상·알파 그라디언트를 비교합니다.',
+                                    en: 'Compares the 3 ParticleMaterial blend modes (Additive, Premultiplied, Alpha) with Color over Lifetime gradients.'
+                                }
+                            },
+                            {
+                                name: 'Flipbook',
+                                path: '3d/particle/flipbook',
+                                description: {
+                                    ko: 'columns × rows 스프라이트 시트 타일 애니메이션과 인접 2프레임 블렌딩(useFrameBlend)을 시연합니다.',
+                                    en: 'Demonstrates columns × rows sprite sheet animation with adjacent 2-frame blending (useFrameBlend).'
+                                }
+                            },
+                            {
+                                name: 'Soft Particle',
+                                path: '3d/particle/softParticle',
+                                description: {
+                                    ko: '씬 깊이 버퍼와 파티클 선형 뷰 깊이 차이를 이용해 지형·벽 교차 경계를 부드럽게 페이드합니다.',
+                                    en: 'Smoothly fades particle intersection edges against floors and walls using scene linear depth difference.'
+                                }
+                            },
+                            {
+                                name: 'Forces & Collision',
+                                path: '3d/particle/forcesAndCollision',
+                                description: {
+                                    ko: '3D Curl Noise 유체 소용돌이, WindManager 바람장 연동, 바닥 평면(Plane) 반발·마찰 충돌을 시연합니다.',
+                                    en: 'Demonstrates 3D Curl Noise turbulence, WindManager wind field integration, and floor plane collision.'
+                                }
+                            },
+                            {
+                                name: 'Ribbon Trail Texture',
+                                path: '3d/particle/ribbonTrailTexture',
+                                description: {
+                                    ko: 'RibbonTrail에 번개·화염·먹물 브러시·에너지 스트릭 텍스처와 UV 스크롤/타일링을 적용해 연출 차이를 비교합니다.',
+                                    en: 'Compares lightning, fire, ink brush, and energy streak textures with UV scrolling and tiling on RibbonTrail.'
+                                }
+                            },
+                            {
+                                name: 'Ribbon Trail Showcase',
+                                path: '3d/particle/ribbonTrail',
+                                description: {
+                                    ko: '검기 콤보·유도 미사일·에너지 궤도 시나리오로 리본 트레일의 폭 테이퍼링, 색상 페이드, 카메라 지향 모드를 시연합니다.',
+                                    en: 'Demonstrates ribbon trail width tapering, color fade, and camera-facing modes across sword slash, missile, and orb scenarios.'
+                                }
+                            },
+                            {
+                                name: 'Performance',
                                 path: '3d/particle/performance',
                                 description: {
-                                    ko: `다수의 파티클 시스템을 동시에 렌더링하여 성능을 테스트하는 예제입니다.`,
-                                    en: `An example testing performance by rendering multiple particle systems simultaneously.`
+                                    ko: '50,000~200,000개 대량 GPU 파티클과 다중 이미터 렌더링 성능을 벤치마크합니다.',
+                                    en: 'Benchmarks 50,000 to 200,000 GPU particles and multi-emitter rendering performance.'
                                 }
                             }
                         ]
@@ -1193,7 +1375,28 @@ export const ExampleList: ExampleListType = [
                                 },
                             }
                         ]
-                    }
+                    },
+                    {
+                        name: 'FrustumCulling',
+                        list: [
+                            {
+                                name: 'FrustumCulling',
+                                path: '3d/frustumCulling/frustumCulling',
+                                description: {
+                                    ko: '카메라 시야 밖의 객체를 렌더링에서 제외하는 절두체 컬링을 시연합니다.',
+                                    en: 'Excludes objects outside the camera frustum from rendering.'
+                                },
+                            },
+                            {
+                                name: 'DistanceCulling',
+                                path: '3d/frustumCulling/distanceCulling',
+                                description: {
+                                    ko: '카메라와의 거리에 따라 원거리 객체를 렌더링에서 제외하는 거리 컬링입니다.',
+                                    en: 'Excludes distant objects from rendering based on camera distance.'
+                                },
+                            },
+                        ]
+                    },
                 ]
             },
             {
@@ -2734,8 +2937,8 @@ export const ExampleList: ExampleListType = [
                                 name: 'Basic SpriteSheet2D',
                                 path: '2d/spriteSheet2D/basic',
                                 description: {
-                                    ko: `스프라이트 시트 애니메이션을 재생하는 기본적인 SpriteSheet2D 예제입니다.`,
-                                    en: `Basic SpriteSheet2D example playing sprite sheet animation.`
+                                    ko: 'SpriteSheet2D의 구간 재생(startIndex~endIndex), 역재생, 프레임 속도 및 루프 제어를 시연합니다.',
+                                    en: 'Demonstrates SpriteSheet2D clip range playback (startIndex to endIndex), reverse playback, frame rate, and loop control.'
                                 },
                             },
                         ]

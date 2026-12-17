@@ -182,6 +182,7 @@ const scene = new RedGPU.Display.Scene ();
 
 ## Next Steps
 
-Learn how to implement shadows cast when light is blocked and add a realistic sense of space to the scene.
+Learn how to write custom WGSL fragment shaders for stylized effects like toon shading, holograms, and dissolve
+transitions with `ShaderMaterial`.
 
-- **[Shadow](./shadow.md)**
+- **[ShaderMaterial](./shader-material.md)**

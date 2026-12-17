@@ -21,6 +21,39 @@ const MANAGED_STATE_KEY = 'managedBitmapTextureState'
 export type BitmapSrcInfo = string | { src: string, cacheKey?: string, mimeType?: string }
 
 /**
+ * [KO] `BitmapTexture` 생성자 옵션 인터페이스입니다.
+ * [EN] Options interface for the `BitmapTexture` constructor.
+ * @category Texture
+ */
+export interface BitmapTextureOptions {
+    /**
+     * [KO] 밉맵 생성 여부 (기본값: `true`)
+     * [EN] Whether to generate mipmaps (default: `true`)
+     */
+    useMipMap?: boolean;
+    /**
+     * [KO] 로드 완료 콜백
+     * [EN] Load completion callback
+     */
+    onLoad?: (textureInstance?: BitmapTexture) => void;
+    /**
+     * [KO] 로드 실패 콜백
+     * [EN] Load error callback
+     */
+    onError?: (error: Error) => void;
+    /**
+     * [KO] GPU 텍스처 픽셀 포맷 (기본값: 선호 캔버스 포맷의 `-srgb` 변형)
+     * [EN] GPU texture pixel format (default: `-srgb` variant of preferred canvas format)
+     */
+    format?: GPUTextureFormat;
+    /**
+     * [KO] 프리멀티플 알파 사용 여부 (기본값: `false`)
+     * [EN] Whether to use premultiplied alpha (default: `false`)
+     */
+    usePremultiplyAlpha?: boolean;
+}
+
+/**
  * [KO] 일반 이미지(PNG, JPG, WebP, SVG) 및 KTX2 압축 텍스처를 로드하여 GPU 2D 텍스처로 관리하는 클래스입니다.
  * [EN] Class that loads standard images (PNG, JPG, WebP, SVG) and KTX2 compressed textures and manages them as GPU 2D textures.
  *
@@ -59,9 +92,11 @@ class BitmapTexture extends ManagementResourceBase {
      * const texture = new RedGPU.Resource.BitmapTexture(
      *     redGPUContext,
      *     'assets/diffuse.png',
-     *     true,
-     *     (loadedTexture) => {
-     *         console.log('Loaded:', loadedTexture);
+     *     {
+     *         useMipMap: true,
+     *         onLoad: (loadedTexture) => {
+     *             console.log('Loaded:', loadedTexture);
+     *         }
      *     }
      * );
      * ```
@@ -72,32 +107,23 @@ class BitmapTexture extends ManagementResourceBase {
      * @param src -
      * [KO] 텍스처 소스 경로 또는 캐시 키 포함 정보
      * [EN] Texture source path or information including cache key
-     * @param useMipMap -
-     * [KO] 밉맵 생성 여부 (기본값: `true`)
-     * [EN] Whether to generate mipmaps (default: `true`)
-     * @param onLoad -
-     * [KO] 로드 완료 시 호출될 콜백 함수
-     * [EN] Callback function called when loading completes
-     * @param onError -
-     * [KO] 로드 실패 시 호출될 콜백 함수
-     * [EN] Callback function called when loading fails
-     * @param format -
-     * [KO] GPU 텍스처 픽셀 포맷 (기본값: 선호 캔버스 포맷의 `-srgb`)
-     * [EN] GPU texture pixel format (default: preferred canvas format with `-srgb`)
-     * @param usePremultiplyAlpha -
-     * [KO] 알파 프리멀티플라이 적용 여부 (기본값: `false`)
-     * [EN] Whether to apply premultiplied alpha (default: `false`)
+     * @param options -
+     * [KO] 밉맵, 콜백, 포맷, 프리멀티플라이 알파 설정 옵션
+     * [EN] Options for mipmaps, callbacks, format, and premultiplied alpha
      */
     constructor(
         redGPUContext: RedGPUContext,
         src?: BitmapSrcInfo,
-        useMipMap: boolean = true,
-        onLoad?: (textureInstance?: BitmapTexture) => void,
-        onError?: (error: Error) => void,
-        format?: GPUTextureFormat,
-        usePremultiplyAlpha: boolean = false
+        options?: BitmapTextureOptions
     ) {
         super(redGPUContext, MANAGED_STATE_KEY);
+        const {
+            useMipMap = true,
+            onLoad,
+            onError,
+            format,
+            usePremultiplyAlpha = false
+        } = options || {};
         if (onLoad) this.#onLoadListeners.push(onLoad);
         if (onError) this.#onErrorListeners.push(onError);
         this.#usePremultiplyAlpha = usePremultiplyAlpha

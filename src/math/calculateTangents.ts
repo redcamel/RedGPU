@@ -4,7 +4,7 @@
  *
  * ### Example
  * ```typescript
- * RedGPU.Math.calculateTangentsInterleaved(interleaveData, indices, 12, 0, 3, 6, 8);
+ * calculateTangentsInterleaved(interleaveData, indices, 12, 0, 3, 6, 8);
  * ```
  *
  * @param interleaveData -

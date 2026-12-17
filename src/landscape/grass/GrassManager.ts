@@ -50,8 +50,10 @@ class GrassManager extends AScatterManager<Grass, GrassOptions> {
     #initialBaked: boolean = false;
     #lastLoadedTileCount: number = 0;
     #currentRenderViewStateData: RenderViewStateData | null = null;
-    #dirtyUboMask: number = 0;
-    #needsRebakeMask: number = 0;
+    #dirtyUboTypes: Set<number> = new Set();
+    #dirtyAllUbo: boolean = false;
+    #needsRebakeTypes: Set<number> = new Set();
+    #needsRebakeAll: boolean = false;
     #lastUpdateFrameIndex: number = -1;
 
     /**
@@ -172,17 +174,18 @@ class GrassManager extends AScatterManager<Grass, GrassOptions> {
         const bakeThreshold = GRASS_CELL_SIZE;
 
         let rebakedThisFrame = false;
-        const needsRebake = this.#needsRebakeMask !== 0;
+        const needsRebake = this.#needsRebakeAll || this.#needsRebakeTypes.size > 0;
         if (hasValidScatterAtlas && (needsRebake || !this.#initialBaked || tileCountChanged || distSq > bakeThreshold * bakeThreshold)) {
             this.#initialBaked = true;
             this.#lastBakePos[0] = x;
             this.#lastBakePos[1] = z;
             this.#bakeAll(x, z);
-            this.#needsRebakeMask = 0;
+            this.#needsRebakeAll = false;
+            this.#needsRebakeTypes.clear();
             rebakedThisFrame = true;
         }
 
-        const uboDirtyMask = this.#dirtyUboMask;
+        const dirtyAllUbo = this.#dirtyAllUbo;
 
         for (let i = 0; i < grassLen; i++) {
             const type = types[i];
@@ -199,7 +202,7 @@ class GrassManager extends AScatterManager<Grass, GrassOptions> {
                 }
             }
 
-            const isDirty = tileCountChanged || ((uboDirtyMask & (1 << typeId)) !== 0);
+            const isDirty = tileCountChanged || dirtyAllUbo || this.#dirtyUboTypes.has(typeId);
             if (isDirty) {
                 this.#slotPooler.writeGrassSlot(activeSlot, type, hasValidVbtAtlas);
 
@@ -211,7 +214,8 @@ class GrassManager extends AScatterManager<Grass, GrassOptions> {
                 }
             }
         }
-        this.#dirtyUboMask = 0;
+        this.#dirtyAllUbo = false;
+        this.#dirtyUboTypes.clear();
 
         if (standalone) {
             this.commandEncoderManager.useEncoder(
@@ -373,8 +377,8 @@ class GrassManager extends AScatterManager<Grass, GrassOptions> {
             removedGrass.slotIndex = -1;
         }
 
-        this.#dirtyUboMask &= ~(1 << typeId);
-        this.#needsRebakeMask &= ~(1 << typeId);
+        this.#dirtyUboTypes.delete(typeId);
+        this.#needsRebakeTypes.delete(typeId);
 
         removedGrass.destroy();
         if (this.types.length === 0) {
@@ -393,8 +397,10 @@ class GrassManager extends AScatterManager<Grass, GrassOptions> {
         const {redGPUContext} = this;
         super.clearTypes();
 
-        this.#dirtyUboMask = 0;
-        this.#needsRebakeMask = 0;
+        this.#dirtyUboTypes.clear();
+        this.#dirtyAllUbo = false;
+        this.#needsRebakeTypes.clear();
+        this.#needsRebakeAll = false;
         this.#slotPooler.clear();
         this.#megaBuffer.destroy();
         this.#megaBuffer = new GrassMegaBuffer(redGPUContext, 131072);
@@ -418,8 +424,10 @@ class GrassManager extends AScatterManager<Grass, GrassOptions> {
      */
     destroy(): void {
         super.clearTypes();
-        this.#dirtyUboMask = 0;
-        this.#needsRebakeMask = 0;
+        this.#dirtyUboTypes.clear();
+        this.#dirtyAllUbo = false;
+        this.#needsRebakeTypes.clear();
+        this.#needsRebakeAll = false;
         this.#populated = false;
 
         this.#megaBuffer.destroy();
@@ -483,7 +491,7 @@ class GrassManager extends AScatterManager<Grass, GrassOptions> {
      * [EN] Flags all grass types to force rebaking of instances on the next frame update.
      */
     rebakeAll(): void {
-        this.#needsRebakeMask = -1;
+        this.#needsRebakeAll = true;
     }
 
     #bakeAll(centerX: number, centerZ: number): void {
@@ -495,20 +503,20 @@ class GrassManager extends AScatterManager<Grass, GrassOptions> {
     }
 
     #onGrassUniformDirty = (typeId?: number): void => {
-        if (typeId !== undefined && typeId >= 0 && typeId < 32) {
-            this.#dirtyUboMask |= (1 << typeId);
+        if (typeId !== undefined && typeId >= 0) {
+            this.#dirtyUboTypes.add(typeId);
         } else {
-            this.#dirtyUboMask = -1;
+            this.#dirtyAllUbo = true;
         }
     };
 
     #onGrassRepopulateRequired = (typeId?: number): void => {
-        if (typeId !== undefined && typeId >= 0 && typeId < 32) {
-            this.#needsRebakeMask |= (1 << typeId);
-            this.#dirtyUboMask |= (1 << typeId);
+        if (typeId !== undefined && typeId >= 0) {
+            this.#needsRebakeTypes.add(typeId);
+            this.#dirtyUboTypes.add(typeId);
         } else {
-            this.#needsRebakeMask = -1;
-            this.#dirtyUboMask = -1;
+            this.#needsRebakeAll = true;
+            this.#dirtyAllUbo = true;
         }
     };
 

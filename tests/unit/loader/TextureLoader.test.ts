@@ -19,10 +19,9 @@ vi.mock('../../../src/resources/texture/BitmapTexture', () => {
         constructor(
             _ctx: any,
             srcInfo: any,
-            _useMipmap?: boolean,
-            onLoad?: () => void,
-            onError?: () => void
+            options?: { onLoad?: () => void; onError?: () => void }
         ) {
+            const {onLoad, onError} = options || {};
             this.src = typeof srcInfo === 'string' ? srcInfo : srcInfo?.src;
             totalStartedCount++;
             const job: PendingTextureJob = {
@@ -45,9 +44,9 @@ vi.mock('../../../src/resources/texture/CubeTexture', () => {
     class MockCubeTexture {
         src: any;
 
-        constructor(_ctx: any, srcInfo: any, _useMipmap?: boolean, onLoad?: () => void) {
+        constructor(_ctx: any, srcInfo: any, options?: { onLoad?: () => void }) {
             this.src = srcInfo?.src;
-            onLoad?.();
+            options?.onLoad?.();
         }
     }
 

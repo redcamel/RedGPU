@@ -75,6 +75,7 @@ fn main(inputData: InputData) -> VertexOutput {
     output.vertexPosition = billboardResult.vertexPosition;
     output.vertexNormal = billboardResult.vertexNormal;
     output.uv = inputData.uv;
+    output.globalFragmentSlotIndex = globalVertexData.globalFragmentSlotIndex;
     output.combinedOpacity = globalVertexData.combinedOpacity;
 
     return output;

@@ -80,7 +80,7 @@
                     "WGSL"
                 ],
                 "runtimePlatform": "Web browser with WebGPU support",
-                "softwareVersion": "4.6.0",
+                "softwareVersion": "4.7.0",
                 "license": "https://opensource.org/licenses/MIT",
                 "offers": {
                     "@type": "Offer",
@@ -89,8 +89,9 @@
                 },
                 "featureList": [
                     "Native WebGPU & WGSL Rendering Pipeline",
+                    "WebGPU Compute GPU Particles (up to 200k), RibbonTrail & Declarative Custom WGSL ShaderMaterial",
                     "glTF 2.0 with 23 Official Extensions & On-Demand WASM Decoders (Draco, Meshopt, KTX2)",
-                    "Physically Based Rendering (PBR) & HDR IBL",
+                    "Physically Based Rendering (PBR), HDR IBL & Dynamic/Offscreen Textures (Data, Canvas, Video, RenderTarget)",
                     "TAA, MSAA, FXAA, Bloom, Auto Exposure, SSAO, SSR & Post-Effects",
                     "Terrain, Sky Atmosphere, Water/Lake & Rapier 3D Physics"
                 ],
@@ -1054,14 +1055,14 @@
                 </ul>
             </article>
             <article class="capability-card">
-                <h3 class="capability-title">Single ESM &amp; Rapier Physics</h3>
-                <p class="capability-summary">Browser-ready TypeScript &amp; WGSL module with optional 3D rigid-body
-                    physics.</p>
+                <h3 class="capability-title">npm Package &amp; Single ESM</h3>
+                <p class="capability-summary">Install via <code>npm install redgpu</code> or import directly as a
+                    browser-ready ES module.</p>
                 <ul class="capability-tags">
+                    <li>npm</li>
                     <li>TypeScript</li>
                     <li>WGSL</li>
                     <li>ESM Bundle</li>
-                    <li>Rapier 3D</li>
                 </ul>
             </article>
         </div>
@@ -1070,10 +1071,10 @@
     <section class="section">
         <h2 class="section-title">Visual Showcase</h2>
         <div class="video-card">
-            <video aria-label="RedGPU Landscape and Water WebGPU Showcase"
+            <video aria-label="RedGPU Auto Exposure WebGPU Showcase"
                    class="lazy-video"
                    controls loop muted playsinline
-                   poster="examples/3d/landscape/landscapeAndWater/thumb.webp"
+                   poster="examples/assets/posters/showcase-auto-exposure.webp"
                    preload="none"
                    style="aspect-ratio: auto;">
                 <source src="https://github.com/user-attachments/assets/b077eca0-81e3-47f5-a710-49033f3219b4"
@@ -1085,7 +1086,7 @@
             <video aria-label="RedGPU Open World WebGPU Showcase"
                    class="lazy-video"
                    controls loop muted playsinline
-                   poster="examples/3d/landscape/openWorldIntegration/thumb.webp"
+                   poster="examples/assets/posters/showcase-open-world.webp"
                    preload="none">
                 <source src="https://github.com/user-attachments/assets/e46b2e21-3173-43fb-948f-a68f6fcfb424"
                         type="video/mp4">
@@ -1096,7 +1097,7 @@
             <video aria-label="RedGPU PBR and Post-Effects Showcase"
                    class="lazy-video"
                    controls loop muted playsinline
-                   poster="https://redcamel.github.io/RedGPU/examples/assets/og-image.png"
+                   poster="examples/assets/posters/showcase-pbr-posteffect.webp"
                    preload="none">
                 <source src="https://github.com/user-attachments/assets/3115b699-9b3e-45f2-9e3b-682db04bcc03"
                         type="video/mp4">
@@ -1107,7 +1108,7 @@
             <video aria-label="RedGPU WebGPU Rendering Showcase"
                    class="lazy-video"
                    controls loop muted playsinline
-                   poster="https://redcamel.github.io/RedGPU/examples/assets/og-image.png"
+                   poster="examples/assets/posters/showcase-rendering.webp"
                    preload="none">
                 <source src="https://github.com/user-attachments/assets/2bb100e7-fb48-43c8-8144-963cec280de9" type="video/mp4">
                 Your browser does not support the video tag.
@@ -1154,6 +1155,9 @@
                     <img alt="" class="link-icon" height="16" src="manual/public/icon-api-dark.svg" width="16"> API
                     Reference
                 </a>
+                <a href="https://www.npmjs.com/package/redgpu">
+                    📦 npm Package
+                </a>
                 <a href="https://github.com/redcamel/RedGPU/releases">
                     <img alt="" class="link-icon" height="16" src="manual/public/readme-dark.svg" width="16"> Releases
                 </a>
@@ -1166,6 +1170,10 @@
         <div class="footer-section">
             <h3>Status</h3>
             <div class="footer-links">
+                <a href="https://www.npmjs.com/package/redgpu">
+                    <img alt="npm Version"
+                         src="https://img.shields.io/npm/v/redgpu?style=for-the-badge&logo=npm&label=npm">
+                </a>
                 <a href="https://github.com/redcamel/RedGPU/releases/latest">
                     <img src="https://img.shields.io/github/v/release/redcamel/RedGPU?style=for-the-badge&logo=github&label=Latest%20Release"
                          alt="Latest Release">

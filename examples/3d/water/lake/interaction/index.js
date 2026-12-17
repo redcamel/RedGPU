@@ -46,20 +46,10 @@ RedGPU.init(
         const lake = new RedGPU.Water.Lake(redGPUContext);
         lake.material.normalTexture = new RedGPU.Resource.BitmapTexture(
             redGPUContext,
-            '../../../../assets/water/lake_normal.png',
-            true,
-            null,
-            null,
-            'rgba8unorm'
-        );
+            '../../../../assets/water/lake_normal.png', {format: 'rgba8unorm'});
         lake.material.normalDetailTexture = new RedGPU.Resource.BitmapTexture(
             redGPUContext,
-            '../../../../assets/water/lake_normal_detail.png',
-            true,
-            null,
-            null,
-            'rgba8unorm'
-        );
+            '../../../../assets/water/lake_normal_detail.png', {format: 'rgba8unorm'});
         scene.addWater(lake);
 
         const sphereGeom = new RedGPU.Primitive.Sphere(redGPUContext, 0.95, 32, 32);

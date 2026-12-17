@@ -44,7 +44,7 @@ let temp3 = mat4.create()
  * ### Example
  * ```typescript
  * const scene = new RedGPU.Display.Scene();
- * const camera = new RedGPU.Camera.ObitController(redGPUContext);
+ * const camera = new RedGPU.Camera.OrbitController(redGPUContext);
  * const view = new RedGPU.Display.View3D(redGPUContext, scene, camera);
  * redGPUContext.addView(view);
  * ```
@@ -476,9 +476,10 @@ class View3D extends AView {
         const ibl_irradianceTexture = ibl?.irradianceTexture?.gpuTexture
         const shadowDepthTextureView = directionalShadowManager.shadowDepthTextureView
         const index = this.redGPUContext.viewList.indexOf(this)
-        const key = `${index}_basic_2path${!!renderPath1ResultTextureView}_depth${!!renderPath1DepthTextureView}`
+        const viewKey = index > -1 ? index : this.uuid
+        const key = `${viewKey}_basic_2path${!!renderPath1ResultTextureView}_depth${!!renderPath1DepthTextureView}`
 
-        if (index > -1) {
+        if (index > -1 || this.renderTarget || this.pixelRectObject.width > 0) {
             let needResetBindGroup = true
             let prevInfo = this.#prevInfoList[key]
 

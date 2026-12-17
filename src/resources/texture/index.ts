@@ -3,30 +3,45 @@
  * [EN] Provides bitmap, cube, HDR, packed, array, and direct-upload texture resources, mipmap/cubemap downsample generators, and noise/IBL textures.
  * @packageDocumentation
  */
-import BitmapTexture, {BitmapSrcInfo} from "./BitmapTexture";
-import CubeTexture, {CubeSrcInfo} from "./CubeTexture";
+import BitmapTexture, {BitmapSrcInfo, BitmapTextureOptions} from "./BitmapTexture";
+import CanvasTexture, {CanvasTextureOptions, CanvasTextureSource} from "./CanvasTexture";
+import CubeTexture, {CubeSrcInfo, CubeTextureOptions} from "./CubeTexture";
+import DataTexture, {DataTextureOptions} from "./DataTexture";
 import DirectCubeTexture from "./DirectCubeTexture";
 import DirectTexture from "./DirectTexture";
-import HDRTexture, {HDRSrcInfo} from "./hdr/HDRTexture";
+import HDRTexture, {HDRSrcInfo, HDRTextureOptions} from "./hdr/HDRTexture";
 import PackedTexture, {ComponentMapping} from "./packedTexture/PackedTexture";
 import DownSampleCubeMapGenerator from "./core/downSampleCubeMapGenerator/DownSampleCubeMapGenerator";
 import MipmapGenerator from "./core/mipmapGenerator/MipmapGenerator";
-import TextureArray from "./TextureArray";
+import TextureArray, {TextureArrayOptions} from "./TextureArray";
+import VideoTexture, {VideoTextureOptions, VideoTextureSource} from "./VideoTexture";
 
 export * from "./noiseTexture";
 export * from "./ibl";
 export {
     BitmapTexture,
     BitmapSrcInfo,
+    BitmapTextureOptions,
+    CanvasTexture,
+    CanvasTextureOptions,
+    CanvasTextureSource,
     CubeTexture,
     CubeSrcInfo,
+    CubeTextureOptions,
+    DataTexture,
+    DataTextureOptions,
     HDRTexture,
     HDRSrcInfo,
+    HDRTextureOptions,
     PackedTexture,
     ComponentMapping,
     DirectTexture,
     DirectCubeTexture,
     DownSampleCubeMapGenerator,
     MipmapGenerator,
-    TextureArray
+    TextureArray,
+    TextureArrayOptions,
+    VideoTexture,
+    VideoTextureOptions,
+    VideoTextureSource,
 }

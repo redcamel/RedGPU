@@ -8,6 +8,7 @@ import RedGPUContext from "../../../context/RedGPUContext";
 import consoleAndThrowError from "../../../utils/consoleAndThrowError";
 import {computeFrustumPlanes, computeFrustumPlanesFlat} from "../../../math/computeFrustumPlanes";
 import RedGPUObject from "../../../base/RedGPUObject";
+import RenderTargetTexture from "../../../resources/renderTarget/RenderTargetTexture";
 
 /**
  * [KO] 뷰의 위치, 크기 및 카메라 투영 행렬을 관리하는 기본 클래스입니다.
@@ -41,6 +42,7 @@ class ViewTransform extends RedGPUObject {
     #height: number | string
     #pixelRectArray: [number, number, number, number] = [0, 0, 0, 0]
     #jitterOffset: [number, number] = [0, 0];
+    #renderTarget: RenderTargetTexture | null = null;
 
     /**
      * [KO] ViewTransform 인스턴스를 생성합니다.
@@ -259,22 +261,13 @@ class ViewTransform extends RedGPUObject {
                 -100000,
                 100000
             );
-            mat4.scale(
-                this.#noneJitterProjectionMatrix,
-                this.#noneJitterProjectionMatrix,
-                [
-                    redGPUContext.renderScale,
-                    redGPUContext.renderScale,
-                    1
-                ]
-            )
             mat4.translate(this.#noneJitterProjectionMatrix, this.#noneJitterProjectionMatrix, [-0.5, 0.5, 0]);
             mat4.scale(
                 this.#noneJitterProjectionMatrix,
                 this.#noneJitterProjectionMatrix,
                 [
-                    1 / pixelRectObject.width * window.devicePixelRatio,
-                    -1 / pixelRectObject.height * window.devicePixelRatio,
+                    1 / pixelRectObject.width * window.devicePixelRatio * redGPUContext.renderScale,
+                    -1 / pixelRectObject.height * window.devicePixelRatio * redGPUContext.renderScale,
                     1
                 ]
             );
@@ -300,7 +293,11 @@ class ViewTransform extends RedGPUObject {
         const needJitter = this.constructor.name === 'View3D' && (this.camera.constructor.name !== 'IsometricController') && antialiasingManager.useTAA
 
         if (needJitter) {
-            if (this.rawCamera instanceof PerspectiveCamera && (this.#jitterOffset[0] !== 0 || this.#jitterOffset[1] !== 0)) {
+            if (
+                this.rawCamera instanceof PerspectiveCamera &&
+                !(this.rawCamera instanceof OrthographicCamera) &&
+                (this.#jitterOffset[0] !== 0 || this.#jitterOffset[1] !== 0)
+            ) {
                 const ndcJitterX = (this.#jitterOffset[0] / this.pixelRectObject.width) * 2.0;
                 const ndcJitterY = (this.#jitterOffset[1] / this.pixelRectObject.height) * 2.0;
 
@@ -361,6 +358,54 @@ class ViewTransform extends RedGPUObject {
     }
 
     /**
+     * [KO] 오프스크린 렌더링 대상 `RenderTargetTexture`을 반환하거나 설정합니다. (`null`이면 기본 캔버스 스왑체인에 출력)
+     * [EN] Gets or sets the offscreen `RenderTargetTexture` for this view (`null` renders to the default canvas swapchain).
+     */
+    get renderTarget(): RenderTargetTexture | null {
+        return this.#renderTarget;
+    }
+
+    set renderTarget(value: RenderTargetTexture | null) {
+        if (value !== null && !(value instanceof RenderTargetTexture)) {
+            consoleAndThrowError('allow only RenderTargetTexture instance or null');
+        }
+        this.#renderTarget = value;
+        if (value) {
+            this.syncRenderTargetSize(value);
+        } else {
+            this.setPosition(this.#x, this.#y);
+            this.setSize(this.#width, this.#height);
+        }
+    }
+
+    /**
+     * [KO] 지정된 `RenderTargetTexture`의 해상도에 맞춰 물리 픽셀 영역을 동기화합니다.
+     * [EN] Synchronizes the physical pixel rectangle to match the given `RenderTargetTexture` dimensions.
+     */
+    syncRenderTargetSize(target: RenderTargetTexture | null = this.#renderTarget): void {
+        if (!target || target.destroyed) return;
+        const nextW = target.width;
+        const nextH = target.height;
+        const changed =
+            this.#pixelRectArray[0] !== 0 ||
+            this.#pixelRectArray[1] !== 0 ||
+            this.#pixelRectArray[2] !== nextW ||
+            this.#pixelRectArray[3] !== nextH;
+        if (!changed) return;
+        this.#pixelRectArray[0] = 0;
+        this.#pixelRectArray[1] = 0;
+        this.#pixelRectArray[2] = nextW;
+        this.#pixelRectArray[3] = nextH;
+        if (this.onResize) {
+            this.onResize({
+                target: this,
+                screenRectObject: this.screenRectObject,
+                pixelRectObject: this.pixelRectObject,
+            });
+        }
+    }
+
+    /**
      * [KO] 뷰의 위치(X, Y)를 설정하고 물리 픽셀 영역 좌표를 갱신합니다.
      * [EN] Sets the position (X, Y) of the view and updates the physical pixel rectangle coordinates.
      *
@@ -384,6 +429,11 @@ class ViewTransform extends RedGPUObject {
         RedGPUContextSizeManager.validatePositionValue(y)
         this.#x = x;
         this.#y = y;
+        if (this.#renderTarget) {
+            this.#pixelRectArray[0] = 0;
+            this.#pixelRectArray[1] = 0;
+            return;
+        }
         const pixelRectObject = sizeManager.pixelRectObject
         const tX = RedGPUContextSizeManager.getPixelDimension(pixelRectObject, 'width', x)
         const tY = RedGPUContextSizeManager.getPixelDimension(pixelRectObject, 'height', y)
@@ -415,6 +465,10 @@ class ViewTransform extends RedGPUObject {
         RedGPUContextSizeManager.validateSizeValue(h)
         this.#width = w;
         this.#height = h;
+        if (this.#renderTarget) {
+            this.syncRenderTargetSize(this.#renderTarget);
+            return;
+        }
         const pixelRectObject = sizeManager.pixelRectObject
         const tW = RedGPUContextSizeManager.getPixelDimension(pixelRectObject, 'width', w)
         const tH = RedGPUContextSizeManager.getPixelDimension(pixelRectObject, 'height', h)

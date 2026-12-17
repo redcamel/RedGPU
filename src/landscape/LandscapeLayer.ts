@@ -320,7 +320,7 @@ class LandscapeLayer {
     set normalTexture(val: BitmapTexture | string | undefined) {
         if (typeof val === 'string') {
             if (this.#redGPUContext) {
-                this.#normalTexture = new BitmapTexture(this.#redGPUContext, val, true, undefined, undefined, LINEAR_TEXTURE_FORMAT);
+                this.#normalTexture = new BitmapTexture(this.#redGPUContext, val, {format: LINEAR_TEXTURE_FORMAT});
                 this.#pendingNormalSrc = undefined;
             } else {
                 this.#pendingNormalSrc = val;
@@ -348,7 +348,7 @@ class LandscapeLayer {
     set ormTexture(val: BitmapTexture | string | undefined) {
         if (typeof val === 'string') {
             if (this.#redGPUContext) {
-                this.#ormTexture = new BitmapTexture(this.#redGPUContext, val, true, undefined, undefined, LINEAR_TEXTURE_FORMAT);
+                this.#ormTexture = new BitmapTexture(this.#redGPUContext, val, {format: LINEAR_TEXTURE_FORMAT});
                 this.#pendingOrmSrc = undefined;
             } else {
                 this.#pendingOrmSrc = val;
@@ -376,7 +376,7 @@ class LandscapeLayer {
     set weightTexture(val: BitmapTexture | string | undefined) {
         if (typeof val === 'string') {
             if (this.#redGPUContext) {
-                this.#weightTexture = new BitmapTexture(this.#redGPUContext, val, true, undefined, undefined, LINEAR_TEXTURE_FORMAT);
+                this.#weightTexture = new BitmapTexture(this.#redGPUContext, val, {format: LINEAR_TEXTURE_FORMAT});
                 this.#pendingWeightSrc = undefined;
             } else {
                 this.#pendingWeightSrc = val;
@@ -688,15 +688,15 @@ class LandscapeLayer {
             this.#pendingBaseColorSrc = undefined;
         }
         if (this.#pendingNormalSrc) {
-            this.#normalTexture = new BitmapTexture(context, this.#pendingNormalSrc, true, undefined, undefined, LINEAR_TEXTURE_FORMAT);
+            this.#normalTexture = new BitmapTexture(context, this.#pendingNormalSrc, {format: LINEAR_TEXTURE_FORMAT});
             this.#pendingNormalSrc = undefined;
         }
         if (this.#pendingOrmSrc) {
-            this.#ormTexture = new BitmapTexture(context, this.#pendingOrmSrc, true, undefined, undefined, LINEAR_TEXTURE_FORMAT);
+            this.#ormTexture = new BitmapTexture(context, this.#pendingOrmSrc, {format: LINEAR_TEXTURE_FORMAT});
             this.#pendingOrmSrc = undefined;
         }
         if (this.#pendingWeightSrc) {
-            this.#weightTexture = new BitmapTexture(context, this.#pendingWeightSrc, true, undefined, undefined, LINEAR_TEXTURE_FORMAT);
+            this.#weightTexture = new BitmapTexture(context, this.#pendingWeightSrc, {format: LINEAR_TEXTURE_FORMAT});
             this.#pendingWeightSrc = undefined;
         }
     }

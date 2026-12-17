@@ -25,6 +25,25 @@ import PBRMaterial from "../../material/pbrMaterial/PBRMaterial";
 import {ABaseMaterial} from "../../material/core";
 
 const VERTEX_SHADER_MODULE_NAME = "VERTEX_MODULE_INSTANCING";
+const VERTEX_MODULE_SOURCE_ONLY_FRAGMENT_PBR = vertexModuleSourceBasic.replace(
+    'return output;',
+    `    output.uv1 = input_uv;
+
+    // Scale calculations (KHR_materials_volume thickness/attenuation scaling)
+    let combinedModelMatrix = u_instanceGroupModelMatrix * u_modelMatrix;
+    let nodeScaleX = length(u_modelMatrix[0].xyz);
+    let nodeScaleY = length(u_modelMatrix[1].xyz);
+    let nodeScaleZ = length(u_modelMatrix[2].xyz);
+    let volumeScaleX = length(combinedModelMatrix[0].xyz);
+    let volumeScaleY = length(combinedModelMatrix[1].xyz);
+    let volumeScaleZ = length(combinedModelMatrix[2].xyz);
+    output.localNodeScale_volumeScale = vec2<f32>(
+        pow(nodeScaleX * nodeScaleY * nodeScaleZ, 1.0 / 3.0),
+        pow(volumeScaleX * volumeScaleY * volumeScaleZ, 1.0 / 3.0)
+    );
+
+    return output;`
+);
 const VERTEX_BIND_GROUP_DESCRIPTOR_NAME = "VERTEX_BIND_GROUP_DESCRIPTOR_INSTANCING";
 const CULLING_COMPUTE_MODULE_NAME = "CULLING_COMPUTE_MODULE_INSTANCING";
 const INDIRECT_ARGS_SIZE = 20;
@@ -83,6 +102,7 @@ class InstancingMesh extends Mesh {
     #lastLodSlotIndexes: Uint32Array = new Uint32Array(8);
 
     #lastUpdateMSAAID: string;
+    #prevIsDirect2DOverlay: boolean = false;
 
     readonly #redGPUContext: RedGPUContext;
     #instanceCount: number = 1;
@@ -265,6 +285,10 @@ class InstancingMesh extends Mesh {
                 this.dirtyPipeline = true;
                 this.#lastUpdateMSAAID = antialiasingManager.msaaID;
             }
+            if (this.#prevIsDirect2DOverlay !== renderViewStateData.isDirect2DOverlay) {
+                this.dirtyPipeline = true;
+                this.#prevIsDirect2DOverlay = renderViewStateData.isDirect2DOverlay;
+            }
             if (!this.gpuRenderInfo) {
                 this.#initGPURenderInfos(redGPUContext);
             }
@@ -354,17 +378,18 @@ class InstancingMesh extends Mesh {
     }
 
     #updateTransformMatrix(): void {
+        const toRad = Math.PI / 180;
         mat4.identity(this.localMatrix);
         mat4.translate(this.localMatrix, this.localMatrix, [this.x, this.y, this.z]);
-        mat4.rotateX(this.localMatrix, this.localMatrix, this.rotationX);
-        mat4.rotateY(this.localMatrix, this.localMatrix, this.rotationY);
-        mat4.rotateZ(this.localMatrix, this.localMatrix, this.rotationZ);
+        mat4.rotateX(this.localMatrix, this.localMatrix, this.rotationX * toRad);
+        mat4.rotateY(this.localMatrix, this.localMatrix, this.rotationY * toRad);
+        mat4.rotateZ(this.localMatrix, this.localMatrix, this.rotationZ * toRad);
         mat4.scale(this.localMatrix, this.localMatrix, [this.scaleX, this.scaleY, this.scaleZ]);
         const parent = this.parent;
         if (parent?.modelMatrix) {
             mat4.multiply(this.modelMatrix, parent.modelMatrix, this.localMatrix);
         } else {
-            this.modelMatrix = mat4.clone(this.localMatrix);
+            mat4.copy(this.modelMatrix, this.localMatrix);
         }
     }
 
@@ -373,7 +398,7 @@ class InstancingMesh extends Mesh {
         if (this.material.dirtyPipeline) {
             this.material._updateFragmentState();
         }
-        this.#updatePipelines();
+        this.#updatePipelines(renderViewStateData.isDirect2DOverlay);
         this.material.dirtyPipeline = false;
         this.dirtyPipeline = false;
         renderViewStateData.renderResults.numDirtyPipelines++;
@@ -390,8 +415,17 @@ class InstancingMesh extends Mesh {
         this.#updateDisplacementUniforms();
         this.#updateInstanceUniforms();
         const {fragmentUniformBindGroup} = this.material.gpuRenderInfo;
+        const presentationFormat = navigator.gpu.getPreferredCanvasFormat();
+        const srgbFormat: GPUTextureFormat = presentationFormat.endsWith('-srgb')
+            ? presentationFormat
+            : `${presentationFormat}-srgb` as GPUTextureFormat;
         const targetEncoder: GPURenderPassEncoder | GPURenderBundleEncoder = renderPassEncoder || this.#redGPUContext.gpuDevice.createRenderBundleEncoder({
-            ...view.basicRenderBundleEncoderDescriptor,
+            ...(renderViewStateData.isDirect2DOverlay
+                ? {
+                    colorFormats: [srgbFormat] as GPUTextureFormat[],
+                    sampleCount: 1,
+                }
+                : view.basicRenderBundleEncoderDescriptor),
             label: this.uuid,
         });
         targetEncoder.setBindGroup(0, view.systemUniform_Vertex_UniformBindGroup);
@@ -426,7 +460,9 @@ class InstancingMesh extends Mesh {
             const renderBundle = (targetEncoder as GPURenderBundleEncoder).finish({
                 label: `${this.name}_Instancing`
             });
-            if (this.material?.use2PathRender) {
+            if (renderViewStateData.isScene2DMode) {
+                renderBundleResults.bundleListBasicList[renderBundleResults.bundleListBasicList.length] = renderBundle;
+            } else if (this.material?.use2PathRender) {
                 renderBundleResults.bundleListRender2PathLayer[renderBundleResults.bundleListRender2PathLayer.length] = renderBundle;
             } else {
                 renderBundleResults.bundleListBasicList[renderBundleResults.bundleListBasicList.length] = renderBundle;
@@ -703,8 +739,9 @@ class InstancingMesh extends Mesh {
         }
     }
 
-    #updatePipelines(): void {
+    #updatePipelines(isDirect2DOverlay: boolean = false): void {
         const {resourceManager, gpuDevice} = this.#redGPUContext;
+        const pipelineType = isDirect2DOverlay ? PIPELINE_TYPE.DIRECT_2D_OVERLAY : undefined;
         const vModuleDescriptor: GPUShaderModuleDescriptor = {
             code: this.#getVertexModuleSource(this.geometry, this.material),
         };
@@ -721,6 +758,7 @@ class InstancingMesh extends Mesh {
             this,
             vertexShaderModule,
             vertexBindGroupLayout,
+            pipelineType,
         );
         this.gpuRenderInfo.shadowPipeline = createBasePipeline(
             this,
@@ -756,6 +794,7 @@ class InstancingMesh extends Mesh {
                     },
                     vertexShaderModule,
                     vertexBindGroupLayout,
+                    pipelineType,
                 ),
                 vertexUniformBindGroup: gpuDevice.createBindGroup(
                     this.#getVertexBindGroupDescriptor(index + 1),
@@ -863,7 +902,7 @@ class InstancingMesh extends Mesh {
 
         return this.#injectInstanceCount(
             vertexModuleSourceHead,
-            isPBR ? vertexModuleSourcePbr : vertexModuleSourceBasic,
+            isPBR ? vertexModuleSourcePbr : (isPBROnlyFragment ? VERTEX_MODULE_SOURCE_ONLY_FRAGMENT_PBR : vertexModuleSourceBasic),
             input,
             output,
             vertexModuleSourceShadow

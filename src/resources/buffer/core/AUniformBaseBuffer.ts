@@ -51,9 +51,13 @@ abstract class AUniformBaseBuffer extends ABaseBuffer {
         MANAGED_STATE_KEY: string,
         usage: GPUBufferUsageFlags,
         data: ArrayBuffer,
-        label: string = ''
+        label: string = '',
+        cacheKey: string = ''
     ) {
         super(redGPUContext, MANAGED_STATE_KEY, usage)
+        if (cacheKey && this.targetResourceManagedState?.table.has(cacheKey)) {
+            return;
+        }
         this.#size = data.byteLength
         this.#uniformBufferDescriptor = {
             size: this.#size,
@@ -65,7 +69,9 @@ abstract class AUniformBaseBuffer extends ABaseBuffer {
         } catch (error) {
             console.error('GPU 버퍼 생성에 실패했습니다:', error);
         }
-        redGPUContext.gpuDevice.queue.writeBuffer(this[GPU_BUFFER_SYMBOL], 0, data);
+        if (this[GPU_BUFFER_SYMBOL]) {
+            redGPUContext.gpuDevice.queue.writeBuffer(this[GPU_BUFFER_SYMBOL], 0, data);
+        }
         this[GPU_BUFFER_DATA_SYMBOL] = data;
         this[GPU_BUFFER_DATA_SYMBOL_F32] = new Float32Array(data);
         this[GPU_BUFFER_DATA_SYMBOL_U32] = new Uint32Array(data);
@@ -171,13 +177,17 @@ abstract class AUniformBaseBuffer extends ABaseBuffer {
      * [EN] Value to write (number, boolean, or array)
      */
     writeOnlyBuffer(target: any, value: any) {
+        if (this.#destroyed || !this.gpuBuffer || this.redGPUContext?.destroyed) return;
         if (typeof value === "boolean") {
             value = value ? 1 : 0
         }
+        const view = value instanceof target.View
+            ? value
+            : new target.View(typeof value === "number" ? [value] : value);
         this.redGPUContext.gpuDevice.queue.writeBuffer(
             this.gpuBuffer,
             target.uniformOffset,
-            new target.View(typeof value === "number" ? [value] : value),
+            view,
         )
     }
 }

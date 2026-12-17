@@ -8,6 +8,8 @@ import BLEND_MODE from "./BLEND_MODE";
 import ColorMaterial from "./colorMaterial/ColorMaterial";
 import PBRMaterial from "./pbrMaterial/PBRMaterial";
 import PhongMaterial from "./phongMaterial/PhongMaterial";
+import ShaderMaterial from "./shaderMaterial/ShaderMaterial";
+import {ShaderMaterialOptions, ShaderTextureSource, ShaderUniformValue} from "./shaderMaterial/shaderMaterialBuilder";
 import TINT_BLEND_MODE from "./TINT_BLEND_MODE";
 
 export * as Core from './core'
@@ -17,5 +19,9 @@ export {
     ColorMaterial,
     PhongMaterial,
     BitmapMaterial,
-    PBRMaterial
+    PBRMaterial,
+    ShaderMaterial,
+    ShaderMaterialOptions,
+    ShaderTextureSource,
+    ShaderUniformValue
 }

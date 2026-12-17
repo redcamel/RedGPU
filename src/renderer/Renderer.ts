@@ -11,6 +11,8 @@ import processAnimationsAndSkinning from "./helperFunc/processAnimationsAndSkinn
 import updateJitter from "./helperFunc/updateJitter";
 import updateViewportAndScissor from "./helperFunc/updateViewportAndScissor";
 import GBUFFER_TYPE from "../display/view/core/GBUFFER_TYPE";
+import RenderTargetTexture from "../resources/renderTarget/RenderTargetTexture";
+import SoftParticleRenderPass from "./SoftParticleRenderPass";
 
 
 /**
@@ -24,7 +26,8 @@ import GBUFFER_TYPE from "../display/view/core/GBUFFER_TYPE";
  * ```typescript
  * const renderer = new RedGPU.Renderer();
  * renderer.start(redGPUContext, (time) => {
- *     // 사용자 정의 렌더링 로직 (User custom rendering logic)
+ *     // [KO] 사용자 정의 렌더링 로직
+ *     // [EN] User custom rendering logic
  * });
  * ```
  *
@@ -34,7 +37,10 @@ class Renderer {
     #finalRender: FinalRender
     #debuggerRenderer: DebuggerRenderer = new DebuggerRenderer()
     #gltfAnimationLooperManager: GltfAnimationLooperManager = new GltfAnimationLooperManager()
+    #softParticleRenderPass: SoftParticleRenderPass = new SoftParticleRenderPass()
     #HD_render
+    #screenViews: View3D[] = []
+    #screenRenderPassDescriptors: GPURenderPassDescriptor[] = []
 
     constructor() {
     }
@@ -46,7 +52,8 @@ class Renderer {
      * ### Example
      * ```typescript
      * renderer.start(redGPUContext, (time) => {
-     *     // 매 프레임 호출되는 콜백 (Callback called every frame)
+     *     // [KO] 매 프레임 호출되는 콜백
+     *     // [EN] Callback called every frame
      * });
      * ```
      *
@@ -87,6 +94,8 @@ class Renderer {
         this.#finalRender = null
         this.#debuggerRenderer = null
         this.#gltfAnimationLooperManager = null
+        this.#softParticleRenderPass?.destroy()
+        this.#softParticleRenderPass = null
         this.#HD_render = null
     }
 
@@ -123,32 +132,78 @@ class Renderer {
     renderFrame(redGPUContext: RedGPUContext, time: number) {
         if (!this.#finalRender) this.#finalRender = new FinalRender()
 
+        const {viewList, commandEncoderManager} = redGPUContext;
+        const len = viewList.length;
 
-        const viewList_renderPassDescriptorList: GPURenderPassDescriptor[] = []
-        {
-            let i = 0
-            const len = redGPUContext.viewList.length
-            for (i; i < len; i++) {
-                const targetView = redGPUContext.viewList[i];
-                const {renderPassDescriptor} = this.renderView(targetView);
-                viewList_renderPassDescriptorList.push(renderPassDescriptor);
-
-                const {commandEncoderManager} = redGPUContext;
-                targetView.renderViewStateData.commandBatchStats = commandEncoderManager.submitAll()
+        // 1. 오프스크린 RenderTarget 뷰 선행 렌더링 (동일 프레임 Read/Write Hazard 방지)
+        for (let i = 0; i < len; i++) {
+            const targetView = viewList[i];
+            if (targetView.renderTarget && !targetView.renderTarget.destroyed) {
+                this.renderToTarget(targetView, targetView.renderTarget);
             }
         }
 
-        const {commandEncoderManager} = redGPUContext;
-        this.#finalRender.render(redGPUContext, viewList_renderPassDescriptorList);
-        commandEncoderManager.submit(COMMAND_ENCODER_TYPE.MAIN);
+        // 2. 메인 화면(스왑체인) 뷰 렌더링
+        const screenViews = this.#screenViews;
+        const screenDescriptors = this.#screenRenderPassDescriptors;
+        screenViews.length = 0;
+        screenDescriptors.length = 0;
 
-        viewList_renderPassDescriptorList.forEach((v, index) => {
-            const targetView = redGPUContext.viewList[index];
+        for (let i = 0; i < len; i++) {
+            const targetView = viewList[i];
+            if (targetView.renderTarget) continue;
+            const {renderPassDescriptor} = this.renderView(targetView);
+            screenViews.push(targetView);
+            screenDescriptors.push(renderPassDescriptor);
+            targetView.renderViewStateData.commandBatchStats = commandEncoderManager.submitAll();
+        }
+
+        if (screenDescriptors.length > 0) {
+            this.#finalRender.render(redGPUContext, screenDescriptors, screenViews);
+            commandEncoderManager.submit(COMMAND_ENCODER_TYPE.MAIN);
+        }
+
+        for (let i = 0, sLen = screenViews.length; i < sLen; i++) {
+            const targetView = screenViews[i];
             targetView.pickingManager?.checkEvents(targetView, time);
             if (targetView.rawCamera.useAutoExposure && targetView.builtInEffectManager.hasAutoExposure) {
                 targetView.builtInEffectManager.autoExposure.resolveReadback();
             }
-        });
+        }
+    }
+
+    /**
+     * [KO] 지정한 `View3D`를 화면이 아닌 오프스크린 `RenderTargetTexture`으로 즉시 렌더링합니다.
+     * [EN] Immediately renders the specified `View3D` into an offscreen `RenderTargetTexture` instead of the screen.
+     *
+     * @param view -
+     * [KO] 오프스크린 렌더링할 `View3D` 인스턴스
+     * [EN] `View3D` instance to render offscreen
+     * @param renderTarget -
+     * [KO] 출력 대상 `RenderTargetTexture` 인스턴스
+     * [EN] Destination `RenderTargetTexture` instance
+     */
+    renderToTarget(view: View3D, renderTarget: RenderTargetTexture): void {
+        if (!view || !renderTarget || renderTarget.destroyed || view.redGPUContext?.destroyed) return;
+        if (!this.#finalRender) this.#finalRender = new FinalRender();
+
+        const {redGPUContext} = view;
+        const {commandEncoderManager} = redGPUContext;
+        const ownsTarget = view.renderTarget === renderTarget;
+
+        view.syncRenderTargetSize(renderTarget);
+        const {renderPassDescriptor} = this.renderView(view);
+        this.#finalRender.renderToTarget(redGPUContext, view, renderPassDescriptor, renderTarget);
+        view.renderViewStateData.commandBatchStats = commandEncoderManager.submitAll();
+
+        if (!ownsTarget) {
+            if (view.renderTarget) {
+                view.syncRenderTargetSize(view.renderTarget);
+            } else {
+                view.setPosition(view.x, view.y);
+                view.setSize(view.width, view.height);
+            }
+        }
     }
 
     /**
@@ -209,46 +264,69 @@ class Renderer {
                     landscape.update(renderViewStateData);
                 }
             }
-            const renderPath1ResultTextureView = view.viewRenderTextureManager.getGBufferTextureView(GBUFFER_TYPE.RENDER_PATH1_RESULT);
-            const renderPath1DepthResultTextureView = view.viewRenderTextureManager.getGBufferTextureView(GBUFFER_TYPE.RENDER_PATH1_DEPTH_RESULT);
-            view.update(renderPath1ResultTextureView, renderPath1DepthResultTextureView);
 
-            this.#collectSceneRenderBundles(view);
-
-            const {
-                colorAttachment,
-                depthStencilAttachment,
-                gBufferNormalTextureAttachment,
-                gBufferMotionVectorTextureAttachment
-            } = this.#createAttachmentsForView(view)
-
-            renderPassDescriptor = {
-                label: `${view.name} Basic Render Pass`,
-                colorAttachments: [colorAttachment, gBufferNormalTextureAttachment, gBufferMotionVectorTextureAttachment],
-                depthStencilAttachment,
+            if (renderViewStateData.isDirect2DOverlay) {
+                view.update();
+                this.#collectSceneRenderBundles(view);
+                if (renderViewStateData.renderBundleResults.bundleListDebuggerLayer.length > 0) {
+                    // 개별 메쉬 디버거 활성화 시 기존 오프스크린 + DebuggerRenderer 경로로 안전 폴백
+                    renderViewStateData.isDirect2DOverlay = false;
+                    const {renderBundleResults} = renderViewStateData;
+                    renderBundleResults.bundleListAlphaLayer.length = 0;
+                    renderBundleResults.bundleListTransparentLayer.length = 0;
+                    renderBundleResults.bundleListParticleLayer.length = 0;
+                    renderBundleResults.bundleListRender2PathLayer.length = 0;
+                    renderBundleResults.bundleListBasicList.length = 0;
+                    renderBundleResults.bundleListDebuggerLayer.length = 0;
+                    pickingManager.resetCastingList();
+                } else {
+                    pickingManager.render(view);
+                }
             }
 
-            if (scene.lightManager.directionalLightCount > 0) {
-                shadowManager.render(view);
-            }
+            if (!renderViewStateData.isDirect2DOverlay) {
+                const renderPath1ResultTextureView = view.viewRenderTextureManager.getGBufferTextureView(GBUFFER_TYPE.RENDER_PATH1_RESULT);
+                const renderPath1DepthResultTextureView = view.viewRenderTextureManager.getGBufferTextureView(GBUFFER_TYPE.RENDER_PATH1_DEPTH_RESULT);
+                view.update(renderPath1ResultTextureView, renderPath1DepthResultTextureView);
 
-            const currentDepthView = view.viewRenderTextureManager.depthTextureView;
-            if (currentDepthView && view.hierarchicalZBuffer) {
-                redGPUContext.commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.MAIN, encoder => {
-                    view.hierarchicalZBuffer.generate(
-                        encoder,
-                        currentDepthView,
-                        pixelRectObject.width,
-                        pixelRectObject.height,
-                        view.antialiasingManager.useMSAA
-                    );
-                });
-            }
+                this.#collectSceneRenderBundles(view);
 
-            this.#renderPassViewBasicLayer(view, renderPassDescriptor)
-            this.#renderPassView2PathLayer(view, renderPassDescriptor, depthStencilAttachment)
-            pickingManager.render(view)
-        } else {
+                const {
+                    colorAttachment,
+                    depthStencilAttachment,
+                    gBufferNormalTextureAttachment,
+                    gBufferMotionVectorTextureAttachment
+                } = this.#createAttachmentsForView(view)
+
+                renderPassDescriptor = {
+                    label: `${view.name} Basic Render Pass`,
+                    colorAttachments: [colorAttachment, gBufferNormalTextureAttachment, gBufferMotionVectorTextureAttachment],
+                    depthStencilAttachment,
+                }
+
+                if (scene.lightManager.directionalLightCount > 0) {
+                    shadowManager.render(view);
+                }
+
+                const currentDepthView = view.viewRenderTextureManager.depthTextureView;
+                if (currentDepthView && view.hierarchicalZBuffer) {
+                    redGPUContext.commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.MAIN, encoder => {
+                        view.hierarchicalZBuffer.generate(
+                            encoder,
+                            currentDepthView,
+                            pixelRectObject.width,
+                            pixelRectObject.height,
+                            view.antialiasingManager.useMSAA
+                        );
+                    });
+                }
+
+                this.#renderPassViewBasicLayer(view, renderPassDescriptor)
+                this.#renderPassView2PathLayer(view, renderPassDescriptor, depthStencilAttachment)
+                this.#softParticleRenderPass.render(view, renderPassDescriptor, depthStencilAttachment)
+                pickingManager.render(view)
+            }
+        } else if (!renderViewStateData.isDirect2DOverlay) {
             const {
                 colorAttachment,
                 depthStencilAttachment,
@@ -263,7 +341,7 @@ class Renderer {
             }
         }
 
-        {
+        if (!renderViewStateData.isDirect2DOverlay) {
             const postEffectView = view.postEffectManager.render().textureView;
             this.#debuggerRenderer.render(view, postEffectView);
             (renderPassDescriptor.colorAttachments[0] as FinalRenderPassColorAttachment).postEffectView = postEffectView;
@@ -337,8 +415,10 @@ class Renderer {
             foliageManager?.render(view, viewRenderPassEncoder);
             grassManager?.render(view, viewRenderPassEncoder);
 
-            if (skybox) skybox.render(renderViewStateData)
-            if (skyAtmosphere) skyAtmosphere.renderBackground(renderViewStateData)
+            if (!renderViewStateData.isScene2DMode) {
+                if (skybox) skybox.render(renderViewStateData)
+                if (skyAtmosphere) skyAtmosphere.renderBackground(renderViewStateData)
+            }
 
             // 알파 블렌드, 투명(카메라 거리 기준 정렬), 파티클 레이어 렌더 번들 순차 실행
             const {
@@ -352,7 +432,7 @@ class Renderer {
             if (bundleListTransparentLayer.length) {
                 viewRenderPassEncoder.executeBundles(sortTransparentObjects(view.rawCamera, bundleListTransparentLayer));
             }
-            if (bundleListParticleLayer.length) {
+            if (bundleListParticleLayer.length && !renderViewStateData.hasSoftParticle) {
                 viewRenderPassEncoder.executeBundles(bundleListParticleLayer);
             }
         });
@@ -362,6 +442,7 @@ class Renderer {
         const {redGPUContext, renderViewStateData} = view
         const {antialiasingManager, commandEncoderManager} = redGPUContext
         const {useMSAA} = antialiasingManager
+        const hasSoftParticlePass = renderViewStateData.hasSoftParticle && renderViewStateData.renderBundleResults.bundleListParticleLayer.length > 0;
 
         if (view.renderViewStateData.renderBundleResults.bundleListRender2PathLayer.length) {
             const {mipmapGenerator} = redGPUContext.resourceManager
@@ -394,7 +475,7 @@ class Renderer {
                 colorAttachments: [...renderPassDescriptor.colorAttachments].map(v => ({
                     ...v,
                     loadOp: v.storeOp === GPU_STORE_OP.DISCARD ? GPU_LOAD_OP.CLEAR : GPU_LOAD_OP.LOAD,
-                    storeOp: useMSAA ? GPU_STORE_OP.DISCARD : v.storeOp
+                    storeOp: (useMSAA && !hasSoftParticlePass) ? GPU_STORE_OP.DISCARD : v.storeOp
                 })),
                 depthStencilAttachment: {
                     ...depthStencilAttachment,
@@ -416,12 +497,12 @@ class Renderer {
                 }
             });
 
-            if (useMSAA && this.#needSingleSampleDepthResolve(view)) {
+            if (useMSAA && this.#needSingleSampleDepthResolve(view) && !hasSoftParticlePass) {
                 commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.MAIN, encoder => {
                     view.viewRenderTextureManager.copyDepthToRenderPath1(encoder);
                 });
             }
-        } else if (useMSAA && this.#needSingleSampleDepthResolve(view)) {
+        } else if (useMSAA && this.#needSingleSampleDepthResolve(view) && !hasSoftParticlePass) {
             commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.MAIN, encoder => {
                 view.viewRenderTextureManager.copyDepthToRenderPath1(encoder);
             });
@@ -452,16 +533,18 @@ class Renderer {
         const needNormal = Boolean(builtInEffectManager?.useSSAO || builtInEffectManager?.useSSR);
         const needMotionVector = Boolean(useTAA || builtInEffectManager?.useDOF);
         const has2PathRender = renderViewStateData.renderBundleResults.bundleListRender2PathLayer.length > 0;
+        const hasSoftParticlePass = renderViewStateData.hasSoftParticle && renderViewStateData.renderBundleResults.bundleListParticleLayer.length > 0;
+        const needMultiPassStore = has2PathRender || hasSoftParticlePass;
 
         const colorStoreOp = useMSAA
-            ? (has2PathRender ? GPU_STORE_OP.STORE : GPU_STORE_OP.DISCARD)
+            ? (needMultiPassStore ? GPU_STORE_OP.STORE : GPU_STORE_OP.DISCARD)
             : GPU_STORE_OP.STORE;
         const normalStoreOp = !needNormal
             ? GPU_STORE_OP.DISCARD
-            : (useMSAA ? (has2PathRender ? GPU_STORE_OP.STORE : GPU_STORE_OP.DISCARD) : GPU_STORE_OP.STORE);
+            : (useMSAA ? (needMultiPassStore ? GPU_STORE_OP.STORE : GPU_STORE_OP.DISCARD) : GPU_STORE_OP.STORE);
         const motionStoreOp = !needMotionVector
             ? GPU_STORE_OP.DISCARD
-            : (useMSAA ? (has2PathRender ? GPU_STORE_OP.STORE : GPU_STORE_OP.DISCARD) : GPU_STORE_OP.STORE);
+            : (useMSAA ? (needMultiPassStore ? GPU_STORE_OP.STORE : GPU_STORE_OP.DISCARD) : GPU_STORE_OP.STORE);
 
         const depthTextureView = viewRenderTextureManager.depthTextureView;
 

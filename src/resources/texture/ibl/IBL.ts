@@ -33,6 +33,7 @@ class IBL extends RedGPUObject {
     #prefilterSize: number;
     #irradianceSize: number;
     #isInitializing: boolean = false;
+    #destroyed: boolean = false;
     #intensityMultiplier: number = 1.0;
     #luminance: number = 25000.0;
 
@@ -92,14 +93,15 @@ class IBL extends RedGPUObject {
         this.#irradianceTexture = new DirectCubeTexture(redGPUContext, `IBL_IRRADIANCE_${cacheKeyPart}`);
 
         const onLoad = async (v: HDRTexture | CubeTexture) => {
+            if (this.#destroyed || this.redGPUContext?.destroyed) return;
             v.__addDirtyPipelineListener(this.#onSourceChanged);
             if (v.gpuTexture) await this.#onSourceChanged(v);
         };
 
         if (typeof srcInfo === 'string') {
-            this.#targetTexture = new HDRTexture(redGPUContext, srcInfo, onLoad);
+            this.#targetTexture = new HDRTexture(redGPUContext, srcInfo, {onLoad});
         } else {
-            this.#targetTexture = new CubeTexture(redGPUContext, srcInfo, true, onLoad);
+            this.#targetTexture = new CubeTexture(redGPUContext, srcInfo, {onLoad});
         }
     }
 
@@ -207,7 +209,34 @@ class IBL extends RedGPUObject {
         this.#luminance = value;
     }
 
+    /**
+     * [KO] IBL 리소스와 내부 생성된 Environment, Prefilter, Irradiance 큐브 텍스처를 파괴합니다.
+     * [EN] Destroys the IBL resource and its internally generated Environment, Prefilter, and Irradiance cube textures.
+     */
+    destroy() {
+        if (this.#destroyed) return;
+        this.#destroyed = true;
+        if (this.#targetTexture) {
+            this.#targetTexture.__removeDirtyPipelineListener(this.#onSourceChanged);
+            this.#targetTexture = null;
+        }
+        if (this.#environmentTexture) {
+            this.#environmentTexture.destroy();
+            this.#environmentTexture = null;
+        }
+        if (this.#prefilterTexture) {
+            this.#prefilterTexture.destroy();
+            this.#prefilterTexture = null;
+        }
+        if (this.#irradianceTexture) {
+            this.#irradianceTexture.destroy();
+            this.#irradianceTexture = null;
+        }
+        this.#sourceCubeTexture = null;
+    }
+
     #onSourceChanged = async (v?: HDRTexture | CubeTexture) => {
+        if (this.#destroyed || this.redGPUContext?.destroyed) return;
         v = v || this.#targetTexture;
         if (!v || !v.gpuTexture || this.#isInitializing) return;
         const {resourceManager} = this;
@@ -217,6 +246,7 @@ class IBL extends RedGPUObject {
             if (v instanceof HDRTexture) {
                 const {equirectangularToCubeGenerator} = resourceManager;
                 const rawCube = await equirectangularToCubeGenerator.generate(v.gpuTexture, this.#environmentSize);
+                if (this.#destroyed || this.redGPUContext?.destroyed) return;
                 this.#sourceCubeTexture = rawCube.gpuTexture;
             } else {
                 this.#sourceCubeTexture = v.gpuTexture;
@@ -228,14 +258,17 @@ class IBL extends RedGPUObject {
     };
 
     async #initMaps() {
+        if (this.#destroyed || this.redGPUContext?.destroyed) return;
         const {resourceManager} = this;
         const {prefilterGenerator, irradianceGenerator} = resourceManager;
 
         if (this.#sourceCubeTexture) {
             this.#environmentTexture.gpuTexture = this.#sourceCubeTexture;
             const prefiltered = await prefilterGenerator.generate(this.#sourceCubeTexture, this.#prefilterSize);
+            if (this.#destroyed || this.redGPUContext?.destroyed) return;
             this.#prefilterTexture.gpuTexture = prefiltered.gpuTexture;
             const irradiance = await irradianceGenerator.generate(this.#sourceCubeTexture, this.#irradianceSize);
+            if (this.#destroyed || this.redGPUContext?.destroyed) return;
             this.#irradianceTexture.gpuTexture = irradiance.gpuTexture;
         }
     }

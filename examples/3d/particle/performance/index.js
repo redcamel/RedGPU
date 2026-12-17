@@ -1,12 +1,9 @@
-import * as RedGPU from "../../../../dist/index.js?t=1796020228458";
-import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js?t=1796020228458";
+import * as RedGPU from "../../../../dist/index.js";
+import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js";
 
 /**
- * [KO] 파티클 성능 테스트 예제
- * [EN] Particle performance test example
- *
- * [KO] 100개의 파티클 이미터를 동시에 렌더링하여 대량의 파티클 처리 성능을 테스트합니다.
- * [EN] Tests the performance of mass particle processing by rendering 100 particle emitters simultaneously.
+ * [KO] GPU 파티클 대량 성능 벤치마크 예제 (50,000 ~ 200,000 파티클 & 다중 이미터)
+ * [EN] GPU Particle high-volume performance benchmark example (50,000 ~ 200,000 particles & multi-emitter)
  */
 
 const canvas = document.createElement('canvas');
@@ -16,82 +13,127 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
-        controller.distance = 100;
-        controller.tilt = -15;
-        controller.distanceInterpolation = 0.7;
+        controller.distance = 24;
+        controller.tilt = -20;
 
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        view.axis = null;
-        view.grid = null;
         redGPUContext.addView(view);
 
-        // [KO] IBL 및 스카이박스 설정
-        // [EN] Set up IBL and skybox
         const ibl = new RedGPU.Resource.IBL(
             redGPUContext,
             '../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr'
         );
         view.ibl = ibl;
-
         view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.grid = true;
 
-        const {particleWrap} = createParticlePerformanceTest(redGPUContext, scene);
+        const state = {
+            preset: '100k Single Vortex',
+            activeEmitters: [],
+        };
+
+        const clearEmitters = () => {
+            for (const emitter of state.activeEmitters) {
+                scene.removeChild(emitter);
+                emitter.destroy();
+            }
+            state.activeEmitters.length = 0;
+        };
+
+        const createEmitter = (maxParticles, x, y, z, gradient) => {
+            const emitter = new RedGPU.Display.ParticleEmitter(redGPUContext, {maxParticles});
+            emitter.setPosition(x, y, z);
+            emitter.shape.type = RedGPU.Display.PARTICLE_SHAPE_TYPE.SPHERE;
+            emitter.shape.radius = 2.6;
+            emitter.emission.rate = Math.floor(maxParticles / 3.2);
+            emitter.lifetimeRange = [2.4, 3.8];
+            emitter.speedRange = [0.6, 2.4];
+            emitter.startSizeRange = [0.09, 0.16];
+            emitter.endSizeRange = [0.02, 0.05];
+            emitter.gravity = [0, 0.25, 0];
+            emitter.drag = 0.65;
+            emitter.forces.curlNoiseStrength = 4.2;
+            emitter.forces.curlNoiseFrequency = 0.24;
+            emitter.forces.curlNoiseScrollSpeed = 0.35;
+            emitter.colorOverLifetime.setGradient(gradient);
+            scene.addChild(emitter);
+            emitter.burst(Math.floor(maxParticles * 0.4));
+            state.activeEmitters.push(emitter);
+            return emitter;
+        };
+
+        const applyPreset = (name) => {
+            clearEmitters();
+            const cyanGradient = [
+                {time: 0.0, color: [0.9, 1.0, 1.0, 0.0]},
+                {time: 0.15, color: [0.22, 0.85, 1.0, 0.9]},
+                {time: 0.7, color: [0.5, 0.22, 1.0, 0.65]},
+                {time: 1.0, color: [0.1, 0.04, 0.35, 0.0]},
+            ];
+            const fireGradient = [
+                {time: 0.0, color: [1.0, 0.98, 0.8, 0.0]},
+                {time: 0.2, color: [1.0, 0.55, 0.12, 0.9]},
+                {time: 0.75, color: [0.9, 0.12, 0.25, 0.65]},
+                {time: 1.0, color: [0.25, 0.03, 0.08, 0.0]},
+            ];
+
+            if (name === '50k Single Vortex') {
+                createEmitter(50000, 0, 2.5, 0, cyanGradient);
+            } else if (name === '100k Single Vortex') {
+                createEmitter(100000, 0, 2.5, 0, cyanGradient);
+            } else if (name === '200k Single Vortex') {
+                createEmitter(200000, 0, 2.5, 0, fireGradient);
+            } else {
+                // 4 x 25k Multi-Emitter (Shared ComputePipeline)
+                const offsets = [
+                    [-6, 2.5, -4],
+                    [6, 2.5, -4],
+                    [-6, 2.5, 4],
+                    [6, 2.5, 4],
+                ];
+                offsets.forEach(([x, y, z], index) => {
+                    createEmitter(25000, x, y, z, index % 2 === 0 ? cyanGradient : fireGradient);
+                });
+            }
+        };
+
+        applyPreset(state.preset);
 
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
-            // [KO] 메인 파티클 컨테이너 애니메이션
-            // [EN] Animate the main particle container
-            particleWrap.x += Math.sin(time / 500);
-            particleWrap.y += Math.cos(time / 500);
-            particleWrap.z += Math.sin(time / 500);
         });
 
-        renderTestPane(redGPUContext);
+        renderTestPane(redGPUContext, state, applyPreset);
     },
     (failReason) => {
-        console.error("Initialization failed:", failReason);
-        const errorMessage = document.createElement("div");
+        console.error('Initialization failed:', failReason);
+        const errorMessage = document.createElement('div');
         errorMessage.innerHTML = failReason;
         document.body.appendChild(errorMessage);
     }
 );
 
-const createParticlePerformanceTest = (redGPUContext, scene) => {
-    const texture1 = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/particle/particle.png');
-    const texture2 = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/particle/particle2.png');
-
-    // [KO] 메인 파티클 래퍼 (중심점 표시용 구체)
-    // [EN] Main particle wrapper (sphere indicating the origin)
-    const particleWrap = new RedGPU.Display.Mesh(
-        redGPUContext,
-        new RedGPU.Primitive.Sphere(redGPUContext),
-        new RedGPU.Material.ColorMaterial(redGPUContext, '#ff0000')
-    );
-    scene.addChild(particleWrap);
-
-    const mainEmitter = new RedGPU.Display.ParticleEmitter(redGPUContext);
-    mainEmitter.material.diffuseTexture = texture2;
-    particleWrap.addChild(mainEmitter);
-
-    // [KO] 추가 100개의 이미터 생성
-    // [EN] Create 100 additional particle emitters
-    let i = 100;
-    while (i--) {
-        const emitter = new RedGPU.Display.ParticleEmitter(redGPUContext);
-        emitter.setPosition(
-            Math.random() * 50 - 25,
-            Math.random() * 50 - 25,
-            Math.random() * 50 - 25
-        );
-        emitter.material.diffuseTexture = Math.random() > 0.5 ? texture1 : texture2;
-        emitter.material.blendColorState.dstFactor = RedGPU.GPU_BLEND_FACTOR.ONE;
-        scene.addChild(emitter);
-    }
-
-    return {particleWrap};
-};
-
-const renderTestPane = (redGPUContext) => {
-    new RedGPUExampleHelper(redGPUContext);
+const renderTestPane = (redGPUContext, state, applyPreset) => {
+    new RedGPUExampleHelper(redGPUContext, {
+        gui: (pane) => {
+            const folder = pane.addFolder({title: 'Performance Benchmark', expanded: true});
+            folder.addBinding(state, 'preset', {
+                options: {
+                    '50k Single Vortex': '50k Single Vortex',
+                    '100k Single Vortex': '100k Single Vortex',
+                    '200k Single Vortex': '200k Single Vortex',
+                    '4 x 25k Multi-Emitter': '4 x 25k Multi-Emitter',
+                }
+            }).on('change', (ev) => {
+                applyPreset(ev.value);
+            });
+            folder.addButton({title: 'Burst All (+10k)'}).on('click', () => {
+                state.activeEmitters.forEach((emitter) => emitter.burst(10000));
+            });
+            folder.addButton({title: 'Reset All'}).on('click', () => {
+                state.activeEmitters.forEach((emitter) => emitter.reset());
+            });
+        }
+    });
 };

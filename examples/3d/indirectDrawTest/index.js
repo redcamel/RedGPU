@@ -110,7 +110,7 @@ const createSampleObjects = (redGPUContext, scene) => {
     const spriteSheetInfo = new RedGPU.Display.SpriteSheetInfo(
         redGPUContext,
         '../../assets/spriteSheet/spriteSheet.png',
-        5, 3, 15, 0, true, 24
+        5, 3, {frameRate: 24}
     );
     const spriteSheet = new RedGPU.Display.SpriteSheet3D(redGPUContext, spriteSheetInfo);
     spriteSheet.setPosition(3, 1, -2.8);
@@ -126,12 +126,21 @@ const createSampleObjects = (redGPUContext, scene) => {
 const createSampleParticle = (redGPUContext, scene) => {
     const testParticleWrap = new RedGPU.Display.Mesh(
         redGPUContext,
-        new RedGPU.Primitive.Sphere(redGPUContext),
+        new RedGPU.Primitive.Sphere(redGPUContext, 0.3),
         new RedGPU.Material.ColorMaterial(redGPUContext, '#ff0000')
     );
     scene.addChild(testParticleWrap);
 
-    const testParticle = new RedGPU.Display.ParticleEmitter(redGPUContext);
+    const testParticle = new RedGPU.Display.ParticleEmitter(redGPUContext, {
+        maxParticles: 2000,
+    });
+    testParticle.emission.rate = 200;
+    testParticle.lifetimeRange = [1.0, 2.0];
+    testParticle.speedRange = [1.0, 3.0];
+    testParticle.startSizeRange = [0.3, 0.7];
+    testParticle.endSizeRange = [0.0, 0.1];
+    testParticle.gravity = [0, -2.5, 0];
+    testParticle.drag = 0.3;
     testParticle.material.diffuseTexture = new RedGPU.Resource.BitmapTexture(
         redGPUContext,
         '../../assets/particle/particle2.png'

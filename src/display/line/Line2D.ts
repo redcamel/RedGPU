@@ -1,8 +1,8 @@
 import RedGPUContext from "../../context/RedGPUContext";
 import Geometry from "../../geometry/Geometry";
+import GPU_COMPARE_FUNCTION from "../../gpuConst/GPU_COMPARE_FUNCTION";
 import Primitive from "../../primitive/core/Primitive";
 import consoleAndThrowError from "../../utils/consoleAndThrowError";
-import LineMaterial from "./core/LineMaterial";
 import Line3D from "./Line3D";
 import LINE_TYPE from "./LINE_TYPE";
 import vertexModuleSource from "./shader/lineVertex.wgsl";
@@ -25,7 +25,6 @@ const VERTEX_SHADER_MODULE_NAME = 'VERTEX_MODULE_LINE_2D'
  * scene.addChild(line);
  * ```
  *
- * @see [Line2D Linear example](/RedGPU/examples/2d/line2D/linear/)
  * @category Line
  */
 class Line2D extends Line3D {
@@ -50,7 +49,8 @@ class Line2D extends Line3D {
      */
     constructor(redGPUContext: RedGPUContext, type: LINE_TYPE = LINE_TYPE.LINEAR, baseColor: string = '#fff') {
         super(redGPUContext, type, baseColor)
-        this._material = new LineMaterial(redGPUContext)
+        this.depthStencilState.depthWriteEnabled = false
+        this.depthStencilState.depthCompare = GPU_COMPARE_FUNCTION.ALWAYS
     }
 
     /**

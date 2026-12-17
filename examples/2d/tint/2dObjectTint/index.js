@@ -44,7 +44,7 @@ RedGPU.init(
 
         // 6. [KO] SpriteSheet2D 생성 및 틴트 적용
         // [EN] Create SpriteSheet2D and apply tint
-        const spriteSheetInfo = new RedGPU.Display.SpriteSheetInfo(redGPUContext, '../../../assets/spriteSheet/spriteSheet.png', 5, 3, 15, 0, true, 24);
+        const spriteSheetInfo = new RedGPU.Display.SpriteSheetInfo(redGPUContext, '../../../assets/spriteSheet/spriteSheet.png', 5, 3, {frameRate: 24});
         const spriteSheet2D = new RedGPU.Display.SpriteSheet2D(redGPUContext, spriteSheetInfo);
         spriteSheet2D.material.tint.setColorByRGBA(255, 128, 0, 1);
         scene.addChild(spriteSheet2D);

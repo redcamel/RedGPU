@@ -177,6 +177,6 @@ const scene = new RedGPU.Display.Scene ();
 
 ## 다음 단계
 
-빛이 물체에 가려져 생기는 그림자를 구현하고 씬에 사실적인 공간감을 부여하는 방법에 대해 알아봅니다.
+내장 재질로 표현하기 어려운 툰 셰이딩, 홀로그램, 디졸브 같은 커스텀 WGSL 효과를 직접 작성하는 `ShaderMaterial` 을 살펴봅니다.
 
-- **[그림자](./shadow.md)**
+- **[ShaderMaterial](./shader-material.md)**

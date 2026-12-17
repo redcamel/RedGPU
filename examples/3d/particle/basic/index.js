@@ -1,12 +1,12 @@
-import * as RedGPU from "../../../../dist/index.js?t=1796020228458";
-import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js?t=1796020228458";
+import * as RedGPU from "../../../../dist/index.js";
+import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js";
 
 /**
- * [KO] 파티클 기본 예제
- * [EN] Particle basic example
+ * [KO] Stateful GPU 파티클 기본 예제
+ * [EN] Stateful GPU particle basic example
  *
- * [KO] 기본적인 파티클 이미터를 생성하고 다양한 속성(수명, 위치, 회전, 크기 등)을 제어하는 방법을 보여줍니다.
- * [EN] Demonstrates how to create a basic particle emitter and control various properties (life, position, rotation, scale, etc.).
+ * [KO] WebGPU Compute Shader 기반 Stateful ParticleEmitter의 기본 물리(중력·저항), 방출 제어(Rate·Burst), Billboard/Mesh 모드, World/Local Space를 시연합니다.
+ * [EN] Demonstrates basic physics (gravity, drag), emission control (rate, burst), Billboard/Mesh modes, and World/Local Space of the Stateful GPU ParticleEmitter.
  */
 
 const canvas = document.createElement('canvas');
@@ -16,145 +16,158 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
-        controller.distance = 50;
+        controller.distance = 25;
+        controller.tilt = -20;
 
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
         redGPUContext.addView(view);
 
-        // [KO] IBL 및 스카이박스 설정
-        // [EN] Set up IBL and skybox
         const ibl = new RedGPU.Resource.IBL(
             redGPUContext,
             '../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr'
         );
         view.ibl = ibl;
-
         view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
         view.grid = true;
 
-        const {particleEmitter, particleContainer} = createParticleTest(redGPUContext, scene);
+        const {emitter, emitterOrigin} = createParticleScene(redGPUContext, scene);
+        const motionState = {moveOrigin: true};
 
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
-            // [KO] 이미터 컨테이너를 사인파 궤적으로 이동
-            // [EN] Move the emitter container along a sine-wave trajectory
-            particleContainer.x = Math.sin(time / 500) * 5;
-            particleContainer.y = Math.cos(time / 500) * 5;
-            particleContainer.z = Math.sin(time / 500) * 5;
+            if (motionState.moveOrigin) {
+                emitterOrigin.x = Math.sin(time * 0.0015) * 4;
+                emitterOrigin.y = 3 + Math.cos(time * 0.002) * 1.5;
+                emitterOrigin.z = Math.cos(time * 0.0015) * 4;
+            }
         });
 
-        renderTestPane(redGPUContext, particleEmitter);
+        renderTestPane(redGPUContext, emitter, motionState);
     },
     (failReason) => {
-        console.error("Initialization failed:", failReason);
-        const errorMessage = document.createElement("div");
+        console.error('Initialization failed:', failReason);
+        const errorMessage = document.createElement('div');
         errorMessage.innerHTML = failReason;
         document.body.appendChild(errorMessage);
     }
 );
 
-const createParticleTest = (redGPUContext, scene) => {
-    // [KO] 파티클 중심점 시각화용 빨간색 구체 컨테이너
-    // [EN] Red sphere container to visualize the particle origin
-    const particleContainer = new RedGPU.Display.Mesh(
+const createParticleScene = (redGPUContext, scene) => {
+    const emitterOrigin = new RedGPU.Display.Mesh(
         redGPUContext,
-        new RedGPU.Primitive.Sphere(redGPUContext),
-        new RedGPU.Material.ColorMaterial(redGPUContext, '#ff0000')
+        new RedGPU.Primitive.Sphere(redGPUContext, 0.35),
+        new RedGPU.Material.ColorMaterial(redGPUContext, '#ff4444')
     );
-    scene.addChild(particleContainer);
+    emitterOrigin.y = 3;
+    scene.addChild(emitterOrigin);
 
-    const particleEmitter = new RedGPU.Display.ParticleEmitter(redGPUContext);
-    particleContainer.addChild(particleEmitter);
+    const emitter = new RedGPU.Display.ParticleEmitter(redGPUContext, {maxParticles: 5000});
+    emitter.geometry = new RedGPU.Primitive.Box(redGPUContext);
+    emitter.emission.rate = 300;
+    emitter.material.diffuseTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/particle/particle2.png');
 
-    const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/particle/particle2.png');
-    particleEmitter.material.diffuseTexture = texture;
-    particleEmitter.material.blendColorState.dstFactor = RedGPU.GPU_BLEND_FACTOR.ONE;
+    emitterOrigin.addChild(emitter);
 
-    return {particleEmitter, particleContainer};
+    return {emitter, emitterOrigin};
 };
 
-const renderTestPane = (redGPUContext, particleEmitter) => {
+const renderTestPane = (redGPUContext, emitter, motionState) => {
     new RedGPUExampleHelper(redGPUContext, {
         gui: (pane) => {
-            const particleFolder = pane.addFolder({title: 'particle', expanded: true});
-            particleFolder.addBinding(particleEmitter, 'particleNum', {min: 0, max: 50000, step: 1});
+            const state = {
+                texture: '../../../assets/particle/particle2.png',
+                geometry: 'Box',
+                gravityY: emitter.gravity[1],
+                lifeMin: emitter.lifetimeRange[0],
+                lifeMax: emitter.lifetimeRange[1],
+                speedMin: emitter.speedRange[0],
+                speedMax: emitter.speedRange[1],
+                startSizeMax: emitter.startSizeRange[1],
+                endSizeMax: emitter.endSizeRange[1],
+            };
 
-            const assetFolder = pane.addFolder({title: 'geometry material', expanded: true});
-            assetFolder.addBinding(particleEmitter, 'useBillboard');
-            assetFolder.addBinding({texture: '../../../assets/particle/particle2.png'}, 'texture', {
+            const playbackFolder = pane.addFolder({title: 'Playback & Emission', expanded: true});
+            playbackFolder.addBinding(motionState, 'moveOrigin');
+            playbackFolder.addBinding(emitter.emission, 'rate', {min: 0, max: 5000, step: 10});
+            playbackFolder.addBinding(emitter.emission, 'duration', {min: 0.5, max: 15, step: 0.5});
+            playbackFolder.addBinding(emitter.emission, 'loop');
+            playbackFolder.addButton({title: 'Burst (500)'}).on('click', () => emitter.burst(500));
+            playbackFolder.addButton({title: 'Play'}).on('click', () => emitter.play());
+            playbackFolder.addButton({title: 'Pause'}).on('click', () => emitter.pause());
+            playbackFolder.addButton({title: 'Stop (Clear)'}).on('click', () => emitter.stop(true));
+            playbackFolder.addButton({title: 'Reset'}).on('click', () => emitter.reset());
+
+            const coreFolder = pane.addFolder({title: 'Core Settings', expanded: true});
+            coreFolder.addBinding(emitter, 'maxParticles', {min: 100, max: 50000, step: 100});
+            coreFolder.addBinding(emitter, 'simulationSpace', {
                 options: {
-                    texture0: '../../../assets/particle/particle2.png',
-                    texture1: '../../../assets/particle/particle.png',
+                    world: RedGPU.Display.PARTICLE_SIMULATION_SPACE.WORLD,
+                    local: RedGPU.Display.PARTICLE_SIMULATION_SPACE.LOCAL,
                 }
-            }).on('change', ev => {
-                particleEmitter.material.diffuseTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, ev.value);
             });
-            assetFolder.addBinding({geometry: 'Plane'}, 'geometry', {
-                options: {Plane: 'Plane', Box: 'Box', Sphere: 'Sphere'}
-            }).on('change', ev => {
-                particleEmitter.geometry = new RedGPU.Primitive[ev.value](redGPUContext);
+            const renderModeBinding = coreFolder.addBinding(emitter, 'renderMode', {
+                options: {
+                    billboard: RedGPU.Display.PARTICLE_RENDER_MODE.BILLBOARD,
+                    mesh: RedGPU.Display.PARTICLE_RENDER_MODE.MESH,
+                }
             });
+            const geometryBinding = coreFolder.addBinding(state, 'geometry', {
+                options: {Box: 'Box', Sphere: 'Sphere', Plane: 'Plane'}
+            });
+            geometryBinding.hidden = emitter.renderMode !== RedGPU.Display.PARTICLE_RENDER_MODE.MESH;
+            geometryBinding.on('change', (ev) => {
+                emitter.geometry = new RedGPU.Primitive[ev.value](redGPUContext);
+            });
+            renderModeBinding.on('change', (ev) => {
+                geometryBinding.hidden = ev.value !== RedGPU.Display.PARTICLE_RENDER_MODE.MESH;
+            });
+            const texturePreviewFrame = document.createElement('div');
+            texturePreviewFrame.className = 'texture-preview-frame';
+            const texturePreviewImg = document.createElement('img');
+            texturePreviewImg.className = 'texture-preview-img';
+            texturePreviewImg.src = state.texture;
+            texturePreviewFrame.appendChild(texturePreviewImg);
 
-            const lifeFolder = pane.addFolder({title: 'life', expanded: true});
-            lifeFolder.addBinding(particleEmitter, 'minLife', {min: 0, max: 10000, step: 1});
-            lifeFolder.addBinding(particleEmitter, 'maxLife', {min: 0, max: 10000, step: 1});
+            coreFolder.addBinding(emitter.material, 'blendMode', {
+                options: RedGPU.Display.PARTICLE_BLEND_MODE,
+            });
+            coreFolder.addBinding(state, 'texture', {
+                options: {
+                    particle2: '../../../assets/particle/particle2.png',
+                    particle: '../../../assets/particle/particle.png',
+                }
+            }).on('change', (ev) => {
+                texturePreviewImg.src = ev.value;
+                emitter.material.diffuseTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, ev.value);
+            });
+            coreFolder.element.querySelector('.tp-fldv_c')?.appendChild(texturePreviewFrame);
 
-            const posFolder = pane.addFolder({title: 'position', expanded: true});
-            posFolder.addBlade({view: 'separator'});
-            posFolder.addBinding(particleEmitter, 'minStartX', {min: -20, max: 20});
-            posFolder.addBinding(particleEmitter, 'maxStartX', {min: -20, max: 20});
-            posFolder.addBinding(particleEmitter, 'minEndX', {min: -20, max: 20});
-            posFolder.addBinding(particleEmitter, 'maxEndX', {min: -20, max: 20});
-            posFolder.addBinding(particleEmitter, 'easeX', {options: RedGPU.Display.PARTICLE_EASE});
-            posFolder.addBlade({view: 'separator'});
-            posFolder.addBinding(particleEmitter, 'minStartY', {min: -20, max: 20});
-            posFolder.addBinding(particleEmitter, 'maxStartY', {min: -20, max: 20});
-            posFolder.addBinding(particleEmitter, 'minEndY', {min: -20, max: 20});
-            posFolder.addBinding(particleEmitter, 'maxEndY', {min: -20, max: 20});
-            posFolder.addBinding(particleEmitter, 'easeY', {options: RedGPU.Display.PARTICLE_EASE});
-            posFolder.addBlade({view: 'separator'});
-            posFolder.addBinding(particleEmitter, 'minStartZ', {min: -20, max: 20});
-            posFolder.addBinding(particleEmitter, 'maxStartZ', {min: -20, max: 20});
-            posFolder.addBinding(particleEmitter, 'minEndZ', {min: -20, max: 20});
-            posFolder.addBinding(particleEmitter, 'maxEndZ', {min: -20, max: 20});
-            posFolder.addBinding(particleEmitter, 'easeZ', {options: RedGPU.Display.PARTICLE_EASE});
-
-            const rotFolder = pane.addFolder({title: 'rotation', expanded: true});
-            rotFolder.addBlade({view: 'separator'});
-            rotFolder.addBinding(particleEmitter, 'minStartRotationX', {min: 0, max: 360});
-            rotFolder.addBinding(particleEmitter, 'maxStartRotationX', {min: 0, max: 360});
-            rotFolder.addBinding(particleEmitter, 'minEndRotationX', {min: 0, max: 360});
-            rotFolder.addBinding(particleEmitter, 'maxEndRotationX', {min: 0, max: 360});
-            rotFolder.addBinding(particleEmitter, 'easeRotationX', {options: RedGPU.Display.PARTICLE_EASE});
-            rotFolder.addBlade({view: 'separator'});
-            rotFolder.addBinding(particleEmitter, 'minStartRotationY', {min: 0, max: 360});
-            rotFolder.addBinding(particleEmitter, 'maxStartRotationY', {min: 0, max: 360});
-            rotFolder.addBinding(particleEmitter, 'minEndRotationY', {min: 0, max: 360});
-            rotFolder.addBinding(particleEmitter, 'maxEndRotationY', {min: 0, max: 360});
-            rotFolder.addBinding(particleEmitter, 'easeRotationY', {options: RedGPU.Display.PARTICLE_EASE});
-            rotFolder.addBlade({view: 'separator'});
-            rotFolder.addBinding(particleEmitter, 'minStartRotationZ', {min: 0, max: 360});
-            rotFolder.addBinding(particleEmitter, 'maxStartRotationZ', {min: 0, max: 360});
-            rotFolder.addBinding(particleEmitter, 'minEndRotationZ', {min: 0, max: 360});
-            rotFolder.addBinding(particleEmitter, 'maxEndRotationZ', {min: 0, max: 360});
-            rotFolder.addBinding(particleEmitter, 'easeRotationZ', {options: RedGPU.Display.PARTICLE_EASE});
-
-            const scaleFolder = pane.addFolder({title: 'scale', expanded: true});
-            scaleFolder.addBlade({view: 'separator'});
-            scaleFolder.addBinding(particleEmitter, 'minStartScale', {min: 0, max: 5});
-            scaleFolder.addBinding(particleEmitter, 'maxStartScale', {min: 0, max: 5});
-            scaleFolder.addBinding(particleEmitter, 'minEndScale', {min: 0, max: 5});
-            scaleFolder.addBinding(particleEmitter, 'maxEndScale', {min: 0, max: 5});
-            scaleFolder.addBinding(particleEmitter, 'easeScale', {options: RedGPU.Display.PARTICLE_EASE});
-
-            const alphaFolder = pane.addFolder({title: 'alpha', expanded: true});
-            alphaFolder.addBlade({view: 'separator'});
-            alphaFolder.addBinding(particleEmitter, 'minStartAlpha', {min: 0, max: 1});
-            alphaFolder.addBinding(particleEmitter, 'maxStartAlpha', {min: 0, max: 1});
-            alphaFolder.addBinding(particleEmitter, 'minEndAlpha', {min: 0, max: 1});
-            alphaFolder.addBinding(particleEmitter, 'maxEndAlpha', {min: 0, max: 1});
-            alphaFolder.addBinding(particleEmitter, 'easeAlpha', {options: RedGPU.Display.PARTICLE_EASE});
+            const physicsFolder = pane.addFolder({title: 'Physics & Lifecycle', expanded: true});
+            physicsFolder.addBinding(state, 'gravityY', {min: -20, max: 20, step: 0.1}).on('change', (ev) => {
+                emitter.gravity = [0, ev.value, 0];
+            });
+            physicsFolder.addBinding(emitter, 'drag', {min: 0, max: 5, step: 0.05});
+            physicsFolder.addBinding(state, 'lifeMin', {min: 0.1, max: 10, step: 0.1}).on('change', () => {
+                emitter.lifetimeRange = [state.lifeMin, Math.max(state.lifeMax, state.lifeMin)];
+            });
+            physicsFolder.addBinding(state, 'lifeMax', {min: 0.1, max: 10, step: 0.1}).on('change', () => {
+                emitter.lifetimeRange = [Math.min(state.lifeMin, state.lifeMax), state.lifeMax];
+            });
+            physicsFolder.addBinding(state, 'speedMin', {min: 0, max: 20, step: 0.1}).on('change', () => {
+                emitter.speedRange = [state.speedMin, Math.max(state.speedMax, state.speedMin)];
+            });
+            physicsFolder.addBinding(state, 'speedMax', {min: 0, max: 20, step: 0.1}).on('change', () => {
+                emitter.speedRange = [Math.min(state.speedMin, state.speedMax), state.speedMax];
+            });
+            physicsFolder.addBinding(state, 'startSizeMax', {min: 0.05, max: 3, step: 0.05}).on('change', (ev) => {
+                emitter.startSizeRange = [ev.value * 0.5, ev.value];
+            });
+            physicsFolder.addBinding(state, 'endSizeMax', {min: 0, max: 3, step: 0.05}).on('change', (ev) => {
+                emitter.endSizeRange = [0, ev.value];
+            });
+            physicsFolder.addBinding(emitter, 'startAlpha', {min: 0, max: 1, step: 0.05});
+            physicsFolder.addBinding(emitter, 'endAlpha', {min: 0, max: 1, step: 0.05});
         }
     });
 };

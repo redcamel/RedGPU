@@ -1,15 +1,18 @@
 <p align="center">
-  <img src="examples/assets/logo/logo-128.png" alt="RedGPU Logo" width="84" />
+  <img src="https://redcamel.github.io/RedGPU/examples/assets/logo/logo-128.png" alt="RedGPU Logo" width="84" />
 </p>
 
 <h1 align="center">RedGPU</h1>
 
 <p align="center">
   <strong>TypeScript WebGPU 3D/2D graphics engine</strong><br/>
-  Built from the ground up for WebGPU — PBR, glTF 2.0 (23 extensions), Post-Effects, and Physics.
+  Built from the ground up for WebGPU — PBR, Custom WGSL, GPU Particles, glTF 2.0 (23 extensions), and Post-Effects.
 </p>
 
 <p align="center">
+  <a href="https://www.npmjs.com/package/redgpu">
+    <img src="https://img.shields.io/npm/v/redgpu?style=flat-square&logo=npm&label=npm" alt="npm Version" />
+  </a>
   <a href="https://github.com/redcamel/RedGPU/releases/latest">
     <img src="https://img.shields.io/github/v/release/redcamel/RedGPU?style=flat-square&logo=github&label=Release" alt="Latest Release" />
   </a>
@@ -31,6 +34,7 @@
   <a href="https://redcamel.github.io/RedGPU/examples/"><strong>🎮 Live Examples</strong></a> ·
   <a href="https://redcamel.github.io/RedGPU/manual/"><strong>📖 User Manual</strong></a> ·
   <a href="https://redcamel.github.io/RedGPU/manual/en/api/RedGPU-API/namespaces/RedGPU/README.html"><strong>📚 API Reference</strong></a> ·
+  <a href="https://www.npmjs.com/package/redgpu"><strong>📦 npm</strong></a> ·
   <a href="https://github.com/redcamel/RedGPU/releases"><strong>🚀 Releases</strong></a>
 </p>
 
@@ -41,7 +45,7 @@ directional shadows.
 
 <video controls src="https://github.com/user-attachments/assets/e46b2e21-3173-43fb-948f-a68f6fcfb424" width="100%"></video>
 
-### 📦 glTF 2.0 & PBR Showcase (V4.6.0)
+### 📦 glTF 2.0 & PBR Showcase
 
 23 official glTF 2.0 extensions, on-demand WASM decoders (Draco · Meshopt · KTX2), real-time material variants, and
 stabilized TAA transmission.
@@ -56,15 +60,28 @@ stabilized TAA transmission.
 |:----------------------------------------|:--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **Self-Contained ESM & On-Demand WASM** | Ships as a single ES module ready to run directly in the browser without a bundler. Heavy WASM decoders (Draco, Meshopt, KTX2 BasisU) load on demand (`+0 KB` core bundle overhead).                                                                                |
 | **glTF 2.0 (23 Extensions)**            | Full PBR extensions + `KHR_draco_mesh_compression`, `KHR`/`EXT_meshopt_compression`, `KHR_texture_basisu`, `KHR_materials_variants`, `KHR_animation_pointer`, `KHR_node_visibility`, `KHR_mesh_quantization`, Zero-Copy GLB parsing, and Zero-GC animation updates. |
-| **PBR & Lighting**                      | Metallic-Roughness, Clearcoat, Sheen, Iridescence, Anisotropy, Specular, 2-Pass Transmission & Volume, HDR IBL, Directional / Point / Spot lights, and shadow mapping.                                                                                              |
+| **PBR, Custom WGSL & Lighting**         | Metallic-Roughness, Clearcoat, Sheen, Iridescence, Anisotropy, Specular, 2-Pass Transmission & Volume, declarative custom WGSL `ShaderMaterial`, HDR IBL, Directional / Point / Spot lights, and shadow mapping.                                                    |
+| **GPU Particles & Dynamic Textures**    | WebGPU Compute `ParticleEmitter` (up to 200k particles, 8 emitter shapes, Flipbook, Soft Particle, 3D Curl Noise, Wind & Plane Collision), `RibbonTrail`, plus `DataTexture`, `CanvasTexture`, `VideoTexture`, and `RenderTargetTexture`.                           |
 | **Antialiasing & Post-Effects**         | TAA (with motion vectors & Kawase+Karis transmission downsampling), MSAA, FXAA, Bloom, Auto Exposure, Tone Mapping (Khronos PBR Neutral, ACES Filmic, Linear), SSAO, SSR, DoF, and custom post-effects.                                                             |
-| **Unified 3D & 2D Engine**              | Scene graph, GPU Instancing, LOD, Skinning & Morph targets, `TextField2D` / `TextField3D`, Sprites, Particle systems, Atmosphere, Water/Lake, and optional Rapier 3D physics plugin.                                                                                |
+| **Unified 3D & 2D Engine**              | Scene graph, GPU Instancing, LOD, Skinning & Morph targets, `View2D` Direct LDR Overlay, `TextField2D` / `TextField3D`, Sprites & SpriteSheets, Atmosphere, Water/Lake, and optional Rapier 3D physics plugin.                                                      |
 
 ---
 
 ## 🚀 Quick Start
 
-RedGPU ships as a single ES module that runs directly in any WebGPU-enabled browser — no bundler required.
+### Install via npm
+
+```bash
+npm install redgpu
+```
+
+```typescript
+import * as RedGPU from 'redgpu';
+```
+
+### Browser ESM (No Bundler Required)
+
+RedGPU also ships as a single ES module that runs directly in any WebGPU-enabled browser.
 
 ```html
 <canvas id="redgpu-canvas" style="width: 100vw; height: 100vh; display: block;"></canvas>
@@ -111,8 +128,8 @@ scene.addChild(loader.resultMesh);
 
 ## 🎮 Live Examples
 
-Explore hundreds of interactive WebGPU examples covering 3D/2D rendering, PBR, glTF 2.0, post-effects, atmosphere,
-water, and physics.
+Explore hundreds of interactive WebGPU examples covering 3D/2D rendering, GPU particles, custom WGSL shaders, render
+targets, PBR, glTF 2.0, post-effects, atmosphere, water, and physics.
 
 - [**Browse Live Examples →**](https://redcamel.github.io/RedGPU/examples/)
 - [**Read User Manual →**](https://redcamel.github.io/RedGPU/manual/)

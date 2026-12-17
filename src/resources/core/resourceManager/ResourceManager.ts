@@ -178,8 +178,28 @@ class ResourceManager extends RedGPUObject {
             vertexSourceInput, vertexSourceOutput, vertexSource
         ].join("\n"));
 
+        const vertexSourceOnlyFragmentPbr = vertexSource.replace(
+            'return output;',
+            `    output.uv1 = transformedUV;
+
+    // Scale calculations (KHR_materials_volume thickness/attenuation scaling)
+    let gu_localMatrix = gu_matrixList.localMatrix;
+    let nodeScaleX = length(gu_localMatrix[0].xyz);
+    let nodeScaleY = length(gu_localMatrix[1].xyz);
+    let nodeScaleZ = length(gu_localMatrix[2].xyz);
+    let volumeScaleX = length(gu_modelMatrix[0].xyz);
+    let volumeScaleY = length(gu_modelMatrix[1].xyz);
+    let volumeScaleZ = length(gu_modelMatrix[2].xyz);
+    output.localNodeScale_volumeScale = vec2<f32>(
+        pow(nodeScaleX * nodeScaleY * nodeScaleZ, 1.0 / 3.0),
+        pow(volumeScaleX * volumeScaleY * volumeScaleZ, 1.0 / 3.0)
+    );
+
+    return output;`
+        );
+
         this.#MESH_SHADER_INFO_ONLY_FRAGMENT_PBR = this.#wgslParser.parse('MESH_ONLY_FRAGMENT_PBR', [
-            vertexSourceInput, vertexSourcePbrOutput, vertexSource,].join("\n"));
+            vertexSourceInput, vertexSourcePbrOutput, vertexSourceOnlyFragmentPbr,].join("\n"));
 
         this.#MESH_SHADER_INFO_ONLY_VERTEX_PBR = this.#wgslParser.parse('MESH_ONLY_VERTEX_PBR', [
             vertexSourcePbrInput, vertexSourceOutput, vertexSource,].join("\n"));
@@ -878,7 +898,8 @@ class ResourceManager extends RedGPUObject {
             textureViewMap = new Map();
             this.#bitmapTextureViewCache.set(targetGPUTexture, textureViewMap);
         }
-        let effectiveDescriptor: GPUTextureViewDescriptor | undefined = viewDescriptor;
+        let effectiveDescriptor: GPUTextureViewDescriptor | undefined =
+            viewDescriptor || (!(texture instanceof GPUTexture) ? texture?.viewDescriptor : undefined);
         if (!effectiveDescriptor && targetGPUTexture) {
             if (targetGPUTexture.depthOrArrayLayers > 1) {
                 effectiveDescriptor = {

@@ -1,8 +1,10 @@
 import RedGPUContext from "../../../context/RedGPUContext";
 import PointLight from "../../../light/lights/PointLight";
-import VertexBuffer from "../../../resources/buffer/vertexBuffer/VertexBuffer";
 import RenderViewStateData from "../../view/core/RenderViewStateData";
 import ADrawDebuggerLight from "./ADrawDebuggerLight";
+
+const CIRCLE_SEGMENTS = 32;
+const POINT_MAX_LINES = CIRCLE_SEGMENTS * 3;
 
 /**
  * [KO] 점광원(`PointLight`)의 위치와 구형 반경(`radius`)을 3D 공간에 시각화하는 디버거 클래스입니다.
@@ -25,6 +27,11 @@ import ADrawDebuggerLight from "./ADrawDebuggerLight";
  * @category Debugger
  */
 class DrawDebuggerPointLight extends ADrawDebuggerLight<PointLight> {
+    #initialized: boolean = false;
+    #lastX: number = 0;
+    #lastY: number = 0;
+    #lastZ: number = 0;
+    #lastRadius: number = 0;
 
     /**
      * [KO] `DrawDebuggerPointLight` 인스턴스를 생성합니다.
@@ -38,7 +45,7 @@ class DrawDebuggerPointLight extends ADrawDebuggerLight<PointLight> {
      * [EN] Target point light object to debug
      */
     constructor(redGPUContext: RedGPUContext, target: PointLight) {
-        super(redGPUContext, target, '💡', [0, 255, 255], 51);
+        super(redGPUContext, target, '💡', [0, 255, 255], POINT_MAX_LINES);
     }
 
     /**
@@ -50,68 +57,42 @@ class DrawDebuggerPointLight extends ADrawDebuggerLight<PointLight> {
      * [EN] Render state data of the current view
      */
     render(renderViewStateData: RenderViewStateData): void {
-        const {lightDebugMesh, label, target} = this
-        if (!renderViewStateData.view.systemUniform_Vertex_UniformBindGroup) return
+        const {lightDebugMesh, label, target} = this;
+        if (!renderViewStateData.view.systemUniform_Vertex_UniformBindGroup) return;
         if (!target.enableDebugger) return;
-        this.#updateVertexDataFromTargetLight(target, lightDebugMesh.geometry.vertexBuffer);
 
+        const pos = target.position;
+        const wx = pos ? pos[0] : 0;
+        const wy = pos ? pos[1] : 0;
+        const wz = pos ? pos[2] : 0;
+        const radius = Math.max(0.1, Number.isFinite(target.radius) ? target.radius : 1);
 
-        label.setPosition(...target.position);
+        if (
+            !this.#initialized ||
+            Math.abs(wx - this.#lastX) >= 1e-4 ||
+            Math.abs(wy - this.#lastY) >= 1e-4 ||
+            Math.abs(wz - this.#lastZ) >= 1e-4 ||
+            Math.abs(radius - this.#lastRadius) >= 1e-4
+        ) {
+            this.#initialized = true;
+            this.#lastX = wx;
+            this.#lastY = wy;
+            this.#lastZ = wz;
+            this.#lastRadius = radius;
+            this.#rebuildGeometry(wx, wy, wz, radius);
+            label.setPosition(wx, wy, wz);
+        }
+
         lightDebugMesh.render(renderViewStateData);
     }
 
-    #updateVertexDataFromTargetLight(light: PointLight, vertexBuffer: VertexBuffer) {
-        const position = light.position || [0, 0, 0];
-        const radius = light.radius || 1.0;
-        const segments = 16;
-        const lines: number[][][] = [];
-        for (let i = 0; i < segments; i++) {
-            const angle1 = (i / segments) * Math.PI * 2;
-            const angle2 = ((i + 1) / segments) * Math.PI * 2;
-            const x1 = position[0] + Math.cos(angle1) * radius;
-            const y1 = position[1] + Math.sin(angle1) * radius;
-            const z1 = position[2];
-            const x2 = position[0] + Math.cos(angle2) * radius;
-            const y2 = position[1] + Math.sin(angle2) * radius;
-            const z2 = position[2];
-            lines.push([[x1, y1, z1], [x2, y2, z2]]);
-        }
-        for (let i = 0; i < segments; i++) {
-            const angle1 = (i / segments) * Math.PI * 2;
-            const angle2 = ((i + 1) / segments) * Math.PI * 2;
-            const x1 = position[0] + Math.cos(angle1) * radius;
-            const y1 = position[1];
-            const z1 = position[2] + Math.sin(angle1) * radius;
-            const x2 = position[0] + Math.cos(angle2) * radius;
-            const y2 = position[1];
-            const z2 = position[2] + Math.sin(angle2) * radius;
-            lines.push([[x1, y1, z1], [x2, y2, z2]]);
-        }
-        for (let i = 0; i < segments; i++) {
-            const angle1 = (i / segments) * Math.PI * 2;
-            const angle2 = ((i + 1) / segments) * Math.PI * 2;
-            const x1 = position[0];
-            const y1 = position[1] + Math.cos(angle1) * radius;
-            const z1 = position[2] + Math.sin(angle1) * radius;
-            const x2 = position[0];
-            const y2 = position[1] + Math.cos(angle2) * radius;
-            const z2 = position[2] + Math.sin(angle2) * radius;
-            lines.push([[x1, y1, z1], [x2, y2, z2]]);
-        }
-        const crossSize = radius * 0.2;
-        lines.push([
-            [position[0] - crossSize, position[1], position[2]],
-            [position[0] + crossSize, position[1], position[2]]
-        ]);
-        lines.push([
-            [position[0], position[1] - crossSize, position[2]],
-            [position[0], position[1] + crossSize, position[2]]
-        ]);
-        lines.push([
-            [position[0], position[1], position[2] - crossSize],
-            [position[0], position[1], position[2] + crossSize]
-        ]);
-        this.updateVertexBuffer(lines, vertexBuffer);
+    #rebuildGeometry(wx: number, wy: number, wz: number, radius: number): void {
+        this.beginLines();
+        // 3 orthogonal attenuation-range circles (XY, XZ, YZ)
+        this.pushRing(wx, wy, wz, 1, 0, 0, 0, 1, 0, radius, CIRCLE_SEGMENTS);
+        this.pushRing(wx, wy, wz, 1, 0, 0, 0, 0, 1, radius, CIRCLE_SEGMENTS);
+        this.pushRing(wx, wy, wz, 0, 1, 0, 0, 0, 1, radius, CIRCLE_SEGMENTS);
+        this.flushLines();
     }
 }
 

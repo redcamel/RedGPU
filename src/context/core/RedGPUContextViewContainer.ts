@@ -104,7 +104,7 @@ class RedGPUContextViewContainer {
         const length = this.#viewList.length;
         const indexIsOutOfBounds = length < index;
         if (indexIsOutOfBounds) index = length;
-        this.#viewList[index] = view
+        this.#viewList.splice(index, 0, view);
     }
 
     /**

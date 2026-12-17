@@ -16,6 +16,34 @@ const MANAGED_STATE_KEY = 'managedCubeTextureState'
 export type CubeSrcInfo = string[] | { srcList: string[], cacheKey: string }
 
 /**
+ * [KO] `CubeTexture` 생성자 옵션 인터페이스입니다.
+ * [EN] Options interface for the `CubeTexture` constructor.
+ * @category Texture
+ */
+export interface CubeTextureOptions {
+    /**
+     * [KO] 밉맵 생성 여부 (기본값: `true`)
+     * [EN] Whether to generate mipmaps (default: `true`)
+     */
+    useMipMap?: boolean;
+    /**
+     * [KO] 로드 완료 콜백
+     * [EN] Load completion callback
+     */
+    onLoad?: (cubeTextureInstance?: CubeTexture) => void;
+    /**
+     * [KO] 로드 실패 콜백
+     * [EN] Load error callback
+     */
+    onError?: (error: Error) => void;
+    /**
+     * [KO] GPU 텍스처 픽셀 포맷 (기본값: 선호 캔버스 포맷의 `-srgb`)
+     * [EN] GPU texture pixel format (default: preferred canvas format with `-srgb`)
+     */
+    format?: GPUTextureFormat;
+}
+
+/**
  * [KO] 6면(+X, -X, +Y, -Y, +Z, -Z) 이미지를 로드하여 GPU 큐브맵(`cube`) 텍스처로 관리하는 클래스입니다.
  * [EN] Class that loads 6 face (+X, -X, +Y, -Y, +Z, -Z) images and manages them as a GPU cubemap (`cube`) texture.
  *
@@ -63,9 +91,11 @@ class CubeTexture extends ManagementResourceBase {
      * const cubeTexture = new RedGPU.Resource.CubeTexture(
      *     redGPUContext,
      *     ['px.png', 'nx.png', 'py.png', 'ny.png', 'pz.png', 'nz.png'],
-     *     true,
-     *     (loadedTexture) => {
-     *         console.log('CubeTexture loaded:', loadedTexture);
+     *     {
+     *         useMipMap: true,
+     *         onLoad: (loadedTexture) => {
+     *             console.log('CubeTexture loaded:', loadedTexture);
+     *         }
      *     }
      * );
      * ```
@@ -76,28 +106,22 @@ class CubeTexture extends ManagementResourceBase {
      * @param srcList -
      * [KO] 6면 큐브 텍스처 소스 정보 (URL 배열 또는 캐시 키 포함 객체)
      * [EN] 6-face cube texture source information (array of URLs or object with cache key)
-     * @param useMipMap -
-     * [KO] 밉맵 생성 여부 (기본값: `true`)
-     * [EN] Whether to generate mipmaps (default: `true`)
-     * @param onLoad -
-     * [KO] 로드 완료 시 호출될 콜백 함수
-     * [EN] Callback function called when loading completes
-     * @param onError -
-     * [KO] 로드 실패 시 호출될 콜백 함수
-     * [EN] Callback function called when loading fails
-     * @param format -
-     * [KO] GPU 텍스처 픽셀 포맷 (기본값: 선호 캔버스 포맷의 `-srgb`)
-     * [EN] GPU texture pixel format (default: preferred canvas format with `-srgb`)
+     * @param options -
+     * [KO] 밉맵, 콜백, 포맷 설정 옵션
+     * [EN] Options for mipmaps, callbacks, and format
      */
     constructor(
         redGPUContext: RedGPUContext,
         srcList: CubeSrcInfo,
-        useMipMap: boolean = true,
-        onLoad?: (cubeTextureInstance?: CubeTexture) => void,
-        onError?: (error: Error) => void,
-        format?: GPUTextureFormat
+        options?: CubeTextureOptions
     ) {
         super(redGPUContext, MANAGED_STATE_KEY);
+        const {
+            useMipMap = true,
+            onLoad,
+            onError,
+            format
+        } = options || {};
         this.#onLoad = onLoad
         this.#onError = onError
         this.#useMipmap = useMipMap

@@ -13,7 +13,8 @@ order: 5
 1. **[Light](./light.md)** : 다양한 광원의 종류와 조명 관리자 (`LightManager`) 사용법
 2. **[Phong Material](./phong-material.md)** : 빛에 반응하는 사실적인 재질의 속성 학습
 3. **[PBR Material](./pbr-material.md)** : 물리 기반 렌더링 (PBR) 재질 시스템 이해
-4. **[Shadow](./shadow.md)** : 그림자 생성 원리와 품질 설정
+4. **[ShaderMaterial](./shader-material.md)** : 커스텀 WGSL 프래그먼트 셰이더 재질 구성
+5. **[Shadow](./shadow.md)** : 그림자 생성 원리와 품질 설정
 
 ---
 

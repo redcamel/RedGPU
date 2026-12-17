@@ -662,21 +662,52 @@ class RedGPUContext extends RedGPUContextViewContainer {
                     }
             )
             const listener = (e: any) => {
-                const eventTypeForDevice = eventMap[e.type]
-                this.viewList.forEach((view: View3D) => {
-                    if (this.detector.isMobile && e instanceof TouchEvent && e.touches.length > 0) {
-                        view.pickingManager.mouseX = e.touches[0].clientX - view.pixelRectObject.x;
-                        view.pickingManager.mouseY = e.touches[0].clientY - view.pixelRectObject.y;
-                    } else if (e instanceof MouseEvent) {
-                        view.pickingManager.mouseX = e.offsetX - view.pixelRectObject.x;
-                        view.pickingManager.mouseY = e.offsetY - view.pixelRectObject.y;
+                const eventTypeForDevice = eventMap[e.type];
+                const scale = (window.devicePixelRatio || 1) * (this.renderScale || 1);
+                const {viewList} = this;
+                const isTouchEvent = this.detector.isMobile && typeof TouchEvent !== 'undefined' && e instanceof TouchEvent && e.touches.length > 0;
+                const isMouseEvent = e instanceof MouseEvent;
+                let touchCanvasX = 0;
+                let touchCanvasY = 0;
+                if (isTouchEvent) {
+                    const rect = this.#htmlCanvas.getBoundingClientRect();
+                    touchCanvasX = e.touches[0].clientX - rect.left;
+                    touchCanvasY = e.touches[0].clientY - rect.top;
+                }
+                for (let i = 0, len = viewList.length; i < len; i++) {
+                    const view = viewList[i] as View3D;
+                    const {pixelRectArray} = view;
+                    if (isTouchEvent) {
+                        view.pickingManager.mouseX = touchCanvasX - pixelRectArray[0] / scale;
+                        view.pickingManager.mouseY = touchCanvasY - pixelRectArray[1] / scale;
+                    } else if (isMouseEvent) {
+                        view.pickingManager.mouseX = e.offsetX - pixelRectArray[0] / scale;
+                        view.pickingManager.mouseY = e.offsetY - pixelRectArray[1] / scale;
                     }
+                    const eventPayload: any = {
+                        type: eventTypeForDevice,
+                        nativeEvent: e,
+                        clientX: isMouseEvent ? e.clientX : (e.touches?.[0]?.clientX ?? 0),
+                        clientY: isMouseEvent ? e.clientY : (e.touches?.[0]?.clientY ?? 0),
+                        offsetX: isMouseEvent ? e.offsetX : 0,
+                        offsetY: isMouseEvent ? e.offsetY : 0,
+                        screenX: isMouseEvent ? e.screenX : (e.touches?.[0]?.screenX ?? 0),
+                        screenY: isMouseEvent ? e.screenY : (e.touches?.[0]?.screenY ?? 0),
+                        pageX: isMouseEvent ? e.pageX : (e.touches?.[0]?.pageX ?? 0),
+                        pageY: isMouseEvent ? e.pageY : (e.touches?.[0]?.pageY ?? 0),
+                        button: isMouseEvent ? e.button : 0,
+                        buttons: isMouseEvent ? e.buttons : 0,
+                        ctrlKey: e.ctrlKey,
+                        shiftKey: e.shiftKey,
+                        altKey: e.altKey,
+                        metaKey: e.metaKey,
+                    };
                     if (eventTypeForDevice === PICKING_EVENT_TYPE.CLICK) {
-                        view.pickingManager.lastMouseClickEvent = {...e, type: eventTypeForDevice}
+                        view.pickingManager.lastMouseClickEvent = eventPayload
                     } else {
-                        view.pickingManager.lastMouseEvent = {...e, type: eventTypeForDevice}
+                        view.pickingManager.lastMouseEvent = eventPayload
                     }
-                })
+                }
             }
             this.#htmlCanvas.addEventListener(eventName, listener)
             this.#canvasListeners.push({eventName, listener})
@@ -707,9 +738,14 @@ class RedGPUContext extends RedGPUContextViewContainer {
 
     #configure() {
         const presentationFormat: GPUTextureFormat = navigator.gpu.getPreferredCanvasFormat();
+        const srgbFormat: GPUTextureFormat = presentationFormat.endsWith('-srgb')
+            ? presentationFormat
+            : `${presentationFormat}-srgb` as GPUTextureFormat;
+        const viewFormats: GPUTextureFormat[] = srgbFormat !== presentationFormat ? [srgbFormat] : [];
         this.#configurationDescription = {
             device: this.#gpuDevice,
             format: presentationFormat,
+            viewFormats,
             alphaMode: this.#alphaMode,
         };
         this.#gpuContext.configure(this.#configurationDescription);

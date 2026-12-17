@@ -1,5 +1,5 @@
 import keepLog from "../../../utils/keepLog";
-import {Accessor, GLTF, MeshPrimitive} from "../GLTF";
+import {Accessor, GLTF, GLTFComponentType, KHRDracoMeshCompression, MeshPrimitive} from "../GLTF";
 
 const DRACO_CDN_BASE = 'https://www.gstatic.com/draco/versioned/decoders/1.5.9/';
 
@@ -7,15 +7,12 @@ const DRACO_JS_CDN_URL = `${DRACO_CDN_BASE}draco_wasm_wrapper.js`;
 const DRACO_WASM_CDN_URL = `${DRACO_CDN_BASE}draco_decoder.wasm`;
 
 /**
- * [KO] `KHR_draco_mesh_compression` 프리미티브 확장 스키마 인터페이스입니다.
- * [EN] Schema interface for the `KHR_draco_mesh_compression` primitive extension.
+ * [KO] `KHR_draco_mesh_compression` 프리미티브 확장 스키마 타입 별칭입니다.
+ * [EN] Type alias for the `KHR_draco_mesh_compression` primitive extension schema.
  *
  * @category GLTF
  */
-export interface DracoPrimitiveExtension {
-    bufferView: number;
-    attributes: Record<string, number>;
-}
+export type DracoPrimitiveExtension = KHRDracoMeshCompression;
 
 const COMPONENT_TYPE_META: Record<number, {
     dracoKey: string;
@@ -76,8 +73,7 @@ export const hasDracoCompression = (gltfData: GLTF): boolean => {
  * [EN] Extracts the `KHR_draco_mesh_compression` extension from a mesh primitive.
  */
 export const getDracoExtension = (primitive: MeshPrimitive): DracoPrimitiveExtension | null => {
-    const ext = primitive?.extensions?.KHR_draco_mesh_compression;
-    return ext ? (ext as DracoPrimitiveExtension) : null;
+    return primitive?.extensions?.KHR_draco_mesh_compression ?? null;
 };
 
 /**
@@ -193,7 +189,7 @@ export const applyDecodedDracoPrimitives = (
         accessorIndex: number,
         bytes: Uint8Array,
         count: number,
-        componentType?: number
+        componentType?: GLTFComponentType
     ): number => {
         const bufferViewIndex = registerDecodedBufferView(gltfData, bufferDataViews, bytes);
         let targetIndex = accessorIndex;

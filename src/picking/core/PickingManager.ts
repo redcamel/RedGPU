@@ -54,6 +54,9 @@ class PickingManager extends RedGPUObject {
     #castingList: (Mesh | InstancingMesh)[] = []
     #mouseX: number = 0
     #mouseY: number = 0
+    #readMouseX: number = 0
+    #readMouseY: number = 0
+    #hasPendingRead: boolean = false
     #prevPickingEvent: PickingEvent
     #prevOverTarget: Mesh
     #videoMemorySize: number = 0
@@ -272,30 +275,41 @@ class PickingManager extends RedGPUObject {
             const renderScale = redGPUContext.renderScale;
             const combinedScale = dpr * renderScale;
 
-            const x = this.#mouseX;
-            const y = this.#mouseY;
+            const x = this.#readMouseX;
+            const y = this.#readMouseY;
 
             const physicalX = x * combinedScale;
             const physicalY = y * combinedScale;
 
-            if (physicalX >= 0 && physicalX < pixelRectArray[2] && physicalY >= 0 && physicalY < pixelRectArray[3] && this.#readPixelBuffer) {
+            if (this.#hasPendingRead && physicalX >= 0 && physicalX < pixelRectArray[2] && physicalY >= 0 && physicalY < pixelRectArray[3] && this.#readPixelBuffer) {
+                this.#hasPendingRead = false;
+                const capturedMouseEvent = this.lastMouseEvent;
+                const capturedClickEvent = this.lastMouseClickEvent;
+                this.lastMouseEvent = null;
+                this.lastMouseClickEvent = null;
                 const pickingTable = this.#createPickingTable();
+                this.resetCastingList();
                 this.#isReading = true;
                 try {
                     const uint32Color = await this.#getUint32Color(this.#readPixelBuffer);
                     if (uint32Color) {
-                        this.#processClickEvent(uint32Color, x, y, time, pickingTable);
-                        this.#processEvent(uint32Color, x, y, time, pickingTable);
+                        this.#processClickEvent(uint32Color, x, y, time, pickingTable, capturedClickEvent);
+                        this.#processEvent(uint32Color, x, y, time, pickingTable, capturedMouseEvent);
                     } else {
                         this.#resetEvent();
                     }
                 } finally {
                     this.#isReading = false;
                 }
+            } else {
+                this.#hasPendingRead = false;
+                if (this.#prevPickingEvent) {
+                    this.#resetEvent();
+                }
+                this.lastMouseEvent = null;
+                this.lastMouseClickEvent = null;
+                this.resetCastingList();
             }
-            this.lastMouseEvent = null;
-            this.lastMouseClickEvent = null;
-            this.resetCastingList()
         }
     }
 
@@ -337,8 +351,13 @@ class PickingManager extends RedGPUObject {
         const physicalY = Math.floor(y * combinedScale);
 
         if (physicalX < 0 || physicalX >= pixelRectArray[2] || physicalY < 0 || physicalY >= pixelRectArray[3]) {
+            this.#hasPendingRead = false;
             return;
         }
+
+        this.#readMouseX = x;
+        this.#readMouseY = y;
+        this.#hasPendingRead = true;
 
         if (!this.#readPixelBuffer) {
             this.#readPixelBuffer = gpuDevice.createBuffer({
@@ -382,7 +401,7 @@ class PickingManager extends RedGPUObject {
     #createPickingEvent(uint32Color, mouseX, mouseY, tMesh, time, eventType, nativeEvent) {
         const isView2D = this.#view.rawCamera.constructor.name === 'Camera2D';
         const raycaster = isView2D ? this.#raycaster2D : this.#raycaster3D;
-        raycaster.setFromCamera(this.#mouseX, this.#mouseY, this.#view as any);
+        raycaster.setFromCamera(mouseX, mouseY, this.#view as any);
         let hit;
         if (tMesh) {
             const intersects = raycaster.intersectObject(tMesh);
@@ -395,19 +414,19 @@ class PickingManager extends RedGPUObject {
         return pickingEvent;
     }
 
-    #processClickEvent = (uint32Color: number, mouseX: number, mouseY: number, time: number, pickingTable: {}) => {
+    #processClickEvent = (uint32Color: number, mouseX: number, mouseY: number, time: number, pickingTable: {}, clickEvent: MouseEvent | null) => {
         const tMesh = pickingTable[uint32Color];
-        const eventType = this.lastMouseClickEvent?.type;
+        const eventType = clickEvent?.type;
         if (eventType === PICKING_EVENT_TYPE.CLICK) {
-            const pickingEvent = this.#createPickingEvent(uint32Color, mouseX, mouseY, tMesh, time, eventType, this.lastMouseClickEvent);
+            const pickingEvent = this.#createPickingEvent(uint32Color, mouseX, mouseY, tMesh, time, eventType, clickEvent);
             this.#fireEvent(eventType, pickingEvent);
         }
     }
-    #processEvent = (uint32Color: number, mouseX: number, mouseY: number, time: number, pickingTable: {}) => {
+    #processEvent = (uint32Color: number, mouseX: number, mouseY: number, time: number, pickingTable: {}, mouseEvent: MouseEvent | null) => {
         const tMesh = pickingTable[uint32Color];
-        const eventType = this.lastMouseEvent?.type;
+        const eventType = mouseEvent?.type;
         if (eventType) {
-            const pickingEvent = this.#createPickingEvent(uint32Color, mouseX, mouseY, tMesh, time, eventType, this.lastMouseEvent);
+            const pickingEvent = this.#createPickingEvent(uint32Color, mouseX, mouseY, tMesh, time, eventType, mouseEvent);
             if (this.#prevPickingEvent) {
                 pickingEvent.movementX = mouseX - this.#prevPickingEvent.mouseX;
                 pickingEvent.movementY = mouseY - this.#prevPickingEvent.mouseY;

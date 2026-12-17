@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <meta content="#0a0a0b" name="theme-color">
+    <title>Particle Flipbook Animation | RedGPU Examples</title>
+    <meta content="Demonstrates Flipbook sprite sheet animation with 2-frame blending on GPU particles."
+          name="description">
+    <link href="../../../assets/logo/favicon.ico" rel="icon" type="image/x-icon">
+    <link href="../../../assets/css/example.css" rel="stylesheet">
+    <style>
+        .sheet-preview {
+            margin: 6px 6px 2px;
+            padding: 6px;
+            background: rgba(5, 7, 12, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 6px;
+            font-family: monospace;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 10.5px;
+        }
+
+        .sheet-preview-title {
+            margin-bottom: 5px;
+        }
+
+        .sheet-preview-frame {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            margin: 0 auto;
+            background: #05070c;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .sheet-preview-img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .sheet-preview-grid {
+            position: absolute;
+            inset: 0;
+            background-image: linear-gradient(to right, rgba(255, 255, 255, 0.22) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.22) 1px, transparent 1px);
+            background-size: 25% 25%;
+        }
+    </style>
+    <script src="./index.js" type="module"></script>
+</head>
+<body>
+</body>
+</html>

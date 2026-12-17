@@ -27,7 +27,7 @@ function defineVector(propertyKey: string, initValue: number[]) {
     const symbol = Symbol(propertyKey);
     return {
         get: function (): number[] {
-            if (this[symbol] === undefined) this[symbol] = initValue
+            if (this[symbol] === undefined) this[symbol] = initValue.slice()
             return this[symbol]
         },
         set: createSetter(propertyKey, symbol),

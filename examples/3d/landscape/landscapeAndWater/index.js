@@ -94,20 +94,10 @@ RedGPU.init(
         lake.y = 139.2;
         lake.material.normalTexture = new RedGPU.Resource.BitmapTexture(
             redGPUContext,
-            '../../../assets/water/lake_normal.png',
-            true,
-            null,
-            null,
-            'rgba8unorm'
-        );
+            '../../../assets/water/lake_normal.png', {format: 'rgba8unorm'});
         lake.material.normalDetailTexture = new RedGPU.Resource.BitmapTexture(
             redGPUContext,
-            '../../../assets/water/lake_normal_detail.png',
-            true,
-            null,
-            null,
-            'rgba8unorm'
-        );
+            '../../../assets/water/lake_normal_detail.png', {format: 'rgba8unorm'});
         scene.addWater(lake);
 
         const testPane = renderTestPane({

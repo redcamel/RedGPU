@@ -2,6 +2,7 @@ import {mat4} from "gl-matrix";
 import {OrthographicCamera} from "../../camera";
 import RedGPUContext from "../../context/RedGPUContext";
 import Geometry from "../../geometry/Geometry";
+import GPU_COMPARE_FUNCTION from "../../gpuConst/GPU_COMPARE_FUNCTION";
 import {ABaseMaterial} from "../../material/core";
 import Primitive from "../../primitive/core/Primitive";
 import DrawBufferManager, {DrawCommandSlot} from "../../renderer/core/DrawBufferManager";
@@ -43,10 +44,6 @@ interface Mesh {
      * [EN] Whether to receive shadows
      */
     receiveShadow: boolean
-    /**
-     * [KO] TAA 지터(Jitter) 비활성화 여부
-     * [EN] Whether to disable TAA jitter
-     */
 
     /**
      * [KO] 변위 텍스처(Displacement Texture) 사용 여부
@@ -59,6 +56,10 @@ interface Mesh {
      */
     isInstanceofMesh: boolean
 }
+
+const LOOKAT_EYE = new Float32Array(3);
+const LOOKAT_TARGET = new Float32Array(3);
+const LOOKAT_ROT = [0, 0, 0];
 
 interface LODGPURenderInfo {
     vertexUniformBindGroup: GPUBindGroup;
@@ -152,6 +153,7 @@ class Mesh extends MeshBase {
     #renderBundle_LODList: GPURenderBundle[][] = [];
     #prevSystemBindGroupList: GPUBindGroup[] = [];
     #prevFragmentBindGroup: GPUBindGroup;
+    #prevIsDirect2DOverlay: boolean = false;
     #drawCommandSlot: DrawCommandSlot | null = null;
     #drawCommandSlot_LODList: DrawCommandSlot[] = [];
     #drawBufferManager: DrawBufferManager | null = null;
@@ -906,17 +908,24 @@ class Mesh extends MeshBase {
      * [EN] Target Z coordinate (ignored if targetX is an array)
      */
     lookAt(targetX: number | [number, number, number], targetY?: number, targetZ?: number): void {
-        let tPosition = [];
-        let tRotation = [];
-        tPosition[0] = targetX;
-        tPosition[1] = targetY;
-        tPosition[2] = targetZ;
+        if (Array.isArray(targetX)) {
+            LOOKAT_TARGET[0] = targetX[0];
+            LOOKAT_TARGET[1] = targetX[1];
+            LOOKAT_TARGET[2] = targetX[2];
+        } else {
+            LOOKAT_TARGET[0] = targetX;
+            LOOKAT_TARGET[1] = targetY ?? 0;
+            LOOKAT_TARGET[2] = targetZ ?? 0;
+        }
+        LOOKAT_EYE[0] = this.#x;
+        LOOKAT_EYE[1] = this.#y;
+        LOOKAT_EYE[2] = this.#z;
         mat4.identity(this.localMatrix);
-        mat4.targetTo(this.localMatrix, [this.#x, this.#y, this.#z], tPosition, up);
-        tRotation = mat4ToEuler(this.localMatrix, []);
-        this.rotationX = tRotation[0] * 180 / Math.PI;
-        this.rotationY = tRotation[1] * 180 / Math.PI;
-        this.rotationZ = tRotation[2] * 180 / Math.PI;
+        mat4.targetTo(this.localMatrix, LOOKAT_EYE, LOOKAT_TARGET, up);
+        mat4ToEuler(this.localMatrix, LOOKAT_ROT);
+        this.rotationX = LOOKAT_ROT[0] * 180 / Math.PI;
+        this.rotationY = LOOKAT_ROT[1] * 180 / Math.PI;
+        this.rotationZ = LOOKAT_ROT[2] * 180 / Math.PI;
     }
 
     /**
@@ -1026,6 +1035,7 @@ class Mesh extends MeshBase {
         const {
             view,
             isScene2DMode,
+            isDirect2DOverlay,
             frustumPlanes,
             dirtyVertexUniformFromMaterial,
             useDistanceCulling,
@@ -1048,11 +1058,20 @@ class Mesh extends MeshBase {
         let dirtyOpacityForChildren
         let currentDirtyPipeline = this.dirtyPipeline
         const {skinInfo} = this.animationInfo
+        if (this.#prevIsDirect2DOverlay !== isDirect2DOverlay) {
+            currentDirtyPipeline = true
+            this.#prevIsDirect2DOverlay = isDirect2DOverlay
+        }
         if (isScene2DMode) {
             this.#z = 0
             this.#pivotZ = 0
             if (this.depthStencilState.depthWriteEnabled) {
                 this.depthStencilState.depthWriteEnabled = false
+                currentDirtyPipeline = true
+            }
+            if (this.depthStencilState.depthCompare !== GPU_COMPARE_FUNCTION.ALWAYS) {
+                this.depthStencilState.depthCompare = GPU_COMPARE_FUNCTION.ALWAYS
+                currentDirtyPipeline = true
             }
         }
         if (this.dirtyTransform) {
@@ -1161,7 +1180,7 @@ class Mesh extends MeshBase {
                                 ? (
                                     parent?.modelMatrix
                                         ? (b0 = -this.#pivotX, b1 = -this.#pivotY, b2 = -this.#pivotZ, b3 = 1)
-                                        : (b0 = -this.#pivotX / aX, b1 = -this.#pivotY / aY, b2 = -this.#pivotZ, b3 = 1)
+                                        : (b0 = sX !== 0 ? -this.#pivotX / sX : 0, b1 = sY !== 0 ? -this.#pivotY / sY : 0, b2 = -this.#pivotZ, b3 = 1)
                                 )
                                 :
                                 (b0 = -this.#pivotX, b1 = -this.#pivotY, b2 = -this.#pivotZ, b3 = 1)),
@@ -1250,7 +1269,7 @@ class Mesh extends MeshBase {
                 const {rawCamera} = view
                 const combinedAABB = aabb;
 
-                const isIsometricController = rawCamera.constructor.name === 'IsometricController';
+                const isIsometricController = view.camera?.constructor?.name === 'IsometricController';
 
                 if (isIsometricController) {
                     const {centerX, centerY, centerZ, geometryRadius: radius} = combinedAABB;
@@ -1576,16 +1595,17 @@ class Mesh extends MeshBase {
                     }
 
                     renderViewStateData.renderResults.numDrawCalls++
+                    const particleInstanceCount = this['isParticleEmitter'] ? (this['maxParticles'] || 1) : 1
                     if (currentGeometry.indexBuffer) {
                         const {indexBuffer} = currentGeometry
                         const {indexCount, triangleCount} = indexBuffer
-                        renderViewStateData.renderResults.numTriangles += triangleCount
-                        renderViewStateData.renderResults.numPoints += indexCount
+                        renderViewStateData.renderResults.numTriangles += triangleCount * particleInstanceCount
+                        renderViewStateData.renderResults.numPoints += indexCount * particleInstanceCount
                     } else {
                         const {vertexBuffer} = currentGeometry
                         const {vertexCount, triangleCount} = vertexBuffer
-                        renderViewStateData.renderResults.numTriangles += triangleCount;
-                        renderViewStateData.renderResults.numPoints += vertexCount
+                        renderViewStateData.renderResults.numTriangles += triangleCount * particleInstanceCount;
+                        renderViewStateData.renderResults.numPoints += vertexCount * particleInstanceCount
                     }
                     let renderBundle = this.#renderBundleList[viewIndex];
                     {
@@ -1652,12 +1672,17 @@ class Mesh extends MeshBase {
                     }
                     if (currentMaterial.isDebuggerMaterial) {
                         bundleListDebuggerLayer[bundleListDebuggerLayer.length] = renderBundle
+                    } else if (isScene2DMode) {
+                        bundleListBasicList[bundleListBasicList.length] = renderBundle
                     } else if (currentMaterial.use2PathRender) {
                         bundleListRender2PathLayer[bundleListRender2PathLayer.length] = renderBundle
                         // @ts-ignore
                         renderBundle.mesh = this
-                    } else if (this['isInstanceofParticle']) {
+                    } else if (this['isParticleEmitter']) {
                         bundleListParticleLayer[bundleListParticleLayer.length] = renderBundle
+                        if (currentMaterial['softParticleDistance'] > 0) {
+                            renderViewStateData.hasSoftParticle = true
+                        }
                     } else if (currentMaterial.transparent) {
                         bundleListTransparentLayer[bundleListTransparentLayer.length] = renderBundle
                         // @ts-ignore
@@ -1750,6 +1775,11 @@ class Mesh extends MeshBase {
      * [EN] Destroys the Mesh instance and immediately releases the allocated draw command slots, global buffer slots, and resources.
      */
     destroy() {
+        if (this.#drawDebugger) {
+            this.#drawDebugger.destroy();
+            this.#drawDebugger = null;
+            this.#enableDebugger = false;
+        }
         if (this.#enableWaterInteraction) {
             LakeInteractionRegistry.unregister(this);
             this.#enableWaterInteraction = false;
@@ -1913,6 +1943,10 @@ class Mesh extends MeshBase {
         const {fragmentUniformBindGroup} = material.gpuRenderInfo
         this.#setDrawBuffer(geometry, lodIndex)
         const isLOD = lodIndex !== null
+        const presentationFormat = navigator.gpu.getPreferredCanvasFormat()
+        const srgbFormat: GPUTextureFormat = presentationFormat.endsWith('-srgb')
+            ? presentationFormat
+            : `${presentationFormat}-srgb` as GPUTextureFormat
         const bundleEncoder = gpuDevice.createRenderBundleEncoder({
             ...(material.isDebuggerMaterial
                 ? {
@@ -1920,7 +1954,12 @@ class Mesh extends MeshBase {
                     depthStencilFormat: 'depth32float' as GPUTextureFormat,
                     sampleCount: 1
                 }
-                : view.basicRenderBundleEncoderDescriptor),
+                : renderViewStateData.isDirect2DOverlay
+                    ? {
+                        colorFormats: [srgbFormat] as GPUTextureFormat[],
+                        sampleCount: 1
+                    }
+                    : view.basicRenderBundleEncoderDescriptor),
             label: this.uuid,
         })
         if (isLOD) {
@@ -1938,12 +1977,9 @@ class Mesh extends MeshBase {
 
         bundleEncoder.setPipeline(pipeline)
         bundleEncoder.setVertexBuffer(0, gpuBuffer)
-        // @ts-ignore
-        if (this.particleBuffers?.length) {
-            // @ts-ignore
-            this.particleBuffers.forEach((v, index) => {
-                bundleEncoder.setVertexBuffer(index + 1, v)
-            })
+        const particleInstanceBuffer: GPUBuffer | null | undefined = this['particleInstanceBuffer']
+        if (particleInstanceBuffer) {
+            bundleEncoder.setVertexBuffer(1, particleInstanceBuffer)
         }
         bundleEncoder.setBindGroup(0, material.isDebuggerMaterial ? view.systemUniform_Debugger_UniformBindGroup : view.systemUniform_Vertex_UniformBindGroup);
         bundleEncoder.setBindGroup(1, vertexUniformBindGroup);
@@ -1984,18 +2020,15 @@ class Mesh extends MeshBase {
             drawCommandSlot = this.#drawCommandSlot_LODList[lodIndex]
         }
         this.#checkDrawCommandSlot()
+        const isParticle = Boolean(this['isParticleEmitter'])
+        const instanceCount = isParticle ? (this['maxParticles'] || 1) : 1
+        const firstInstance = isParticle ? 0 : this.#globalVertexSlotIndex
         if (indexBuffer) {
             const {indexCount} = indexBuffer
-            // @ts-ignore
-            if (this.particleBuffers) {
-                // @ts-ignore
-                drawBufferManager.setIndexedIndirectCommand(drawCommandSlot, indexCount, this.particleNum, 0, 0, this.#globalVertexSlotIndex)
-            } else {
-                drawBufferManager.setIndexedIndirectCommand(drawCommandSlot, indexCount, 1, 0, 0, this.#globalVertexSlotIndex)
-            }
+            drawBufferManager.setIndexedIndirectCommand(drawCommandSlot, indexCount, instanceCount, 0, 0, firstInstance)
         } else {
             const {vertexCount} = vertexBuffer
-            drawBufferManager.setIndirectCommand(drawCommandSlot, vertexCount, 1, 0, this.#globalVertexSlotIndex)
+            drawBufferManager.setIndirectCommand(drawCommandSlot, vertexCount, instanceCount, 0, firstInstance)
         }
     }
 
