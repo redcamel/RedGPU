@@ -51,6 +51,11 @@ declare class RedGPUContext extends RedGPUContextViewContainer {
      */
     targetRenderer: Renderer;
     /**
+     * [KO] `RedGPUContext` 인스턴스 식별자입니다. 번들러 난독화 환경에서도 안전하게 타입을 판별합니다.
+     * [EN] Type guard flag for `RedGPUContext` instances, safe under bundler class-name minification.
+     */
+    get isRedGPUContext(): boolean;
+    /**
      * [KO] RedGPUContext 인스턴스를 생성합니다.
      * [EN] Creates a RedGPUContext instance.
      *
