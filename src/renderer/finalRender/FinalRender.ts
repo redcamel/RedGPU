@@ -531,7 +531,7 @@ class FinalRender {
                 view instanceof View3D &&
                 view.rawCamera instanceof PerspectiveCamera &&
                 !(view.rawCamera instanceof OrthographicCamera) &&
-                view.camera.constructor.name !== 'IsometricController'
+                !Boolean((view.camera as any)?.isIsometricController)
             if (useFXAA || (useTAA && !isTAASupported)) {
                 const {fxaa} = view
                 aaMode = AA_MODE.FXAA
@@ -715,7 +715,7 @@ class FinalRender {
                 view instanceof View3D &&
                 view.rawCamera instanceof PerspectiveCamera &&
                 !(view.rawCamera instanceof OrthographicCamera) &&
-                view.camera.constructor.name !== 'IsometricController';
+                !Boolean((view.camera as any)?.isIsometricController);
             if (useFXAA || (useTAA && !isTAASupported)) {
                 const {fxaa} = view;
                 aaMode = AA_MODE.FXAA;

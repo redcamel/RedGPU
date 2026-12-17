@@ -337,16 +337,16 @@ class PostEffectManager extends RedGPUObject {
         }
 
         const isTAASupported =
-            view.constructor.name === 'View3D' &&
+            Boolean((view as any).isView3D) &&
             rawCamera instanceof PerspectiveCamera &&
             !(rawCamera instanceof OrthographicCamera) &&
-            view.camera.constructor.name !== 'IsometricController';
+            !Boolean((view.camera as any)?.isIsometricController);
 
         if (useTAA && isTAASupported) {
             currentTextureView = this.#applySingleEffect(view.taa, currentTextureView, width, height);
         }
 
-        if (useAutoExposure && view.constructor.name === 'View3D') {
+        if (useAutoExposure && Boolean((view as any).isView3D)) {
             builtInEffectManager.autoExposure.render(currentTextureView);
         }
         if (useDOF) {
@@ -561,7 +561,7 @@ class PostEffectManager extends RedGPUObject {
 
         gpuDevice.queue.writeBuffer(gpuBuffer, 0, this.#uniformData);
 
-        if (rawCamera.useAutoExposure && this.#view.constructor.name === 'View3D' && members.preExposure) {
+        if (rawCamera.useAutoExposure && Boolean((this.#view as any).isView3D) && members.preExposure) {
             builtInEffectManager.autoExposure.syncPostEffectSystemUniformBuffer(
                 gpuBuffer,
                 members.preExposure.uniformOffset

@@ -21,7 +21,7 @@ import consoleAndThrowError from "../../utils/consoleAndThrowError";
  * @category Validation
  */
 const validateRedGPUContext = (value: any) => {
-    if (!(value?.constructor?.name === 'RedGPUContext')) {
+    if (!(value?.isRedGPUContext === true || value?.constructor?.name === 'RedGPUContext')) {
         const errorMsg = `from ${value?.constructor?.name} : requires a RedGPUContext instance, but received : ${value}`
         consoleAndThrowError(errorMsg)
         return false

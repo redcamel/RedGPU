@@ -31,6 +31,14 @@ class Camera2D extends ACamera {
     #position: [number, number] = [0, 0];
 
     /**
+     * [KO] `Camera2D` 인스턴스 식별자입니다. 번들러 난독화 환경에서도 안전하게 타입을 판별합니다.
+     * [EN] Type guard flag for `Camera2D` instances, safe under bundler class-name minification.
+     */
+    get isCamera2D(): boolean {
+        return true;
+    }
+
+    /**
      * [KO] Camera2D 인스턴스를 생성합니다.
      * [EN] Creates a Camera2D instance.
      */

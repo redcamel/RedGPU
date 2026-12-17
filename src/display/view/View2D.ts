@@ -24,6 +24,14 @@ import View3D from "./View3D";
  */
 class View2D extends View3D {
     /**
+     * [KO] `View2D`는 `View3D`를 상속하지만 2D 전용 뷰이므로 `false`를 반환합니다.
+     * [EN] Returns `false` because `View2D` is a 2D-only view despite extending `View3D`.
+     */
+    get isView3D(): boolean {
+        return false;
+    }
+
+    /**
      * [KO] `View2D` 인스턴스를 생성합니다.
      * [EN] Creates a `View2D` instance.
      *

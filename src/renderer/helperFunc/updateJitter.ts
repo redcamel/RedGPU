@@ -24,10 +24,10 @@ const haltonSequence = (index: number, base: number): number => {
  */
 const updateJitter = (view: View3D) => {
     const isJitterSupported =
-        view.constructor.name === 'View3D' &&
+        Boolean((view as any).isView3D) &&
         view.rawCamera instanceof PerspectiveCamera &&
         !(view.rawCamera instanceof OrthographicCamera) &&
-        view.camera.constructor.name !== 'IsometricController' &&
+        !Boolean((view.camera as any)?.isIsometricController) &&
         view.redGPUContext.antialiasingManager.useTAA;
 
     if (!isJitterSupported) {

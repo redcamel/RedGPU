@@ -1269,7 +1269,7 @@ class Mesh extends MeshBase {
                 const {rawCamera} = view
                 const combinedAABB = aabb;
 
-                const isIsometricController = view.camera?.constructor?.name === 'IsometricController';
+                const isIsometricController = Boolean((view.camera as any)?.isIsometricController);
 
                 if (isIsometricController) {
                     const {centerX, centerY, centerZ, geometryRadius: radius} = combinedAABB;
