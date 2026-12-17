@@ -1,5 +1,5 @@
-import * as RedGPU from "../../../../dist/index.js";
-import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js";
+import * as RedGPU from "../../../../dist/index.js?t=1797481657066";
+import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js?t=1797481657066";
 
 /**
  * [KO] 파티클 3D Curl Noise · WindManager 바람장 · Plane 바닥 충돌 전용 예제

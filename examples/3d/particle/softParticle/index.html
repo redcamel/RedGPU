@@ -2,11 +2,133 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta content="width=device-width, initial-scale=1.0" name="viewport">
-    <title>RedGPU - Soft Particle</title>
-    <link href="../../../assets/css/example.css" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0a0b">
+    <title>Soft Particle | RedGPU Examples</title>
+    <meta name="description" content="Smoothly fades particle intersection edges against floors and walls using scene linear depth difference.">
+    <meta name="keywords" content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, particle, softParticle, Soft Particle">
+    <link rel="canonical" href="https://redcamel.github.io/RedGPU/examples/3d/particle/softParticle/">
+    <link rel="icon" type="image/x-icon" href="../../../assets/logo/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../../assets/logo/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../../assets/logo/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="../../../assets/logo/apple-touch-icon.png">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="RedGPU">
+    <meta property="og:url" content="https://redcamel.github.io/RedGPU/examples/3d/particle/softParticle/">
+    <meta property="og:title" content="Soft Particle | RedGPU Examples">
+    <meta property="og:description" content="Smoothly fades particle intersection edges against floors and walls using scene linear depth difference.">
+    <meta property="og:image" content="https://redcamel.github.io/RedGPU/examples/3d/particle/softParticle/thumb.webp">
+    <meta property="og:image:width" content="600">
+    <meta property="og:image:height" content="450">
+    <meta property="og:image:alt" content="Soft Particle | RedGPU Examples">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://redcamel.github.io/RedGPU/examples/3d/particle/softParticle/">
+    <meta name="twitter:title" content="Soft Particle | RedGPU Examples">
+    <meta name="twitter:description" content="Smoothly fades particle intersection edges against floors and walls using scene linear depth difference.">
+    <meta name="twitter:image" content="https://redcamel.github.io/RedGPU/examples/3d/particle/softParticle/thumb.webp">
+    <meta name="twitter:image:alt" content="Soft Particle | RedGPU Examples">
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Soft Particle",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Web",
+      "description": "Smoothly fades particle intersection edges against floors and walls using scene linear depth difference.",
+      "url": "https://redcamel.github.io/RedGPU/examples/3d/particle/softParticle/",
+      "screenshot": "https://redcamel.github.io/RedGPU/examples/3d/particle/softParticle/thumb.webp",
+      "isPartOf": {
+        "@type": "CollectionPage",
+        "name": "RedGPU Examples",
+        "url": "https://redcamel.github.io/RedGPU/examples/"
+      },
+      "author": {
+        "@type": "Person",
+        "name": "redcamel"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "RedGPU",
+          "item": "https://redcamel.github.io/RedGPU/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Examples",
+          "item": "https://redcamel.github.io/RedGPU/examples/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "3D",
+          "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "World & Simulation",
+          "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D&q=World%20%26%20Simulation"
+        },
+        {
+          "@type": "ListItem",
+          "position": 5,
+          "name": "ParticleSystem",
+          "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D&q=ParticleSystem"
+        },
+        {
+          "@type": "ListItem",
+          "position": 6,
+          "name": "Soft Particle",
+          "item": "https://redcamel.github.io/RedGPU/examples/3d/particle/softParticle/"
+        }
+      ]
+    }
+  ]
+}</script>
+
+    <!-- Module Preload -->
+    <link rel="modulepreload" href="../../../../dist/index.js?t=1797481657066">
+    <link rel="modulepreload" href="../../../exampleHelper/dist/index.js?t=1797481657066">
+
+    <!-- Assets -->
+    <link rel="stylesheet" href="../../../assets/css/example.css?t=1797481657066">
+    <script src="index.js?t=1797481657066" type="module"></script>
 </head>
 <body>
-<script src="./index.js" type="module"></script>
+<main id="seo-static-content" class="seo-static-content">
+    <article>
+        <p>3D World &amp; Simulation ParticleSystem</p>
+        <h1>Soft Particle | RedGPU Examples</h1>
+        <p>Smoothly fades particle intersection edges against floors and walls using scene linear depth difference.</p>
+        <p lang="ko">씬 깊이 버퍼와 파티클 선형 뷰 깊이 차이를 이용해 지형·벽 교차 경계를 부드럽게 페이드합니다.</p>
+        <img src="thumb.webp" alt="Soft Particle — RedGPU Example" width="600" height="450" loading="eager">
+        <nav aria-label="Example Navigation">
+            <ul>
+                <li><a href="/RedGPU/examples/">All RedGPU Examples</a></li>
+                <li><a href="/RedGPU/manual/en/">RedGPU Manual</a></li>
+                    <li><a href="/RedGPU/examples/3d/particle/basic/">Basic</a></li>
+                    <li><a href="/RedGPU/examples/3d/particle/shape/">Shapes</a></li>
+                    <li><a href="/RedGPU/examples/3d/particle/stretchedBillboard/">Stretched Billboard</a></li>
+                    <li><a href="/RedGPU/examples/3d/particle/particleMaterial/">Material &amp; Color LUT</a></li>
+                    <li><a href="/RedGPU/examples/3d/particle/flipbook/">Flipbook</a></li>
+                    <li><a href="/RedGPU/examples/3d/particle/forcesAndCollision/">Forces &amp; Collision</a></li>
+            </ul>
+        </nav>
+    </article>
+</main>
+
+<script src="./index.js?t=1797481657066" type="module"></script>
 </body>
 </html>

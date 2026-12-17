@@ -1,5 +1,5 @@
-import * as RedGPU from "../../../../dist/index.js";
-import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js";
+import * as RedGPU from "../../../../dist/index.js?t=1797481657066";
+import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js?t=1797481657066";
 
 /**
  * [KO] RenderTargetTexture - 실시간 CCTV 보안 모니터 예제

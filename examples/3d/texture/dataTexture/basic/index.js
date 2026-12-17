@@ -1,5 +1,5 @@
-import * as RedGPU from "../../../../../dist/index.js";
-import RedGPUExampleHelper from "../../../../exampleHelper/dist/index.js";
+import * as RedGPU from "../../../../../dist/index.js?t=1797481657066";
+import RedGPUExampleHelper from "../../../../exampleHelper/dist/index.js?t=1797481657066";
 
 /**
  * [KO] DataTexture - Basic (프로시저럴 생성 & 리사이즈) 예제

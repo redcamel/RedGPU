@@ -41,6 +41,11 @@ import HierarchicalZBuffer from "./hzb/HierarchicalZBuffer";
 declare class View3D extends AView {
     #private;
     /**
+     * [KO] `View3D` 인스턴스 식별자입니다. 번들러 난독화 환경에서도 안전하게 타입을 판별합니다.
+     * [EN] Type guard flag for `View3D` instances, safe under bundler class-name minification.
+     */
+    get isView3D(): boolean;
+    /**
      * [KO] `View3D` 인스턴스를 생성합니다.
      * [EN] Creates a `View3D` instance.
      *

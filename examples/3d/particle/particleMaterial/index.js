@@ -1,5 +1,5 @@
-import * as RedGPU from "../../../../dist/index.js";
-import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js";
+import * as RedGPU from "../../../../dist/index.js?t=1797481657066";
+import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js?t=1797481657066";
 
 /**
  * [KO] ParticleMaterial & Color over Lifetime (1D LUT) 예제

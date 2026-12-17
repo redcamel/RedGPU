@@ -1,6 +1,6 @@
-import * as RedGPU from '../../../../../dist/index.js?t=1796020228458';
-import RedGPUExampleHelper from '../../../../exampleHelper/dist/index.js?t=1796020228458';
-import {createKTX2TestTile} from '../createKTX2TestTile.js?t=1796020228458';
+import * as RedGPU from '../../../../../dist/index.js?t=1797481657066';
+import RedGPUExampleHelper from '../../../../exampleHelper/dist/index.js?t=1797481657066';
+import {createKTX2TestTile} from '../createKTX2TestTile.js?t=1797481657066';
 
 /**
  * [KO] KTX2 Legacy 예제

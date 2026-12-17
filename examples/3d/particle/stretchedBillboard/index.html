@@ -2,15 +2,131 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta content="width=device-width, initial-scale=1.0" name="viewport">
-    <meta content="#0a0a0b" name="theme-color">
-    <title>Particle Stretched Billboard | RedGPU Examples</title>
-    <meta content="Demonstrates velocity-aligned Stretched Billboard particles (Sparks Fountain & Rain presets)."
-          name="description">
-    <link href="../../../assets/logo/favicon.ico" rel="icon" type="image/x-icon">
-    <link href="../../../assets/css/example.css" rel="stylesheet">
-    <script src="./index.js" type="module"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0a0b">
+    <title>Stretched Billboard | RedGPU Examples</title>
+    <meta name="description" content="Demonstrates velocity-aligned Stretched Billboard particles with Sparks Fountain and Rain presets.">
+    <meta name="keywords" content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, particle, stretchedBillboard, Stretched Billboard">
+    <link rel="canonical" href="https://redcamel.github.io/RedGPU/examples/3d/particle/stretchedBillboard/">
+    <link rel="icon" type="image/x-icon" href="../../../assets/logo/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../../assets/logo/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../../assets/logo/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="../../../assets/logo/apple-touch-icon.png">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="RedGPU">
+    <meta property="og:url" content="https://redcamel.github.io/RedGPU/examples/3d/particle/stretchedBillboard/">
+    <meta property="og:title" content="Stretched Billboard | RedGPU Examples">
+    <meta property="og:description" content="Demonstrates velocity-aligned Stretched Billboard particles with Sparks Fountain and Rain presets.">
+    <meta property="og:image" content="https://redcamel.github.io/RedGPU/examples/3d/particle/stretchedBillboard/thumb.webp">
+    <meta property="og:image:width" content="600">
+    <meta property="og:image:height" content="450">
+    <meta property="og:image:alt" content="Stretched Billboard | RedGPU Examples">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://redcamel.github.io/RedGPU/examples/3d/particle/stretchedBillboard/">
+    <meta name="twitter:title" content="Stretched Billboard | RedGPU Examples">
+    <meta name="twitter:description" content="Demonstrates velocity-aligned Stretched Billboard particles with Sparks Fountain and Rain presets.">
+    <meta name="twitter:image" content="https://redcamel.github.io/RedGPU/examples/3d/particle/stretchedBillboard/thumb.webp">
+    <meta name="twitter:image:alt" content="Stretched Billboard | RedGPU Examples">
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Stretched Billboard",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Web",
+      "description": "Demonstrates velocity-aligned Stretched Billboard particles with Sparks Fountain and Rain presets.",
+      "url": "https://redcamel.github.io/RedGPU/examples/3d/particle/stretchedBillboard/",
+      "screenshot": "https://redcamel.github.io/RedGPU/examples/3d/particle/stretchedBillboard/thumb.webp",
+      "isPartOf": {
+        "@type": "CollectionPage",
+        "name": "RedGPU Examples",
+        "url": "https://redcamel.github.io/RedGPU/examples/"
+      },
+      "author": {
+        "@type": "Person",
+        "name": "redcamel"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "RedGPU",
+          "item": "https://redcamel.github.io/RedGPU/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Examples",
+          "item": "https://redcamel.github.io/RedGPU/examples/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "3D",
+          "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "World & Simulation",
+          "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D&q=World%20%26%20Simulation"
+        },
+        {
+          "@type": "ListItem",
+          "position": 5,
+          "name": "ParticleSystem",
+          "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D&q=ParticleSystem"
+        },
+        {
+          "@type": "ListItem",
+          "position": 6,
+          "name": "Stretched Billboard",
+          "item": "https://redcamel.github.io/RedGPU/examples/3d/particle/stretchedBillboard/"
+        }
+      ]
+    }
+  ]
+}</script>
+
+    <!-- Module Preload -->
+    <link rel="modulepreload" href="../../../../dist/index.js?t=1797481657066">
+    <link rel="modulepreload" href="../../../exampleHelper/dist/index.js?t=1797481657066">
+
+    <!-- Assets -->
+    <link rel="stylesheet" href="../../../assets/css/example.css?t=1797481657066">
+    <script src="index.js?t=1797481657066" type="module"></script>
 </head>
 <body>
+<main id="seo-static-content" class="seo-static-content">
+    <article>
+        <p>3D World &amp; Simulation ParticleSystem</p>
+        <h1>Stretched Billboard | RedGPU Examples</h1>
+        <p>Demonstrates velocity-aligned Stretched Billboard particles with Sparks Fountain and Rain presets.</p>
+        <p lang="ko">속도 벡터 방향으로 정렬되고 속력에 비례해 신장되는 Stretched Billboard 파티클(스파크 분수·폭우 프리셋)을 시연합니다.</p>
+        <img src="thumb.webp" alt="Stretched Billboard — RedGPU Example" width="600" height="450" loading="eager">
+        <nav aria-label="Example Navigation">
+            <ul>
+                <li><a href="/RedGPU/examples/">All RedGPU Examples</a></li>
+                <li><a href="/RedGPU/manual/en/">RedGPU Manual</a></li>
+                    <li><a href="/RedGPU/examples/3d/particle/basic/">Basic</a></li>
+                    <li><a href="/RedGPU/examples/3d/particle/shape/">Shapes</a></li>
+                    <li><a href="/RedGPU/examples/3d/particle/particleMaterial/">Material &amp; Color LUT</a></li>
+                    <li><a href="/RedGPU/examples/3d/particle/flipbook/">Flipbook</a></li>
+                    <li><a href="/RedGPU/examples/3d/particle/softParticle/">Soft Particle</a></li>
+                    <li><a href="/RedGPU/examples/3d/particle/forcesAndCollision/">Forces &amp; Collision</a></li>
+            </ul>
+        </nav>
+    </article>
+</main>
 </body>
 </html>

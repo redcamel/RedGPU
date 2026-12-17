@@ -1,5 +1,5 @@
-import * as RedGPU from "../../../../../dist/index.js";
-import RedGPUExampleHelper from "../../../../exampleHelper/dist/index.js";
+import * as RedGPU from "../../../../../dist/index.js?t=1797481657066";
+import RedGPUExampleHelper from "../../../../exampleHelper/dist/index.js?t=1797481657066";
 
 /**
  * [KO] CanvasTexture - 3D 미디어월 실시간 이퀄라이저 예제

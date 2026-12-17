@@ -2,11 +2,133 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta content="width=device-width, initial-scale=1.0" name="viewport">
-    <title>RedGPU - Particle Performance</title>
-    <link href="../../../assets/css/example.css" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0a0b">
+    <title>Performance | RedGPU Examples</title>
+    <meta name="description" content="Benchmarks 50,000 to 200,000 GPU particles and multi-emitter rendering performance.">
+    <meta name="keywords" content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, particle, performance, Performance">
+    <link rel="canonical" href="https://redcamel.github.io/RedGPU/examples/3d/particle/performance/">
+    <link rel="icon" type="image/x-icon" href="../../../assets/logo/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../../assets/logo/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../../assets/logo/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="../../../assets/logo/apple-touch-icon.png">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="RedGPU">
+    <meta property="og:url" content="https://redcamel.github.io/RedGPU/examples/3d/particle/performance/">
+    <meta property="og:title" content="Performance | RedGPU Examples">
+    <meta property="og:description" content="Benchmarks 50,000 to 200,000 GPU particles and multi-emitter rendering performance.">
+    <meta property="og:image" content="https://redcamel.github.io/RedGPU/examples/3d/particle/performance/thumb.webp">
+    <meta property="og:image:width" content="600">
+    <meta property="og:image:height" content="450">
+    <meta property="og:image:alt" content="Performance | RedGPU Examples">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://redcamel.github.io/RedGPU/examples/3d/particle/performance/">
+    <meta name="twitter:title" content="Performance | RedGPU Examples">
+    <meta name="twitter:description" content="Benchmarks 50,000 to 200,000 GPU particles and multi-emitter rendering performance.">
+    <meta name="twitter:image" content="https://redcamel.github.io/RedGPU/examples/3d/particle/performance/thumb.webp">
+    <meta name="twitter:image:alt" content="Performance | RedGPU Examples">
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Performance",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Web",
+      "description": "Benchmarks 50,000 to 200,000 GPU particles and multi-emitter rendering performance.",
+      "url": "https://redcamel.github.io/RedGPU/examples/3d/particle/performance/",
+      "screenshot": "https://redcamel.github.io/RedGPU/examples/3d/particle/performance/thumb.webp",
+      "isPartOf": {
+        "@type": "CollectionPage",
+        "name": "RedGPU Examples",
+        "url": "https://redcamel.github.io/RedGPU/examples/"
+      },
+      "author": {
+        "@type": "Person",
+        "name": "redcamel"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "RedGPU",
+          "item": "https://redcamel.github.io/RedGPU/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Examples",
+          "item": "https://redcamel.github.io/RedGPU/examples/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "3D",
+          "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "World & Simulation",
+          "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D&q=World%20%26%20Simulation"
+        },
+        {
+          "@type": "ListItem",
+          "position": 5,
+          "name": "ParticleSystem",
+          "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D&q=ParticleSystem"
+        },
+        {
+          "@type": "ListItem",
+          "position": 6,
+          "name": "Performance",
+          "item": "https://redcamel.github.io/RedGPU/examples/3d/particle/performance/"
+        }
+      ]
+    }
+  ]
+}</script>
+
+    <!-- Module Preload -->
+    <link rel="modulepreload" href="../../../../dist/index.js?t=1797481657066">
+    <link rel="modulepreload" href="../../../exampleHelper/dist/index.js?t=1797481657066">
+
+    <!-- Assets -->
+    <link rel="stylesheet" href="../../../assets/css/example.css?t=1797481657066">
+    <script src="index.js?t=1797481657066" type="module"></script>
 </head>
 <body>
-<script src="./index.js" type="module"></script>
+<main id="seo-static-content" class="seo-static-content">
+    <article>
+        <p>3D World &amp; Simulation ParticleSystem</p>
+        <h1>Performance | RedGPU Examples</h1>
+        <p>Benchmarks 50,000 to 200,000 GPU particles and multi-emitter rendering performance.</p>
+        <p lang="ko">50,000~200,000개 대량 GPU 파티클과 다중 이미터 렌더링 성능을 벤치마크합니다.</p>
+        <img src="thumb.webp" alt="Performance — RedGPU Example" width="600" height="450" loading="eager">
+        <nav aria-label="Example Navigation">
+            <ul>
+                <li><a href="/RedGPU/examples/">All RedGPU Examples</a></li>
+                <li><a href="/RedGPU/manual/en/">RedGPU Manual</a></li>
+                    <li><a href="/RedGPU/examples/3d/particle/basic/">Basic</a></li>
+                    <li><a href="/RedGPU/examples/3d/particle/shape/">Shapes</a></li>
+                    <li><a href="/RedGPU/examples/3d/particle/stretchedBillboard/">Stretched Billboard</a></li>
+                    <li><a href="/RedGPU/examples/3d/particle/particleMaterial/">Material &amp; Color LUT</a></li>
+                    <li><a href="/RedGPU/examples/3d/particle/flipbook/">Flipbook</a></li>
+                    <li><a href="/RedGPU/examples/3d/particle/softParticle/">Soft Particle</a></li>
+            </ul>
+        </nav>
+    </article>
+</main>
+
+<script src="./index.js?t=1797481657066" type="module"></script>
 </body>
 </html>

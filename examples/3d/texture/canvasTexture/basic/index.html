@@ -2,10 +2,126 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta content="width=device-width, initial-scale=1.0" name="viewport">
-    <link href="../../../../assets/css/example.css" rel="stylesheet">
-    <script src="index.js" type="module"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0a0b">
+    <title>Basic | RedGPU Examples</title>
+    <meta name="description" content="Uploads live 2D HTMLCanvasElement graphics onto a 3D mesh in real time via CanvasTexture.update().">
+    <meta name="keywords" content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, texture, canvasTexture, basic, Basic">
+    <link rel="canonical" href="https://redcamel.github.io/RedGPU/examples/3d/texture/canvasTexture/basic/">
+    <link rel="icon" type="image/x-icon" href="../../../../assets/logo/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../../../assets/logo/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../../../assets/logo/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="../../../../assets/logo/apple-touch-icon.png">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="RedGPU">
+    <meta property="og:url" content="https://redcamel.github.io/RedGPU/examples/3d/texture/canvasTexture/basic/">
+    <meta property="og:title" content="Basic | RedGPU Examples">
+    <meta property="og:description" content="Uploads live 2D HTMLCanvasElement graphics onto a 3D mesh in real time via CanvasTexture.update().">
+    <meta property="og:image" content="https://redcamel.github.io/RedGPU/examples/3d/texture/canvasTexture/basic/thumb.webp">
+    <meta property="og:image:width" content="600">
+    <meta property="og:image:height" content="450">
+    <meta property="og:image:alt" content="Basic | RedGPU Examples">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://redcamel.github.io/RedGPU/examples/3d/texture/canvasTexture/basic/">
+    <meta name="twitter:title" content="Basic | RedGPU Examples">
+    <meta name="twitter:description" content="Uploads live 2D HTMLCanvasElement graphics onto a 3D mesh in real time via CanvasTexture.update().">
+    <meta name="twitter:image" content="https://redcamel.github.io/RedGPU/examples/3d/texture/canvasTexture/basic/thumb.webp">
+    <meta name="twitter:image:alt" content="Basic | RedGPU Examples">
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Basic",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Web",
+      "description": "Uploads live 2D HTMLCanvasElement graphics onto a 3D mesh in real time via CanvasTexture.update().",
+      "url": "https://redcamel.github.io/RedGPU/examples/3d/texture/canvasTexture/basic/",
+      "screenshot": "https://redcamel.github.io/RedGPU/examples/3d/texture/canvasTexture/basic/thumb.webp",
+      "isPartOf": {
+        "@type": "CollectionPage",
+        "name": "RedGPU Examples",
+        "url": "https://redcamel.github.io/RedGPU/examples/"
+      },
+      "author": {
+        "@type": "Person",
+        "name": "redcamel"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "RedGPU",
+          "item": "https://redcamel.github.io/RedGPU/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Examples",
+          "item": "https://redcamel.github.io/RedGPU/examples/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "3D",
+          "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Texture & Sampler",
+          "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D&q=Texture%20%26%20Sampler"
+        },
+        {
+          "@type": "ListItem",
+          "position": 5,
+          "name": "CanvasTexture",
+          "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D&q=CanvasTexture"
+        },
+        {
+          "@type": "ListItem",
+          "position": 6,
+          "name": "Basic",
+          "item": "https://redcamel.github.io/RedGPU/examples/3d/texture/canvasTexture/basic/"
+        }
+      ]
+    }
+  ]
+}</script>
+
+    <!-- Module Preload -->
+    <link rel="modulepreload" href="../../../../../dist/index.js?t=1797481657066">
+    <link rel="modulepreload" href="../../../../exampleHelper/dist/index.js?t=1797481657066">
+
+    <!-- Assets -->
+    <link rel="stylesheet" href="../../../../assets/css/example.css?t=1797481657066">
+    <script src="index.js?t=1797481657066" type="module"></script>
 </head>
 <body>
+<main id="seo-static-content" class="seo-static-content">
+    <article>
+        <p>3D Texture &amp; Sampler CanvasTexture</p>
+        <h1>Basic | RedGPU Examples</h1>
+        <p>Uploads live 2D HTMLCanvasElement graphics onto a 3D mesh in real time via CanvasTexture.update().</p>
+        <p lang="ko">2D HTMLCanvasElement에 그린 실시간 그래픽을 CanvasTexture.update()로 3D 메쉬에 즉시 반영합니다.</p>
+        <img src="thumb.webp" alt="Basic — RedGPU Example" width="600" height="450" loading="eager">
+        <nav aria-label="Example Navigation">
+            <ul>
+                <li><a href="/RedGPU/examples/">All RedGPU Examples</a></li>
+                <li><a href="/RedGPU/manual/en/">RedGPU Manual</a></li>
+                    <li><a href="/RedGPU/examples/3d/texture/canvasTexture/mediaWall/">Media Wall</a></li>
+            </ul>
+        </nav>
+    </article>
+</main>
 </body>
 </html>

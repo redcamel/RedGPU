@@ -1,0 +1,11 @@
+[**RedGPU API v4.7.1**](../../../../../../../../README.md)
+
+***
+
+[RedGPU API](../../../../../../../../README.md) / [RedGPU](../../../../../README.md) / [ShaderLibrary](../../../README.md) / [math](../README.md) / PI
+
+# Variable: PI
+
+> `const` **PI**: `"const PI: f32 = 3.141592653589793;"` = `'const PI: f32 = 3.141592653589793;'`
+
+Defined in: [src/systemCodeManager/ShaderLibrary.ts:907](https://github.com/redcamel/RedGPU/blob/0d8a6a2ea275d66016f050755550fe7701b46b10/src/systemCodeManager/ShaderLibrary.ts#L907)

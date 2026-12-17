@@ -2,10 +2,127 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta content="width=device-width, initial-scale=1.0" name="viewport">
-    <link href="../../../../assets/css/example.css" rel="stylesheet">
-    <script src="index.js" type="module"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0a0b">
+    <title>Dissolve | RedGPU Examples</title>
+    <meta name="description" content="Binds a SimplexTexture noise map to ShaderMaterial for a glowing dissolve effect.">
+    <meta name="keywords" content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, material, shaderMaterial, dissolve, Dissolve">
+    <link rel="canonical" href="https://redcamel.github.io/RedGPU/examples/3d/material/shaderMaterial/dissolve/">
+    <link rel="icon" type="image/x-icon" href="../../../../assets/logo/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../../../assets/logo/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../../../assets/logo/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="../../../../assets/logo/apple-touch-icon.png">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="RedGPU">
+    <meta property="og:url" content="https://redcamel.github.io/RedGPU/examples/3d/material/shaderMaterial/dissolve/">
+    <meta property="og:title" content="Dissolve | RedGPU Examples">
+    <meta property="og:description" content="Binds a SimplexTexture noise map to ShaderMaterial for a glowing dissolve effect.">
+    <meta property="og:image" content="https://redcamel.github.io/RedGPU/examples/3d/material/shaderMaterial/dissolve/thumb.webp">
+    <meta property="og:image:width" content="600">
+    <meta property="og:image:height" content="450">
+    <meta property="og:image:alt" content="Dissolve | RedGPU Examples">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://redcamel.github.io/RedGPU/examples/3d/material/shaderMaterial/dissolve/">
+    <meta name="twitter:title" content="Dissolve | RedGPU Examples">
+    <meta name="twitter:description" content="Binds a SimplexTexture noise map to ShaderMaterial for a glowing dissolve effect.">
+    <meta name="twitter:image" content="https://redcamel.github.io/RedGPU/examples/3d/material/shaderMaterial/dissolve/thumb.webp">
+    <meta name="twitter:image:alt" content="Dissolve | RedGPU Examples">
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Dissolve",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Web",
+      "description": "Binds a SimplexTexture noise map to ShaderMaterial for a glowing dissolve effect.",
+      "url": "https://redcamel.github.io/RedGPU/examples/3d/material/shaderMaterial/dissolve/",
+      "screenshot": "https://redcamel.github.io/RedGPU/examples/3d/material/shaderMaterial/dissolve/thumb.webp",
+      "isPartOf": {
+        "@type": "CollectionPage",
+        "name": "RedGPU Examples",
+        "url": "https://redcamel.github.io/RedGPU/examples/"
+      },
+      "author": {
+        "@type": "Person",
+        "name": "redcamel"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "RedGPU",
+          "item": "https://redcamel.github.io/RedGPU/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Examples",
+          "item": "https://redcamel.github.io/RedGPU/examples/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "3D",
+          "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Material",
+          "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D&q=Material"
+        },
+        {
+          "@type": "ListItem",
+          "position": 5,
+          "name": "ShaderMaterial",
+          "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D&q=ShaderMaterial"
+        },
+        {
+          "@type": "ListItem",
+          "position": 6,
+          "name": "Dissolve",
+          "item": "https://redcamel.github.io/RedGPU/examples/3d/material/shaderMaterial/dissolve/"
+        }
+      ]
+    }
+  ]
+}</script>
+
+    <!-- Module Preload -->
+    <link rel="modulepreload" href="../../../../../dist/index.js?t=1797481657066">
+    <link rel="modulepreload" href="../../../../exampleHelper/dist/index.js?t=1797481657066">
+
+    <!-- Assets -->
+    <link rel="stylesheet" href="../../../../assets/css/example.css?t=1797481657066">
+    <script src="index.js?t=1797481657066" type="module"></script>
 </head>
 <body>
+<main id="seo-static-content" class="seo-static-content">
+    <article>
+        <p>3D Material ShaderMaterial</p>
+        <h1>Dissolve | RedGPU Examples</h1>
+        <p>Binds a SimplexTexture noise map to ShaderMaterial for a glowing dissolve effect.</p>
+        <p lang="ko">SimplexTexture 노이즈를 ShaderMaterial에 바인딩해 발광 디졸브 효과를 구현합니다.</p>
+        <img src="thumb.webp" alt="Dissolve — RedGPU Example" width="600" height="450" loading="eager">
+        <nav aria-label="Example Navigation">
+            <ul>
+                <li><a href="/RedGPU/examples/">All RedGPU Examples</a></li>
+                <li><a href="/RedGPU/manual/en/">RedGPU Manual</a></li>
+                    <li><a href="/RedGPU/examples/3d/material/shaderMaterial/toonShading/">Toon Shading</a></li>
+                    <li><a href="/RedGPU/examples/3d/material/shaderMaterial/hologram/">Hologram</a></li>
+            </ul>
+        </nav>
+    </article>
+</main>
 </body>
 </html>

@@ -2,10 +2,127 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta content="width=device-width, initial-scale=1.0" name="viewport">
-    <link href="../../../../assets/css/example.css" rel="stylesheet">
-    <script src="index.js" type="module"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0a0b">
+    <title>Hologram | RedGPU Examples</title>
+    <meta name="description" content="Creates a transparent hologram with Fresnel glow and animated scanlines using ShaderMaterial.">
+    <meta name="keywords" content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, material, shaderMaterial, hologram, Hologram">
+    <link rel="canonical" href="https://redcamel.github.io/RedGPU/examples/3d/material/shaderMaterial/hologram/">
+    <link rel="icon" type="image/x-icon" href="../../../../assets/logo/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../../../assets/logo/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../../../assets/logo/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="../../../../assets/logo/apple-touch-icon.png">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="RedGPU">
+    <meta property="og:url" content="https://redcamel.github.io/RedGPU/examples/3d/material/shaderMaterial/hologram/">
+    <meta property="og:title" content="Hologram | RedGPU Examples">
+    <meta property="og:description" content="Creates a transparent hologram with Fresnel glow and animated scanlines using ShaderMaterial.">
+    <meta property="og:image" content="https://redcamel.github.io/RedGPU/examples/3d/material/shaderMaterial/hologram/thumb.webp">
+    <meta property="og:image:width" content="600">
+    <meta property="og:image:height" content="450">
+    <meta property="og:image:alt" content="Hologram | RedGPU Examples">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://redcamel.github.io/RedGPU/examples/3d/material/shaderMaterial/hologram/">
+    <meta name="twitter:title" content="Hologram | RedGPU Examples">
+    <meta name="twitter:description" content="Creates a transparent hologram with Fresnel glow and animated scanlines using ShaderMaterial.">
+    <meta name="twitter:image" content="https://redcamel.github.io/RedGPU/examples/3d/material/shaderMaterial/hologram/thumb.webp">
+    <meta name="twitter:image:alt" content="Hologram | RedGPU Examples">
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Hologram",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Web",
+      "description": "Creates a transparent hologram with Fresnel glow and animated scanlines using ShaderMaterial.",
+      "url": "https://redcamel.github.io/RedGPU/examples/3d/material/shaderMaterial/hologram/",
+      "screenshot": "https://redcamel.github.io/RedGPU/examples/3d/material/shaderMaterial/hologram/thumb.webp",
+      "isPartOf": {
+        "@type": "CollectionPage",
+        "name": "RedGPU Examples",
+        "url": "https://redcamel.github.io/RedGPU/examples/"
+      },
+      "author": {
+        "@type": "Person",
+        "name": "redcamel"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "RedGPU",
+          "item": "https://redcamel.github.io/RedGPU/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Examples",
+          "item": "https://redcamel.github.io/RedGPU/examples/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "3D",
+          "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Material",
+          "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D&q=Material"
+        },
+        {
+          "@type": "ListItem",
+          "position": 5,
+          "name": "ShaderMaterial",
+          "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D&q=ShaderMaterial"
+        },
+        {
+          "@type": "ListItem",
+          "position": 6,
+          "name": "Hologram",
+          "item": "https://redcamel.github.io/RedGPU/examples/3d/material/shaderMaterial/hologram/"
+        }
+      ]
+    }
+  ]
+}</script>
+
+    <!-- Module Preload -->
+    <link rel="modulepreload" href="../../../../../dist/index.js?t=1797481657066">
+    <link rel="modulepreload" href="../../../../exampleHelper/dist/index.js?t=1797481657066">
+
+    <!-- Assets -->
+    <link rel="stylesheet" href="../../../../assets/css/example.css?t=1797481657066">
+    <script src="index.js?t=1797481657066" type="module"></script>
 </head>
 <body>
+<main id="seo-static-content" class="seo-static-content">
+    <article>
+        <p>3D Material ShaderMaterial</p>
+        <h1>Hologram | RedGPU Examples</h1>
+        <p>Creates a transparent hologram with Fresnel glow and animated scanlines using ShaderMaterial.</p>
+        <p lang="ko">반투명 ShaderMaterial로 프레넬 발광과 애니메이션 스캔라인 홀로그램을 구현합니다.</p>
+        <img src="thumb.webp" alt="Hologram — RedGPU Example" width="600" height="450" loading="eager">
+        <nav aria-label="Example Navigation">
+            <ul>
+                <li><a href="/RedGPU/examples/">All RedGPU Examples</a></li>
+                <li><a href="/RedGPU/manual/en/">RedGPU Manual</a></li>
+                    <li><a href="/RedGPU/examples/3d/material/shaderMaterial/toonShading/">Toon Shading</a></li>
+                    <li><a href="/RedGPU/examples/3d/material/shaderMaterial/dissolve/">Dissolve</a></li>
+            </ul>
+        </nav>
+    </article>
+</main>
 </body>
 </html>
