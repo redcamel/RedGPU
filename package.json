@@ -1,6 +1,6 @@
 {
   "name": "redgpu",
-  "version": "4.7.0",
+  "version": "4.7.1",
   "description": "Self-contained WebGPU 3D/2D graphics engine written in TypeScript with PBR, glTF 2.0 (23 extensions), TAA, post-processing, landscape, water, and physics.",
   "keywords": [
     "webgpu",

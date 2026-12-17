@@ -2,7 +2,7 @@
 
 > RedGPU is a TypeScript WebGPU 3D/2D graphics engine built from the ground up for native WebGPU and WGSL. It ships as a single self-contained ES module (`dist/index.js`) with PBR materials, 23 official glTF 2.0 extensions (including on-demand WASM decoders for Draco, Meshopt, and KTX2 BasisU with +0 KB core bundle overhead), TAA/MSAA/FXAA, post-effects, terrain, sky atmosphere, water/lake, and an optional Rapier 3D physics plugin.
 
-- **Latest Version**: V4.7.0
+- **Latest Version**: V4.7.1
 - **npm Package**: `npm install redgpu`
 - **License**: MIT
 - **Repository**: https://github.com/redcamel/RedGPU
