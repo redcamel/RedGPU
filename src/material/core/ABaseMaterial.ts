@@ -15,6 +15,11 @@ import defineBoolean from "../../defineProperty/funcs/defineBoolean";
 import defineColorRGBA from "../../defineProperty/funcs/color/defineColorRGBA";
 import updateTargetUniform from "../../defineProperty/core/updateTargetUniform";
 
+const TINT_BLEND_MODE_NAMES: Record<number, string> = Object.create(null);
+for (const key in TINT_BLEND_MODE) {
+    TINT_BLEND_MODE_NAMES[TINT_BLEND_MODE[key as keyof typeof TINT_BLEND_MODE]] = key;
+}
+
 /**
  * [KO] ABaseMaterial의 동적 공통 속성 인터페이스입니다.
  * [EN] Dynamic common property interface for ABaseMaterial.
@@ -171,21 +176,21 @@ abstract class ABaseMaterial extends ResourceBase {
      * [EN] Throws an Error if an invalid tint blend mode value or key is specified
      */
     get tintBlendMode(): string {
-        const entry = Object.entries(TINT_BLEND_MODE).find(([, value]) => value === this.#tintBlendMode);
-        if (!entry) {
+        const name = TINT_BLEND_MODE_NAMES[this.#tintBlendMode];
+        if (name === undefined) {
             throw new Error(`Invalid tint mode value: ${this.#tintBlendMode}`);
         }
-        return entry[0];
+        return name;
     }
 
     set tintBlendMode(value: TINT_BLEND_MODE | keyof typeof TINT_BLEND_MODE) {
         let valueIdx: number;
         if (typeof value === "string") {
-            if (!(value in TINT_BLEND_MODE)) {
+            if (!Object.prototype.hasOwnProperty.call(TINT_BLEND_MODE, value)) {
                 throw new Error(`Invalid tint mode key: ${value}`);
             }
             valueIdx = TINT_BLEND_MODE[value];
-        } else if (typeof value === "number" && Object.values(TINT_BLEND_MODE).includes(value)) {
+        } else if (typeof value === "number" && TINT_BLEND_MODE_NAMES[value] !== undefined) {
             valueIdx = value;
         } else {
             throw new Error(`Invalid tint mode: ${value}`);
