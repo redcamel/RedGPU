@@ -70,7 +70,7 @@ class Renderer {
      * [KO] 매 프레임 실행될 사용자 정의 콜백 함수
      * [EN] User-defined callback function to be executed every frame
      */
-    start(redGPUContext: RedGPUContext, render: Function) {
+    start(redGPUContext: RedGPUContext, render: (time: number) => void) {
         redGPUContext.targetRenderer = this
         cancelAnimationFrame(redGPUContext.currentRequestAnimationFrame)
         this.#HD_render = (time: number) => {
@@ -234,8 +234,9 @@ class Renderer {
             renderViewStateData,
         } = view
         if (pixelRectObject.width && pixelRectObject.height) {
-            // @ts-ignore
-            camera.update?.(view, redGPUContext.currentTime)
+            if ('update' in camera && typeof camera.update === 'function') {
+                camera.update(view, redGPUContext.currentTime)
+            }
         }
         view.renderViewStateData.reset()
         const {

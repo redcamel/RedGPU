@@ -46,12 +46,12 @@ class Group2D extends Group3D {
      * [KO] 2D 회전각 (Degree)
      * [EN] 2D rotation angle (Degree)
      */
-    // @ts-ignore
+    // @ts-expect-error Group2D intentionally overrides Mesh's Float32Array rotation getter with a scalar 2D Z-angle (degrees)
     get rotation(): number {
         return this.#rotation;
     }
 
-    // @ts-ignore
+    // @ts-expect-error Group2D intentionally provides a scalar 2D Z-angle rotation setter
     set rotation(value: number) {
         this.#rotation = value;
         super.rotationZ = value;
@@ -75,7 +75,6 @@ class Group2D extends Group3D {
      */
     setScale(x: number, y?: number) {
         y = y ?? x;
-        // @ts-ignore
         super.setScale(x, y, 1);
     }
 
@@ -97,7 +96,6 @@ class Group2D extends Group3D {
      */
     setPosition(x: number, y?: number) {
         y = y ?? x;
-        // @ts-ignore
         super.setPosition(x, y, 0);
     }
 

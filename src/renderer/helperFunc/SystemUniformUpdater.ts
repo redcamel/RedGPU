@@ -52,16 +52,11 @@ class SystemUniformUpdater {
         writeSystemUniformArray(cameraMembers.cameraPosition, uniformDataF32, uniformDataU32, position);
         writeSystemUniformScalar(cameraMembers.nearClipping, uniformDataF32, uniformDataU32, camera2DYn ? 0 : camera.nearClipping);
         writeSystemUniformScalar(cameraMembers.farClipping, uniformDataF32, uniformDataU32, camera2DYn ? 0 : camera.farClipping);
-        // @ts-ignore
-        writeSystemUniformScalar(cameraMembers.fieldOfView, uniformDataF32, uniformDataU32, camera.fieldOfView * Math.PI / 180);
-        // @ts-ignore
-        writeSystemUniformScalar(cameraMembers.ev100, uniformDataF32, uniformDataU32, camera.ev100);
-        // @ts-ignore
-        writeSystemUniformScalar(cameraMembers.aperture, uniformDataF32, uniformDataU32, camera.aperture);
-        // @ts-ignore
-        writeSystemUniformScalar(cameraMembers.shutterSpeed, uniformDataF32, uniformDataU32, camera.shutterSpeed);
-        // @ts-ignore
-        writeSystemUniformScalar(cameraMembers.iso, uniformDataF32, uniformDataU32, camera.iso);
+        writeSystemUniformScalar(cameraMembers.fieldOfView, uniformDataF32, uniformDataU32, 'fieldOfView' in camera ? camera.fieldOfView * Math.PI / 180 : 0);
+        writeSystemUniformScalar(cameraMembers.ev100, uniformDataF32, uniformDataU32, 'ev100' in camera ? camera.ev100 : 0);
+        writeSystemUniformScalar(cameraMembers.aperture, uniformDataF32, uniformDataU32, 'aperture' in camera ? camera.aperture : 0);
+        writeSystemUniformScalar(cameraMembers.shutterSpeed, uniformDataF32, uniformDataU32, 'shutterSpeed' in camera ? camera.shutterSpeed : 0);
+        writeSystemUniformScalar(cameraMembers.iso, uniformDataF32, uniformDataU32, 'iso' in camera ? camera.iso : 0);
     }
 
     /**

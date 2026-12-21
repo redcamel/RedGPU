@@ -1356,7 +1356,7 @@ class ResourceManager extends RedGPUObject {
         return this.#getTargetMap(resourceType);
     }
 
-    #createResource(name: string, descriptor: any, createFn: Function, resourceType: ResourceType) {
+    #createResource(name: string, descriptor: any, createFn: (descriptor: any) => any, resourceType: ResourceType) {
         const targetMap = this.#getTargetMapAndVerifyName(name, resourceType);
         if (targetMap.has(name)) {
             return targetMap.get(name);

@@ -122,7 +122,7 @@ const BASE_STYLES = {
     boxSizing: 'border-box',
     filter: '',
 }
-const isValidNumber = (value: any) => typeof value == 'number';
+const isValidNumber = (value: any) => typeof value === 'number';
 const isPixelNeeded = (key: string) => !['lineHeight', 'fontWeight'].includes(key);
 
 /**
@@ -148,7 +148,7 @@ class ATextField extends Mesh {
     #htmlElement: HTMLDivElement;
     #textureImg: HTMLImageElement;
     #text: string
-    #textureImgOnload: Function
+    #textureImgOnload: (width: number, height: number) => void
     #redGPUContext: RedGPUContext
     #currentRequestAnimationFrame: number;
     #needsUpdate: boolean = false;
@@ -170,7 +170,7 @@ class ATextField extends Mesh {
      * [KO] 3D 모드 여부 (`true`일 경우 선형 필터링 적용, 기본값: `true`)
      * [EN] Whether in 3D mode (applies linear filtering if `true`, default: `true`)
      */
-    constructor(redGPUContext: RedGPUContext, imgOnload: Function, mode3dYn: boolean = true) {
+    constructor(redGPUContext: RedGPUContext, imgOnload: (width: number, height: number) => void, mode3dYn: boolean = true) {
         super(redGPUContext);
         this.#redGPUContext = redGPUContext
         this.#textureImgOnload = imgOnload

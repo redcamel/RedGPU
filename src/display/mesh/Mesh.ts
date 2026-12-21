@@ -920,7 +920,7 @@ class Mesh extends MeshBase {
      * [KO] 콜백 함수
      * [EN] Callback function
      */
-    addListener(eventName: string, callback: Function) {
+    addListener(eventName: string, callback: (event: any) => void) {
         this.#events[eventName] = callback;
         this.#eventsNum = Object.keys(this.#events).length;
     }

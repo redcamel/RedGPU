@@ -109,8 +109,8 @@ const parseMaterialInfo_GLTF = (
             if ('roughnessFactor' in pbrMetallicRoughnessInfo) {
                 roughnessFactor = pbrMetallicRoughnessInfo.roughnessFactor;
             }
-            currentMaterial.metallicFactor = metallicFactor != undefined ? metallicFactor : 1;
-            currentMaterial.roughnessFactor = roughnessFactor != undefined ? roughnessFactor : 1;
+            currentMaterial.metallicFactor = metallicFactor ?? 1;
+            currentMaterial.roughnessFactor = roughnessFactor ?? 1;
             if (baseColorTextureInfo) {
                 parseMaterialTexture(
                     gltfLoader,
@@ -139,7 +139,7 @@ const parseMaterialInfo_GLTF = (
                 'normalTexture',
             )
             const {scale} = normalTextureInfo
-            currentMaterial.normalScale = scale != undefined ? scale : 1;
+            currentMaterial.normalScale = scale ?? 1;
         }
         if (emissiveTextureInfo) {
             parseMaterialTexture(
@@ -192,7 +192,7 @@ const parseMaterialInfo_GLTF = (
             }
             if (KHR_materials_emissive_strength) {
                 const {emissiveStrength} = KHR_materials_emissive_strength
-                currentMaterial.emissiveStrength = emissiveStrength != undefined ? emissiveStrength : 1;
+                currentMaterial.emissiveStrength = emissiveStrength ?? 1;
             }
             if (KHR_materials_transmission) {
                 parse_KHR_materials_transmission(currentMaterial, KHR_materials_transmission, gltfLoader)
@@ -210,7 +210,7 @@ const parseMaterialInfo_GLTF = (
             }
             if (KHR_materials_ior) {
                 const {ior} = KHR_materials_ior
-                currentMaterial.KHR_materials_ior = ior != undefined ? ior : 1.5;
+                currentMaterial.KHR_materials_ior = ior ?? 1.5;
                 currentMaterial.use2PathRender = true
                 currentMaterial.transparent = true
             }

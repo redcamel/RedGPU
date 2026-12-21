@@ -403,8 +403,7 @@ function createFallbackGPUTexture(device: GPUDevice, label?: string, vkFormat?: 
         {bytesPerRow: 4},
         {width: 1, height: 1}
     );
-    //@ts-ignore
-    fallbackTex.ktxInfo = {
+    (fallbackTex as GPUTexture & { ktxInfo?: Record<string, unknown> }).ktxInfo = {
         vkFormat: vkFormat,
         vkFormatName: VK_FORMAT_TO_WEBGPU[vkFormat ?? 0],
     };
@@ -971,8 +970,7 @@ export async function createGPUTextureFromKTX2({
     const metadata = parseKTX2Metadata(container);
     const legacyInfo = detectIsLegacyKTX2(container, metadata);
 
-    //@ts-ignore
-    texture.ktxInfo = {
+    (texture as GPUTexture & { ktxInfo?: Record<string, unknown> }).ktxInfo = {
         vkFormat: container.vkFormat,
         vkFormatName: VK_FORMAT_TO_WEBGPU[container.vkFormat ?? 0],
         isLegacy: legacyInfo.isLegacy,

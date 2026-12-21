@@ -118,10 +118,10 @@ const parseAnimationChannel_GLTF = (
         } else return;
     }
     if (
-        channelTargetDataPath == 'scale'
-        || channelTargetDataPath == 'rotation'
-        || channelTargetDataPath == 'translation'
-        || channelTargetDataPath == 'weights'
+        channelTargetDataPath === 'scale'
+        || channelTargetDataPath === 'rotation'
+        || channelTargetDataPath === 'translation'
+        || channelTargetDataPath === 'weights'
     ) {
         aniTrack = new AniTrack_GLTF(
             channelTargetDataPath,

@@ -253,7 +253,7 @@ class MipmapGenerator extends RedGPUObject {
         }
         const {resourceManager, commandEncoderManager} = this;
         const pipeline: GPURenderPipeline = this.getMipmapPipeline(textureDescriptor.format, useKawaseKaris);
-        if (textureDescriptor.dimension == '3d' || textureDescriptor.dimension == '1d') {
+        if (textureDescriptor.dimension === '3d' || textureDescriptor.dimension === '1d') {
             throw new Error('Generating mipmaps for non-2d textures is currently unsupported!');
         }
         let mipTexture = texture;

@@ -144,8 +144,8 @@ export default class TextureLoader extends RedGPUObject {
     constructor(
         redGPUContext: RedGPUContext,
         srcInfoList = [],
-        callback: Function,
-        progressCallback?: Function,
+        callback: (result: TextureLoader) => void,
+        progressCallback?: (info: any) => void,
         maxConcurrency: number = DEFAULT_MAX_CONCURRENCY
     ) {
         super(redGPUContext);

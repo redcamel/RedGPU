@@ -133,7 +133,7 @@ class Line2D extends Line3D {
      * [KO] 진출 제어점(Out Tangent) Y 좌표 (기본값: `0`)
      * [EN] Out-tangent control point Y coordinate (default: `0`)
      */
-    // @ts-ignore
+    // @ts-expect-error Line2D intentionally narrows Line3D.addPoint to 2D coordinates (omitting z)
     addPoint(
         x = 0, y = 0,
         color: string = this.baseColor, colorAlpha = 1,
@@ -180,7 +180,7 @@ class Line2D extends Line3D {
      * [KO] 진출 제어점(Out Tangent) Y 좌표 (기본값: `0`)
      * [EN] Out-tangent control point Y coordinate (default: `0`)
      */
-    // @ts-ignore
+    // @ts-expect-error Line2D intentionally narrows Line3D.addPointAt to 2D coordinates (omitting z)
     addPointAt(
         index: number,
         x = 0, y = 0,

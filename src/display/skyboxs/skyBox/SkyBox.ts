@@ -309,10 +309,10 @@ class SkyBox extends RedGPUObject {
             this.#material = null;
         }
         if (this.#geometry) {
-            // @ts-ignore
-            if (typeof this.#geometry.destroy === 'function') {
-                // @ts-ignore
-                this.#geometry.destroy();
+            if ('destroy' in this.#geometry && typeof (this.#geometry as {
+                destroy?: unknown
+            }).destroy === 'function') {
+                (this.#geometry as { destroy(): void }).destroy();
             }
             this.#geometry = null;
         }

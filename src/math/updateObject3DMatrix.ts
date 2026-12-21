@@ -1,7 +1,16 @@
 import Mesh from "../display/mesh/Mesh";
 import View3D from "../display/view/View3D";
-import {mat4} from "gl-matrix";
+import {mat4, vec3} from "gl-matrix";
 import Group3D from "../display/group/Group3D";
+
+interface RenderTextureSized {
+    renderTextureWidth: number;
+    renderTextureHeight: number;
+}
+
+function hasRenderTextureSize(target: unknown): target is RenderTextureSized {
+    return Boolean((target as Partial<RenderTextureSized>).renderTextureWidth);
+}
 
 
 const CONVERT_RADIAN = Math.PI / 180;
@@ -36,19 +45,14 @@ const updateObject3DMatrix = (targetMesh: Mesh | Group3D, view: View3D) => {
     mat4.rotateX(tLocalMatrix, tLocalMatrix, targetMesh.rotationX * CONVERT_RADIAN);
     mat4.rotateY(tLocalMatrix, tLocalMatrix, targetMesh.rotationY * CONVERT_RADIAN);
     mat4.rotateZ(tLocalMatrix, tLocalMatrix, targetMesh.rotationZ * CONVERT_RADIAN);
-    let scaleVec = [targetMesh.scaleX, targetMesh.scaleY, targetMesh.scaleZ];
-    // @ts-ignore
-    if (targetMesh.renderTextureWidth) {
-        // @ts-ignore
+    const scaleVec: vec3 = [targetMesh.scaleX, targetMesh.scaleY, targetMesh.scaleZ];
+    if (hasRenderTextureSize(targetMesh)) {
         scaleVec[0] *= targetMesh.renderTextureWidth / pixelRectObject.height;
-        // @ts-ignore
         scaleVec[1] *= targetMesh.renderTextureHeight / pixelRectObject.height;
     }
-    // @ts-ignore
     mat4.scale(tLocalMatrix, tLocalMatrix, scaleVec);
     if (targetMesh.pivotX || targetMesh.pivotY || targetMesh.pivotZ) {
-        const pivotTranslation = [-targetMesh.pivotX, -targetMesh.pivotY, -targetMesh.pivotZ];
-        // @ts-ignore
+        const pivotTranslation: vec3 = [-targetMesh.pivotX, -targetMesh.pivotY, -targetMesh.pivotZ];
         mat4.translate(tLocalMatrix, tLocalMatrix, pivotTranslation);
     }
     if (parent?.modelMatrix) {

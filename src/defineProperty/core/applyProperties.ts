@@ -13,7 +13,7 @@
  * [EN] Definer function that creates property descriptors
  * @category DefineProperty
  */
-const applyProperties = (target: any, keys: any | any[], definer: Function) => {
+const applyProperties = (target: any, keys: any | any[], definer: (...args: any[]) => PropertyDescriptor) => {
     const keyList = Array.isArray(keys) ? keys : [keys];
     keyList.forEach(keyInfo => {
         if (Array.isArray(keyInfo)) {

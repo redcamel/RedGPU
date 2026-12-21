@@ -108,9 +108,7 @@ const applyInitialMorphTargets = (
         const morphVertexCount = targetGeometryData.length / stride;
         for (let index = 0; index < listLen; index++) {
             const morphVertices = morphList[index].vertices;
-            const tWeights = mesh.animationInfo.morphInfo.weights[index] == undefined
-                ? 0.5
-                : mesh.animationInfo.morphInfo.weights[index];
+            const tWeights = mesh.animationInfo.morphInfo.weights[index] ?? 0.5;
             for (let vi = 0; vi < morphVertexCount; vi++) {
                 const base = vi * stride;
                 const v3 = vi * 3;

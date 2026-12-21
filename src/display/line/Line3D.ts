@@ -360,7 +360,7 @@ class Line3D extends Mesh {
         outX = 0, outY = 0, outZ = 0
     ) {
         if (this.#originalPoints.length < index) index = this.#originalPoints.length;
-        if (index != undefined) this.#originalPoints.splice(index, 0, new LinePointWithInOut(x, y, z, inX, inY, inZ, outX, outY, outZ, color, colorAlpha));
+        if (index !== undefined && index !== null) this.#originalPoints.splice(index, 0, new LinePointWithInOut(x, y, z, inX, inY, inZ, outX, outY, outZ, color, colorAlpha));
         else this.#originalPoints.push(new LinePointWithInOut(x, y, z, inX, inY, inZ, outX, outY, outZ, color, colorAlpha));
         this.#parsePointsByType()
     }
