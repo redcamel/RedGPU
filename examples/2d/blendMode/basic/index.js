@@ -7,6 +7,9 @@ import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js?t=17960202
  *
  * [KO] 2D 객체에 대한 다양한 블렌딩 모드를 시연합니다.
  * [EN] Demonstrates various blend modes for 2D objects.
+ *
+ * [KO] 테스트 오리 이미지(`blendTest_shape.png`)는 W3C Compositing and Blending Level 1 스펙의 공식 `ducky.png` 에셋을 사용합니다 (W3C Software and Document License).
+ * [EN] The test duck image (`blendTest_shape.png`) uses the official `ducky.png` asset from the W3C Compositing and Blending Level 1 specification (W3C Software and Document License, https://www.w3.org/TR/compositing-1/).
  */
 
 const canvas = document.createElement('canvas');
