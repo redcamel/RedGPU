@@ -103,10 +103,14 @@ const getArrayBufferFromSrc = async (
             return;
         }
 
-        const blob = new Blob(chunks as unknown as BlobPart[]);
-        const arrayBuffer = await blob.arrayBuffer();
+        const merged = new Uint8Array(loaded);
+        let offset = 0;
+        for (let i = 0, len = chunks.length; i < len; i++) {
+            merged.set(chunks[i], offset);
+            offset += chunks[i].length;
+        }
 
-        onLoad(arrayBuffer);
+        onLoad(merged.buffer);
 
     } catch (error) {
         onError(error);

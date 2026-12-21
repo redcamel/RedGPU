@@ -31,7 +31,7 @@ const CONVERT_RADIAN = Math.PI / 180;
  * [EN] Currently rendering `View3D` instance
  * @category Math
  */
-const updateObject3DMatrix = (targetMesh: Mesh | Group3D, view: View3D) => {
+const updateObject3DMatrix = (targetMesh: Mesh | Group3D, view: View3D | { pixelRectObject: { height: number } }) => {
 
     const {pixelRectObject} = view;
     const parent = targetMesh.parent;

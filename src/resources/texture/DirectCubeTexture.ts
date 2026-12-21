@@ -44,8 +44,8 @@ class DirectCubeTexture extends ADirectTexture {
         const {table} = this.targetResourceManagedState;
         if (cacheKey) {
             const target: ResourceStateCubeTexture = table.get(cacheKey);
-            if (target) {
-                return target.texture as unknown as DirectCubeTexture;
+            if (target && target.texture instanceof DirectCubeTexture) {
+                return target.texture;
             }
         }
 

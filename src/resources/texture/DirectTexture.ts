@@ -41,8 +41,8 @@ class DirectTexture extends ADirectTexture {
         const {table} = this.targetResourceManagedState;
         if (cacheKey) {
             const target: ResourceStateBitmapTexture = table.get(cacheKey);
-            if (target) {
-                return target.texture as unknown as DirectTexture;
+            if (target && target.texture instanceof DirectTexture) {
+                return target.texture;
             }
         }
 

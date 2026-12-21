@@ -3,6 +3,7 @@
     "target": "ESNext",
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "strict": true,
     "declaration": true,
     "declarationDir": "./dist/types",
     "typeRoots": [

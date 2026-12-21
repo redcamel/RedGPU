@@ -289,16 +289,15 @@ class CanvasTexture extends ADirectTexture {
         this.redGPUContext.resourceManager.unregisterManagementResource(this);
     }
 
-    #validateSource(source: CanvasTextureSource): void {
+    #validateSource(source: unknown): void {
         const isHTMLCanvas = typeof HTMLCanvasElement !== 'undefined' && source instanceof HTMLCanvasElement;
         const isOffscreenCanvas = typeof OffscreenCanvas !== 'undefined' && source instanceof OffscreenCanvas;
-        const candidate = source as unknown as Record<string, unknown> | null;
         const isDuckCanvas =
-            candidate !== null &&
-            typeof candidate === 'object' &&
-            typeof candidate.width === 'number' &&
-            typeof candidate.height === 'number' &&
-            typeof candidate.getContext === 'function';
+            source !== null &&
+            typeof source === 'object' &&
+            'width' in source && typeof source.width === 'number' &&
+            'height' in source && typeof source.height === 'number' &&
+            'getContext' in source && typeof source.getContext === 'function';
 
         if (!isHTMLCanvas && !isOffscreenCanvas && !isDuckCanvas) {
             consoleAndThrowError('CanvasTexture: source must be an HTMLCanvasElement or OffscreenCanvas.');

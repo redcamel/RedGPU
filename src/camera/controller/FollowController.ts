@@ -10,7 +10,7 @@ import AController from "../core/AController";
 const PER_PI = Math.PI / 180;
 const TEMP_MAT4 = mat4.create();
 const TEMP_VEC3 = vec3.create();
-const DUMMY_VIEW = {pixelRectObject: {height: 1}} as unknown as View3D;
+const DUMMY_VIEW = {pixelRectObject: {height: 1}};
 
 /**
  * [KO] 지정된 타겟 메시(Mesh)의 이동과 회전을 부드럽게 추적하는 3인칭 시점 카메라 컨트롤러 클래스입니다.
