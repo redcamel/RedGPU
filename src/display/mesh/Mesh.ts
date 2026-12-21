@@ -1034,7 +1034,7 @@ class Mesh extends MeshBase {
      */
     render(renderViewStateData: RenderViewStateData) {
         if (!this.visible) return;
-        const {redGPUContext,} = this
+        const {redGPUContext} = this
         const {
             view,
             isScene2DMode,
@@ -1042,23 +1042,16 @@ class Mesh extends MeshBase {
             frustumPlanes,
             dirtyVertexUniformFromMaterial,
             useDistanceCulling,
-            cullingDistanceSquared,
             interleavedCullingInfo,
         } = renderViewStateData
-        const {projectionScale, interleavedCullingCheckFrameIndex} = interleavedCullingInfo
-        const useScreenSpaceSizeCulling = this.#useScreenSpaceSizeCulling
-        const minScreenSpaceSize = this.#minScreenSpaceSize
+        const {interleavedCullingCheckFrameIndex} = interleavedCullingInfo
         const {antialiasingManager} = redGPUContext
-        const {scene} = view
-        const {shadowManager} = scene
-        const {directionalShadowManager} = shadowManager
-        const {pickingManager} = view
-        const {castingList} = directionalShadowManager
+        const {castingList} = view.scene.shadowManager.directionalShadowManager
         const currentGeometry = this._geometry
         const currentMaterial = this._material
-        const {uuid: currentMaterialUUID} = currentMaterial || {}
-        let dirtyTransformForChildren
-        let dirtyOpacityForChildren
+        const currentMaterialUUID = currentMaterial?.uuid
+        let dirtyTransformForChildren = false
+        let dirtyOpacityForChildren = false
         let currentDirtyPipeline = this.dirtyPipeline
         const {skinInfo} = this.animationInfo
         if (this.#prevIsDirect2DOverlay !== isDirect2DOverlay) {
@@ -1081,388 +1074,36 @@ class Mesh extends MeshBase {
             dirtyTransformForChildren = true
             this.#needUpdateNormalMatrixUniform = true
             this.#needUpdateMatrixUniform = true
-            {
-                const parent = this.parent
-                const tLocalMatrix = this.localMatrix;
-                let aX, aY, aZ;
-                tLocalMatrix[12] = this.#x;
-                tLocalMatrix[13] = this.#y;
-                tLocalMatrix[14] = this.#z;
-                tLocalMatrix[15] = 1;
-                aX = this.#rotationX * CONVERT_RADIAN;
-                aY = this.#rotationY * CONVERT_RADIAN;
-                aZ = this.#rotationZ * CONVERT_RADIAN;
-                let aSx, aSy, aSz, aCx, aCy, aCz;
-                let b0, b1, b2, b3;
-                let b00, b01, b02, b10, b11, b12, b20, b21, b22;
-                let a00, a01, a02, a03, a10, a11, a12, a13, a20, a21, a22, a23, a30, a31, a32, a33;
-                let tRadian;
-                a00 = 1, a01 = 0, a02 = 0;
-                a10 = 0, a11 = 1, a12 = 0;
-                a20 = 0, a21 = 0, a22 = 1;
-                tRadian = aX % CPI2;
-                tRadian < -CPI ? tRadian = tRadian + CPI2 : tRadian > CPI ? tRadian = tRadian - CPI2 : 0;
-                tRadian = tRadian < 0 ? C127 * tRadian + C045 * tRadian * tRadian : C127 * tRadian - C045 * tRadian * tRadian;
-                aSx = tRadian < 0 ? C225 * (tRadian * -tRadian - tRadian) + tRadian : C225 * (tRadian * tRadian - tRadian) + tRadian;
-                tRadian = (aX + C157) % CPI2;
-                tRadian < -CPI ? tRadian = tRadian + CPI2 : tRadian > CPI ? tRadian = tRadian - CPI2 : 0;
-                tRadian = tRadian < 0 ? C127 * tRadian + C045 * tRadian * tRadian : C127 * tRadian - C045 * tRadian * tRadian;
-                aCx = tRadian < 0 ? C225 * (tRadian * -tRadian - tRadian) + tRadian : C225 * (tRadian * tRadian - tRadian) + tRadian;
-                tRadian = aY % CPI2;
-                tRadian < -CPI ? tRadian = tRadian + CPI2 : tRadian > CPI ? tRadian = tRadian - CPI2 : 0;
-                tRadian = tRadian < 0 ? C127 * tRadian + C045 * tRadian * tRadian : C127 * tRadian - C045 * tRadian * tRadian;
-                aSy = tRadian < 0 ? C225 * (tRadian * -tRadian - tRadian) + tRadian : C225 * (tRadian * tRadian - tRadian) + tRadian;
-                tRadian = (aY + C157) % CPI2;
-                tRadian < -CPI ? tRadian = tRadian + CPI2 : tRadian > CPI ? tRadian = tRadian - CPI2 : 0;
-                tRadian = tRadian < 0 ? C127 * tRadian + C045 * tRadian * tRadian : C127 * tRadian - C045 * tRadian * tRadian;
-                aCy = tRadian < 0 ? C225 * (tRadian * -tRadian - tRadian) + tRadian : C225 * (tRadian * tRadian - tRadian) + tRadian;
-                tRadian = aZ % CPI2;
-                tRadian < -CPI ? tRadian = tRadian + CPI2 : tRadian > CPI ? tRadian = tRadian - CPI2 : 0;
-                tRadian = tRadian < 0 ? C127 * tRadian + C045 * tRadian * tRadian : C127 * tRadian - C045 * tRadian * tRadian;
-                aSz = tRadian < 0 ? C225 * (tRadian * -tRadian - tRadian) + tRadian : C225 * (tRadian * tRadian - tRadian) + tRadian;
-                tRadian = (aZ + C157) % CPI2;
-                tRadian < -CPI ? tRadian = tRadian + CPI2 : tRadian > CPI ? tRadian = tRadian - CPI2 : 0;
-                tRadian = tRadian < 0 ? C127 * tRadian + C045 * tRadian * tRadian : C127 * tRadian - C045 * tRadian * tRadian;
-                aCz = tRadian < 0 ? C225 * (tRadian * -tRadian - tRadian) + tRadian : C225 * (tRadian * tRadian - tRadian) + tRadian;
-                b00 = aCy * aCz;
-                b01 = aCx * aSz + aSx * aSy * aCz;
-                b02 = aSx * aSz - aCx * aSy * aCz;
-
-                b10 = -aCy * aSz;
-                b11 = aCx * aCz - aSx * aSy * aSz;
-                b12 = aSx * aCz + aCx * aSy * aSz;
-
-                b20 = aSy;
-                b21 = -aSx * aCy;
-                b22 = aCx * aCy;
-                let sX = this.#scaleX, sY = this.#scaleY, sZ = this.#scaleZ;
-                //@ts-ignore
-                if (this.renderTextureWidth) {
-                    //@ts-ignore
-                    sX *= this.renderTextureWidth;
-                    //@ts-ignore
-                    sY *= this.renderTextureHeight;
-                }
-
-                tLocalMatrix[0] = b00 * sX;
-                tLocalMatrix[1] = b01 * sX;
-                tLocalMatrix[2] = b02 * sX;
-                tLocalMatrix[3] = 0;
-
-                tLocalMatrix[4] = b10 * sY;
-                tLocalMatrix[5] = b11 * sY;
-                tLocalMatrix[6] = b12 * sY;
-                tLocalMatrix[7] = 0;
-
-                tLocalMatrix[8] = b20 * sZ;
-                tLocalMatrix[9] = b21 * sZ;
-                tLocalMatrix[10] = b22 * sZ;
-                tLocalMatrix[11] = 0;
-                {
-                    (this.#pivotX || this.#pivotY || this.#pivotZ) ? (
-                        a00 = tLocalMatrix[0], a01 = tLocalMatrix[1], a02 = tLocalMatrix[2], a03 = tLocalMatrix[3],
-                            a10 = tLocalMatrix[4], a11 = tLocalMatrix[5], a12 = tLocalMatrix[6], a13 = tLocalMatrix[7],
-                            a20 = tLocalMatrix[8], a21 = tLocalMatrix[9], a22 = tLocalMatrix[10], a23 = tLocalMatrix[11],
-                            a30 = tLocalMatrix[12], a31 = tLocalMatrix[13], a32 = tLocalMatrix[14], a33 = tLocalMatrix[15],
-                            b0 = 1, b1 = 0, b2 = 0, b3 = 0,
-                            tLocalMatrix[0] = b0 * a00 + b1 * a10 + b2 * a20 + b3 * a30,
-                            tLocalMatrix[1] = b0 * a01 + b1 * a11 + b2 * a21 + b3 * a31,
-                            tLocalMatrix[2] = b0 * a02 + b1 * a12 + b2 * a22 + b3 * a32,
-                            tLocalMatrix[3] = b0 * a03 + b1 * a13 + b2 * a23 + b3 * a33,
-                            b0 = 0, b1 = 1, b2 = 0, b3 = 0,
-                            tLocalMatrix[4] = b0 * a00 + b1 * a10 + b2 * a20 + b3 * a30,
-                            tLocalMatrix[5] = b0 * a01 + b1 * a11 + b2 * a21 + b3 * a31,
-                            tLocalMatrix[6] = b0 * a02 + b1 * a12 + b2 * a22 + b3 * a32,
-                            tLocalMatrix[7] = b0 * a03 + b1 * a13 + b2 * a23 + b3 * a33,
-                            b0 = 0, b1 = 0, b2 = 1, b3 = 0,
-                            tLocalMatrix[8] = b0 * a00 + b1 * a10 + b2 * a20 + b3 * a30,
-                            tLocalMatrix[9] = b0 * a01 + b1 * a11 + b2 * a21 + b3 * a31,
-                            tLocalMatrix[10] = b0 * a02 + b1 * a12 + b2 * a22 + b3 * a32,
-                            tLocalMatrix[11] = b0 * a03 + b1 * a13 + b2 * a23 + b3 * a33,
-                            (isScene2DMode
-                                ? (
-                                    parent?.modelMatrix
-                                        ? (b0 = -this.#pivotX, b1 = -this.#pivotY, b2 = -this.#pivotZ, b3 = 1)
-                                        : (b0 = sX !== 0 ? -this.#pivotX / sX : 0, b1 = sY !== 0 ? -this.#pivotY / sY : 0, b2 = -this.#pivotZ, b3 = 1)
-                                )
-                                :
-                                (b0 = -this.#pivotX, b1 = -this.#pivotY, b2 = -this.#pivotZ, b3 = 1)),
-                            tLocalMatrix[12] = b0 * a00 + b1 * a10 + b2 * a20 + b3 * a30,
-                            tLocalMatrix[13] = b0 * a01 + b1 * a11 + b2 * a21 + b3 * a31,
-                            tLocalMatrix[14] = b0 * a02 + b1 * a12 + b2 * a22 + b3 * a32,
-                            tLocalMatrix[15] = b0 * a03 + b1 * a13 + b2 * a23 + b3 * a33
-                    ) : 0
-                }
-                {
-
-
-                    if (parent?.modelMatrix) {
-                        const p = parent.modelMatrix
-                        const l = this.localMatrix
-                        const out = this.modelMatrix
-                        const a00 = p[0], a01 = p[1], a02 = p[2], a03 = p[3];
-                        const a10 = p[4], a11 = p[5], a12 = p[6], a13 = p[7];
-                        const a20 = p[8], a21 = p[9], a22 = p[10], a23 = p[11];
-                        const a30 = p[12], a31 = p[13], a32 = p[14], a33 = p[15];
-                        let b0 = l[0], b1 = l[1], b2 = l[2], b3 = l[3];
-                        out[0] = b0 * a00 + b1 * a10 + b2 * a20 + b3 * a30;
-                        out[1] = b0 * a01 + b1 * a11 + b2 * a21 + b3 * a31;
-                        out[2] = b0 * a02 + b1 * a12 + b2 * a22 + b3 * a32;
-                        out[3] = b0 * a03 + b1 * a13 + b2 * a23 + b3 * a33;
-                        b0 = l[4], b1 = l[5], b2 = l[6], b3 = l[7];
-                        out[4] = b0 * a00 + b1 * a10 + b2 * a20 + b3 * a30;
-                        out[5] = b0 * a01 + b1 * a11 + b2 * a21 + b3 * a31;
-                        out[6] = b0 * a02 + b1 * a12 + b2 * a22 + b3 * a32;
-                        out[7] = b0 * a03 + b1 * a13 + b2 * a23 + b3 * a33;
-                        b0 = l[8], b1 = l[9], b2 = l[10], b3 = l[11];
-                        out[8] = b0 * a00 + b1 * a10 + b2 * a20 + b3 * a30;
-                        out[9] = b0 * a01 + b1 * a11 + b2 * a21 + b3 * a31;
-                        out[10] = b0 * a02 + b1 * a12 + b2 * a22 + b3 * a32;
-                        out[11] = b0 * a03 + b1 * a13 + b2 * a23 + b3 * a33;
-                        b0 = l[12], b1 = l[13], b2 = l[14], b3 = l[15];
-                        out[12] = b0 * a00 + b1 * a10 + b2 * a20 + b3 * a30;
-                        out[13] = b0 * a01 + b1 * a11 + b2 * a21 + b3 * a31;
-                        out[14] = b0 * a02 + b1 * a12 + b2 * a22 + b3 * a32;
-                        out[15] = b0 * a03 + b1 * a13 + b2 * a23 + b3 * a33;
-                    } else {
-                        const {modelMatrix, localMatrix} = this
-                        modelMatrix[0] = localMatrix[0], modelMatrix[1] = localMatrix[1], modelMatrix[2] = localMatrix[2], modelMatrix[3] = localMatrix[3];
-                        modelMatrix[4] = localMatrix[4], modelMatrix[5] = localMatrix[5], modelMatrix[6] = localMatrix[6], modelMatrix[7] = localMatrix[7];
-                        modelMatrix[8] = localMatrix[8], modelMatrix[9] = localMatrix[9], modelMatrix[10] = localMatrix[10], modelMatrix[11] = localMatrix[11];
-                        modelMatrix[12] = localMatrix[12], modelMatrix[13] = localMatrix[13], modelMatrix[14] = localMatrix[14], modelMatrix[15] = localMatrix[15];
-                    }
-                }
-
-            }
-
-            this.dirtyTransform = false
-            this.#dirtyBoundingAABB = true
-            this.#cachedBoundingOBB = null
+            this.#updateTransform(isScene2DMode)
         }
-
 
         const needCheckInterleavedCulling = dirtyTransformForChildren ||
             (interleavedCullingInfo.forceCullingCheck || (this.#interleavedCullingID === interleavedCullingCheckFrameIndex))
         let passFrustumCulling = this.passFrustumCulling = redGPUContext.viewList.length > 1 ? true : this.passFrustumCulling
         let distanceSquared = 0
-        const lodList = this.#LODManager.LODList;
-        const lodLen = lodList.length;
-        distanceSquared = 0
+        const lodLen = this.#LODManager.LODList.length;
         const aabb = (useDistanceCulling && currentGeometry || lodLen || (frustumPlanes && !this.#ignoreFrustumCulling)) ? this.boundingAABB : null;
-        if (aabb) {
-            if (useDistanceCulling && currentGeometry || lodLen) {
-                const {rawCamera} = view
-                const dx = rawCamera.x - aabb.centerX;
-                const dy = rawCamera.y - aabb.centerY;
-                const dz = rawCamera.z - aabb.centerZ;
-                distanceSquared = dx * dx + dy * dy + dz * dz;
-            }
+        if (aabb && (useDistanceCulling && currentGeometry || lodLen)) {
+            const {rawCamera} = view
+            const dx = rawCamera.x - aabb.centerX;
+            const dy = rawCamera.y - aabb.centerY;
+            const dz = rawCamera.z - aabb.centerZ;
+            distanceSquared = dx * dx + dy * dy + dz * dz;
         }
         if (needCheckInterleavedCulling) {
-            passFrustumCulling = true
-
-            if (useDistanceCulling && currentGeometry && aabb) {
-                const geometryRadius = aabb.geometryRadius;
-                const cullingDistanceWithRadius = cullingDistanceSquared + (geometryRadius * geometryRadius);
-                if (distanceSquared > cullingDistanceWithRadius) {
-                    passFrustumCulling = false;
-                }
-            }
-            if (frustumPlanes && passFrustumCulling && !this.#ignoreFrustumCulling && aabb) {
-                const {rawCamera} = view
-                const combinedAABB = aabb;
-
-                const isIsometricController = Boolean((view.camera as any)?.isIsometricController);
-
-                if (isIsometricController) {
-                    const {centerX, centerY, centerZ, geometryRadius: radius} = combinedAABB;
-
-                    const orthoCamera = rawCamera as OrthographicCamera;
-                    const {left, right, top, bottom, nearClipping: near, farClipping: far} = orthoCamera;
-                    const {x: camX, y: camY, z: camZ} = orthoCamera;
-
-                    const cameraAngle = 45;
-
-                    if (cameraAngle) {
-                        const relX = centerX - camX;
-                        const relY = centerY - camY;
-                        const relZ = centerZ - camZ;
-
-                        const angleRad = cameraAngle * (Math.PI / 180);
-                        const cos = Math.cos(angleRad);
-                        const sin = Math.sin(angleRad);
-
-                        const rotatedX = relX * cos + relZ * sin;
-                        const rotatedZ = -relX * sin + relZ * cos;
-
-                        if (rotatedX + radius < left || rotatedX - radius > right ||
-                            relY + radius < bottom || relY - radius > top ||
-                            rotatedZ + radius < near || rotatedZ - radius > far) {
-                            passFrustumCulling = false;
-                        }
-                    } else {
-                        if (centerX + radius < left || centerX - radius > right ||
-                            centerY + radius < bottom || centerY - radius > top ||
-                            centerZ + radius < near || centerZ - radius > far) {
-                            passFrustumCulling = false;
-                        }
-                    }
-                } else {
-                    const centerX = combinedAABB.centerX;
-                    const centerY = combinedAABB.centerY;
-                    const centerZ = combinedAABB.centerZ;
-                    const radius = combinedAABB.geometryRadius;
-
-                    const viewMatrix = rawCamera.viewMatrix;
-                    const camForwardX = -viewMatrix[2];
-                    const camForwardY = -viewMatrix[6];
-                    const camForwardZ = -viewMatrix[10];
-
-                    const dx = centerX - rawCamera.x;
-                    const dy = centerY - rawCamera.y;
-                    const dz = centerZ - rawCamera.z;
-
-                    const dot = dx * camForwardX + dy * camForwardY + dz * camForwardZ;
-
-                    const bias = 1.0;
-
-                    if (dot < -radius - bias) {
-                        passFrustumCulling = false;
-                    } else {
-                        let passedScreenSpaceCulling = true;
-                        if (useScreenSpaceSizeCulling && dot > 0) {
-                            const screenRatio = (radius * 2.0 / dot) * projectionScale;
-                            if (screenRatio < minScreenSpaceSize) {
-                                passedScreenSpaceCulling = false;
-                                passFrustumCulling = false;
-                            }
-                        }
-
-                        if (passedScreenSpaceCulling) {
-                            const frustumPlanes0 = frustumPlanes[0];
-                            const frustumPlanes1 = frustumPlanes[1];
-                            const frustumPlanes2 = frustumPlanes[2];
-                            const frustumPlanes3 = frustumPlanes[3];
-                            const frustumPlanes4 = frustumPlanes[4];
-                            const frustumPlanes5 = frustumPlanes[5];
-
-                            frustumPlanes0[0] * centerX + frustumPlanes0[1] * centerY + frustumPlanes0[2] * centerZ + frustumPlanes0[3] <= -radius - bias ? passFrustumCulling = false
-                                : frustumPlanes1[0] * centerX + frustumPlanes1[1] * centerY + frustumPlanes1[2] * centerZ + frustumPlanes1[3] <= -radius - bias ? passFrustumCulling = false
-                                    : frustumPlanes2[0] * centerX + frustumPlanes2[1] * centerY + frustumPlanes2[2] * centerZ + frustumPlanes2[3] <= -radius - bias ? passFrustumCulling = false
-                                        : frustumPlanes3[0] * centerX + frustumPlanes3[1] * centerY + frustumPlanes3[2] * centerZ + frustumPlanes3[3] <= -radius - bias ? passFrustumCulling = false
-                                            : frustumPlanes4[0] * centerX + frustumPlanes4[1] * centerY + frustumPlanes4[2] * centerZ + frustumPlanes4[3] <= -radius - bias ? passFrustumCulling = false
-                                                : frustumPlanes5[0] * centerX + frustumPlanes5[1] * centerY + frustumPlanes5[2] * centerZ + frustumPlanes5[3] <= -radius - bias ? passFrustumCulling = false : 0;
-                        }
-                    }
-                }
-            }
+            passFrustumCulling = this.#evaluateFrustumCulling(renderViewStateData, aabb, distanceSquared)
         }
         if (this.castShadow) passFrustumCulling = true
         if (passFrustumCulling) {
-            {
-                if (antialiasingManager.useTAA && this.#uniformDataMatrixList) {
-                    if (this.#needUpdateMatrixUniform || this.#needUpdatePrevMatrixUniform || !this.#prevModelMatrix) {
-                        const {redGPUContext} = this
-                        const {resourceManager} = redGPUContext
-                        const {members: vertexUniformInfoMembers} = resourceManager.GLOBAL_VERTEX_STRUCT
-                        const {members: vertexUniformInfoMatrixListMembers} = vertexUniformInfoMembers.matrixList
-                        if (this.#prevModelMatrix && vertexUniformInfoMatrixListMembers.prevModelMatrix) {
-                            this.#uniformDataMatrixList.set(this.#prevModelMatrix, vertexUniformInfoMatrixListMembers.prevModelMatrix.uniformOffsetForData / Float32Array.BYTES_PER_ELEMENT)
-                            if (!this.#needUpdateMatrixUniform) {
-                                redGPUContext.globalVertexSSBO.updateFloatData(
-                                    this.#globalVertexSlotIndex,
-                                    this.#prevModelMatrix,
-                                    vertexUniformInfoMatrixListMembers.prevModelMatrix.uniformOffset / 4
-                                )
-                            }
-                        }
-                        if (this.#needUpdateMatrixUniform || !this.#prevModelMatrix) {
-                            if (!this.#prevModelMatrix) this.#prevModelMatrix = new Float32Array(16)
-                            const prev = this.#prevModelMatrix
-                            const current = this.modelMatrix
-                            prev[0] = current[0], prev[1] = current[1], prev[2] = current[2], prev[3] = current[3];
-                            prev[4] = current[4], prev[5] = current[5], prev[6] = current[6], prev[7] = current[7];
-                            prev[8] = current[8], prev[9] = current[9], prev[10] = current[10], prev[11] = current[11];
-                            prev[12] = current[12], prev[13] = current[13], prev[14] = current[14], prev[15] = current[15];
-                            this.#needUpdatePrevMatrixUniform = true
-                        } else {
-                            this.#needUpdatePrevMatrixUniform = false
-                        }
-                    }
-                } else if (this.#prevModelMatrix) {
-                    this.#prevModelMatrix = null
-                    this.#needUpdatePrevMatrixUniform = true
-                }
-                {
-                    const {redGPUContext} = this
-                    const {resourceManager} = redGPUContext
-                    const {members: vertexUniformInfoMembers} = resourceManager.GLOBAL_VERTEX_STRUCT
-                    const {members: vertexUniformInfoMatrixListMembers} = vertexUniformInfoMembers.matrixList
-                    if (!this.#uniformDataMatrixList) {
-                        this.#uniformDataMatrixList = new Float32Array(vertexUniformInfoMembers.matrixList.endOffset / Float32Array.BYTES_PER_ELEMENT)
-                    }
-
-                    if (this.#needUpdateMatrixUniform) {
-                        {
-                            let modelMatrix = this.modelMatrix;
-                            // @ts-ignore
-                            if (this.is2DMeshType) {
-                                // @ts-ignore
-                                tempMat4_2DScale[0] = this.width;
-                                // @ts-ignore
-                                tempMat4_2DScale[5] = this.height;
-                                modelMatrix = mat4.multiply(tempMat4_2DResult, this.modelMatrix, tempMat4_2DScale);
-                            }
-                            this.#uniformDataMatrixList.set(modelMatrix, vertexUniformInfoMatrixListMembers.modelMatrix.uniformOffsetForData / Float32Array.BYTES_PER_ELEMENT)
-                        }
-                        {
-                            if (this.#needUpdateNormalMatrixUniform && vertexUniformInfoMatrixListMembers.normalModelMatrix) {
-                                this.#needUpdateNormalMatrixUniform = false
-                                const m = this.modelMatrix;
-                                const n = this.normalModelMatrix;
-                                const a00 = m[0], a01 = m[1], a02 = m[2];
-                                const a10 = m[4], a11 = m[5], a12 = m[6];
-                                const a20 = m[8], a21 = m[9], a22 = m[10];
-                                const det = a00 * (a11 * a22 - a12 * a21) - a01 * (a10 * a22 - a12 * a20) + a02 * (a10 * a21 - a11 * a20);
-                                if (det === 0) {
-                                    n[0] = 1, n[1] = 0, n[2] = 0, n[3] = 0, n[4] = 0, n[5] = 1, n[6] = 0, n[7] = 0, n[8] = 0, n[9] = 0, n[10] = 1, n[11] = 0, n[12] = 0, n[13] = 0, n[14] = 0, n[15] = 1;
-                                } else {
-                                    const invDet = 1 / det;
-                                    n[0] = (a11 * a22 - a12 * a21) * invDet;
-                                    n[1] = (a12 * a20 - a10 * a22) * invDet;
-                                    n[2] = (a10 * a21 - a11 * a20) * invDet;
-                                    n[3] = 0;
-                                    n[4] = (a02 * a21 - a01 * a22) * invDet;
-                                    n[5] = (a00 * a22 - a02 * a20) * invDet;
-                                    n[6] = (a01 * a20 - a00 * a21) * invDet;
-                                    n[7] = 0;
-                                    n[8] = (a01 * a12 - a02 * a11) * invDet;
-                                    n[9] = (a02 * a10 - a00 * a12) * invDet;
-                                    n[10] = (a00 * a11 - a01 * a10) * invDet;
-                                    n[11] = 0;
-                                    n[12] = 0, n[13] = 0, n[14] = 0, n[15] = 1;
-                                }
-                            }
-                            this.#uniformDataMatrixList.set(this.normalModelMatrix, vertexUniformInfoMatrixListMembers.normalModelMatrix.uniformOffsetForData / Float32Array.BYTES_PER_ELEMENT)
-                        }
-                        if (vertexUniformInfoMatrixListMembers.localMatrix) {
-                            this.#uniformDataMatrixList.set(this.localMatrix, vertexUniformInfoMatrixListMembers.localMatrix.uniformOffsetForData / Float32Array.BYTES_PER_ELEMENT)
-                        }
-                        dirtyTransformForChildren = true
-                        this.#needUpdateMatrixUniform = false
-                        redGPUContext.globalVertexSSBO.updateFloatData(
-                            this.#globalVertexSlotIndex,
-                            this.#uniformDataMatrixList,
-                            vertexUniformInfoMembers.matrixList.startOffset / 4
-                        )
-                    }
+            if (this.#needUpdateMatrixUniform || antialiasingManager.useTAA || this.#prevModelMatrix || !this.#uniformDataMatrixList) {
+                if (this.#uploadMatrixUniforms(redGPUContext)) {
+                    dirtyTransformForChildren = true
                 }
             }
             if (this.gltfLoaderInfo?.activeAnimations?.length) {
-                renderViewStateData.animationList[renderViewStateData.animationList.length] = this.gltfLoaderInfo?.activeAnimations
+                renderViewStateData.animationList[renderViewStateData.animationList.length] = this.gltfLoaderInfo.activeAnimations
             }
             if (skinInfo) {
-            
                 if (this.currentShaderModuleName === VERTEX_SHADER_MODULE_NAME_PBR_SKIN) {
                     renderViewStateData.skinList[renderViewStateData.skinList.length] = this
                     dirtyTransformForChildren = false
@@ -1470,243 +1111,23 @@ class Mesh extends MeshBase {
                     currentDirtyPipeline = true
                 }
             }
-        } else {
         }
         this.passFrustumCulling = passFrustumCulling
-        const {displacementTexture, displacementScale} = currentMaterial || {}
         if (currentMaterialUUID && (currentDirtyPipeline || currentMaterial?.dirtyPipeline || dirtyVertexUniformFromMaterial[currentMaterialUUID])) {
             dirtyVertexUniformFromMaterial[currentMaterialUUID] = true
         }
         if (currentGeometry && currentMaterial) {
-            renderViewStateData.renderResults.num3DObjects++
-            if (this.#lastUpdateMSAAID !== antialiasingManager.msaaID) {
-                currentDirtyPipeline = true
-                this.dirtyLOD = true
-                this.#lastUpdateMSAAID = antialiasingManager.msaaID
-            }
-            if (!this.gpuRenderInfo) this.initGPURenderInfos()
-            const currentUseDisplacementTexture = !!displacementTexture
-            if (this.useDisplacementTexture !== currentUseDisplacementTexture) {
-                this.useDisplacementTexture = currentUseDisplacementTexture
-                currentDirtyPipeline = true
-            }
-            if (currentDirtyPipeline || dirtyVertexUniformFromMaterial[currentMaterialUUID]) {
-                updateMeshDirtyPipeline(this, renderViewStateData)
-                this.#bundleEncoderList.length = 0
-                this.#renderBundleList.length = 0
-                this.#renderBundle_LODList.length = 0
-                this.#prevSystemBindGroupList.length = 0
-
-            }
-
-            {
-                const {redGPUContext} = this
-                const {resourceManager} = redGPUContext
-                const {members: vertexUniformInfoMembers} = resourceManager.GLOBAL_VERTEX_STRUCT
-                if (!this.#uniformDataMatrixList) {
-                    this.#uniformDataMatrixList = new Float32Array(vertexUniformInfoMembers.matrixList.endOffset / Float32Array.BYTES_PER_ELEMENT)
-                }
-                if (vertexUniformInfoMembers.uvTransform && (currentMaterial.dirtyTextureTransform || dirtyVertexUniformFromMaterial[currentMaterialUUID])) {
-                    const material = currentMaterial as any;
-                    const offset = material.textureOffset || [0, 0];
-                    const scale = material.textureScale || [1, 1];
-
-                    if (offset) {
-
-                        dirtyVertexUniformFromMaterial[currentMaterialUUID] = true
-                        tempFloat32_4[0] = offset[0];
-                        tempFloat32_4[1] = offset[1];
-                        tempFloat32_4[2] = scale[0];
-                        tempFloat32_4[3] = scale[1];
-
-                        redGPUContext.globalVertexSSBO.updateFloatData(
-                            this.#globalVertexSlotIndex,
-                            tempFloat32_4,
-                            vertexUniformInfoMembers.uvTransform.uniformOffset / 4
-                        );
-
-                        currentMaterial.dirtyTextureTransform = false
-                    }
-
-                }
-            }
+            currentDirtyPipeline = this.#syncPipelineAndUVTransform(renderViewStateData, currentMaterialUUID, currentDirtyPipeline)
         } else {
             renderViewStateData.renderResults.num3DGroups++
         }
 
         if (currentGeometry && currentMaterial && passFrustumCulling) {
-            const {redGPUContext} = this
-            const {resourceManager} = redGPUContext
-            const {members: vertexUniformInfoMembers} = resourceManager.GLOBAL_VERTEX_STRUCT
-
-
-            {
-                if (vertexUniformInfoMembers.displacementScale !== undefined &&
-                    this.#displacementScale !== displacementScale
-                ) {
-                    this.#displacementScale = displacementScale
-                    tempFloat32_1[0] = displacementScale
-                    redGPUContext.globalVertexSSBO.updateFloatData(
-                        this.#globalVertexSlotIndex,
-                        tempFloat32_1,
-                        vertexUniformInfoMembers.displacementScale.uniformOffset / 4
-                    );
-                }
-            }
-
-            if (this.dirtyOpacity) {
-                dirtyOpacityForChildren = true
-                if (vertexUniformInfoMembers.combinedOpacity) {
-                    tempFloat32_1[0] = this.getCombinedOpacity()
-                    redGPUContext.globalVertexSSBO.updateFloatData(
-                        this.#globalVertexSlotIndex,
-                        tempFloat32_1,
-                        vertexUniformInfoMembers.combinedOpacity.uniformOffset / 4
-                    );
-                }
-                this.dirtyOpacity = false
-            }
-            const {
-                bundleListRender2PathLayer,
-                bundleListParticleLayer,
-                bundleListTransparentLayer,
-                bundleListAlphaLayer,
-                bundleListBasicList,
-                bundleListDebuggerLayer
-            } = renderViewStateData.renderBundleResults
-            {
-                {
-                    const {viewIndex} = renderViewStateData
-                    const {fragmentUniformBindGroup} = currentMaterial.gpuRenderInfo
-                    if (
-                        currentDirtyPipeline
-                        || this.#prevFragmentBindGroup !== fragmentUniformBindGroup
-                        || this.dirtyLOD
-                    ) {
-                        this.#bundleEncoderList.length = 0
-                        this.#renderBundleList.length = 0
-                        this.#renderBundle_LODList.length = 0
-                        this.#prevSystemBindGroupList.length = 0
-                    }
-                    if (
-                        !this.#bundleEncoderList[viewIndex]
-                        || this.#prevSystemBindGroupList[viewIndex] !== (currentMaterial.isDebuggerMaterial ? view.systemUniform_Debugger_UniformBindGroup : view.systemUniform_Vertex_UniformBindGroup)
-                    ) {
-                        this.#setRenderBundle(renderViewStateData)
-                    }
-
-                    renderViewStateData.renderResults.numDrawCalls++
-                    const particleInstanceCount = this['isParticleEmitter'] ? (this['maxParticles'] || 1) : 1
-                    if (currentGeometry.indexBuffer) {
-                        const {indexBuffer} = currentGeometry
-                        const {indexCount, triangleCount} = indexBuffer
-                        renderViewStateData.renderResults.numTriangles += triangleCount * particleInstanceCount
-                        renderViewStateData.renderResults.numPoints += indexCount * particleInstanceCount
-                    } else {
-                        const {vertexBuffer} = currentGeometry
-                        const {vertexCount, triangleCount} = vertexBuffer
-                        renderViewStateData.renderResults.numTriangles += triangleCount * particleInstanceCount;
-                        renderViewStateData.renderResults.numPoints += vertexCount * particleInstanceCount
-                    }
-                    let renderBundle = this.#renderBundleList[viewIndex];
-                    {
-                        if (lodLen) {
-                            const viewLODBundleList = this.#renderBundle_LODList[viewIndex];
-                            let idx = this.#currentLODIndex;
-
-                            if (idx < 0 || idx >= lodLen) {
-                                idx = -1;
-                            }
-
-                            let needUpdate = false;
-
-                            if (idx === -1) {
-                                if (distanceSquared >= lodList[0].distanceSquared) {
-                                    needUpdate = true;
-                                }
-                            } else if (idx === lodLen - 1) {
-                                if (distanceSquared < lodList[idx].distanceSquared) {
-                                    needUpdate = true;
-                                }
-                            } else {
-                                const lowerBoundary = lodList[idx].distanceSquared;
-                                const upperBoundary = lodList[idx + 1].distanceSquared;
-                                if (distanceSquared < lowerBoundary || distanceSquared >= upperBoundary) {
-                                    needUpdate = true;
-                                }
-                            }
-
-                            if (needUpdate) {
-                                let newIdx = -1;
-                                for (let i = 0; i < lodLen; i++) {
-                                    if (distanceSquared >= lodList[i].distanceSquared) {
-                                        newIdx = i;
-                                    } else {
-                                        break;
-                                    }
-                                }
-
-                                if (newIdx !== idx) {
-                                    this.#currentLODIndex = newIdx;
-                                    if (newIdx >= 0 && newIdx < lodLen) {
-                                        renderBundle = viewLODBundleList[newIdx];
-                                    }
-                                }
-
-                            } else if (idx >= 0 && idx < lodLen) {
-                                renderBundle = viewLODBundleList[idx];
-
-                            }
-                            let targetIdx = viewLODBundleList.indexOf(renderBundle)
-                            const lodMaterial = this.#LODManager.LODList[targetIdx]?.material || currentMaterial
-                            if (this.#prevLodIDX !== targetIdx && lodMaterial.globalFragmentSlotIndex !== undefined && lodMaterial.globalFragmentSlotIndex > -1) {
-
-                                tempUint32_1[0] = lodMaterial.globalFragmentSlotIndex;
-                                redGPUContext.globalVertexSSBO.updateUintData(
-                                    this.#globalVertexSlotIndex,
-                                    tempUint32_1,
-                                    resourceManager.GLOBAL_VERTEX_STRUCT.members.globalFragmentSlotIndex.uniformOffset / 4
-                                );
-                                redGPUContext.globalVertexSSBO.flush();
-                                this.#prevLodIDX = targetIdx
-                            }
-                        }
-                    }
-                    if (currentMaterial.isDebuggerMaterial) {
-                        bundleListDebuggerLayer[bundleListDebuggerLayer.length] = renderBundle
-                    } else if (isScene2DMode) {
-                        bundleListBasicList[bundleListBasicList.length] = renderBundle
-                    } else if (currentMaterial.use2PathRender) {
-                        bundleListRender2PathLayer[bundleListRender2PathLayer.length] = renderBundle
-                        // @ts-ignore
-                        renderBundle.mesh = this
-                    } else if (this['isParticleEmitter']) {
-                        bundleListParticleLayer[bundleListParticleLayer.length] = renderBundle
-                        if (currentMaterial['softParticleDistance'] > 0) {
-                            renderViewStateData.hasSoftParticle = true
-                        }
-                    } else if (currentMaterial.transparent) {
-                        bundleListTransparentLayer[bundleListTransparentLayer.length] = renderBundle
-                        // @ts-ignore
-                        renderBundle.mesh = this
-                    } else if (currentMaterial.alphaBlend === 2 || currentMaterial.opacity < 1 || !this.depthStencilState.depthWriteEnabled) {
-                        bundleListAlphaLayer[bundleListAlphaLayer.length] = renderBundle
-                    } else {
-                        bundleListBasicList[bundleListBasicList.length] = renderBundle
-                    }
-                }
-            }
-            {
-                if (this.#eventsNum) {
-                    pickingManager.castingList[pickingManager.castingList.length] = this
-                }
-            }
-        } else {
+            dirtyOpacityForChildren = this.#enqueueVisibleMesh(renderViewStateData, currentDirtyPipeline, distanceSquared)
         }
-        {
-            if (this.castShadow && (!currentGeometry || currentMaterial)) castingList[castingList.length] = this
-            if (this.#enableDebugger) this.#drawDebugger.render(renderViewStateData)
-        }
+        if (this.castShadow && (!currentGeometry || currentMaterial)) castingList[castingList.length] = this
+        if (this.#enableDebugger) this.#drawDebugger.render(renderViewStateData)
+
         const {children} = this
         let i = 0
         const childNum = children.length
@@ -1717,6 +1138,602 @@ class Mesh extends MeshBase {
             if (dirtyOpacityForChildren) child.dirtyOpacity = dirtyOpacityForChildren
             child.render(renderViewStateData)
         }
+    }
+
+    #updateTransform(isScene2DMode: boolean) {
+        const parent = this.parent
+        const tLocalMatrix = this.localMatrix;
+        let aX, aY, aZ;
+        tLocalMatrix[12] = this.#x;
+        tLocalMatrix[13] = this.#y;
+        tLocalMatrix[14] = this.#z;
+        tLocalMatrix[15] = 1;
+        aX = this.#rotationX * CONVERT_RADIAN;
+        aY = this.#rotationY * CONVERT_RADIAN;
+        aZ = this.#rotationZ * CONVERT_RADIAN;
+        let aSx, aSy, aSz, aCx, aCy, aCz;
+        let b0, b1, b2, b3;
+        let b00, b01, b02, b10, b11, b12, b20, b21, b22;
+        let a00, a01, a02, a03, a10, a11, a12, a13, a20, a21, a22, a23, a30, a31, a32, a33;
+        let tRadian;
+        a00 = 1, a01 = 0, a02 = 0;
+        a10 = 0, a11 = 1, a12 = 0;
+        a20 = 0, a21 = 0, a22 = 1;
+        tRadian = aX % CPI2;
+        tRadian < -CPI ? tRadian = tRadian + CPI2 : tRadian > CPI ? tRadian = tRadian - CPI2 : 0;
+        tRadian = tRadian < 0 ? C127 * tRadian + C045 * tRadian * tRadian : C127 * tRadian - C045 * tRadian * tRadian;
+        aSx = tRadian < 0 ? C225 * (tRadian * -tRadian - tRadian) + tRadian : C225 * (tRadian * tRadian - tRadian) + tRadian;
+        tRadian = (aX + C157) % CPI2;
+        tRadian < -CPI ? tRadian = tRadian + CPI2 : tRadian > CPI ? tRadian = tRadian - CPI2 : 0;
+        tRadian = tRadian < 0 ? C127 * tRadian + C045 * tRadian * tRadian : C127 * tRadian - C045 * tRadian * tRadian;
+        aCx = tRadian < 0 ? C225 * (tRadian * -tRadian - tRadian) + tRadian : C225 * (tRadian * tRadian - tRadian) + tRadian;
+        tRadian = aY % CPI2;
+        tRadian < -CPI ? tRadian = tRadian + CPI2 : tRadian > CPI ? tRadian = tRadian - CPI2 : 0;
+        tRadian = tRadian < 0 ? C127 * tRadian + C045 * tRadian * tRadian : C127 * tRadian - C045 * tRadian * tRadian;
+        aSy = tRadian < 0 ? C225 * (tRadian * -tRadian - tRadian) + tRadian : C225 * (tRadian * tRadian - tRadian) + tRadian;
+        tRadian = (aY + C157) % CPI2;
+        tRadian < -CPI ? tRadian = tRadian + CPI2 : tRadian > CPI ? tRadian = tRadian - CPI2 : 0;
+        tRadian = tRadian < 0 ? C127 * tRadian + C045 * tRadian * tRadian : C127 * tRadian - C045 * tRadian * tRadian;
+        aCy = tRadian < 0 ? C225 * (tRadian * -tRadian - tRadian) + tRadian : C225 * (tRadian * tRadian - tRadian) + tRadian;
+        tRadian = aZ % CPI2;
+        tRadian < -CPI ? tRadian = tRadian + CPI2 : tRadian > CPI ? tRadian = tRadian - CPI2 : 0;
+        tRadian = tRadian < 0 ? C127 * tRadian + C045 * tRadian * tRadian : C127 * tRadian - C045 * tRadian * tRadian;
+        aSz = tRadian < 0 ? C225 * (tRadian * -tRadian - tRadian) + tRadian : C225 * (tRadian * tRadian - tRadian) + tRadian;
+        tRadian = (aZ + C157) % CPI2;
+        tRadian < -CPI ? tRadian = tRadian + CPI2 : tRadian > CPI ? tRadian = tRadian - CPI2 : 0;
+        tRadian = tRadian < 0 ? C127 * tRadian + C045 * tRadian * tRadian : C127 * tRadian - C045 * tRadian * tRadian;
+        aCz = tRadian < 0 ? C225 * (tRadian * -tRadian - tRadian) + tRadian : C225 * (tRadian * tRadian - tRadian) + tRadian;
+        b00 = aCy * aCz;
+        b01 = aCx * aSz + aSx * aSy * aCz;
+        b02 = aSx * aSz - aCx * aSy * aCz;
+
+        b10 = -aCy * aSz;
+        b11 = aCx * aCz - aSx * aSy * aSz;
+        b12 = aSx * aCz + aCx * aSy * aSz;
+
+        b20 = aSy;
+        b21 = -aSx * aCy;
+        b22 = aCx * aCy;
+        let sX = this.#scaleX, sY = this.#scaleY, sZ = this.#scaleZ;
+        //@ts-ignore
+        if (this.renderTextureWidth) {
+            //@ts-ignore
+            sX *= this.renderTextureWidth;
+            //@ts-ignore
+            sY *= this.renderTextureHeight;
+        }
+
+        tLocalMatrix[0] = b00 * sX;
+        tLocalMatrix[1] = b01 * sX;
+        tLocalMatrix[2] = b02 * sX;
+        tLocalMatrix[3] = 0;
+
+        tLocalMatrix[4] = b10 * sY;
+        tLocalMatrix[5] = b11 * sY;
+        tLocalMatrix[6] = b12 * sY;
+        tLocalMatrix[7] = 0;
+
+        tLocalMatrix[8] = b20 * sZ;
+        tLocalMatrix[9] = b21 * sZ;
+        tLocalMatrix[10] = b22 * sZ;
+        tLocalMatrix[11] = 0;
+        if (this.#pivotX || this.#pivotY || this.#pivotZ) {
+            a00 = tLocalMatrix[0], a01 = tLocalMatrix[1], a02 = tLocalMatrix[2], a03 = tLocalMatrix[3];
+            a10 = tLocalMatrix[4], a11 = tLocalMatrix[5], a12 = tLocalMatrix[6], a13 = tLocalMatrix[7];
+            a20 = tLocalMatrix[8], a21 = tLocalMatrix[9], a22 = tLocalMatrix[10], a23 = tLocalMatrix[11];
+            a30 = tLocalMatrix[12], a31 = tLocalMatrix[13], a32 = tLocalMatrix[14], a33 = tLocalMatrix[15];
+            b0 = 1, b1 = 0, b2 = 0, b3 = 0;
+            tLocalMatrix[0] = b0 * a00 + b1 * a10 + b2 * a20 + b3 * a30;
+            tLocalMatrix[1] = b0 * a01 + b1 * a11 + b2 * a21 + b3 * a31;
+            tLocalMatrix[2] = b0 * a02 + b1 * a12 + b2 * a22 + b3 * a32;
+            tLocalMatrix[3] = b0 * a03 + b1 * a13 + b2 * a23 + b3 * a33;
+            b0 = 0, b1 = 1, b2 = 0, b3 = 0;
+            tLocalMatrix[4] = b0 * a00 + b1 * a10 + b2 * a20 + b3 * a30;
+            tLocalMatrix[5] = b0 * a01 + b1 * a11 + b2 * a21 + b3 * a31;
+            tLocalMatrix[6] = b0 * a02 + b1 * a12 + b2 * a22 + b3 * a32;
+            tLocalMatrix[7] = b0 * a03 + b1 * a13 + b2 * a23 + b3 * a33;
+            b0 = 0, b1 = 0, b2 = 1, b3 = 0;
+            tLocalMatrix[8] = b0 * a00 + b1 * a10 + b2 * a20 + b3 * a30;
+            tLocalMatrix[9] = b0 * a01 + b1 * a11 + b2 * a21 + b3 * a31;
+            tLocalMatrix[10] = b0 * a02 + b1 * a12 + b2 * a22 + b3 * a32;
+            tLocalMatrix[11] = b0 * a03 + b1 * a13 + b2 * a23 + b3 * a33;
+            if (isScene2DMode) {
+                if (parent?.modelMatrix) {
+                    b0 = -this.#pivotX, b1 = -this.#pivotY, b2 = -this.#pivotZ, b3 = 1;
+                } else {
+                    b0 = sX !== 0 ? -this.#pivotX / sX : 0, b1 = sY !== 0 ? -this.#pivotY / sY : 0, b2 = -this.#pivotZ, b3 = 1;
+                }
+            } else {
+                b0 = -this.#pivotX, b1 = -this.#pivotY, b2 = -this.#pivotZ, b3 = 1;
+            }
+            tLocalMatrix[12] = b0 * a00 + b1 * a10 + b2 * a20 + b3 * a30;
+            tLocalMatrix[13] = b0 * a01 + b1 * a11 + b2 * a21 + b3 * a31;
+            tLocalMatrix[14] = b0 * a02 + b1 * a12 + b2 * a22 + b3 * a32;
+            tLocalMatrix[15] = b0 * a03 + b1 * a13 + b2 * a23 + b3 * a33;
+        }
+        if (parent?.modelMatrix) {
+            const p = parent.modelMatrix
+            const l = this.localMatrix
+            const out = this.modelMatrix
+            const p00 = p[0], p01 = p[1], p02 = p[2], p03 = p[3];
+            const p10 = p[4], p11 = p[5], p12 = p[6], p13 = p[7];
+            const p20 = p[8], p21 = p[9], p22 = p[10], p23 = p[11];
+            const p30 = p[12], p31 = p[13], p32 = p[14], p33 = p[15];
+            let l0 = l[0], l1 = l[1], l2 = l[2], l3 = l[3];
+            out[0] = l0 * p00 + l1 * p10 + l2 * p20 + l3 * p30;
+            out[1] = l0 * p01 + l1 * p11 + l2 * p21 + l3 * p31;
+            out[2] = l0 * p02 + l1 * p12 + l2 * p22 + l3 * p32;
+            out[3] = l0 * p03 + l1 * p13 + l2 * p23 + l3 * p33;
+            l0 = l[4], l1 = l[5], l2 = l[6], l3 = l[7];
+            out[4] = l0 * p00 + l1 * p10 + l2 * p20 + l3 * p30;
+            out[5] = l0 * p01 + l1 * p11 + l2 * p21 + l3 * p31;
+            out[6] = l0 * p02 + l1 * p12 + l2 * p22 + l3 * p32;
+            out[7] = l0 * p03 + l1 * p13 + l2 * p23 + l3 * p33;
+            l0 = l[8], l1 = l[9], l2 = l[10], l3 = l[11];
+            out[8] = l0 * p00 + l1 * p10 + l2 * p20 + l3 * p30;
+            out[9] = l0 * p01 + l1 * p11 + l2 * p21 + l3 * p31;
+            out[10] = l0 * p02 + l1 * p12 + l2 * p22 + l3 * p32;
+            out[11] = l0 * p03 + l1 * p13 + l2 * p23 + l3 * p33;
+            l0 = l[12], l1 = l[13], l2 = l[14], l3 = l[15];
+            out[12] = l0 * p00 + l1 * p10 + l2 * p20 + l3 * p30;
+            out[13] = l0 * p01 + l1 * p11 + l2 * p21 + l3 * p31;
+            out[14] = l0 * p02 + l1 * p12 + l2 * p22 + l3 * p32;
+            out[15] = l0 * p03 + l1 * p13 + l2 * p23 + l3 * p33;
+        } else {
+            const {modelMatrix, localMatrix} = this
+            modelMatrix[0] = localMatrix[0], modelMatrix[1] = localMatrix[1], modelMatrix[2] = localMatrix[2], modelMatrix[3] = localMatrix[3];
+            modelMatrix[4] = localMatrix[4], modelMatrix[5] = localMatrix[5], modelMatrix[6] = localMatrix[6], modelMatrix[7] = localMatrix[7];
+            modelMatrix[8] = localMatrix[8], modelMatrix[9] = localMatrix[9], modelMatrix[10] = localMatrix[10], modelMatrix[11] = localMatrix[11];
+            modelMatrix[12] = localMatrix[12], modelMatrix[13] = localMatrix[13], modelMatrix[14] = localMatrix[14], modelMatrix[15] = localMatrix[15];
+        }
+
+        this.dirtyTransform = false
+        this.#dirtyBoundingAABB = true
+        this.#cachedBoundingOBB = null
+    }
+
+    #evaluateFrustumCulling(
+        renderViewStateData: RenderViewStateData,
+        aabb: AABB | null,
+        distanceSquared: number
+    ): boolean {
+        const {
+            view,
+            frustumPlanes,
+            useDistanceCulling,
+            cullingDistanceSquared,
+            interleavedCullingInfo
+        } = renderViewStateData
+        let passFrustumCulling = true
+
+        if (useDistanceCulling && this._geometry && aabb) {
+            const geometryRadius = aabb.geometryRadius;
+            const cullingDistanceWithRadius = cullingDistanceSquared + (geometryRadius * geometryRadius);
+            if (distanceSquared > cullingDistanceWithRadius) {
+                passFrustumCulling = false;
+            }
+        }
+        if (frustumPlanes && passFrustumCulling && !this.#ignoreFrustumCulling && aabb) {
+            const {rawCamera} = view
+            const isIsometricController = Boolean((view.camera as any)?.isIsometricController);
+
+            if (isIsometricController) {
+                const {centerX, centerY, centerZ, geometryRadius: radius} = aabb;
+                const orthoCamera = rawCamera as OrthographicCamera;
+                const {left, right, top, bottom, nearClipping: near, farClipping: far} = orthoCamera;
+                const {x: camX, y: camY, z: camZ} = orthoCamera;
+                const cameraAngle = 45;
+
+                if (cameraAngle) {
+                    const relX = centerX - camX;
+                    const relY = centerY - camY;
+                    const relZ = centerZ - camZ;
+
+                    const angleRad = cameraAngle * (Math.PI / 180);
+                    const cos = Math.cos(angleRad);
+                    const sin = Math.sin(angleRad);
+
+                    const rotatedX = relX * cos + relZ * sin;
+                    const rotatedZ = -relX * sin + relZ * cos;
+
+                    if (rotatedX + radius < left || rotatedX - radius > right ||
+                        relY + radius < bottom || relY - radius > top ||
+                        rotatedZ + radius < near || rotatedZ - radius > far) {
+                        passFrustumCulling = false;
+                    }
+                } else {
+                    if (centerX + radius < left || centerX - radius > right ||
+                        centerY + radius < bottom || centerY - radius > top ||
+                        centerZ + radius < near || centerZ - radius > far) {
+                        passFrustumCulling = false;
+                    }
+                }
+            } else {
+                const centerX = aabb.centerX;
+                const centerY = aabb.centerY;
+                const centerZ = aabb.centerZ;
+                const radius = aabb.geometryRadius;
+
+                const viewMatrix = rawCamera.viewMatrix;
+                const camForwardX = -viewMatrix[2];
+                const camForwardY = -viewMatrix[6];
+                const camForwardZ = -viewMatrix[10];
+
+                const dx = centerX - rawCamera.x;
+                const dy = centerY - rawCamera.y;
+                const dz = centerZ - rawCamera.z;
+
+                const dot = dx * camForwardX + dy * camForwardY + dz * camForwardZ;
+                const bias = 1.0;
+
+                if (dot < -radius - bias) {
+                    passFrustumCulling = false;
+                } else {
+                    let passedScreenSpaceCulling = true;
+                    if (this.#useScreenSpaceSizeCulling && dot > 0) {
+                        const screenRatio = (radius * 2.0 / dot) * interleavedCullingInfo.projectionScale;
+                        if (screenRatio < this.#minScreenSpaceSize) {
+                            passedScreenSpaceCulling = false;
+                            passFrustumCulling = false;
+                        }
+                    }
+
+                    if (passedScreenSpaceCulling) {
+                        const frustumPlanes0 = frustumPlanes[0];
+                        const frustumPlanes1 = frustumPlanes[1];
+                        const frustumPlanes2 = frustumPlanes[2];
+                        const frustumPlanes3 = frustumPlanes[3];
+                        const frustumPlanes4 = frustumPlanes[4];
+                        const frustumPlanes5 = frustumPlanes[5];
+
+                        frustumPlanes0[0] * centerX + frustumPlanes0[1] * centerY + frustumPlanes0[2] * centerZ + frustumPlanes0[3] <= -radius - bias ? passFrustumCulling = false
+                            : frustumPlanes1[0] * centerX + frustumPlanes1[1] * centerY + frustumPlanes1[2] * centerZ + frustumPlanes1[3] <= -radius - bias ? passFrustumCulling = false
+                                : frustumPlanes2[0] * centerX + frustumPlanes2[1] * centerY + frustumPlanes2[2] * centerZ + frustumPlanes2[3] <= -radius - bias ? passFrustumCulling = false
+                                    : frustumPlanes3[0] * centerX + frustumPlanes3[1] * centerY + frustumPlanes3[2] * centerZ + frustumPlanes3[3] <= -radius - bias ? passFrustumCulling = false
+                                        : frustumPlanes4[0] * centerX + frustumPlanes4[1] * centerY + frustumPlanes4[2] * centerZ + frustumPlanes4[3] <= -radius - bias ? passFrustumCulling = false
+                                            : frustumPlanes5[0] * centerX + frustumPlanes5[1] * centerY + frustumPlanes5[2] * centerZ + frustumPlanes5[3] <= -radius - bias ? passFrustumCulling = false : 0;
+                    }
+                }
+            }
+        }
+        return passFrustumCulling;
+    }
+
+    #uploadMatrixUniforms(redGPUContext: RedGPUContext): boolean {
+        const {antialiasingManager, resourceManager} = redGPUContext
+        const {members: vertexUniformInfoMembers} = resourceManager.GLOBAL_VERTEX_STRUCT
+        const {members: vertexUniformInfoMatrixListMembers} = vertexUniformInfoMembers.matrixList
+
+        if (antialiasingManager.useTAA && this.#uniformDataMatrixList) {
+            if (this.#needUpdateMatrixUniform || this.#needUpdatePrevMatrixUniform || !this.#prevModelMatrix) {
+                if (this.#prevModelMatrix && vertexUniformInfoMatrixListMembers.prevModelMatrix) {
+                    this.#uniformDataMatrixList.set(this.#prevModelMatrix, vertexUniformInfoMatrixListMembers.prevModelMatrix.uniformOffsetForData / Float32Array.BYTES_PER_ELEMENT)
+                    if (!this.#needUpdateMatrixUniform) {
+                        redGPUContext.globalVertexSSBO.updateFloatData(
+                            this.#globalVertexSlotIndex,
+                            this.#prevModelMatrix,
+                            vertexUniformInfoMatrixListMembers.prevModelMatrix.uniformOffset / 4
+                        )
+                    }
+                }
+                if (this.#needUpdateMatrixUniform || !this.#prevModelMatrix) {
+                    if (!this.#prevModelMatrix) this.#prevModelMatrix = new Float32Array(16)
+                    const prev = this.#prevModelMatrix
+                    const current = this.modelMatrix
+                    prev[0] = current[0], prev[1] = current[1], prev[2] = current[2], prev[3] = current[3];
+                    prev[4] = current[4], prev[5] = current[5], prev[6] = current[6], prev[7] = current[7];
+                    prev[8] = current[8], prev[9] = current[9], prev[10] = current[10], prev[11] = current[11];
+                    prev[12] = current[12], prev[13] = current[13], prev[14] = current[14], prev[15] = current[15];
+                    this.#needUpdatePrevMatrixUniform = true
+                } else {
+                    this.#needUpdatePrevMatrixUniform = false
+                }
+            }
+        } else if (this.#prevModelMatrix) {
+            this.#prevModelMatrix = null
+            this.#needUpdatePrevMatrixUniform = true
+        }
+
+        if (!this.#uniformDataMatrixList) {
+            this.#uniformDataMatrixList = new Float32Array(vertexUniformInfoMembers.matrixList.endOffset / Float32Array.BYTES_PER_ELEMENT)
+        }
+
+        if (this.#needUpdateMatrixUniform) {
+            let modelMatrix = this.modelMatrix;
+            // @ts-ignore
+            if (this.is2DMeshType) {
+                // @ts-ignore
+                tempMat4_2DScale[0] = this.width;
+                // @ts-ignore
+                tempMat4_2DScale[5] = this.height;
+                modelMatrix = mat4.multiply(tempMat4_2DResult, this.modelMatrix, tempMat4_2DScale);
+            }
+            this.#uniformDataMatrixList.set(modelMatrix, vertexUniformInfoMatrixListMembers.modelMatrix.uniformOffsetForData / Float32Array.BYTES_PER_ELEMENT)
+
+            if (this.#needUpdateNormalMatrixUniform && vertexUniformInfoMatrixListMembers.normalModelMatrix) {
+                this.#needUpdateNormalMatrixUniform = false
+                const m = this.modelMatrix;
+                const n = this.normalModelMatrix;
+                const a00 = m[0], a01 = m[1], a02 = m[2];
+                const a10 = m[4], a11 = m[5], a12 = m[6];
+                const a20 = m[8], a21 = m[9], a22 = m[10];
+                const det = a00 * (a11 * a22 - a12 * a21) - a01 * (a10 * a22 - a12 * a20) + a02 * (a10 * a21 - a11 * a20);
+                if (det === 0) {
+                    n[0] = 1, n[1] = 0, n[2] = 0, n[3] = 0, n[4] = 0, n[5] = 1, n[6] = 0, n[7] = 0, n[8] = 0, n[9] = 0, n[10] = 1, n[11] = 0, n[12] = 0, n[13] = 0, n[14] = 0, n[15] = 1;
+                } else {
+                    const invDet = 1 / det;
+                    n[0] = (a11 * a22 - a12 * a21) * invDet;
+                    n[1] = (a12 * a20 - a10 * a22) * invDet;
+                    n[2] = (a10 * a21 - a11 * a20) * invDet;
+                    n[3] = 0;
+                    n[4] = (a02 * a21 - a01 * a22) * invDet;
+                    n[5] = (a00 * a22 - a02 * a20) * invDet;
+                    n[6] = (a01 * a20 - a00 * a21) * invDet;
+                    n[7] = 0;
+                    n[8] = (a01 * a12 - a02 * a11) * invDet;
+                    n[9] = (a02 * a10 - a00 * a12) * invDet;
+                    n[10] = (a00 * a11 - a01 * a10) * invDet;
+                    n[11] = 0;
+                    n[12] = 0, n[13] = 0, n[14] = 0, n[15] = 1;
+                }
+            }
+            this.#uniformDataMatrixList.set(this.normalModelMatrix, vertexUniformInfoMatrixListMembers.normalModelMatrix.uniformOffsetForData / Float32Array.BYTES_PER_ELEMENT)
+
+            if (vertexUniformInfoMatrixListMembers.localMatrix) {
+                this.#uniformDataMatrixList.set(this.localMatrix, vertexUniformInfoMatrixListMembers.localMatrix.uniformOffsetForData / Float32Array.BYTES_PER_ELEMENT)
+            }
+            this.#needUpdateMatrixUniform = false
+            redGPUContext.globalVertexSSBO.updateFloatData(
+                this.#globalVertexSlotIndex,
+                this.#uniformDataMatrixList,
+                vertexUniformInfoMembers.matrixList.startOffset / 4
+            )
+            return true
+        }
+        return false
+    }
+
+    #syncPipelineAndUVTransform(
+        renderViewStateData: RenderViewStateData,
+        currentMaterialUUID: string | undefined,
+        currentDirtyPipeline: boolean
+    ): boolean {
+        const {redGPUContext} = this
+        const {antialiasingManager, resourceManager} = redGPUContext
+        const {dirtyVertexUniformFromMaterial} = renderViewStateData
+        const currentMaterial = this._material
+
+        renderViewStateData.renderResults.num3DObjects++
+        if (this.#lastUpdateMSAAID !== antialiasingManager.msaaID) {
+            currentDirtyPipeline = true
+            this.dirtyLOD = true
+            this.#lastUpdateMSAAID = antialiasingManager.msaaID
+        }
+        if (!this.gpuRenderInfo) this.initGPURenderInfos()
+        const currentUseDisplacementTexture = !!currentMaterial.displacementTexture
+        if (this.useDisplacementTexture !== currentUseDisplacementTexture) {
+            this.useDisplacementTexture = currentUseDisplacementTexture
+            currentDirtyPipeline = true
+        }
+        if (currentDirtyPipeline || dirtyVertexUniformFromMaterial[currentMaterialUUID]) {
+            updateMeshDirtyPipeline(this, renderViewStateData)
+            this.#bundleEncoderList.length = 0
+            this.#renderBundleList.length = 0
+            this.#renderBundle_LODList.length = 0
+            this.#prevSystemBindGroupList.length = 0
+        }
+
+        const {members: vertexUniformInfoMembers} = resourceManager.GLOBAL_VERTEX_STRUCT
+        if (!this.#uniformDataMatrixList) {
+            this.#uniformDataMatrixList = new Float32Array(vertexUniformInfoMembers.matrixList.endOffset / Float32Array.BYTES_PER_ELEMENT)
+        }
+        if (vertexUniformInfoMembers.uvTransform && (currentMaterial.dirtyTextureTransform || dirtyVertexUniformFromMaterial[currentMaterialUUID])) {
+            const material = currentMaterial as any;
+            const offset = material.textureOffset || [0, 0];
+            const scale = material.textureScale || [1, 1];
+
+            if (offset) {
+                dirtyVertexUniformFromMaterial[currentMaterialUUID] = true
+                tempFloat32_4[0] = offset[0];
+                tempFloat32_4[1] = offset[1];
+                tempFloat32_4[2] = scale[0];
+                tempFloat32_4[3] = scale[1];
+
+                redGPUContext.globalVertexSSBO.updateFloatData(
+                    this.#globalVertexSlotIndex,
+                    tempFloat32_4,
+                    vertexUniformInfoMembers.uvTransform.uniformOffset / 4
+                );
+
+                currentMaterial.dirtyTextureTransform = false
+            }
+        }
+        return currentDirtyPipeline
+    }
+
+    #selectLODRenderBundle(
+        renderViewStateData: RenderViewStateData,
+        distanceSquared: number,
+        renderBundle: GPURenderBundle
+    ): GPURenderBundle {
+        const {redGPUContext} = this
+        const {resourceManager} = redGPUContext
+        const {viewIndex} = renderViewStateData
+        const currentMaterial = this._material
+        const lodList = this.#LODManager.LODList
+        const lodLen = lodList.length
+        const viewLODBundleList = this.#renderBundle_LODList[viewIndex];
+        let idx = this.#currentLODIndex;
+
+        if (idx < 0 || idx >= lodLen) {
+            idx = -1;
+        }
+
+        let needUpdate = false;
+
+        if (idx === -1) {
+            if (distanceSquared >= lodList[0].distanceSquared) {
+                needUpdate = true;
+            }
+        } else if (idx === lodLen - 1) {
+            if (distanceSquared < lodList[idx].distanceSquared) {
+                needUpdate = true;
+            }
+        } else {
+            const lowerBoundary = lodList[idx].distanceSquared;
+            const upperBoundary = lodList[idx + 1].distanceSquared;
+            if (distanceSquared < lowerBoundary || distanceSquared >= upperBoundary) {
+                needUpdate = true;
+            }
+        }
+
+        if (needUpdate) {
+            let newIdx = -1;
+            for (let i = 0; i < lodLen; i++) {
+                if (distanceSquared >= lodList[i].distanceSquared) {
+                    newIdx = i;
+                } else {
+                    break;
+                }
+            }
+
+            if (newIdx !== idx) {
+                this.#currentLODIndex = newIdx;
+                if (newIdx >= 0 && newIdx < lodLen) {
+                    renderBundle = viewLODBundleList[newIdx];
+                }
+            }
+        } else if (idx >= 0 && idx < lodLen) {
+            renderBundle = viewLODBundleList[idx];
+        }
+
+        const targetIdx = viewLODBundleList.indexOf(renderBundle)
+        const lodMaterial = lodList[targetIdx]?.material || currentMaterial
+        if (this.#prevLodIDX !== targetIdx && lodMaterial.globalFragmentSlotIndex !== undefined && lodMaterial.globalFragmentSlotIndex > -1) {
+            tempUint32_1[0] = lodMaterial.globalFragmentSlotIndex;
+            redGPUContext.globalVertexSSBO.updateUintData(
+                this.#globalVertexSlotIndex,
+                tempUint32_1,
+                resourceManager.GLOBAL_VERTEX_STRUCT.members.globalFragmentSlotIndex.uniformOffset / 4
+            );
+            redGPUContext.globalVertexSSBO.flush();
+            this.#prevLodIDX = targetIdx
+        }
+        return renderBundle
+    }
+
+    #enqueueVisibleMesh(
+        renderViewStateData: RenderViewStateData,
+        currentDirtyPipeline: boolean,
+        distanceSquared: number
+    ): boolean {
+        const {redGPUContext} = this
+        const {resourceManager} = redGPUContext
+        const {members: vertexUniformInfoMembers} = resourceManager.GLOBAL_VERTEX_STRUCT
+        const currentGeometry = this._geometry
+        const currentMaterial = this._material
+        const displacementScale = currentMaterial.displacementScale
+        let dirtyOpacityForChildren = false
+
+        if (vertexUniformInfoMembers.displacementScale !== undefined &&
+            this.#displacementScale !== displacementScale
+        ) {
+            this.#displacementScale = displacementScale
+            tempFloat32_1[0] = displacementScale
+            redGPUContext.globalVertexSSBO.updateFloatData(
+                this.#globalVertexSlotIndex,
+                tempFloat32_1,
+                vertexUniformInfoMembers.displacementScale.uniformOffset / 4
+            );
+        }
+
+        if (this.dirtyOpacity) {
+            dirtyOpacityForChildren = true
+            if (vertexUniformInfoMembers.combinedOpacity) {
+                tempFloat32_1[0] = this.getCombinedOpacity()
+                redGPUContext.globalVertexSSBO.updateFloatData(
+                    this.#globalVertexSlotIndex,
+                    tempFloat32_1,
+                    vertexUniformInfoMembers.combinedOpacity.uniformOffset / 4
+                );
+            }
+            this.dirtyOpacity = false
+        }
+
+        const {view, viewIndex, isScene2DMode} = renderViewStateData
+        const {
+            bundleListRender2PathLayer,
+            bundleListParticleLayer,
+            bundleListTransparentLayer,
+            bundleListAlphaLayer,
+            bundleListBasicList,
+            bundleListDebuggerLayer
+        } = renderViewStateData.renderBundleResults
+        const {fragmentUniformBindGroup} = currentMaterial.gpuRenderInfo
+        if (
+            currentDirtyPipeline
+            || this.#prevFragmentBindGroup !== fragmentUniformBindGroup
+            || this.dirtyLOD
+        ) {
+            this.#bundleEncoderList.length = 0
+            this.#renderBundleList.length = 0
+            this.#renderBundle_LODList.length = 0
+            this.#prevSystemBindGroupList.length = 0
+        }
+        if (
+            !this.#bundleEncoderList[viewIndex]
+            || this.#prevSystemBindGroupList[viewIndex] !== (currentMaterial.isDebuggerMaterial ? view.systemUniform_Debugger_UniformBindGroup : view.systemUniform_Vertex_UniformBindGroup)
+        ) {
+            this.#setRenderBundle(renderViewStateData)
+        }
+
+        renderViewStateData.renderResults.numDrawCalls++
+        const particleInstanceCount = this['isParticleEmitter'] ? (this['maxParticles'] || 1) : 1
+        if (currentGeometry.indexBuffer) {
+            const {indexBuffer} = currentGeometry
+            const {indexCount, triangleCount} = indexBuffer
+            renderViewStateData.renderResults.numTriangles += triangleCount * particleInstanceCount
+            renderViewStateData.renderResults.numPoints += indexCount * particleInstanceCount
+        } else {
+            const {vertexBuffer} = currentGeometry
+            const {vertexCount, triangleCount} = vertexBuffer
+            renderViewStateData.renderResults.numTriangles += triangleCount * particleInstanceCount;
+            renderViewStateData.renderResults.numPoints += vertexCount * particleInstanceCount
+        }
+
+        let renderBundle = this.#renderBundleList[viewIndex];
+        if (this.#LODManager.LODList.length) {
+            renderBundle = this.#selectLODRenderBundle(renderViewStateData, distanceSquared, renderBundle)
+        }
+
+        if (currentMaterial.isDebuggerMaterial) {
+            bundleListDebuggerLayer[bundleListDebuggerLayer.length] = renderBundle
+        } else if (isScene2DMode) {
+            bundleListBasicList[bundleListBasicList.length] = renderBundle
+        } else if (currentMaterial.use2PathRender) {
+            bundleListRender2PathLayer[bundleListRender2PathLayer.length] = renderBundle
+            // @ts-ignore
+            renderBundle.mesh = this
+        } else if (this['isParticleEmitter']) {
+            bundleListParticleLayer[bundleListParticleLayer.length] = renderBundle
+            if (currentMaterial['softParticleDistance'] > 0) {
+                renderViewStateData.hasSoftParticle = true
+            }
+        } else if (currentMaterial.transparent) {
+            bundleListTransparentLayer[bundleListTransparentLayer.length] = renderBundle
+            // @ts-ignore
+            renderBundle.mesh = this
+        } else if (currentMaterial.alphaBlend === 2 || currentMaterial.opacity < 1 || !this.depthStencilState.depthWriteEnabled) {
+            bundleListAlphaLayer[bundleListAlphaLayer.length] = renderBundle
+        } else {
+            bundleListBasicList[bundleListBasicList.length] = renderBundle
+        }
+
+        if (this.#eventsNum) {
+            const {pickingManager} = view
+            pickingManager.castingList[pickingManager.castingList.length] = this
+        }
+        return dirtyOpacityForChildren
     }
 
     /**
