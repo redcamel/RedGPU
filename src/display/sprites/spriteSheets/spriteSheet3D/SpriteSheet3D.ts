@@ -4,6 +4,7 @@ import Primitive from "../../../../primitive/core/Primitive";
 import Plane from "../../../../primitive/Plane";
 import BitmapTexture from "../../../../resources/texture/BitmapTexture";
 import consoleAndThrowError from "../../../../utils/consoleAndThrowError";
+import {Billboard3DController} from "../../../mesh/core";
 import ASpriteSheet from "../core/ASpriteSheet";
 import SpriteSheetInfo from "../SpriteSheetInfo";
 import RenderViewStateData from "../../../view/core/RenderViewStateData";
@@ -33,14 +34,8 @@ const VERTEX_SHADER_MODULE_NAME = 'VERTEX_MODULE_SPRITE_SHEET_3D'
  * @category SpriteSheet
  */
 class SpriteSheet3D extends ASpriteSheet {
-    #nativeWidth: number = 1
-    #nativeHeight: number = 1
-    #worldSize: number = 1
+    #billboard: Billboard3DController;
     #pixelSize: number = 0
-    #useBillboard: boolean = true
-    #usePixelSize: boolean = false
-    #renderRatioX: number = 1
-    #renderRatioY: number = 1
 
     /**
      * [KO] SpriteSheet3D 인스턴스를 생성합니다.
@@ -66,20 +61,16 @@ class SpriteSheet3D extends ASpriteSheet {
                 if (gpuTexture) {
                     const tW = gpuTexture.width / segmentW
                     const tH = gpuTexture.height / segmentH
-                    if (tW !== this.#nativeWidth || tH !== this.#nativeHeight) {
-                        this.#nativeWidth = tW
-                        this.#nativeHeight = tH
-
+                    if (this.#billboard.updateNativeSize(tW, tH)) {
                         this.pixelSize = this.#pixelSize ? this.#pixelSize : tH;
-                        this.#updateRatios();
                         this.dirtyTransform = true
                     }
                 }
             } else {
-                this.#nativeWidth = 1
-                this.#nativeHeight = 1
+                this.#billboard.updateNativeSize(1, 1);
             }
         });
+        this.#billboard = new Billboard3DController(this);
         this._geometry = new Plane(redGPUContext);
     }
 
@@ -92,15 +83,11 @@ class SpriteSheet3D extends ASpriteSheet {
      * [EN] Whether billboard mode is enabled
      */
     get useBillboard(): boolean {
-        return this.#useBillboard;
+        return this.#billboard.useBillboard;
     }
 
     set useBillboard(value: boolean) {
-        if (this.gpuRenderInfo) {
-            const {vertexUniformBuffer, vertexUniformInfo} = this.gpuRenderInfo;
-            vertexUniformBuffer.writeOnlyBuffer(vertexUniformInfo.members.useBillboard, value ? 1 : 0);
-        }
-        this.#useBillboard = value;
+        this.#billboard.useBillboard = value;
     }
 
     /**
@@ -112,13 +99,11 @@ class SpriteSheet3D extends ASpriteSheet {
      * [EN] Vertical size in world space
      */
     get worldSize(): number {
-        return this.#worldSize;
+        return this.#billboard.worldSize;
     }
 
     set worldSize(value: number) {
-        if (this.#worldSize === value) return;
-        this.#worldSize = value;
-        this.#updateRatios();
+        this.#billboard.worldSize = value;
     }
 
     /**
@@ -134,10 +119,7 @@ class SpriteSheet3D extends ASpriteSheet {
     }
 
     set pixelSize(value: number) {
-        if (this.gpuRenderInfo) {
-            const {vertexUniformBuffer, vertexUniformInfo} = this.gpuRenderInfo;
-            vertexUniformBuffer.writeOnlyBuffer(vertexUniformInfo.members.pixelSize, value * window.devicePixelRatio);
-        }
+        this.#billboard.writePixelSize(value);
         this.#pixelSize = value;
     }
 
@@ -150,17 +132,11 @@ class SpriteSheet3D extends ASpriteSheet {
      * [EN] Whether fixed pixel size mode is enabled
      */
     get usePixelSize(): boolean {
-        return this.#usePixelSize;
+        return this.#billboard.usePixelSize;
     }
 
     set usePixelSize(value: boolean) {
-        if (this.gpuRenderInfo) {
-            const {vertexUniformBuffer, vertexUniformInfo} = this.gpuRenderInfo;
-            vertexUniformBuffer.writeOnlyBuffer(vertexUniformInfo.members.usePixelSize, value ? 1 : 0);
-        }
-        if (this.#usePixelSize === value) return;
-        this.#usePixelSize = value;
-        this.#updateRatios();
+        this.#billboard.usePixelSize = value;
     }
 
     /**
@@ -172,7 +148,7 @@ class SpriteSheet3D extends ASpriteSheet {
      * [EN] Horizontal rendering ratio
      */
     get renderRatioX(): number {
-        return this.#renderRatioX;
+        return this.#billboard.renderRatioX;
     }
 
     /**
@@ -184,7 +160,7 @@ class SpriteSheet3D extends ASpriteSheet {
      * [EN] Vertical rendering ratio
      */
     get renderRatioY(): number {
-        return this.#renderRatioY;
+        return this.#billboard.renderRatioY;
     }
 
     /**
@@ -249,33 +225,8 @@ class SpriteSheet3D extends ASpriteSheet {
         const SHADER_INFO = this.redGPUContext.resourceManager.wgslParser.parse('SPRITE_SHEET_3D_VERTEX', vertexModuleSource);
         const UNIFORM_STRUCT = SHADER_INFO.uniforms.vertexUniforms;
         const shaderModule = this.createMeshVertexShaderModuleBASIC(VERTEX_SHADER_MODULE_NAME, SHADER_INFO, UNIFORM_STRUCT, vertexModuleSource);
-        this.#updateRatios();
+        this.#billboard.updateRatios();
         return shaderModule;
-    }
-
-    #updateRatios() {
-        if (this.#nativeHeight) {
-            const prevX = this.#renderRatioX;
-            const prevY = this.#renderRatioY;
-
-            if (this.#usePixelSize) {
-                this.#renderRatioY = 1;
-                this.#renderRatioX = this.#nativeWidth / this.#nativeHeight;
-            } else {
-                this.#renderRatioY = this.#worldSize;
-                this.#renderRatioX = (this.#nativeWidth / this.#nativeHeight) * this.#worldSize;
-            }
-
-            if (this.gpuRenderInfo) {
-                const {vertexUniformBuffer, vertexUniformInfo} = this.gpuRenderInfo;
-                vertexUniformBuffer.writeOnlyBuffer(vertexUniformInfo.members.renderRatioX, this.#renderRatioX);
-                vertexUniformBuffer.writeOnlyBuffer(vertexUniformInfo.members.renderRatioY, this.#renderRatioY);
-            }
-
-            if (prevX !== this.#renderRatioX || prevY !== this.#renderRatioY) {
-                this.dirtyTransform = true;
-            }
-        }
     }
 }
 

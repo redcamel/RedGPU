@@ -2,6 +2,7 @@ import RedGPUContext from "../../../context/RedGPUContext";
 import Geometry from "../../../geometry/Geometry";
 import Primitive from "../../../primitive/core/Primitive";
 import Plane from "../../../primitive/Plane";
+import {Billboard3DController} from "../../mesh/core";
 import ATextField from "../core/ATextField";
 import vertexModuleSource from "./shader/textField3DVertex.wgsl";
 import RenderViewStateData from "../../view/core/RenderViewStateData";
@@ -33,13 +34,7 @@ const VERTEX_SHADER_MODULE_NAME = 'VERTEX_MODULE_TEXT_FIELD_3D'
  * @category TextField
  */
 class TextField3D extends ATextField {
-    #nativeWidth: number = 1
-    #nativeHeight: number = 1
-    #worldSize: number = 1
-    #useBillboard: boolean = true
-    #usePixelSize: boolean = false
-    #renderRatioX: number = 1
-    #renderRatioY: number = 1
+    #billboard: Billboard3DController;
 
     /**
      * [KO] TextField3D 인스턴스를 생성합니다.
@@ -60,19 +55,12 @@ class TextField3D extends ATextField {
     constructor(redGPUContext: RedGPUContext, text?: string) {
         super(redGPUContext, (width: number, height: number) => {
             if (width && height) {
-                if (width !== this.#nativeWidth || height !== this.#nativeHeight) {
-                    this.#nativeWidth = width
-                    this.#nativeHeight = height
-
-                    if (this.gpuRenderInfo) {
-                        const {vertexUniformBuffer, vertexUniformInfo} = this.gpuRenderInfo;
-                        vertexUniformBuffer.writeOnlyBuffer(vertexUniformInfo.members.pixelSize, height * window.devicePixelRatio);
-                    }
-                    this.#updateRatios();
+                if (this.#billboard.updateNativeSize(width, height)) {
+                    this.#billboard.writePixelSize(height);
                 }
             }
         });
-
+        this.#billboard = new Billboard3DController(this);
         this._geometry = new Plane(redGPUContext);
         if (text) this.text = text;
     }
@@ -86,15 +74,11 @@ class TextField3D extends ATextField {
      * [EN] Whether billboard mode is enabled
      */
     get useBillboard(): boolean {
-        return this.#useBillboard;
+        return this.#billboard.useBillboard;
     }
 
     set useBillboard(value: boolean) {
-        if (this.gpuRenderInfo) {
-            const {vertexUniformBuffer, vertexUniformInfo} = this.gpuRenderInfo;
-            vertexUniformBuffer.writeOnlyBuffer(vertexUniformInfo.members.useBillboard, value ? 1 : 0);
-        }
-        this.#useBillboard = value;
+        this.#billboard.useBillboard = value;
     }
 
     /**
@@ -106,13 +90,11 @@ class TextField3D extends ATextField {
      * [EN] Vertical size in world space
      */
     get worldSize(): number {
-        return this.#worldSize;
+        return this.#billboard.worldSize;
     }
 
     set worldSize(value: number) {
-        if (this.#worldSize === value) return;
-        this.#worldSize = value;
-        this.#updateRatios();
+        this.#billboard.worldSize = value;
     }
 
     /**
@@ -124,18 +106,12 @@ class TextField3D extends ATextField {
      * [EN] Whether fixed pixel size mode is enabled
      */
     get usePixelSize(): boolean {
-        return this.#usePixelSize;
+        return this.#billboard.usePixelSize;
     }
 
     set usePixelSize(value: boolean) {
-        if (this.gpuRenderInfo) {
-            const {vertexUniformBuffer, vertexUniformInfo} = this.gpuRenderInfo;
-            vertexUniformBuffer.writeOnlyBuffer(vertexUniformInfo.members.usePixelSize, value ? 1 : 0);
-            vertexUniformBuffer.writeOnlyBuffer(vertexUniformInfo.members.pixelSize, this.#nativeHeight * window.devicePixelRatio);
-        }
-        if (this.#usePixelSize === value) return;
-        this.#usePixelSize = value;
-        this.#updateRatios();
+        this.#billboard.writePixelSize(this.#billboard.nativeHeight);
+        this.#billboard.usePixelSize = value;
     }
 
     /**
@@ -147,7 +123,7 @@ class TextField3D extends ATextField {
      * [EN] Vertical pixel size (unit: px)
      */
     get pixelSize(): number {
-        return this.#nativeHeight;
+        return this.#billboard.nativeHeight;
     }
 
     /**
@@ -159,7 +135,7 @@ class TextField3D extends ATextField {
      * [EN] Horizontal rendering ratio
      */
     get renderRatioX(): number {
-        return this.#renderRatioX;
+        return this.#billboard.renderRatioX;
     }
 
     /**
@@ -171,7 +147,7 @@ class TextField3D extends ATextField {
      * [EN] Vertical rendering ratio
      */
     get renderRatioY(): number {
-        return this.#renderRatioY;
+        return this.#billboard.renderRatioY;
     }
 
     /**
@@ -235,33 +211,8 @@ class TextField3D extends ATextField {
             UNIFORM_STRUCT,
             vertexModuleSource
         );
-        this.#updateRatios();
+        this.#billboard.updateRatios();
         return shaderModule;
-    }
-
-    #updateRatios() {
-        if (this.#nativeHeight) {
-            const prevX = this.#renderRatioX;
-            const prevY = this.#renderRatioY;
-
-            if (this.#usePixelSize) {
-                this.#renderRatioY = 1;
-                this.#renderRatioX = this.#nativeWidth / this.#nativeHeight;
-            } else {
-                this.#renderRatioY = this.#worldSize;
-                this.#renderRatioX = (this.#nativeWidth / this.#nativeHeight) * this.#worldSize;
-            }
-
-            if (this.gpuRenderInfo) {
-                const {vertexUniformBuffer, vertexUniformInfo} = this.gpuRenderInfo;
-                vertexUniformBuffer.writeOnlyBuffer(vertexUniformInfo.members.renderRatioX, this.#renderRatioX);
-                vertexUniformBuffer.writeOnlyBuffer(vertexUniformInfo.members.renderRatioY, this.#renderRatioY);
-            }
-
-            if (prevX !== this.#renderRatioX || prevY !== this.#renderRatioY) {
-                this.dirtyTransform = true;
-            }
-        }
     }
 }
 

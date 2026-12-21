@@ -3,6 +3,7 @@
  * [EN] Provides core base classes and common utilities for the mesh system.
  * @packageDocumentation
  */
+import Billboard3DController from "./Billboard3DController";
 import createMeshVertexUniformBuffers from "./createMeshVertexUniformBuffers";
 import LODManager from "./LODManager";
 import MeshBase from "./MeshBase";
@@ -11,6 +12,7 @@ import Object3DContainer from "./Object3DContainer";
 import VertexGPURenderInfo from "./VertexGPURenderInfo";
 
 export {
+    Billboard3DController,
     createMeshVertexUniformBuffers,
     MeshBase,
     mixInMesh2D,
