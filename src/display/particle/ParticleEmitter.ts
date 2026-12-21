@@ -319,11 +319,11 @@ class ParticleEmitter extends Mesh {
      * [EN] Gets the active render geometry or sets the geometry used in 3D `mesh` mode.
      * In `billboard` / `stretchedBillboard` modes, the assigned geometry is preserved while rendering always uses the internal `Plane` quad.
      */
-    get geometry(): Geometry | Primitive {
+    get geometry(): Geometry | Primitive | null {
         return super.geometry;
     }
 
-    set geometry(value: Geometry | Primitive) {
+    set geometry(value: Geometry | Primitive | null) {
         this.#meshGeometry = value;
         if (this.#renderMode === PARTICLE_RENDER_MODE.MESH) {
             super.geometry = value || this.#billboardGeometry;

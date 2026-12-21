@@ -42,8 +42,9 @@ const getUnionBindGroupLayoutDescriptorFromShaderInfos = (
                     }[rawAccess] || 'read-only';
                     const formatType = type?.format?.name || 'rgba8unorm';
 
-                    if (entryMap.has(binding)) {
-                        entryMap.get(binding)!.visibility |= visibility;
+                    const existingEntry = entryMap.get(binding);
+                    if (existingEntry) {
+                        existingEntry.visibility |= visibility;
                     } else {
                         entryMap.set(binding, {
                             binding,
@@ -61,8 +62,9 @@ const getUnionBindGroupLayoutDescriptorFromShaderInfos = (
                         'read_write': 'storage',
                     }[rawAccess] || 'storage';
 
-                    if (entryMap.has(binding)) {
-                        entryMap.get(binding)!.visibility |= visibility;
+                    const existingEntry = entryMap.get(binding);
+                    if (existingEntry) {
+                        existingEntry.visibility |= visibility;
                     } else {
                         entryMap.set(binding, {
                             binding,
@@ -79,8 +81,9 @@ const getUnionBindGroupLayoutDescriptorFromShaderInfos = (
             const {binding, group, type} = info;
             if (targetGroupIndex === group) {
                 const textureType = type?.name || '';
-                if (entryMap.has(binding)) {
-                    entryMap.get(binding)!.visibility |= visibility;
+                const existingEntry = entryMap.get(binding);
+                if (existingEntry) {
+                    existingEntry.visibility |= visibility;
                 } else {
                     let textureDesc: GPUTextureBindingLayout = {};
                     if (textureType === "texture_depth_2d" || textureType === "texture_depth_multisampled_2d") {
@@ -119,8 +122,9 @@ const getUnionBindGroupLayoutDescriptorFromShaderInfos = (
             const info = samplers[k];
             const {binding, group, type} = info;
             if (targetGroupIndex === group) {
-                if (entryMap.has(binding)) {
-                    entryMap.get(binding)!.visibility |= visibility;
+                const existingEntry = entryMap.get(binding);
+                if (existingEntry) {
+                    existingEntry.visibility |= visibility;
                 } else {
                     const samplerType = (type?.name === 'sampler_comparison' || info.type === 'comparison') ? 'comparison' : 'filtering';
                     entryMap.set(binding, {
@@ -136,8 +140,9 @@ const getUnionBindGroupLayoutDescriptorFromShaderInfos = (
             const info = uniforms[k];
             const {binding, group} = info;
             if (targetGroupIndex === group) {
-                if (entryMap.has(binding)) {
-                    entryMap.get(binding)!.visibility |= visibility;
+                const existingEntry = entryMap.get(binding);
+                if (existingEntry) {
+                    existingEntry.visibility |= visibility;
                 } else {
                     entryMap.set(binding, {
                         binding,
@@ -152,8 +157,8 @@ const getUnionBindGroupLayoutDescriptorFromShaderInfos = (
     if (overrideEntries) {
         for (const b in overrideEntries) {
             const numBinding = Number(b);
-            if (entryMap.has(numBinding)) {
-                const target = entryMap.get(numBinding)!;
+            const target = entryMap.get(numBinding);
+            if (target) {
                 Object.assign(target, overrideEntries[numBinding]);
             }
         }

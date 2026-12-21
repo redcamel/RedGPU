@@ -141,6 +141,11 @@ class HierarchicalZBuffer extends RedGPUObject {
         isMSAA: boolean = false
     ): void {
         if (!this.#isInitialized || !this.#pipelineMip0 || !this.#pipelineMip0MSAA || !this.#pipelineDownsampleSPD5 || !this.#pipelineDownsampleTail) return;
+        const uniformBufferMip0 = this.#uniformBufferMip0;
+        const layout = isMSAA ? this.#bglMip0MSAA : this.#bglMip0;
+        const bindGroupDownsampleSPD5 = this.#bindGroupDownsampleSPD5;
+        const bindGroupDownsampleTail = this.#bindGroupDownsampleTail;
+        if (!uniformBufferMip0 || !layout || !bindGroupDownsampleSPD5 || !bindGroupDownsampleTail) return;
         const gpuDevice = this.gpuDevice;
 
         if (this.#lastSrcWidth !== srcWidth || this.#lastSrcHeight !== srcHeight) {
@@ -152,19 +157,18 @@ class HierarchicalZBuffer extends RedGPUObject {
             p[1] = srcHeight;
             p[2] = HierarchicalZBuffer.HZB_WIDTH;
             p[3] = HierarchicalZBuffer.HZB_HEIGHT;
-            gpuDevice.queue.writeBuffer(this.#uniformBufferMip0!, 0, p.buffer, p.byteOffset, p.byteLength);
+            gpuDevice.queue.writeBuffer(uniformBufferMip0, 0, p.buffer, p.byteOffset, p.byteLength);
         }
 
         let bgMip0 = this.#bindGroupsMip0.get(sourceDepthTextureView);
         if (!bgMip0) {
-            const layout = isMSAA ? this.#bglMip0MSAA! : this.#bglMip0!;
             bgMip0 = gpuDevice.createBindGroup({
                 label: isMSAA ? 'HZB_BindGroup_Mip0_MSAA_Dynamic' : 'HZB_BindGroup_Mip0_Dynamic',
                 layout,
                 entries: [
                     {binding: 0, resource: sourceDepthTextureView},
                     {binding: 1, resource: this.#hzbMipViews[0]},
-                    {binding: 2, resource: {buffer: this.#uniformBufferMip0!}},
+                    {binding: 2, resource: {buffer: uniformBufferMip0}},
                 ],
             });
             this.#bindGroupsMip0.set(sourceDepthTextureView, bgMip0);
@@ -183,11 +187,11 @@ class HierarchicalZBuffer extends RedGPUObject {
         );
 
         pass.setPipeline(this.#pipelineDownsampleSPD5);
-        pass.setBindGroup(0, this.#bindGroupDownsampleSPD5!);
+        pass.setBindGroup(0, bindGroupDownsampleSPD5);
         pass.dispatchWorkgroups(16, 8);
 
         pass.setPipeline(this.#pipelineDownsampleTail);
-        pass.setBindGroup(0, this.#bindGroupDownsampleTail!);
+        pass.setBindGroup(0, bindGroupDownsampleTail);
         pass.dispatchWorkgroups(1, 1);
 
         pass.end();

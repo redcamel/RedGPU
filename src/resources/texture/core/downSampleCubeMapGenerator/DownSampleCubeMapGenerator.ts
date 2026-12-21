@@ -225,7 +225,8 @@ class DownSampleCubeMapGenerator extends RedGPUObject {
     ): void {
         const {gpuDevice, commandEncoderManager} = this;
         const computePipeline = this.#getCubemapComputePipeline(format);
-        const bindGroupLayout = this.#cubemapBindGroupLayouts.get(format)!;
+        const bindGroupLayout = this.#cubemapBindGroupLayouts.get(format);
+        if (!bindGroupLayout) return;
 
         if (!this.#cubemapUniformBuffers[targetMipLevel]) {
             this.#cubemapUniformBuffers[targetMipLevel] = gpuDevice.createBuffer({
@@ -268,7 +269,10 @@ class DownSampleCubeMapGenerator extends RedGPUObject {
     }
 
     #getCubemapComputePipeline(format: GPUTextureFormat): GPUComputePipeline {
-        if (!this.#cubemapComputePipelines.has(format)) {
+        let pipeline = this.#cubemapComputePipelines.get(format);
+        if (!pipeline) {
+            this.#initCubemapDownsampler();
+            const cubemapShaderModule = this.#cubemapShaderModule;
             const {gpuDevice, resourceManager} = this;
             const bindGroupLayout = resourceManager.createBindGroupLayout(`DOWN_SAMPLE_CUBE_GENERATOR_BGL_${format}`, {
                 entries: [
@@ -282,15 +286,15 @@ class DownSampleCubeMapGenerator extends RedGPUObject {
                     {binding: 3, visibility: GPUShaderStage.COMPUTE, buffer: {type: 'uniform'}}
                 ]
             });
-            const pipeline = gpuDevice.createComputePipeline({
+            pipeline = gpuDevice.createComputePipeline({
                 label: `DOWN_SAMPLE_CUBE_GENERATOR_PIPELINE_${format}`,
                 layout: gpuDevice.createPipelineLayout({bindGroupLayouts: [bindGroupLayout]}),
-                compute: {module: this.#cubemapShaderModule!, entryPoint: 'main'}
+                compute: {module: cubemapShaderModule, entryPoint: 'main'}
             });
             this.#cubemapBindGroupLayouts.set(format, bindGroupLayout);
             this.#cubemapComputePipelines.set(format, pipeline);
         }
-        return this.#cubemapComputePipelines.get(format)!;
+        return pipeline;
     }
 
     #clearTempCaches() {

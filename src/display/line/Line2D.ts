@@ -65,7 +65,7 @@ class Line2D extends Line3D {
         return this._geometry;
     }
 
-    set geometry(value: Geometry | Primitive) {
+    set geometry(value: Geometry | Primitive | null) {
         consoleAndThrowError('Line2D can not change geometry')
     }
 

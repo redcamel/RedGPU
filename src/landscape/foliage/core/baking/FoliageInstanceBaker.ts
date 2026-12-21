@@ -245,19 +245,19 @@ class FoliageInstanceBaker extends AScatterInstanceBaker {
         );
         if (!bindGroup) return;
 
-        const commandEncoder = gpuDevice.createCommandEncoder({
-            label: `${this.#label}_SubCell_CommandEncoder`
-        });
-        const computePass = commandEncoder.beginComputePass({
-            label: `${this.#label}_SubCell_ComputePass`
-        });
-        computePass.setPipeline(computePipeline);
-        computePass.setBindGroup(0, bindGroup);
-        const workgroups = Math.ceil(totalGrids / 64);
-        computePass.dispatchWorkgroups(workgroups);
-        computePass.end();
-
-        queue.submit([commandEncoder.finish()]);
+        this.commandEncoderManager.submitImmediateSync(
+            `${this.#label}_SubCell_CommandEncoder`,
+            (commandEncoder) => {
+                const computePass = commandEncoder.beginComputePass({
+                    label: `${this.#label}_SubCell_ComputePass`
+                });
+                computePass.setPipeline(computePipeline);
+                computePass.setBindGroup(0, bindGroup);
+                const workgroups = Math.ceil(totalGrids / 64);
+                computePass.dispatchWorkgroups(workgroups);
+                computePass.end();
+            }
+        );
     }
 
     /**

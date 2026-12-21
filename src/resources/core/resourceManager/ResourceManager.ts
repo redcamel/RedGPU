@@ -670,11 +670,12 @@ class ResourceManager extends RedGPUObject {
      * [EN] Cached or newly created GPUSampler
      */
     createSampler(descriptorKey: string, samplerOptions: GPUSamplerDescriptor): GPUSampler {
-        if (!this.#samplerCache.has(descriptorKey)) {
-            const sampler = this.gpuDevice.createSampler(samplerOptions);
+        let sampler = this.#samplerCache.get(descriptorKey);
+        if (!sampler) {
+            sampler = this.gpuDevice.createSampler(samplerOptions);
             this.#samplerCache.set(descriptorKey, sampler);
         }
-        return this.#samplerCache.get(descriptorKey)!;
+        return sampler;
     }
 
     /**

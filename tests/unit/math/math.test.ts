@@ -1,6 +1,6 @@
 import {describe, expect, it, vi} from 'vitest';
 import {mat4} from 'gl-matrix';
-import {AABB} from '../../../src/bound/AABB';
+import AABB from '../../../src/bound/AABB';
 import OrthographicCamera from '../../../src/camera/camera/OrthographicCamera';
 import PerspectiveCamera from '../../../src/camera/camera/PerspectiveCamera';
 import Ray from '../../../src/math/Ray';

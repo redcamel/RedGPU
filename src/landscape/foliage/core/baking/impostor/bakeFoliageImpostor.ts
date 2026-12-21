@@ -510,81 +510,84 @@ function bakeFoliageImpostor(
         new Float32Array(sharedTransformGPUBuffer.getMappedRange()).set(allInstanceData);
         sharedTransformGPUBuffer.unmap();
 
-        const commandEncoder = gpuDevice.createCommandEncoder({label: `Foliage_Impostor_Bake_CommandEncoder_${bakeName}`});
-        const renderPass = commandEncoder.beginRenderPass({
-            colorAttachments: [
-                {
-                    view: bakedGPUTexture.createView({baseMipLevel: 0, mipLevelCount: 1}),
-                    clearValue: {r: 0, g: 0, b: 0, a: 0},
-                    loadOp: GPU_LOAD_OP.CLEAR,
-                    storeOp: GPU_STORE_OP.STORE,
+    redGPUContext.commandEncoderManager.submitImmediateSync(
+        `Foliage_Impostor_Bake_CommandEncoder_${bakeName}`,
+        (commandEncoder) => {
+            const renderPass = commandEncoder.beginRenderPass({
+                colorAttachments: [
+                    {
+                        view: bakedGPUTexture.createView({baseMipLevel: 0, mipLevelCount: 1}),
+                        clearValue: {r: 0, g: 0, b: 0, a: 0},
+                        loadOp: GPU_LOAD_OP.CLEAR,
+                        storeOp: GPU_STORE_OP.STORE,
+                    },
+                    {
+                        view: bakedNormalGPUTexture.createView({baseMipLevel: 0, mipLevelCount: 1}),
+                        clearValue: {r: 0.5, g: 1.0, b: 0.5, a: 0},
+                        loadOp: GPU_LOAD_OP.CLEAR,
+                        storeOp: GPU_STORE_OP.STORE,
+                    },
+                    {
+                        view: bakedORMGPUTexture.createView({baseMipLevel: 0, mipLevelCount: 1}),
+                        clearValue: {r: 1.0, g: 1.0, b: 0.0, a: 0.0},
+                        loadOp: GPU_LOAD_OP.CLEAR,
+                        storeOp: GPU_STORE_OP.STORE,
+                    },
+                ],
+                depthStencilAttachment: {
+                    view: depthGPUTexture.createView(),
+                    depthClearValue: 1.0,
+                    depthLoadOp: GPU_LOAD_OP.CLEAR,
+                    depthStoreOp: GPU_STORE_OP.DISCARD,
                 },
-                {
-                    view: bakedNormalGPUTexture.createView({baseMipLevel: 0, mipLevelCount: 1}),
-                    clearValue: {r: 0.5, g: 1.0, b: 0.5, a: 0},
-                    loadOp: GPU_LOAD_OP.CLEAR,
-                    storeOp: GPU_STORE_OP.STORE,
-                },
-                {
-                    view: bakedORMGPUTexture.createView({baseMipLevel: 0, mipLevelCount: 1}),
-                    clearValue: {r: 1.0, g: 1.0, b: 0.0, a: 0.0},
-                    loadOp: GPU_LOAD_OP.CLEAR,
-                    storeOp: GPU_STORE_OP.STORE,
-                },
-            ],
-            depthStencilAttachment: {
-                view: depthGPUTexture.createView(),
-                depthClearValue: 1.0,
-                depthLoadOp: GPU_LOAD_OP.CLEAR,
-                depthStoreOp: GPU_STORE_OP.DISCARD,
-            },
-        });
+            });
 
-        let currentDrawSlot = 0;
-        for (let v = 0; v < totalViews; v++) {
-            const {vpX, vpY, tileSize} = renderPassViews[v];
-            renderPass.setViewport(vpX, vpY, tileSize, tileSize, 0, 1);
-            renderPass.setScissorRect(vpX, vpY, tileSize, tileSize);
+            let currentDrawSlot = 0;
+            for (let v = 0; v < totalViews; v++) {
+                const {vpX, vpY, tileSize} = renderPassViews[v];
+                renderPass.setViewport(vpX, vpY, tileSize, tileSize, 0, 1);
+                renderPass.setScissorRect(vpX, vpY, tileSize, tileSize);
 
-            for (let s = 0; s < totalUnits; s++) {
-                const cached = cachedRenderUnits[s];
-                const bufferOffsetBytes = currentDrawSlot * strideFloats * 4;
-                currentDrawSlot++;
+                for (let s = 0; s < totalUnits; s++) {
+                    const cached = cachedRenderUnits[s];
+                    const bufferOffsetBytes = currentDrawSlot * strideFloats * 4;
+                    currentDrawSlot++;
 
-                const {
-                    isImpostor,
-                    pipeline,
-                    bindGroup,
-                    vertexBuffer,
-                    isIndexed,
-                    indexBuffer,
-                    indexFormat,
-                    indexCount,
-                    vertexCount
-                } = cached;
+                    const {
+                        isImpostor,
+                        pipeline,
+                        bindGroup,
+                        vertexBuffer,
+                        isIndexed,
+                        indexBuffer,
+                        indexFormat,
+                        indexCount,
+                        vertexCount
+                    } = cached;
 
-                if (isImpostor || !pipeline) continue;
+                    if (isImpostor || !pipeline) continue;
 
-                renderPass.setPipeline(pipeline);
+                    renderPass.setPipeline(pipeline);
 
-                if (bindGroup) {
-                    renderPass.setBindGroup(0, bindGroup);
-                }
+                    if (bindGroup) {
+                        renderPass.setBindGroup(0, bindGroup);
+                    }
 
-                renderPass.setVertexBuffer(0, vertexBuffer);
-                renderPass.setVertexBuffer(1, sharedTransformGPUBuffer, bufferOffsetBytes);
+                    renderPass.setVertexBuffer(0, vertexBuffer);
+                    renderPass.setVertexBuffer(1, sharedTransformGPUBuffer, bufferOffsetBytes);
 
-                if (isIndexed && indexBuffer) {
-                    renderPass.setIndexBuffer(indexBuffer, indexFormat);
-                    renderPass.drawIndexed(indexCount);
-                } else {
-                    renderPass.draw(vertexCount);
+                    if (isIndexed && indexBuffer) {
+                        renderPass.setIndexBuffer(indexBuffer, indexFormat);
+                        renderPass.drawIndexed(indexCount);
+                    } else {
+                        renderPass.draw(vertexCount);
+                    }
                 }
             }
-        }
 
-        renderPass.end();
-        gpuDevice.queue.submit([commandEncoder.finish()]);
+            renderPass.end();
+        }
+    );
 
         depthGPUTexture.destroy();
         sharedTransformGPUBuffer.destroy();
@@ -805,29 +808,30 @@ function executeDilation(
     const numWorkgroupsX = Math.ceil(width / 8);
     const numWorkgroupsY = Math.ceil(height / 8);
 
-    const commandEncoder = gpuDevice.createCommandEncoder({label: 'Foliage_Impostor_Dilation_CommandEncoder'});
+    redGPUContext.commandEncoderManager.submitImmediateSync(
+        'Foliage_Impostor_Dilation_CommandEncoder',
+        (commandEncoder) => {
+            commandEncoder.copyTextureToTexture(
+                {texture: targetTexture, mipLevel: 0},
+                {texture: pingPongA, mipLevel: 0},
+                [width, height, 1]
+            );
 
-    commandEncoder.copyTextureToTexture(
-        {texture: targetTexture, mipLevel: 0},
-        {texture: pingPongA, mipLevel: 0},
-        [width, height, 1]
+            for (let i = 0; i < steps.length; i++) {
+                const computePass = commandEncoder.beginComputePass({label: `Foliage_Impostor_Dilation_ComputePass_Step${steps[i]}`});
+                computePass.setPipeline(dilationPipeline);
+                computePass.setBindGroup(0, stepBindGroups[i]);
+                computePass.dispatchWorkgroups(numWorkgroupsX, numWorkgroupsY);
+                computePass.end();
+            }
+
+            commandEncoder.copyTextureToTexture(
+                {texture: pingPongA, mipLevel: 0},
+                {texture: targetTexture, mipLevel: 0},
+                [width, height, 1]
+            );
+        }
     );
-
-    for (let i = 0; i < steps.length; i++) {
-        const computePass = commandEncoder.beginComputePass({label: `Foliage_Impostor_Dilation_ComputePass_Step${steps[i]}`});
-        computePass.setPipeline(dilationPipeline);
-        computePass.setBindGroup(0, stepBindGroups[i]);
-        computePass.dispatchWorkgroups(numWorkgroupsX, numWorkgroupsY);
-        computePass.end();
-    }
-
-    commandEncoder.copyTextureToTexture(
-        {texture: pingPongA, mipLevel: 0},
-        {texture: targetTexture, mipLevel: 0},
-        [width, height, 1]
-    );
-
-    gpuDevice.queue.submit([commandEncoder.finish()]);
 
     for (let i = 0; i < uniformBuffers.length; i++) {
         uniformBuffers[i].destroy();

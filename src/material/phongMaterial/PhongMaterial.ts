@@ -1,10 +1,9 @@
 import ColorRGB from "../../color/ColorRGB";
 import RedGPUContext from "../../context/RedGPUContext";
 import Sampler from "../../resources/sampler/Sampler";
-import BitmapTexture from "../../resources/texture/BitmapTexture";
 import fragmentModuleSource from './fragment.wgsl'
 import AUVTransformBaseMaterial from "../core/AUVTransformBaseMaterial";
-import defineTexture from "../../defineProperty/funcs/texture/defineTexture";
+import defineTexture, {Texture2DSource} from "../../defineProperty/funcs/texture/defineTexture";
 import definePositiveNumber from "../../defineProperty/funcs/number/definePositiveNumber";
 import defineSampler from "../../defineProperty/funcs/texture/defineSampler";
 import defineColorRGB from "../../defineProperty/funcs/color/defineColorRGB";
@@ -49,7 +48,7 @@ interface PhongMaterial {
      * [KO] 알파(불투명도) 맵 텍스처
      * [EN] Alpha (opacity) map texture
      */
-    alphaTexture: BitmapTexture
+    alphaTexture: Texture2DSource | null
     /**
      * [KO] 알파 텍스처 샘플러
      * [EN] Alpha texture sampler
@@ -59,7 +58,7 @@ interface PhongMaterial {
      * [KO] 디퓨즈 맵 텍스처
      * [EN] Diffuse map texture
      */
-    diffuseTexture: BitmapTexture
+    diffuseTexture: Texture2DSource | null
     /**
      * [KO] 디퓨즈 텍스처 샘플러
      * [EN] Diffuse texture sampler
@@ -69,7 +68,7 @@ interface PhongMaterial {
      * [KO] 스펙큘러 맵 텍스처
      * [EN] Specular map texture
      */
-    specularTexture: BitmapTexture
+    specularTexture: Texture2DSource | null
     /**
      * [KO] 스펙큘러 텍스처 샘플러
      * [EN] Specular texture sampler
@@ -79,7 +78,7 @@ interface PhongMaterial {
      * [KO] 발광(Emissive) 맵 텍스처
      * [EN] Emissive map texture
      */
-    emissiveTexture: BitmapTexture
+    emissiveTexture: Texture2DSource | null
     /**
      * [KO] 발광 텍스처 샘플러
      * [EN] Emissive texture sampler
@@ -89,7 +88,7 @@ interface PhongMaterial {
      * [KO] 앰비언트 오클루전(AO) 맵 텍스처
      * [EN] Ambient occlusion (AO) map texture
      */
-    aoTexture: BitmapTexture
+    aoTexture: Texture2DSource | null
     /**
      * [KO] AO 텍스처 샘플러
      * [EN] AO texture sampler
@@ -99,7 +98,7 @@ interface PhongMaterial {
      * [KO] 노멀 맵 텍스처
      * [EN] Normal map texture
      */
-    normalTexture: BitmapTexture
+    normalTexture: Texture2DSource | null
     /**
      * [KO] 노멀 맵 텍스처 샘플러
      * [EN] Normal map texture sampler
@@ -129,7 +128,7 @@ interface PhongMaterial {
      * [KO] 변위(Displacement) 맵 텍스처
      * [EN] Displacement map texture
      */
-    displacementTexture: BitmapTexture
+    displacementTexture: Texture2DSource | null
 }
 
 /**

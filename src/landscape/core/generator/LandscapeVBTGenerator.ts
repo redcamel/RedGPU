@@ -118,6 +118,7 @@ class LandscapeVBTGenerator extends ALandscapeAtlasGenerator {
         const vbtORMStorageView = this.#getStorageTextureView(vbtGpuTexture, 0, 2);
 
         const {baseColorView, normalView, ormView, weightMapView} = material.getInternalLayerViews();
+        if (!baseColorView || !normalView || !ormView || !weightMapView) return;
         const bindGroup = gpuDevice.createBindGroup({
             label: `Landscape_VBT_BindGroup_FullAtlas`,
             layout: this.bindGroupLayout,
@@ -125,10 +126,10 @@ class LandscapeVBTGenerator extends ALandscapeAtlasGenerator {
                 {binding: 0, resource: {buffer: uniformBuffer}},
                 {binding: 1, resource: vntAtlas.gpuTextureView},
                 {binding: 2, resource: material.baseColorTextureSampler.gpuSampler},
-                {binding: 3, resource: baseColorView!},
-                {binding: 4, resource: normalView!},
-                {binding: 5, resource: ormView!},
-                {binding: 6, resource: weightMapView!},
+                {binding: 3, resource: baseColorView},
+                {binding: 4, resource: normalView},
+                {binding: 5, resource: ormView},
+                {binding: 6, resource: weightMapView},
                 {binding: 7, resource: vbtBaseColorStorageView},
                 {binding: 8, resource: vbtNormalStorageView},
                 {binding: 9, resource: vbtORMStorageView},
@@ -182,7 +183,8 @@ class LandscapeVBTGenerator extends ALandscapeAtlasGenerator {
 
     #getOrCreateTileMipBindGroup(
         vbtTex: GPUTexture,
-        mipLevel: number
+        mipLevel: number,
+        tileMipBindGroupLayout: GPUBindGroupLayout
     ): GPUBindGroup {
         let bgMap = this.#tileMipBindGroupsCache.get(vbtTex);
         if (!bgMap) {
@@ -201,7 +203,7 @@ class LandscapeVBTGenerator extends ALandscapeAtlasGenerator {
 
             bindGroup = this.redGPUContext.gpuDevice.createBindGroup({
                 label: `Landscape_TileMip_BindGroup_Mip${mipLevel}`,
-                layout: this.#tileMipBindGroupLayout!,
+                layout: tileMipBindGroupLayout,
                 entries: [
                     {binding: 0, resource: {buffer: mipUniformBuffer}},
                     {binding: 1, resource: srcBcView},
@@ -325,7 +327,9 @@ class LandscapeVBTGenerator extends ALandscapeAtlasGenerator {
         tileSizePixels: number,
         maxMipLevels: number = 6
     ): void {
-        if (!this.#tileMipPipeline || !this.#tileMipBindGroupLayout) return;
+        const tileMipPipeline = this.#tileMipPipeline;
+        const tileMipBindGroupLayout = this.#tileMipBindGroupLayout;
+        if (!tileMipPipeline || !tileMipBindGroupLayout) return;
         const {gpuDevice} = this.redGPUContext;
 
         this.redGPUContext.commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.RESOURCE, (commandEncoder) => {
@@ -350,12 +354,12 @@ class LandscapeVBTGenerator extends ALandscapeAtlasGenerator {
                 const mipUniformBuffer = this.#getOrCreateTileMipUniformBuffer(m);
                 gpuDevice.queue.writeBuffer(mipUniformBuffer, 0, uArr.buffer, 0, this.#tileMipUniformByteLength);
 
-                const mipBindGroup = this.#getOrCreateTileMipBindGroup(vbtTex, m);
+                const mipBindGroup = this.#getOrCreateTileMipBindGroup(vbtTex, m, tileMipBindGroupLayout);
 
                 const pass = commandEncoder.beginComputePass({
                     label: `Landscape_TileMipmap_Pass_Level_${m}_[${originX},${originZ}]`
                 });
-                pass.setPipeline(this.#tileMipPipeline!);
+                pass.setPipeline(tileMipPipeline);
                 pass.setBindGroup(0, mipBindGroup);
                 pass.dispatchWorkgroups(Math.max(1, Math.ceil(dstW / 16)), Math.max(1, Math.ceil(dstH / 16)));
                 pass.end();

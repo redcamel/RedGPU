@@ -210,7 +210,7 @@ class SpriteSheet3D extends ASpriteSheet {
         return this._geometry;
     }
 
-    set geometry(value: Geometry | Primitive) {
+    set geometry(value: Geometry | Primitive | null) {
         consoleAndThrowError('SpriteSheet3D can not change geometry')
     }
 

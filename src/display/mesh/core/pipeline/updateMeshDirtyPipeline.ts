@@ -5,6 +5,8 @@ import createMeshVertexShaderModule from "../shader/createMeshVertexShaderModule
 import createBasePipeline from "./createBasePipeline";
 import PIPELINE_TYPE from "./PIPELINE_TYPE";
 
+const tempUint32_1 = new Uint32Array(1);
+
 /**
  * [KO] 메시의 변경된 파이프라인 상태와 버텍스 셰이더 모듈을 갱신합니다.
  * [EN] Updates the dirty pipeline state and vertex shader module of a mesh.
@@ -52,9 +54,10 @@ const updateMeshDirtyPipeline = (
         }
     }
 
+    tempUint32_1[0] = mesh.pickingId
     mesh.redGPUContext.globalVertexSSBO.updateUintData(
         mesh.globalVertexSlotIndex,
-        new Uint32Array([mesh.pickingId]),
+        tempUint32_1,
         resourceManager.GLOBAL_VERTEX_STRUCT.members.pickingId.uniformOffset / 4
     )
     material.dirtyPipeline = false

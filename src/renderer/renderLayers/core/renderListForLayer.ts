@@ -33,7 +33,7 @@ const renderListForLayer = (list, renderViewStateData: RenderViewStateData, pipe
             const {gpuRenderInfo} = target
             const {vertexUniformBindGroup} = gpuRenderInfo
 
-            if (currentGeometry && gpuRenderInfo[pipelineKey]) {
+            if (currentGeometry && currentMaterial && gpuRenderInfo[pipelineKey]) {
                 currentRenderPassEncoder.setPipeline(gpuRenderInfo[pipelineKey])
                 const {gpuBuffer} = currentGeometry.vertexBuffer
                 const {fragmentUniformBindGroup} = currentMaterial.gpuRenderInfo

@@ -445,6 +445,35 @@ class CommandEncoderManager extends RedGPUObject {
     }
 
     /**
+     * [KO] 독립된 커맨드 인코더로 명령을 기록하고 동기적으로 큐에 즉시 제출합니다 (`onSubmittedWorkDone` 대기 없음).
+     * [EN] Records commands with an independent command encoder and synchronously submits them to the queue immediately (without awaiting `onSubmittedWorkDone`).
+     *
+     * ### Example
+     * ```typescript
+     * context.commandEncoderManager.submitImmediateSync('ResizeCopy', (encoder) => {
+     *     encoder.copyBufferToBuffer(oldBuffer, 0, newBuffer, 0, oldByteSize);
+     * });
+     * ```
+     *
+     * @param label -
+     * [KO] 생성할 커맨드 인코더의 레이블
+     * [EN] Label of the command encoder to create
+     * @param executor -
+     * [KO] 커맨드 인코더(`GPUCommandEncoder`)를 받아 명령을 기록할 콜백 함수
+     * [EN] Callback function that receives the command encoder (`GPUCommandEncoder`) to record commands
+     */
+    submitImmediateSync(
+        label: string,
+        executor: (encoder: GPUCommandEncoder) => void
+    ): void {
+        const {gpuDevice} = this;
+        const encoder = gpuDevice.createCommandEncoder({label});
+        executor(encoder);
+        const buffer = encoder.finish();
+        gpuDevice.queue.submit([buffer]);
+    }
+
+    /**
      * [KO] 특정 단계의 모든 인코더를 종료하고 큐에 즉시 제출합니다.
      * [EN] Finishes all encoders for the specified phase and immediately submits them to the queue.
      *
@@ -567,20 +596,16 @@ class CommandEncoderManager extends RedGPUObject {
     }
 
     async #submitImmediate(label: string, executor: (encoder: GPUCommandEncoder) => void, logTag: string): Promise<void> {
-        const {gpuDevice} = this
-        const encoder = gpuDevice.createCommandEncoder({label});
-        executor(encoder);
-        const buffer = encoder.finish();
-        gpuDevice.queue.submit([buffer]);
-        await gpuDevice.queue.onSubmittedWorkDone();
+        this.submitImmediateSync(label, executor);
+        await this.gpuDevice.queue.onSubmittedWorkDone();
     }
 
     #getEncoder(type: CommandEncoderType): GPUCommandEncoder {
-        if (!this.#encoderMap.has(type)) {
-            this.#encoderMap.set(type, []);
+        let list = this.#encoderMap.get(type);
+        if (!list) {
+            list = [];
+            this.#encoderMap.set(type, list);
         }
-
-        const list = this.#encoderMap.get(type)!;
 
         if (list.length === 0 || this.#isPassActive[type]) {
             const newEncoder = this.gpuDevice.createCommandEncoder({
@@ -650,10 +675,11 @@ class CommandEncoderManager extends RedGPUObject {
     }
 
     #incrementStat(type: CommandEncoderType, key: 'renderPasses' | 'computePasses' | 'rawUsages', label?: string) {
-        if (!this.#stats.has(type)) {
-            this.#stats.set(type, {renderPasses: [], computePasses: [], rawUsages: 0});
+        let stat = this.#stats.get(type);
+        if (!stat) {
+            stat = {renderPasses: [], computePasses: [], rawUsages: 0};
+            this.#stats.set(type, stat);
         }
-        const stat = this.#stats.get(type)!;
         if (key === 'rawUsages') {
             stat.rawUsages++;
         } else {

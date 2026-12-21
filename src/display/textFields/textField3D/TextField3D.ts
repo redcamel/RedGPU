@@ -197,7 +197,7 @@ class TextField3D extends ATextField {
         return this._geometry;
     }
 
-    set geometry(value: Geometry | Primitive) {
+    set geometry(value: Geometry | Primitive | null) {
         console.error('TextField3D can not change geometry');
     }
 

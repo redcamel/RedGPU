@@ -15,7 +15,7 @@ interface RibbonTrailMaterial {
      * [KO] 리본 트레일에 적용할 디퓨즈 2D 텍스처
      * [EN] Diffuse 2D texture applied to the ribbon trail
      */
-    diffuseTexture: Texture2DSource;
+    diffuseTexture: Texture2DSource | null;
     /**
      * [KO] 디퓨즈 텍스처 샘플러 (`repeat` 기본값으로 UV 스크롤 지원)
      * [EN] Diffuse texture sampler (defaults to `repeat` for UV scrolling)
@@ -25,7 +25,7 @@ interface RibbonTrailMaterial {
      * [KO] 머리→꼬리 색상/알파 보간용 1D LUT 텍스처 (`DataTexture`)
      * [EN] 1D LUT texture (`DataTexture`) for head-to-tail color/alpha interpolation
      */
-    colorLutTexture: Texture2DSource;
+    colorLutTexture: Texture2DSource | null;
     /**
      * [KO] 1D LUT 텍스처 샘플러
      * [EN] 1D LUT texture sampler
@@ -68,7 +68,7 @@ class RibbonTrailMaterial extends AUVTransformBaseMaterial {
      * [KO] 머티리얼 이름 (선택)
      * [EN] Material name (optional)
      */
-    constructor(redGPUContext: RedGPUContext, diffuseTexture?: Texture2DSource, name?: string) {
+    constructor(redGPUContext: RedGPUContext, diffuseTexture?: Texture2DSource | null, name?: string) {
         super(
             redGPUContext,
             'RIBBON_TRAIL_MATERIAL',

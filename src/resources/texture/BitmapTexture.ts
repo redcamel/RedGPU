@@ -265,7 +265,8 @@ class BitmapTexture extends ManagementResourceBase {
         if (this.#isLoaded || !!this.#gpuTexture) {
             if (onLoad) queueMicrotask(() => onLoad(this));
         } else if (this.#loadError) {
-            if (onError) queueMicrotask(() => onError(this.#loadError!));
+            const loadError = this.#loadError;
+            if (onError) queueMicrotask(() => onError(loadError));
         } else {
             if (onLoad) this.#onLoadListeners.push(onLoad);
             if (onError) this.#onErrorListeners.push(onError);

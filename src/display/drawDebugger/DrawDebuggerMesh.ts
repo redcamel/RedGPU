@@ -8,7 +8,7 @@ import VertexInterleavedStruct from "../../resources/buffer/vertexBuffer/VertexI
 import VertexInterleaveType from "../../resources/buffer/vertexBuffer/VertexInterleaveType";
 import AABB from "../../bound/AABB";
 import OBB from "../../bound/OBB";
-import Mesh from "../mesh/Mesh";
+import type Mesh from "../mesh/Mesh";
 import RenderViewStateData from "../view/core/RenderViewStateData";
 import {mat4} from "gl-matrix";
 
@@ -66,22 +66,26 @@ class DrawDebuggerMesh extends RedGPUObject {
      * @param target -
      * [KO] 디버깅할 대상 `Mesh` 인스턴스
      * [EN] Target `Mesh` instance to debug
+     * @param MeshClass -
+     * [KO] 디버그 와이어프레임 메쉬 생성에 사용할 `Mesh` 생성자 (선택)
+     * [EN] `Mesh` constructor used to create debug wireframe meshes (optional)
      */
-    constructor(redGPUContext: RedGPUContext, target: Mesh) {
+    constructor(redGPUContext: RedGPUContext, target: Mesh, MeshClass?: typeof Mesh) {
         super(redGPUContext);
         this.#target = target;
+        const ResolvedMesh = MeshClass || (target.constructor as typeof Mesh);
         const geometry = this.#createWireframeBoxGeometry(redGPUContext);
         this.#vertexBuffer = geometry.vertexBuffer;
         this.#material = new DebuggerColorMaterial(redGPUContext);
         this.#material.color.setColorByRGB(255, 0, 0);
-        this.#debugMesh = new Mesh(redGPUContext, geometry, this.#material);
+        this.#debugMesh = new ResolvedMesh(redGPUContext, geometry, this.#material);
         this.#debugMesh.primitiveState.cullMode = 'none';
         this.#debugMesh.primitiveState.topology = GPU_PRIMITIVE_TOPOLOGY.LINE_LIST;
 
         const aabbGeometry = this.#createWireframeBoxGeometry(redGPUContext);
         this.#aabbMaterial = new DebuggerColorMaterial(redGPUContext);
         this.#aabbMaterial.color.setColorByRGB(0, 255, 0);
-        this.#aabbDebugMesh = new Mesh(redGPUContext, aabbGeometry, this.#aabbMaterial);
+        this.#aabbDebugMesh = new ResolvedMesh(redGPUContext, aabbGeometry, this.#aabbMaterial);
         this.#aabbDebugMesh.primitiveState.cullMode = 'none';
         this.#aabbDebugMesh.primitiveState.topology = GPU_PRIMITIVE_TOPOLOGY.LINE_LIST;
 

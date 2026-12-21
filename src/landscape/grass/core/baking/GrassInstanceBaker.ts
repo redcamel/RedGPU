@@ -195,19 +195,19 @@ class GrassInstanceBaker extends AScatterInstanceBaker {
         );
         if (!bindGroup) return;
 
-        const commandEncoder = gpuDevice.createCommandEncoder({
-            label: `Grass_Bake_CommandEncoder_Type_${typeId}`
-        });
-        const computePass = commandEncoder.beginComputePass({
-            label: `Grass_Bake_ComputePass_Type_${typeId}`
-        });
-        computePass.setPipeline(computePipeline);
-        computePass.setBindGroup(0, bindGroup);
-        const workgroups = Math.ceil(totalCells / 64);
-        computePass.dispatchWorkgroups(workgroups);
-        computePass.end();
-
-        gpuDevice.queue.submit([commandEncoder.finish()]);
+        this.commandEncoderManager.submitImmediateSync(
+            `Grass_Bake_CommandEncoder_Type_${typeId}`,
+            (commandEncoder) => {
+                const computePass = commandEncoder.beginComputePass({
+                    label: `Grass_Bake_ComputePass_Type_${typeId}`
+                });
+                computePass.setPipeline(computePipeline);
+                computePass.setBindGroup(0, bindGroup);
+                const workgroups = Math.ceil(totalCells / 64);
+                computePass.dispatchWorkgroups(workgroups);
+                computePass.end();
+            }
+        );
     }
 
     /**

@@ -15,7 +15,7 @@ import consoleAndThrowError from "../utils/consoleAndThrowError";
  *
  * @category Bound
  */
-export class AABB {
+class AABB {
     /**
      * [KO] X축 최소 좌표입니다.
      * [EN] Minimum X coordinate.
@@ -257,9 +257,10 @@ export class AABB {
                 y >= this.minY && y <= this.maxY &&
                 z >= this.minZ && z <= this.maxZ;
         } else {
-            return pointOrX >= this.minX && pointOrX <= this.maxX &&
-                y! >= this.minY && y! <= this.maxY &&
-                z! >= this.minZ && z! <= this.maxZ;
+            return y !== undefined && z !== undefined &&
+                pointOrX >= this.minX && pointOrX <= this.maxX &&
+                y >= this.minY && y <= this.maxY &&
+                z >= this.minZ && z <= this.maxZ;
         }
     }
 

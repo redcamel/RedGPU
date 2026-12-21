@@ -256,8 +256,9 @@ class GlobalStorageBufferManager extends RedGPUObject {
      */
     allocateSlot(): BufferSlot {
         let index: number;
-        if (this.#freeIndices.length > 0) {
-            index = this.#freeIndices.pop()!;
+        const poppedIndex = this.#freeIndices.pop();
+        if (poppedIndex !== undefined) {
+            index = poppedIndex;
         } else {
             if (this.#nextIndex >= this.#totalSlotCount) {
                 const currentByteSize = this.#totalSlotCount * this.#elementSize;
@@ -423,12 +424,12 @@ class GlobalStorageBufferManager extends RedGPUObject {
 
         newFloatView.set(this.#floatView);
 
-        const copyEncoder = this.gpuDevice.createCommandEncoder({
-            label: `GlobalStorageBufferManager_ResizeCopy_${this.#label}`
-        });
-        copyEncoder.copyBufferToBuffer(oldBuffer, 0, newBuffer, 0, oldByteSize);
-        const copyCommandBuffer = copyEncoder.finish();
-        this.gpuDevice.queue.submit([copyCommandBuffer]);
+        this.commandEncoderManager.submitImmediateSync(
+            `GlobalStorageBufferManager_ResizeCopy_${this.#label}`,
+            (copyEncoder) => {
+                copyEncoder.copyBufferToBuffer(oldBuffer, 0, newBuffer, 0, oldByteSize);
+            }
+        );
 
         this.commandEncoderManager.addDeferredDestroy(oldBuffer)
         this.#gpuBuffer = newBuffer;

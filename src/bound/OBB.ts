@@ -16,7 +16,7 @@ import consoleAndThrowError from "../utils/consoleAndThrowError";
  *
  * @category Bound
  */
-export class OBB {
+class OBB {
     /**
      * [KO] X축 중심 좌표입니다.
      * [EN] Center X coordinate.
@@ -175,7 +175,8 @@ export class OBB {
         if (Array.isArray(pointOrX)) {
             point = vec3.fromValues(pointOrX[0], pointOrX[1], pointOrX[2]);
         } else {
-            point = vec3.fromValues(pointOrX, y!, z!);
+            if (y === undefined || z === undefined) return false;
+            point = vec3.fromValues(pointOrX, y, z);
         }
         const localPoint = vec3.subtract(vec3.create(), point, this.center);
         const axes = this.#getAxes();

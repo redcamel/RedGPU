@@ -129,7 +129,7 @@ class TextField2D extends BaseTextField2D {
         return this._geometry;
     }
 
-    set geometry(value: Geometry | Primitive) {
+    set geometry(value: Geometry | Primitive | null) {
         console.error('TextField2D can not change geometry');
     }
 

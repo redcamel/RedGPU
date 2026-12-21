@@ -1,6 +1,5 @@
 import RedGPUContext from "../../context/RedGPUContext";
 import Sampler from "../../resources/sampler/Sampler";
-import BitmapTexture from "../../resources/texture/BitmapTexture";
 import PackedTexture from "../../resources/texture/packedTexture/PackedTexture";
 import fragmentModuleSource from './fragment.wgsl';
 
@@ -12,7 +11,7 @@ import defineBoolean from "../../defineProperty/funcs/defineBoolean";
 import defineUint from "../../defineProperty/funcs/number/defineUint";
 import defineVector2 from "../../defineProperty/funcs/vector/defineVector2";
 import defineSampler from "../../defineProperty/funcs/texture/defineSampler";
-import defineTexture from "../../defineProperty/funcs/texture/defineTexture";
+import defineTexture, {Texture2DSource} from "../../defineProperty/funcs/texture/defineTexture";
 
 
 const EXTENSION_LIST: {
@@ -213,7 +212,7 @@ interface PBRMaterial {
      * [KO] 베이스 컬러 텍스처
      * [EN] Base color texture
      */
-    baseColorTexture: BitmapTexture
+    baseColorTexture: Texture2DSource | null
     /**
      * [KO] 베이스 컬러 텍스처 샘플러
      * [EN] Base color texture sampler
@@ -253,17 +252,17 @@ interface PBRMaterial {
      * [KO] 클리어코트 텍스처
      * [EN] Clearcoat texture
      */
-    KHR_clearcoatTexture: BitmapTexture,
+    KHR_clearcoatTexture: Texture2DSource | null,
     /**
      * [KO] 클리어코트 노멀 텍스처
      * [EN] Clearcoat normal texture
      */
-    KHR_clearcoatNormalTexture: BitmapTexture,
+    KHR_clearcoatNormalTexture: Texture2DSource | null,
     /**
      * [KO] 클리어코트 거칠기 텍스처
      * [EN] Clearcoat roughness texture
      */
-    KHR_clearcoatRoughnessTexture: BitmapTexture,
+    KHR_clearcoatRoughnessTexture: Texture2DSource | null,
     /**
      * [KO] 클리어코트 텍스처 샘플러
      * [EN] Clearcoat texture sampler
@@ -313,7 +312,7 @@ interface PBRMaterial {
      * [KO] 이방성 텍스처
      * [EN] Anisotropy texture
      */
-    KHR_anisotropyTexture: BitmapTexture,
+    KHR_anisotropyTexture: Texture2DSource | null,
     /**
      * [KO] 이방성 텍스처 샘플러
      * [EN] Anisotropy texture sampler
@@ -338,7 +337,7 @@ interface PBRMaterial {
      * [KO] 투과 텍스처
      * [EN] Transmission texture
      */
-    KHR_transmissionTexture: BitmapTexture,
+    KHR_transmissionTexture: Texture2DSource | null,
     /**
      * [KO] 투과 텍스처 샘플러
      * [EN] Transmission texture sampler
@@ -368,7 +367,7 @@ interface PBRMaterial {
      * [KO] 확산 투과 텍스처
      * [EN] Diffuse transmission texture
      */
-    KHR_diffuseTransmissionTexture: BitmapTexture,
+    KHR_diffuseTransmissionTexture: Texture2DSource | null,
     /**
      * [KO] 확산 투과 텍스처 샘플러
      * [EN] Diffuse transmission texture sampler
@@ -383,7 +382,7 @@ interface PBRMaterial {
      * [KO] 확산 투과 컬러 텍스처
      * [EN] Diffuse transmission color texture
      */
-    KHR_diffuseTransmissionColorTexture: BitmapTexture,
+    KHR_diffuseTransmissionColorTexture: Texture2DSource | null,
     /**
      * [KO] 확산 투과 컬러 텍스처 샘플러
      * [EN] Diffuse transmission color texture sampler
@@ -418,7 +417,7 @@ interface PBRMaterial {
      * [KO] 볼륨 두께 텍스처
      * [EN] Volume thickness texture
      */
-    KHR_thicknessTexture: BitmapTexture,
+    KHR_thicknessTexture: Texture2DSource | null,
     /**
      * [KO] 볼륨 두께 텍스처 샘플러
      * [EN] Volume thickness texture sampler
@@ -448,7 +447,7 @@ interface PBRMaterial {
      * [KO] 광택 컬러 텍스처
      * [EN] Sheen color texture
      */
-    KHR_sheenColorTexture: BitmapTexture,
+    KHR_sheenColorTexture: Texture2DSource | null,
     /**
      * [KO] 광택 컬러 텍스처 샘플러
      * [EN] Sheen color texture sampler
@@ -458,7 +457,7 @@ interface PBRMaterial {
      * [KO] 광택 거칠기 텍스처
      * [EN] Sheen roughness texture
      */
-    KHR_sheenRoughnessTexture: BitmapTexture,
+    KHR_sheenRoughnessTexture: Texture2DSource | null,
     /**
      * [KO] 광택 거칠기 텍스처 샘플러
      * [EN] Sheen roughness texture sampler
@@ -483,7 +482,7 @@ interface PBRMaterial {
      * [KO] 스펙큘러 텍스처
      * [EN] Specular texture
      */
-    KHR_specularTexture: BitmapTexture,
+    KHR_specularTexture: Texture2DSource | null,
     /**
      * [KO] 스펙큘러 텍스처 샘플러
      * [EN] Specular texture sampler
@@ -493,7 +492,7 @@ interface PBRMaterial {
      * [KO] 스펙큘러 컬러 텍스처
      * [EN] Specular color texture
      */
-    KHR_specularColorTexture: BitmapTexture,
+    KHR_specularColorTexture: Texture2DSource | null,
     /**
      * [KO] 스펙큘러 컬러 텍스처 샘플러
      * [EN] Specular color texture sampler
@@ -528,7 +527,7 @@ interface PBRMaterial {
      * [KO] 무지개빛 강도 텍스처
      * [EN] Iridescence intensity texture
      */
-    KHR_iridescenceTexture: BitmapTexture,
+    KHR_iridescenceTexture: Texture2DSource | null,
     /**
      * [KO] 무지개빛 강도 텍스처 샘플러
      * [EN] Iridescence intensity texture sampler
@@ -538,7 +537,7 @@ interface PBRMaterial {
      * [KO] 무지개빛 두께 텍스처
      * [EN] Iridescence thickness texture
      */
-    KHR_iridescenceThicknessTexture: BitmapTexture,
+    KHR_iridescenceThicknessTexture: Texture2DSource | null,
     /**
      * [KO] 무지개빛 두께 텍스처 샘플러
      * [EN] Iridescence thickness texture sampler
@@ -568,7 +567,7 @@ interface PBRMaterial {
      * [KO] 노멀 맵 텍스처
      * [EN] Normal map texture
      */
-    normalTexture: BitmapTexture
+    normalTexture: Texture2DSource | null
     /**
      * [KO] 노멀 맵 텍스처 샘플러
      * [EN] Normal map texture sampler
@@ -583,7 +582,7 @@ interface PBRMaterial {
      * [KO] 발광(Emissive) 텍스처
      * [EN] Emissive texture
      */
-    emissiveTexture: BitmapTexture
+    emissiveTexture: Texture2DSource | null
     /**
      * [KO] 발광 텍스처 샘플러
      * [EN] Emissive texture sampler
@@ -608,7 +607,7 @@ interface PBRMaterial {
      * [KO] 오클루전(AO) 텍스처
      * [EN] Occlusion (AO) texture
      */
-    occlusionTexture: BitmapTexture
+    occlusionTexture: Texture2DSource | null
     /**
      * [KO] 오클루전 텍스처 샘플러
      * [EN] Occlusion texture sampler
@@ -628,7 +627,7 @@ interface PBRMaterial {
      * [KO] 금속성-거칠기(Metallic-Roughness) 텍스처
      * [EN] Metallic-Roughness texture
      */
-    metallicRoughnessTexture: BitmapTexture
+    metallicRoughnessTexture: Texture2DSource | null
     /**
      * [KO] 금속성-거칠기 텍스처 샘플러
      * [EN] Metallic-Roughness texture sampler

@@ -217,7 +217,7 @@ class Line3D extends Mesh {
         return this._geometry;
     }
 
-    set geometry(value: Geometry | Primitive) {
+    set geometry(value: Geometry | Primitive | null) {
         consoleAndThrowError('Line3D can not change geometry')
     }
 

@@ -15,7 +15,7 @@ interface BitmapMaterial {
      * [KO] 머티리얼에 적용할 디퓨즈 2D 텍스처
      * [EN] Diffuse 2D texture to apply to the material
      */
-    diffuseTexture: Texture2DSource
+    diffuseTexture: Texture2DSource | null
     /**
      * [KO] 디퓨즈 텍스처 샘플러
      * [EN] Diffuse texture sampler
@@ -65,7 +65,7 @@ class BitmapMaterial extends AUVTransformBaseMaterial {
      * [KO] 머티리얼 이름 (선택)
      * [EN] Material name (optional)
      */
-    constructor(redGPUContext: RedGPUContext, diffuseTexture?: Texture2DSource, name?: string) {
+    constructor(redGPUContext: RedGPUContext, diffuseTexture?: Texture2DSource | null, name?: string) {
         super(
             redGPUContext,
             'BITMAP_MATERIAL',

@@ -199,7 +199,7 @@ class ASpriteSheet extends Mesh {
         return this._geometry;
     }
 
-    set geometry(value: Geometry | Primitive) {
+    set geometry(value: Geometry | Primitive | null) {
         consoleAndThrowError('ASpriteSheet can not change geometry')
     }
 

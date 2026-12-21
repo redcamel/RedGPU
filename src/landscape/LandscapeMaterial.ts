@@ -409,6 +409,12 @@ class LandscapeMaterial extends AUVTransformBaseMaterial {
             this.updateUniformsData();
         }
 
+        const baseColorArrayView = this.#baseColorArrayView;
+        const normalArrayView = this.#normalArrayView;
+        const ormArrayView = this.#ormArrayView;
+        const weightMapArrayView = this.#weightMapArrayView;
+        if (!baseColorArrayView || !normalArrayView || !ormArrayView || !weightMapArrayView) return;
+
         const entries: GPUBindGroupEntry[] = [
             {
                 binding: 0,
@@ -419,10 +425,10 @@ class LandscapeMaterial extends AUVTransformBaseMaterial {
                 }
             },
             {binding: 1, resource: this.baseColorTextureSampler.gpuSampler},
-            {binding: 2, resource: this.#baseColorArrayView!},
-            {binding: 3, resource: this.#normalArrayView!},
-            {binding: 4, resource: this.#ormArrayView!},
-            {binding: 5, resource: this.#weightMapArrayView!}
+            {binding: 2, resource: baseColorArrayView},
+            {binding: 3, resource: normalArrayView},
+            {binding: 4, resource: ormArrayView},
+            {binding: 5, resource: weightMapArrayView}
         ];
 
         const descriptor = getFragmentBindGroupLayoutDescriptorFromShaderInfo(this.SHADER_INFO, 2);
@@ -599,13 +605,16 @@ class LandscapeMaterial extends AUVTransformBaseMaterial {
                         const isSameSize = (srcTex.width === texSize && srcTex.height === texSize);
 
                         if (isSameSize) {
-                            const commandEncoder = device.createCommandEncoder({label: `Landscape_Material_LayerCopy_${sliceIndex}_${textureType}`});
-                            commandEncoder.copyTextureToTexture(
-                                {texture: srcTex, mipLevel: 0, origin: [0, 0, 0]},
-                                {texture: dstTexture, mipLevel: 0, origin: [0, 0, sliceIndex]},
-                                [texSize, texSize, 1]
+                            this.commandEncoderManager.submitImmediateSync(
+                                `Landscape_Material_LayerCopy_${sliceIndex}_${textureType}`,
+                                (commandEncoder) => {
+                                    commandEncoder.copyTextureToTexture(
+                                        {texture: srcTex, mipLevel: 0, origin: [0, 0, 0]},
+                                        {texture: dstTexture, mipLevel: 0, origin: [0, 0, sliceIndex]},
+                                        [texSize, texSize, 1]
+                                    );
+                                }
                             );
-                            device.queue.submit([commandEncoder.finish()]);
                         } else {
                             const mipmapGenerator = this.redGPUContext.resourceManager.mipmapGenerator;
                             const pipeline = mipmapGenerator.getMipmapPipeline(dstTexture.format);
@@ -627,20 +636,23 @@ class LandscapeMaterial extends AUVTransformBaseMaterial {
                             });
                             const bindGroup = mipmapGenerator.createBindGroup(srcTex, srcView);
 
-                            const commandEncoder = device.createCommandEncoder({label: `Landscape_Material_LayerBlit_${sliceIndex}_${textureType}`});
-                            const passEncoder = commandEncoder.beginRenderPass({
-                                colorAttachments: [{
-                                    view: dstView,
-                                    loadOp: GPU_LOAD_OP.CLEAR,
-                                    storeOp: GPU_STORE_OP.STORE,
-                                    clearValue: {r: 0, g: 0, b: 0, a: 1}
-                                }]
-                            });
-                            passEncoder.setPipeline(pipeline);
-                            passEncoder.setBindGroup(0, bindGroup);
-                            passEncoder.draw(3);
-                            passEncoder.end();
-                            device.queue.submit([commandEncoder.finish()]);
+                            this.commandEncoderManager.submitImmediateSync(
+                                `Landscape_Material_LayerBlit_${sliceIndex}_${textureType}`,
+                                (commandEncoder) => {
+                                    const passEncoder = commandEncoder.beginRenderPass({
+                                        colorAttachments: [{
+                                            view: dstView,
+                                            loadOp: GPU_LOAD_OP.CLEAR,
+                                            storeOp: GPU_STORE_OP.STORE,
+                                            clearValue: {r: 0, g: 0, b: 0, a: 1}
+                                        }]
+                                    });
+                                    passEncoder.setPipeline(pipeline);
+                                    passEncoder.setBindGroup(0, bindGroup);
+                                    passEncoder.draw(3);
+                                    passEncoder.end();
+                                }
+                            );
                         }
 
                         this.requestVBTRebake();

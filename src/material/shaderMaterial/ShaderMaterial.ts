@@ -251,6 +251,54 @@ class ShaderMaterial extends ABitmapBaseMaterial {
     }
 
     /**
+     * [KO] 현재 컴파일된 프래그먼트 `GPUShaderModule`의 WebGPU 컴파일 진단 정보(`GPUCompilationInfo`)를 비동기로 반환합니다.
+     * [EN] Asynchronously returns the WebGPU compilation diagnostics (`GPUCompilationInfo`) of the currently compiled fragment `GPUShaderModule`.
+     *
+     * @returns
+     * [KO] `GPUCompilationInfo` 객체 또는 모듈이 없거나 파기된 경우 `null`
+     * [EN] `GPUCompilationInfo` object, or `null` if the module is unavailable or destroyed
+     */
+    async getCompilationInfo(): Promise<GPUCompilationInfo | null> {
+        if (this.redGPUContext?.destroyed) return null;
+        const shaderModule = this.gpuRenderInfo?.fragmentShaderModule;
+        if (!shaderModule || typeof shaderModule.getCompilationInfo !== 'function') return null;
+        return await shaderModule.getCompilationInfo();
+    }
+
+    /**
+     * [KO] `#redgpu_include` 및 조건부 바리안트 전처리가 완료되어 실제 GPU에 전달되는 최종 프래그먼트 WGSL 소스를 반환합니다.
+     * [EN] Returns the final preprocessed fragment WGSL source (with `#redgpu_include` and conditional variants resolved) passed to the GPU.
+     *
+     * [KO] `getCompilationInfo()`의 에러/경고 라인 번호(`lineNum`)와 1:1로 대응합니다.
+     * [EN] Maps 1:1 with error/warning line numbers (`lineNum`) from `getCompilationInfo()`.
+     *
+     * @returns
+     * [KO] 전처리된 WGSL 문자열 또는 사용할 수 없는 경우 `null`
+     * [EN] Preprocessed WGSL string, or `null` if unavailable
+     */
+    getPreprocessedFragmentSource(): string | null {
+        if (this.redGPUContext?.destroyed || !this.gpuRenderInfo) return null;
+        const {fragmentShaderSourceVariant, fragmentShaderVariantConditionalBlocks} = this.gpuRenderInfo;
+        if (!fragmentShaderSourceVariant) return null;
+        try {
+            let variantKey = 'none';
+            if (fragmentShaderVariantConditionalBlocks?.length) {
+                const activeFeatures: string[] = [];
+                for (let i = 0; i < fragmentShaderVariantConditionalBlocks.length; i++) {
+                    const uniformName = fragmentShaderVariantConditionalBlocks[i];
+                    if (this[uniformName]) activeFeatures.push(uniformName);
+                }
+                if (activeFeatures.length > 0) {
+                    variantKey = activeFeatures.sort().join('+');
+                }
+            }
+            return fragmentShaderSourceVariant.getVariant(variantKey) ?? null;
+        } catch {
+            return null;
+        }
+    }
+
+    /**
      * [KO] 머티리얼과 내부 리스너·유니폼 버퍼를 파기합니다.
      * [EN] Destroys the material and releases its listeners and uniform buffer.
      */

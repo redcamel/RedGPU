@@ -201,7 +201,7 @@ class PickingManager extends RedGPUObject {
             for (i; i < len; i++) {
                 const target = list[i];
                 const {gpuRenderInfo} = target;
-                if (gpuRenderInfo && !gpuRenderInfo.pickingPipeline) {
+                if (gpuRenderInfo && target._material && !gpuRenderInfo.pickingPipeline) {
                     gpuRenderInfo.pickingPipeline = gpuRenderInfo.vertexStructInfo.vertexEntries.includes('entryPointPickingVertex') ? createBasePipeline(target as Mesh, gpuRenderInfo.vertexShaderModule, gpuRenderInfo.vertexBindGroupLayout, PIPELINE_TYPE.PICKING) : null
                 }
             }
@@ -415,15 +415,23 @@ class PickingManager extends RedGPUObject {
     }
 
     #processClickEvent = (uint32Color: number, mouseX: number, mouseY: number, time: number, pickingTable: {}, clickEvent: MouseEvent | null) => {
-        const tMesh = pickingTable[uint32Color];
+        const rawMesh = pickingTable[uint32Color];
+        const tMesh = rawMesh?.parent ? rawMesh : undefined;
         const eventType = clickEvent?.type;
-        if (eventType === PICKING_EVENT_TYPE.CLICK) {
+        if (tMesh && eventType === PICKING_EVENT_TYPE.CLICK) {
             const pickingEvent = this.#createPickingEvent(uint32Color, mouseX, mouseY, tMesh, time, eventType, clickEvent);
             this.#fireEvent(eventType, pickingEvent);
         }
     }
     #processEvent = (uint32Color: number, mouseX: number, mouseY: number, time: number, pickingTable: {}, mouseEvent: MouseEvent | null) => {
-        const tMesh = pickingTable[uint32Color];
+        const rawMesh = pickingTable[uint32Color];
+        const tMesh = rawMesh?.parent ? rawMesh : undefined;
+        if (!tMesh) {
+            if (this.#prevPickingEvent) {
+                this.#resetEvent();
+            }
+            return;
+        }
         const eventType = mouseEvent?.type;
         if (eventType) {
             const pickingEvent = this.#createPickingEvent(uint32Color, mouseX, mouseY, tMesh, time, eventType, mouseEvent);
@@ -480,7 +488,7 @@ class PickingManager extends RedGPUObject {
     }
 
     #fireEvent(type, e: PickingEvent) {
-        if (e.target && e.target.events[type]) {
+        if (e.target && e.target.parent && e.target.events?.[type]) {
             e.target.events[type](e)
         }
     };

@@ -278,90 +278,93 @@ class MipmapGenerator extends RedGPUObject {
         }
 
         const isImmediate = encoderType === COMMAND_ENCODER_TYPE.IMMEDIATE;
-        const immediateEncoder = isImmediate ? this.gpuDevice.createCommandEncoder({label: 'MipmapGenerator_ImmediateEncoder'}) : null;
-
-        for (let arrayLayer = 0; arrayLayer < arrayLayerCount; ++arrayLayer) {
-            let srcView: GPUTextureView = this.createTextureView(texture, 0, arrayLayer, useCache);
-            let dstMipLevel = renderToSource ? 1 : 0;
-            for (let i = 1; i < textureDescriptor.mipLevelCount; ++i) {
-                const dstView: GPUTextureView = this.createTextureView(mipTexture, dstMipLevel++, arrayLayer, useCache);
-                const bindGroup: GPUBindGroup = this.createBindGroup(texture, srcView, useCache);
-
-                const passDescriptor: GPURenderPassDescriptor = {
-                    label: `MipmapGenerator_Pass_Level_${i}_Layer_${arrayLayer}`,
-                    colorAttachments: [{
-                        view: dstView,
-                        clearValue: {r: 0.0, g: 0.0, b: 0.0, a: 0.0},
-                        loadOp: GPU_LOAD_OP.CLEAR,
-                        storeOp: GPU_STORE_OP.STORE
-                    }],
-                }
-
-                if (isImmediate) {
-                    const passEncoder = immediateEncoder.beginRenderPass(passDescriptor);
-                    passEncoder.setPipeline(pipeline);
-                    passEncoder.setBindGroup(0, bindGroup);
-                    passEncoder.draw(3, 1, 0, 0);
-                    passEncoder.end();
-                } else if (encoderType === COMMAND_ENCODER_TYPE.RESOURCE) {
-                    commandEncoderManager.addResourceRenderPass(passDescriptor, (passEncoder) => {
-                        passEncoder.setPipeline(pipeline);
-                        passEncoder.setBindGroup(0, bindGroup);
-                        passEncoder.draw(3, 1, 0, 0);
-                    });
-                } else if (encoderType === COMMAND_ENCODER_TYPE.PRE_PROCESS) {
-                    commandEncoderManager.addPreProcessRenderPass(passDescriptor, (passEncoder) => {
-                        passEncoder.setPipeline(pipeline);
-                        passEncoder.setBindGroup(0, bindGroup);
-                        passEncoder.draw(3, 1, 0, 0);
-                    });
-                } else if (encoderType === COMMAND_ENCODER_TYPE.MAIN) {
-                    commandEncoderManager.addMainRenderPass(passDescriptor, (passEncoder) => {
-                        passEncoder.setPipeline(pipeline);
-                        passEncoder.setBindGroup(0, bindGroup);
-                        passEncoder.draw(3, 1, 0, 0);
-                    });
-                } else if (encoderType === COMMAND_ENCODER_TYPE.POST_PROCESS) {
-                    commandEncoderManager.addPostProcessRenderPass(passDescriptor, (passEncoder) => {
-                        passEncoder.setPipeline(pipeline);
-                        passEncoder.setBindGroup(0, bindGroup);
-                        passEncoder.draw(3, 1, 0, 0);
-                    });
-                }
-
-                srcView = dstView;
-            }
-        }
-        if (!renderToSource) {
-            const copyTargetEncoder = isImmediate ? immediateEncoder : null;
-            const recordCopy = (encoder: GPUCommandEncoder) => {
-                const mipLevelSize = {
-                    width: Math.max(1, W >>> 1),
-                    height: Math.max(1, H >>> 1),
-                    depthOrArrayLayers: arrayLayerCount,
-                };
+        const recordMipmapCommands = (immediateEncoder: GPUCommandEncoder | null) => {
+            for (let arrayLayer = 0; arrayLayer < arrayLayerCount; ++arrayLayer) {
+                let srcView: GPUTextureView = this.createTextureView(texture, 0, arrayLayer, useCache);
+                let dstMipLevel = renderToSource ? 1 : 0;
                 for (let i = 1; i < textureDescriptor.mipLevelCount; ++i) {
-                    encoder.copyTextureToTexture({
-                        texture: mipTexture,
-                        mipLevel: i - 1,
-                    }, {
-                        texture: texture,
-                        mipLevel: i,
-                    }, mipLevelSize);
-                    mipLevelSize.width = Math.max(1, mipLevelSize.width >>> 1);
-                    mipLevelSize.height = Math.max(1, mipLevelSize.height >>> 1);
-                }
-            };
+                    const dstView: GPUTextureView = this.createTextureView(mipTexture, dstMipLevel++, arrayLayer, useCache);
+                    const bindGroup: GPUBindGroup = this.createBindGroup(texture, srcView, useCache);
 
-            if (isImmediate) {
-                recordCopy(copyTargetEncoder);
-            } else {
-                commandEncoderManager.useEncoder(encoderType, recordCopy);
+                    const passDescriptor: GPURenderPassDescriptor = {
+                        label: `MipmapGenerator_Pass_Level_${i}_Layer_${arrayLayer}`,
+                        colorAttachments: [{
+                            view: dstView,
+                            clearValue: {r: 0.0, g: 0.0, b: 0.0, a: 0.0},
+                            loadOp: GPU_LOAD_OP.CLEAR,
+                            storeOp: GPU_STORE_OP.STORE
+                        }],
+                    }
+
+                    if (immediateEncoder) {
+                        const passEncoder = immediateEncoder.beginRenderPass(passDescriptor);
+                        passEncoder.setPipeline(pipeline);
+                        passEncoder.setBindGroup(0, bindGroup);
+                        passEncoder.draw(3, 1, 0, 0);
+                        passEncoder.end();
+                    } else if (encoderType === COMMAND_ENCODER_TYPE.RESOURCE) {
+                        commandEncoderManager.addResourceRenderPass(passDescriptor, (passEncoder) => {
+                            passEncoder.setPipeline(pipeline);
+                            passEncoder.setBindGroup(0, bindGroup);
+                            passEncoder.draw(3, 1, 0, 0);
+                        });
+                    } else if (encoderType === COMMAND_ENCODER_TYPE.PRE_PROCESS) {
+                        commandEncoderManager.addPreProcessRenderPass(passDescriptor, (passEncoder) => {
+                            passEncoder.setPipeline(pipeline);
+                            passEncoder.setBindGroup(0, bindGroup);
+                            passEncoder.draw(3, 1, 0, 0);
+                        });
+                    } else if (encoderType === COMMAND_ENCODER_TYPE.MAIN) {
+                        commandEncoderManager.addMainRenderPass(passDescriptor, (passEncoder) => {
+                            passEncoder.setPipeline(pipeline);
+                            passEncoder.setBindGroup(0, bindGroup);
+                            passEncoder.draw(3, 1, 0, 0);
+                        });
+                    } else if (encoderType === COMMAND_ENCODER_TYPE.POST_PROCESS) {
+                        commandEncoderManager.addPostProcessRenderPass(passDescriptor, (passEncoder) => {
+                            passEncoder.setPipeline(pipeline);
+                            passEncoder.setBindGroup(0, bindGroup);
+                            passEncoder.draw(3, 1, 0, 0);
+                        });
+                    }
+
+                    srcView = dstView;
+                }
             }
-        }
+            if (!renderToSource) {
+                const recordCopy = (encoder: GPUCommandEncoder) => {
+                    const mipLevelSize = {
+                        width: Math.max(1, W >>> 1),
+                        height: Math.max(1, H >>> 1),
+                        depthOrArrayLayers: arrayLayerCount,
+                    };
+                    for (let i = 1; i < textureDescriptor.mipLevelCount; ++i) {
+                        encoder.copyTextureToTexture({
+                            texture: mipTexture,
+                            mipLevel: i - 1,
+                        }, {
+                            texture: texture,
+                            mipLevel: i,
+                        }, mipLevelSize);
+                        mipLevelSize.width = Math.max(1, mipLevelSize.width >>> 1);
+                        mipLevelSize.height = Math.max(1, mipLevelSize.height >>> 1);
+                    }
+                };
+
+                if (immediateEncoder) {
+                    recordCopy(immediateEncoder);
+                } else {
+                    commandEncoderManager.useEncoder(encoderType, recordCopy);
+                }
+            }
+        };
 
         if (isImmediate) {
-            this.gpuDevice.queue.submit([immediateEncoder.finish()]);
+            commandEncoderManager.submitImmediateSync('MipmapGenerator_ImmediateEncoder', (immediateEncoder) => {
+                recordMipmapCommands(immediateEncoder);
+            });
+        } else {
+            recordMipmapCommands(null);
         }
 
         if (!renderToSource) {

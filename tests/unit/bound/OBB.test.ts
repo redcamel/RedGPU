@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {mat4} from 'gl-matrix';
-import {OBB} from '../../../src/bound/OBB';
+import OBB from '../../../src/bound/OBB';
 
 describe('Bound.OBB', () => {
     // 중심, 반치수, 방향 행렬 복제 및 외접 구 반지름(geometryRadius) 계산 검증

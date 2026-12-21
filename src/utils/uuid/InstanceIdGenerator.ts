@@ -10,7 +10,7 @@
  * @category UUID
  */
 class InstanceIdGenerator {
-    private static idMaps: Map<Function, number> = new Map();
+    static #idMaps: Map<Function, number> = new Map();
 
     /**
      * [KO] 지정한 타입의 다음 ID를 반환하고 내부 카운터를 1 증가시킵니다.
@@ -29,8 +29,8 @@ class InstanceIdGenerator {
      * [EN] Issued instance ID
      */
     static getNextId(type: Function): number {
-        let currentId = this.idMaps.get(type) || 0;
-        this.idMaps.set(type, currentId + 1);
+        let currentId = this.#idMaps.get(type) || 0;
+        this.#idMaps.set(type, currentId + 1);
         return currentId;
     }
 }

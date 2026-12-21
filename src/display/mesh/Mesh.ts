@@ -36,6 +36,7 @@ const CPI = 3.141592653589793, CPI2 = 6.283185307179586, C225 = 0.225, C127 = 1.
     C157 = 1.5707963267948966;
 const tempFloat32_1 = new Float32Array(1);
 const tempFloat32_4 = new Float32Array(4);
+const tempUint32_1 = new Uint32Array(1);
 const up = new Float32Array([0, 1, 0]);
 
 interface Mesh {
@@ -186,7 +187,7 @@ class Mesh extends MeshBase {
      * [KO] 메시 이름(선택)
      * [EN] Mesh name (optional)
      */
-    constructor(redGPUContext: RedGPUContext, geometry?: Geometry | Primitive, material?, name?: string) {
+    constructor(redGPUContext: RedGPUContext, geometry?: Geometry | Primitive | null, material?, name?: string) {
         super(redGPUContext);
         if (name) this.name = name;
         this._geometry = geometry;
@@ -264,7 +265,7 @@ class Mesh extends MeshBase {
 
     set enableDebugger(value: boolean) {
         this.#enableDebugger = value;
-        if (value && !this.#drawDebugger) this.#drawDebugger = new DrawDebuggerMesh(this.redGPUContext, this);
+        if (value && !this.#drawDebugger) this.#drawDebugger = new DrawDebuggerMesh(this.redGPUContext, this, Mesh);
     }
 
     /**
@@ -301,21 +302,21 @@ class Mesh extends MeshBase {
         }
     }
 
-    _geometry: Geometry | Primitive;
+    _geometry: Geometry | Primitive | null;
 
     /**
      * [KO] 지오메트리를 가져오거나 설정합니다.
      * [EN] Gets or sets the geometry.
      *
      * @returns
-     * [KO] Geometry 또는 Primitive 인스턴스
-     * [EN] Geometry or Primitive instance
+     * [KO] Geometry 또는 Primitive 인스턴스 (`null` 가능)
+     * [EN] Geometry or Primitive instance (or `null`)
      */
-    get geometry(): Geometry | Primitive {
+    get geometry(): Geometry | Primitive | null {
         return this._geometry;
     }
 
-    set geometry(value: Geometry | Primitive) {
+    set geometry(value: Geometry | Primitive | null) {
         this._geometry = value;
         this.dirtyPipeline = true;
         this.dirtyTransform = true;
@@ -1473,10 +1474,10 @@ class Mesh extends MeshBase {
         }
         this.passFrustumCulling = passFrustumCulling
         const {displacementTexture, displacementScale} = currentMaterial || {}
-        if (currentDirtyPipeline || currentMaterial?.dirtyPipeline || dirtyVertexUniformFromMaterial[currentMaterialUUID]) {
+        if (currentMaterialUUID && (currentDirtyPipeline || currentMaterial?.dirtyPipeline || dirtyVertexUniformFromMaterial[currentMaterialUUID])) {
             dirtyVertexUniformFromMaterial[currentMaterialUUID] = true
         }
-        if (currentGeometry) {
+        if (currentGeometry && currentMaterial) {
             renderViewStateData.renderResults.num3DObjects++
             if (this.#lastUpdateMSAAID !== antialiasingManager.msaaID) {
                 currentDirtyPipeline = true
@@ -1533,7 +1534,7 @@ class Mesh extends MeshBase {
             renderViewStateData.renderResults.num3DGroups++
         }
 
-        if (currentGeometry && passFrustumCulling) {
+        if (currentGeometry && currentMaterial && passFrustumCulling) {
             const {redGPUContext} = this
             const {resourceManager} = redGPUContext
             const {members: vertexUniformInfoMembers} = resourceManager.GLOBAL_VERTEX_STRUCT
@@ -1660,9 +1661,10 @@ class Mesh extends MeshBase {
                             const lodMaterial = this.#LODManager.LODList[targetIdx]?.material || currentMaterial
                             if (this.#prevLodIDX !== targetIdx && lodMaterial.globalFragmentSlotIndex !== undefined && lodMaterial.globalFragmentSlotIndex > -1) {
 
+                                tempUint32_1[0] = lodMaterial.globalFragmentSlotIndex;
                                 redGPUContext.globalVertexSSBO.updateUintData(
                                     this.#globalVertexSlotIndex,
-                                    new Uint32Array([lodMaterial.globalFragmentSlotIndex]),
+                                    tempUint32_1,
                                     resourceManager.GLOBAL_VERTEX_STRUCT.members.globalFragmentSlotIndex.uniformOffset / 4
                                 );
                                 redGPUContext.globalVertexSSBO.flush();
@@ -1702,7 +1704,7 @@ class Mesh extends MeshBase {
         } else {
         }
         {
-            if (this.castShadow || (this.castShadow && !currentGeometry)) castingList[castingList.length] = this
+            if (this.castShadow && (!currentGeometry || currentMaterial)) castingList[castingList.length] = this
             if (this.#enableDebugger) this.#drawDebugger.render(renderViewStateData)
         }
         const {children} = this
@@ -1910,9 +1912,10 @@ class Mesh extends MeshBase {
         const {resourceManager} = redGPUContext
         const currentMaterial = this._material
         if (currentMaterial.globalFragmentSlotIndex !== undefined && currentMaterial.globalFragmentSlotIndex > -1) {
+            tempUint32_1[0] = currentMaterial.globalFragmentSlotIndex;
             redGPUContext.globalVertexSSBO.updateUintData(
                 this.#globalVertexSlotIndex,
-                new Uint32Array([currentMaterial.globalFragmentSlotIndex]),
+                tempUint32_1,
                 resourceManager.GLOBAL_VERTEX_STRUCT.members.globalFragmentSlotIndex.uniformOffset / 4
             );
             redGPUContext.globalVertexSSBO.flush();

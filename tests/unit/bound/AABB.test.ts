@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {AABB} from '../../../src/bound/AABB';
+import AABB from '../../../src/bound/AABB';
 
 describe('Bound.AABB', () => {
     // 기본 생성자 및 사용자 지정 경계값에 따른 중심·크기·외접 반지름 계산 검증

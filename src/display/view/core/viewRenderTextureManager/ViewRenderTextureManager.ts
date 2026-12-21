@@ -529,12 +529,15 @@ class ViewRenderTextureManager extends RedGPUObject {
         if (!this.#depthResolvePipeline) {
             this.#initDepthResolvePipeline();
         }
+        const depthResolvePipeline = this.#depthResolvePipeline;
+        const depthResolveBindGroupLayout = this.#depthResolveBindGroupLayout;
+        if (!depthResolvePipeline || !depthResolveBindGroupLayout) return;
 
         let bindGroup = this.#depthResolveBindGroupMap.get(sourceDepthView);
         if (!bindGroup) {
             bindGroup = this.redGPUContext.gpuDevice.createBindGroup({
                 label: 'DepthResolveMSAA BindGroup',
-                layout: this.#depthResolveBindGroupLayout!,
+                layout: depthResolveBindGroupLayout,
                 entries: [{binding: 0, resource: sourceDepthView}]
             });
             this.#depthResolveBindGroupMap.set(sourceDepthView, bindGroup);
@@ -542,7 +545,7 @@ class ViewRenderTextureManager extends RedGPUObject {
 
         (this.#depthResolveRenderPassDescriptor.depthStencilAttachment as GPURenderPassDepthStencilAttachment).view = targetDepthView;
         const passEncoder = encoder.beginRenderPass(this.#depthResolveRenderPassDescriptor);
-        passEncoder.setPipeline(this.#depthResolvePipeline!);
+        passEncoder.setPipeline(depthResolvePipeline);
         passEncoder.setBindGroup(0, bindGroup);
         passEncoder.draw(3, 1, 0, 0);
         passEncoder.end();

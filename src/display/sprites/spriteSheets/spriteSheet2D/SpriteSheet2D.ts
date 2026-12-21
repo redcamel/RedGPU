@@ -113,7 +113,7 @@ class SpriteSheet2D extends BaseSpriteSheet2D {
         return this._geometry;
     }
 
-    set geometry(value: Geometry | Primitive) {
+    set geometry(value: Geometry | Primitive | null) {
         consoleAndThrowError('SpriteSheet2D can not change geometry')
     }
 

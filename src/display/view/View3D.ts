@@ -60,9 +60,9 @@ class View3D extends AView {
     #systemUniform_Vertex_UniformBindGroup: GPUBindGroup;
     #systemUniform_Debugger_UniformBindGroup: GPUBindGroup;
     #systemUniform_Vertex_UniformBuffer: UniformBuffer;
-    #skybox: SkyBox
-    #skyAtmosphere: SkyAtmosphere
-    #ibl: IBL
+    #skybox: SkyBox | null = null
+    #skyAtmosphere: SkyAtmosphere | null = null
+    #ibl: IBL | null = null
     readonly #renderViewStateData: RenderViewStateData
     #builtInEffectManager: BuiltInEffectManager
     #postEffectManager: PostEffectManager
@@ -247,10 +247,10 @@ class View3D extends AView {
      * [EN] Returns or sets the Image-Based Lighting (IBL) object.
      *
      * @returns
-     * [KO] `IBL` 인스턴스
-     * [EN] `IBL` instance
+     * [KO] `IBL` 인스턴스 또는 `null`
+     * [EN] `IBL` instance or `null`
      */
-    get ibl(): IBL {
+    get ibl(): IBL | null {
         return this.#ibl;
     }
 
@@ -278,7 +278,7 @@ class View3D extends AView {
         return this.#builtInEffectManager;
     }
 
-    set ibl(value: IBL) {
+    set ibl(value: IBL | null) {
         this.#ibl = value;
     }
 
@@ -311,11 +311,19 @@ class View3D extends AView {
      * [EN] Returns or sets the skybox object.
      *
      * @returns
-     * [KO] `SkyBox` 인스턴스
-     * [EN] `SkyBox` instance
+     * [KO] `SkyBox` 인스턴스 또는 `null`
+     * [EN] `SkyBox` instance or `null`
      */
-    get skybox(): SkyBox {
+    get skybox(): SkyBox | null {
         return this.#skybox;
+    }
+
+    set skybox(value: SkyBox | null) {
+        const {resourceManager} = this.redGPUContext
+        const prevTexture = this.#skybox?.texture
+        const newTexture = value?.texture
+        if (prevTexture && prevTexture !== newTexture) this.#manageIBLResourceState(resourceManager, prevTexture.cacheKey, false);
+        this.#skybox = value;
     }
 
     /**
@@ -323,19 +331,11 @@ class View3D extends AView {
      * [EN] Returns or sets the `SkyAtmosphere` object.
      *
      * @returns
-     * [KO] `SkyAtmosphere` 인스턴스
-     * [EN] `SkyAtmosphere` instance
+     * [KO] `SkyAtmosphere` 인스턴스 또는 `null`
+     * [EN] `SkyAtmosphere` instance or `null`
      */
-    get skyAtmosphere(): SkyAtmosphere {
+    get skyAtmosphere(): SkyAtmosphere | null {
         return this.#skyAtmosphere;
-    }
-
-    set skybox(value: SkyBox) {
-        const {resourceManager} = this.redGPUContext
-        const prevTexture = this.#skybox?.texture
-        const newTexture = value?.texture
-        if (prevTexture && prevTexture !== newTexture) this.#manageIBLResourceState(resourceManager, prevTexture.cacheKey, false);
-        this.#skybox = value;
     }
 
     /**
@@ -356,7 +356,7 @@ class View3D extends AView {
         }
     }
 
-    set skyAtmosphere(value: SkyAtmosphere) {
+    set skyAtmosphere(value: SkyAtmosphere | null) {
         this.#skyAtmosphere = value;
     }
 

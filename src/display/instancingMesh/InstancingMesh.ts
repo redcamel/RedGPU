@@ -281,13 +281,13 @@ class InstancingMesh extends Mesh {
         if (this.dirtyTransform) {
             this.#updateTransformMatrix();
         }
-        if (this.geometry) {
+        if (this.geometry && this.material) {
             renderResults.num3DObjects++;
         } else {
             renderResults.num3DGroups++;
         }
         const redGPUContext = this.#redGPUContext;
-        if (this.geometry) {
+        if (this.geometry && this.material) {
             const {antialiasingManager} = redGPUContext;
             if (this.#lastUpdateMSAAID !== antialiasingManager.msaaID) {
                 this.dirtyPipeline = true;
@@ -320,7 +320,7 @@ class InstancingMesh extends Mesh {
             }
             this.#renderGeometry(renderViewStateData, shadowRender, shadowRender ? currentRenderPassEncoder : null);
         }
-        if (this.castShadow) {
+        if (this.castShadow && this.geometry && this.material) {
             castingList[castingList.length] = this;
         }
         const {children} = this;
