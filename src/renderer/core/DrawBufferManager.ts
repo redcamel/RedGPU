@@ -260,7 +260,6 @@ class DrawBufferManager extends RedGPUObject {
             )
             totalUploaded += uploadSize
         }
-        const endTime = performance.now()
     }
 
     /**

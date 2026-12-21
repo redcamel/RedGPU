@@ -97,7 +97,6 @@ abstract class ABaseMaterial extends ResourceBase {
     #writeMaskState: GPUFlagsConstant = GPUColorWrite.ALL
     readonly #basicGPUSampler: GPUSampler
     readonly #emptyBitmapGPUTextureView: GPUTextureView
-    readonly #emptyCubeTextureView: GPUTextureView
     readonly #FRAGMENT_SHADER_MODULE_NAME: string
     readonly #FRAGMENT_BIND_GROUP_DESCRIPTOR_NAME: string
     readonly #FRAGMENT_BIND_GROUP_LAYOUT_NAME: string
@@ -158,7 +157,6 @@ abstract class ABaseMaterial extends ResourceBase {
 
         this.#basicGPUSampler = resourceManager.basicSampler.gpuSampler
         this.#emptyBitmapGPUTextureView = resourceManager.emptyBitmapTextureView
-        this.#emptyCubeTextureView = resourceManager.emptyCubeTextureView
     }
 
     /**
@@ -181,7 +179,6 @@ abstract class ABaseMaterial extends ResourceBase {
     }
 
     set tintBlendMode(value: TINT_BLEND_MODE | keyof typeof TINT_BLEND_MODE) {
-        const {fragmentUniformInfo, fragmentUniformBuffer} = this.gpuRenderInfo;
         let valueIdx: number;
         if (typeof value === "string") {
             if (!(value in TINT_BLEND_MODE)) {

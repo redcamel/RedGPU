@@ -149,7 +149,6 @@ class ATextField extends Mesh {
     #textureImg: HTMLImageElement;
     #text: string
     #textureImgOnload: Function
-    #mode3dYn: boolean = true;
     #redGPUContext: RedGPUContext
     #currentRequestAnimationFrame: number;
     #needsUpdate: boolean = false;
@@ -174,7 +173,6 @@ class ATextField extends Mesh {
     constructor(redGPUContext: RedGPUContext, imgOnload: Function, mode3dYn: boolean = true) {
         super(redGPUContext);
         this.#redGPUContext = redGPUContext
-        this.#mode3dYn = mode3dYn
         this.#textureImgOnload = imgOnload
         this._material = new TextFieldMaterial(redGPUContext)
         this._material.transparent = true

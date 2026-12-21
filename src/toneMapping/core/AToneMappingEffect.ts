@@ -55,7 +55,6 @@ abstract class AToneMappingEffect extends RedGPUObject {
     #videoMemorySize: number = 0;
     #prevWidth: number = 0;
     #prevHeight: number = 0;
-    #outputTexture: GPUTexture;
     #outputTextureView: GPUTextureView;
     #bindGroupCache0 = new Map<number, GPUBindGroup>();
     #colorAttachment: GPURenderPassColorAttachment;
@@ -249,7 +248,6 @@ abstract class AToneMappingEffect extends RedGPUObject {
         const {gpuDevice} = this;
 
         const result = view.postEffectManager.texturePool.allocResult(width, height, 'rgba8unorm', false);
-        this.#outputTexture = result.texture;
         this.#outputTextureView = result.textureView;
 
         if (this.#prevWidth !== width || this.#prevHeight !== height) {
@@ -278,7 +276,6 @@ abstract class AToneMappingEffect extends RedGPUObject {
      * [EN] Clears cached bind groups and output texture references.
      */
     clear() {
-        this.#outputTexture = null;
         this.#outputTextureView = null;
         this.#bindGroupCache0.clear();
         this.#fragmentBindGroup0 = null;

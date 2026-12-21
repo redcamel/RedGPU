@@ -5,8 +5,6 @@ import Mesh from "../display/mesh/Mesh";
 import ACamera from "../camera/core/ACamera";
 import View3D from "../display/view/View3D";
 
-const tempMat4 = mat4.create();
-
 /**
  * [KO] `SimpleCharacterController`의 키보드 입력 매핑 규격 인터페이스입니다.
  * [EN] Keyboard input mapping specification interface for `SimpleCharacterController`.

@@ -836,8 +836,7 @@ class InstancingMesh extends Mesh {
         const {resourceManager} = this.#redGPUContext;
         const {vertexUniformBuffer} = this.gpuRenderInfo;
         const {material} = this;
-        const {basicSampler, basicDisplacementSampler, emptyBitmapTextureView} = resourceManager;
-        const {gpuSampler: basicGPUSampler,} = basicSampler;
+        const {basicDisplacementSampler, emptyBitmapTextureView} = resourceManager;
         const vertexBindGroupLayout: GPUBindGroupLayout = resourceManager.getGPUBindGroupLayout(
             ResourceManager.PRESET_GLOBAL_VERTEX_GPUBindGroupLayout_Instancing,
         );

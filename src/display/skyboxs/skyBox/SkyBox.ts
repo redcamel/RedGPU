@@ -240,7 +240,7 @@ class SkyBox extends RedGPUObject {
         const {currentRenderPassEncoder, viewRenderStartTime, view} = renderViewStateData
         const {indexBuffer} = this.#geometry
         const {triangleCount, indexCount, format} = indexBuffer
-        const {gpuDevice, redGPUContext} = this
+        const {gpuDevice} = this
 
         this.#updateMSAAStatus();
         if (!this.gpuRenderInfo) this.#initGPURenderInfos()

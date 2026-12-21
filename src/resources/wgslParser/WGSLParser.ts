@@ -357,7 +357,7 @@ class WGSLParser {
      * [EN] Explicitly releases all resources in the parser's internal cache maps.
      */
     public destroy(): void {
-        for (const [key, value] of this.#reflectCache.entries()) {
+        for (const value of this.#reflectCache.values()) {
             if (value.shaderSourceVariant) {
                 try {
                     value.shaderSourceVariant.destroy();
@@ -397,7 +397,7 @@ class WGSLParser {
         }
         this.#activeParseResults.length = 0;
 
-        for (const [key, value] of this.#preprocessCache.entries()) {
+        for (const value of this.#preprocessCache.values()) {
             if (value.shaderSourceVariant) {
                 try {
                     value.shaderSourceVariant.destroy();

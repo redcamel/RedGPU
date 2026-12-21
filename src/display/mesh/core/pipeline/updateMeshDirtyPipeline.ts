@@ -45,7 +45,7 @@ const updateMeshDirtyPipeline = (
     gpuRenderInfo.pipeline = createBasePipeline(mesh, vertexShader, vertexBindGroupLayout, pipelineType)
     gpuRenderInfo.shadowPipeline = null
     gpuRenderInfo.pickingPipeline = null
-    const {vertexUniformInfo, vertexUniformBuffer} = mesh.gpuRenderInfo
+    const {vertexUniformInfo} = mesh.gpuRenderInfo
 
     if (vertexUniformInfo) {
         const {members} = vertexUniformInfo

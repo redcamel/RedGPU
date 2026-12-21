@@ -66,7 +66,6 @@ class InstancingMeshObject3D {
 
     readonly #location: number = 0
     #instancingMesh: InstancingMesh
-    #redGPUContext: RedGPUContext
     #opacity: number = 1
 
     /**
@@ -85,7 +84,6 @@ class InstancingMeshObject3D {
      */
     constructor(redGPUContext: RedGPUContext, location: number, instancingMesh: InstancingMesh) {
         validateRedGPUContext(redGPUContext)
-        this.#redGPUContext = redGPUContext
         this.#instancingMesh = instancingMesh
         this.#location = location
         this.#updateMatrix()
@@ -412,7 +410,6 @@ class InstancingMeshObject3D {
      */
     destroy() {
         this.#instancingMesh = null;
-        this.#redGPUContext = null;
     }
 
     #updateMatrix() {

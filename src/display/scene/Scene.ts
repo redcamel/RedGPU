@@ -205,6 +205,8 @@ class Scene extends Object3DContainer {
      * [EN] Releases and destroys the scene and its internal managed resources.
      */
     override destroy(): void {
+        if (this.#destroyed) return;
+        this.#destroyed = true;
         super.destroy();
         if (this.#lightManager) {
             this.#lightManager.destroy?.();
@@ -219,7 +221,6 @@ class Scene extends Object3DContainer {
         this.#landscape = null;
         this.#waterChildren.length = 0;
         this.#windManager = null as any;
-        this.#destroyed = true;
     }
 }
 

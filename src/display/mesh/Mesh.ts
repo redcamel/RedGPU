@@ -1048,7 +1048,7 @@ class Mesh extends MeshBase {
         const {projectionScale, interleavedCullingCheckFrameIndex} = interleavedCullingInfo
         const useScreenSpaceSizeCulling = this.#useScreenSpaceSizeCulling
         const minScreenSpaceSize = this.#minScreenSpaceSize
-        const {antialiasingManager, gpuDevice} = redGPUContext
+        const {antialiasingManager} = redGPUContext
         const {scene} = view
         const {shadowManager} = scene
         const {directionalShadowManager} = shadowManager

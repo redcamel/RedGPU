@@ -126,9 +126,6 @@ class HDRLoader {
             throw new Error(validation.error || '지원되지 않는 파일 형식입니다');
         }
         if (src.split('?')[0].toLowerCase().endsWith('.hdr')) {
-            if (this.#enableDebugLogs) {
-                this.#hexDump(uint8Array.slice(0, 200));
-            }
             const hdrData = this.#parseRGBE(uint8Array);
             return hdrData;
         } else if (src.split('?')[0].toLowerCase().endsWith('.exr')) {
@@ -176,10 +173,6 @@ class HDRLoader {
         }
         const height = parseInt(resolutionMatch[1]);
         const width = parseInt(resolutionMatch[2]);
-        let fileExposure: number | undefined;
-        if (header.EXPOSURE) {
-            fileExposure = parseFloat(header.EXPOSURE);
-        }
         const pixelData = new Float32Array(width * height * 4);
         let pixelIndex = 0;
         for (let y = 0; y < height; y++) {
@@ -270,18 +263,6 @@ class HDRLoader {
             }
         }
         return {data: scanlineData, nextOffset: offset};
-    }
-
-    #hexDump(data: Uint8Array): void {
-        if (!this.#enableDebugLogs) return;
-        for (let i = 0; i < data.length; i += 16) {
-            const hex = Array.from(data.slice(i, i + 16))
-                .map(b => b.toString(16).padStart(2, '0'))
-                .join(' ');
-            const ascii = Array.from(data.slice(i, i + 16))
-                .map(b => (b >= 32 && b <= 126) ? String.fromCharCode(b) : '.')
-                .join('');
-        }
     }
 }
 

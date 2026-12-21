@@ -276,7 +276,7 @@ function bakeFoliageImpostor(
             usage: RENDER_ATTACHMENT,
         });
 
-    const {width, height, depth} = aabb;
+    const {depth} = aabb;
 
 
     const maxCameraDist = maxRadius * 4.0;
