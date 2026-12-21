@@ -33,19 +33,19 @@ interface ASingleComputePassPostEffect {
 abstract class ASingleComputePassPostEffect extends RedGPUObject {
     #isLdr: boolean = false
     #useGroup2: boolean = true
-    #computeShader: GPUShaderModule
-    #computeBindGroupLayout0: GPUBindGroupLayout
-    #computeBindGroupLayout1: GPUBindGroupLayout
-    #outputBindGroupLayout: GPUBindGroupLayout
-    #computeBindGroup0: GPUBindGroup
-    #computeBindGroup1: GPUBindGroup
-    #outputBindGroup: GPUBindGroup
-    #computePipeline: GPUComputePipeline
-    #uniformBuffer: UniformBuffer
-    #uniformsInfo
-    #name: string
-    #passLabel: string
-    #shaderInfo
+    #computeShader: GPUShaderModule | null = null
+    #computeBindGroupLayout0: GPUBindGroupLayout | null = null
+    #computeBindGroupLayout1: GPUBindGroupLayout | null = null
+    #outputBindGroupLayout: GPUBindGroupLayout | null = null
+    #computeBindGroup0: GPUBindGroup | null = null
+    #computeBindGroup1: GPUBindGroup | null = null
+    #outputBindGroup: GPUBindGroup | null = null
+    #computePipeline: GPUComputePipeline | null = null
+    #uniformBuffer: UniformBuffer | null = null
+    #uniformsInfo: any
+    #name: string = ''
+    #passLabel: string = ''
+    #shaderInfo: any
     #prevWidth: number = 0
     #prevHeight: number = 0
     #WORK_SIZE_X: number = 16
@@ -53,9 +53,9 @@ abstract class ASingleComputePassPostEffect extends RedGPUObject {
     #WORK_SIZE_Z: number = 1
     #videoMemorySize: number = 0
     #bindGroupCache0 = new Map<string, GPUBindGroup>();
-    #bindGroupCache1: GPUBindGroup;
+    #bindGroupCache1: GPUBindGroup | null = null;
     #bindGroupCache3 = new Map<number, GPUBindGroup>();
-    #currentGbufferBindGroup: GPUBindGroup = null
+    #currentGbufferBindGroup: GPUBindGroup | null = null
     #currentDispatchX: number = 1
     #currentDispatchY: number = 1
     #destroyed: boolean = false
@@ -135,7 +135,7 @@ abstract class ASingleComputePassPostEffect extends RedGPUObject {
      * [KO] `UniformBuffer` 인스턴스
      * [EN] `UniformBuffer` instance
      */
-    get uniformBuffer(): UniformBuffer {
+    get uniformBuffer(): UniformBuffer | null {
         return this.#uniformBuffer;
     }
 
@@ -212,8 +212,8 @@ abstract class ASingleComputePassPostEffect extends RedGPUObject {
         this.#uniformBuffer = null
         this.#videoMemorySize = 0
         this.#uniformsInfo = null
-        this.#name = null
-        this.#passLabel = null
+        this.#name = ''
+        this.#passLabel = ''
         this.#shaderInfo = null
         this.#computeShader = null
         this.#computePipeline = null
@@ -253,16 +253,17 @@ abstract class ASingleComputePassPostEffect extends RedGPUObject {
 
         {
             const {members} = this.#uniformsInfo || {}
-            if (members) {
+            if (members && this.#uniformBuffer) {
+                const self = this as Record<string, any>;
                 for (const k in members) {
-                    const property = this[k];
+                    const property = self[k];
                     if (property === undefined) continue;
                     if (property instanceof ColorRGBA) {
-                        this.uniformBuffer.writeOnlyBuffer(members[k], property.rgbaNormalLinear);
+                        this.#uniformBuffer.writeOnlyBuffer(members[k], property.rgbaNormalLinear);
                     } else if (property instanceof ColorRGB) {
-                        this.uniformBuffer.writeOnlyBuffer(members[k], property.rgbNormalLinear);
+                        this.#uniformBuffer.writeOnlyBuffer(members[k], property.rgbNormalLinear);
                     } else {
-                        this.uniformBuffer.writeOnlyBuffer(members[k], property);
+                        this.#uniformBuffer.writeOnlyBuffer(members[k], property);
                     }
                 }
             }
@@ -306,10 +307,10 @@ abstract class ASingleComputePassPostEffect extends RedGPUObject {
      * [KO] 기록할 값
      * [EN] Value to write
      */
-    updateUniform(key: string, value: number | number[] | boolean) {
+    updateUniform(key: string, value: number | number[] | Float32Array | boolean) {
         const memberInfo = this.uniformsInfo?.members[key];
-        if (memberInfo) {
-            this.uniformBuffer.writeOnlyBuffer(memberInfo, value);
+        if (memberInfo && this.#uniformBuffer) {
+            this.#uniformBuffer.writeOnlyBuffer(memberInfo, value);
         }
     }
 
@@ -374,6 +375,7 @@ abstract class ASingleComputePassPostEffect extends RedGPUObject {
     }
 
     #executeComputePass = (computePassEncoder: GPUComputePassEncoder): void => {
+        if (!this.#computePipeline) return;
         computePassEncoder.setPipeline(this.#computePipeline);
 
         if (this.#computeBindGroup0) computePassEncoder.setBindGroup(0, this.#computeBindGroup0);
@@ -388,7 +390,7 @@ abstract class ASingleComputePassPostEffect extends RedGPUObject {
         computePassEncoder.dispatchWorkgroups(this.#currentDispatchX, this.#currentDispatchY);
     };
 
-    #execute(width: number, height: number, gbufferBindGroup: GPUBindGroup) {
+    #execute(width: number, height: number, gbufferBindGroup: GPUBindGroup | null) {
         this.#currentGbufferBindGroup = gbufferBindGroup;
         this.#currentDispatchX = Math.ceil(width / this.WORK_SIZE_X);
         this.#currentDispatchY = Math.ceil(height / this.WORK_SIZE_Y);
@@ -399,7 +401,7 @@ abstract class ASingleComputePassPostEffect extends RedGPUObject {
     }
 
     #checkAndCreatePipeline(view: View3D, gpuDevice: GPUDevice) {
-        if (this.#computePipeline) return;
+        if (this.#computePipeline || !this.#computeShader) return;
 
         const {resourceManager} = this;
         const currentShaderInfo = this.#shaderInfo;
@@ -443,6 +445,10 @@ abstract class ASingleComputePassPostEffect extends RedGPUObject {
     }
 
     #updateBindGroups(sourceTextureInfoList: IPostEffectResult[], targetOutputResult: IPostEffectResult, gpuDevice: GPUDevice) {
+        const layout0 = this.#computeBindGroupLayout0;
+        const layout1 = this.#computeBindGroupLayout1;
+        const outputLayout = this.#outputBindGroupLayout;
+        if (!layout0 || !layout1 || !outputLayout) return;
         const {textures, samplers} = this.#shaderInfo;
 
         let group0Key: string;
@@ -485,7 +491,7 @@ abstract class ASingleComputePassPostEffect extends RedGPUObject {
 
             this.#computeBindGroup0 = gpuDevice.createBindGroup({
                 label: `${this.#name}_BIND_GROUP_0`,
-                layout: this.#computeBindGroupLayout0,
+                layout: layout0,
                 entries: computeBindGroupEntries0
             });
 
@@ -497,7 +503,7 @@ abstract class ASingleComputePassPostEffect extends RedGPUObject {
         } else if (this.#uniformBuffer && this.uniformsInfo) {
             this.#computeBindGroup1 = gpuDevice.createBindGroup({
                 label: `${this.#name}_BIND_GROUP_1`,
-                layout: this.#computeBindGroupLayout1,
+                layout: layout1,
                 entries: [{
                     binding: 0,
                     resource: {
@@ -511,20 +517,21 @@ abstract class ASingleComputePassPostEffect extends RedGPUObject {
         } else {
             this.#computeBindGroup1 = gpuDevice.createBindGroup({
                 label: `${this.#name}_BIND_GROUP_1_EMPTY`,
-                layout: this.#computeBindGroupLayout1,
+                layout: layout1,
                 entries: []
             });
             this.#bindGroupCache1 = this.#computeBindGroup1;
         }
 
         const outputTextureId = this.#getResourceId(targetOutputResult.texture);
-        if (this.#bindGroupCache3.has(outputTextureId)) {
-            this.#outputBindGroup = this.#bindGroupCache3.get(outputTextureId);
+        const cachedOutputBindGroup = this.#bindGroupCache3.get(outputTextureId);
+        if (cachedOutputBindGroup) {
+            this.#outputBindGroup = cachedOutputBindGroup;
         } else {
             const outputGroupIndex = this.#useGroup2 ? 3 : 2;
             this.#outputBindGroup = gpuDevice.createBindGroup({
                 label: `${this.#name}_BIND_GROUP_${outputGroupIndex}`,
-                layout: this.#outputBindGroupLayout,
+                layout: outputLayout,
                 entries: [{binding: 0, resource: targetOutputResult.textureView}]
             });
             this.#bindGroupCache3.set(outputTextureId, this.#outputBindGroup);

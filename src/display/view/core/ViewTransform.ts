@@ -35,11 +35,11 @@ class ViewTransform extends RedGPUObject {
         new Array(4), new Array(4), new Array(4)
     ];
     readonly #frustumPlanesFlatBuffer: Float32Array = new Float32Array(24);
-    #camera: PerspectiveCamera | OrthographicCamera | AController | Camera2D
+    #camera: PerspectiveCamera | OrthographicCamera | AController | Camera2D | null = null
     #x: number | string = 0
     #y: number | string = 0
-    #width: number | string
-    #height: number | string
+    #width: number | string = 0
+    #height: number | string = 0
     #pixelRectArray: [number, number, number, number] = [0, 0, 0, 0]
     #jitterOffset: [number, number] = [0, 0];
     #renderTarget: RenderTargetTexture | null = null;
@@ -66,10 +66,13 @@ class ViewTransform extends RedGPUObject {
      * [EN] Connected camera or controller instance
      */
     get camera(): PerspectiveCamera | OrthographicCamera | AController | Camera2D {
+        if (!this.#camera) {
+            throw new Error('View camera is not set or view has been destroyed.');
+        }
         return this.#camera;
     }
 
-    set camera(value: PerspectiveCamera | OrthographicCamera | AController | Camera2D) {
+    set camera(value: PerspectiveCamera | OrthographicCamera | AController | Camera2D | null) {
         if (!value) {
             this.#camera = value;
             return
@@ -209,7 +212,8 @@ class ViewTransform extends RedGPUObject {
      * [EN] Frustum planes array
      */
     get frustumPlanes(): number[][] {
-        const viewMatrix = this.#camera instanceof AController ? this.#camera.camera.viewMatrix : this.#camera.viewMatrix;
+        const cam = this.camera;
+        const viewMatrix = cam instanceof AController ? cam.camera.viewMatrix : cam.viewMatrix;
         return computeFrustumPlanes(this.projectionMatrix, viewMatrix, this.#frustumPlanesBuffer);
     }
 
@@ -222,7 +226,8 @@ class ViewTransform extends RedGPUObject {
      * [EN] 1D frustum planes buffer of 24 floats
      */
     get frustumPlanesFlat(): Float32Array {
-        const viewMatrix = this.#camera instanceof AController ? this.#camera.camera.viewMatrix : this.#camera.viewMatrix;
+        const cam = this.camera;
+        const viewMatrix = cam instanceof AController ? cam.camera.viewMatrix : cam.viewMatrix;
         return computeFrustumPlanesFlat(this.projectionMatrix, viewMatrix, this.#frustumPlanesFlatBuffer);
     }
 
@@ -235,7 +240,8 @@ class ViewTransform extends RedGPUObject {
      * [EN] Raw camera instance
      */
     get rawCamera(): PerspectiveCamera | Camera2D | OrthographicCamera {
-        return this.#camera instanceof AController ? this.#camera.camera : this.#camera
+        const cam = this.camera;
+        return cam instanceof AController ? cam.camera : cam
     }
 
     /**
@@ -317,7 +323,7 @@ class ViewTransform extends RedGPUObject {
      * [EN] Inverse projection matrix
      */
     get inverseProjectionMatrix(): mat4 {
-        return mat4.invert(this.#inverseProjectionMatrix, this.#projectionMatrix);
+        return mat4.invert(this.#inverseProjectionMatrix, this.#projectionMatrix) ?? this.#inverseProjectionMatrix;
     }
 
     /**

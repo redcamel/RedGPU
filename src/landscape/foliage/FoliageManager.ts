@@ -84,7 +84,7 @@ class FoliageManager extends AScatterManager<Foliage, FoliageOptions> {
             ]
         });
 
-        const renderUnitDynamicBindGroup = gpuDevice.createBindGroup({
+        const renderUnitDynamicBindGroup = renderUnitMegaUBO ? gpuDevice.createBindGroup({
             label: 'Foliage_RenderUnit_DynamicBindGroup',
             layout: renderUnitVertexBindGroupLayout,
             entries: [
@@ -97,7 +97,7 @@ class FoliageManager extends AScatterManager<Foliage, FoliageOptions> {
                     }
                 }
             ]
-        });
+        }) : null;
 
         this.#megaBuffer = new FoliageMegaBuffer(redGPUContext);
         this.#pipelineRegistry = new FoliagePipelineRegistry(redGPUContext);

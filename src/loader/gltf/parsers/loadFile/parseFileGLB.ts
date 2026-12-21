@@ -61,9 +61,10 @@ const parseFileGLB = async (
     const progress = () => {
         if (onProgress) {
             const buffer = cache.get(loadFilePath);
+            const byteLength = buffer?.byteLength ?? 0;
             gltfLoader.loadingProgressInfo.model = {
-                loaded: buffer.byteLength,
-                total: buffer.byteLength,
+                loaded: byteLength,
+                total: byteLength,
                 lengthComputable: true,
                 percent: 100,
                 transferred: 'Cached',
@@ -72,16 +73,20 @@ const parseFileGLB = async (
             onProgress(gltfLoader.loadingProgressInfo);
         }
     }
-    if (cache.has(loadFilePath)) {
+    const cachedBuffer = cache.get(loadFilePath);
+    if (cachedBuffer) {
         progress()
-        await parseArrayBuffer(gltfLoader, cache.get(loadFilePath), callBack, onProgress, signal, onParsed);
+        await parseArrayBuffer(gltfLoader, cachedBuffer, callBack, onProgress, signal, onParsed);
         return;
     }
     if (pending.has(loadFilePath)) {
         await pending.get(loadFilePath);
         throwIfAborted(signal);
         progress()
-        await parseArrayBuffer(gltfLoader, cache.get(loadFilePath), callBack, onProgress, signal, onParsed);
+        const resolvedBuffer = cache.get(loadFilePath);
+        if (resolvedBuffer) {
+            await parseArrayBuffer(gltfLoader, resolvedBuffer, callBack, onProgress, signal, onParsed);
+        }
         return;
     }
     const promise = new Promise<ArrayBuffer>((resolve, reject) => {
@@ -143,7 +148,7 @@ const parseArrayBuffer = async (
     }
     const gltfData: GLTF = JSON.parse(content);
     processImagesIfExist(gltfData, binaryChunk);
-    if (gltfData.buffers?.length > 0 && binaryChunk) {
+    if (gltfData.buffers && gltfData.buffers.length > 0 && binaryChunk) {
         gltfData.buffers[0].uri = binaryChunk;
     }
     await parseGLTF(gltfLoader, gltfData, callBack, onProgress, signal, onParsed);
@@ -201,11 +206,11 @@ const parseBuffer = (buffer: ArrayBuffer): { content: string | null, binaryChunk
 const processImagesIfExist = (gltfData: GLTF, binaryChunk: Uint8Array<ArrayBuffer> | ArrayBuffer | null): void => {
     const {images, bufferViews} = gltfData;
     const bufferHashMap = new Map<string, string>();
-    if (images && binaryChunk) {
+    if (images && bufferViews && binaryChunk) {
         for (let i = 0; i < images.length; i++) {
             const image = images[i];
             const {mimeType, bufferView: bufferViewGlTfId} = image;
-            if (SUPPORTED_IMAGE_FORMATS.includes(mimeType) && bufferViewGlTfId !== undefined) {
+            if (mimeType && SUPPORTED_IMAGE_FORMATS.includes(mimeType) && bufferViewGlTfId !== undefined) {
                 const sliceStartIndex = bufferViews[bufferViewGlTfId].byteOffset || 0;
                 const byteLength = bufferViews[bufferViewGlTfId].byteLength;
                 const bufferKey = `${sliceStartIndex}_${byteLength}_${mimeType}`;

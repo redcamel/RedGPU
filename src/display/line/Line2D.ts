@@ -61,7 +61,7 @@ class Line2D extends Line3D {
      * [KO] 라인 지오메트리 객체
      * [EN] Line geometry object
      */
-    get geometry(): Geometry | Primitive {
+    get geometry(): Geometry | Primitive | null {
         return this._geometry;
     }
 

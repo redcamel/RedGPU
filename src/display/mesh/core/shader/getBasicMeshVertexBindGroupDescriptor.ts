@@ -47,17 +47,17 @@ const getBasicMeshVertexBindGroupDescriptor = (mesh: VertexBindGroupMeshTarget, 
         {
             binding: 3,
             resource: {
-                buffer: mesh.animationInfo.skinInfo.vertexStorageBuffer,
+                buffer: mesh.animationInfo?.skinInfo?.vertexStorageBuffer as GPUBuffer,
                 offset: 0,
-                size: mesh.animationInfo.skinInfo.vertexStorageBuffer.size
+                size: mesh.animationInfo?.skinInfo?.vertexStorageBuffer?.size ?? 0
             },
         },
         {
             binding: 4,
             resource: {
-                buffer: mesh.animationInfo.skinInfo.prevVertexStorageBuffer,
+                buffer: mesh.animationInfo?.skinInfo?.prevVertexStorageBuffer as GPUBuffer,
                 offset: 0,
-                size: mesh.animationInfo.skinInfo.prevVertexStorageBuffer.size
+                size: mesh.animationInfo?.skinInfo?.prevVertexStorageBuffer?.size ?? 0
             },
         },
     ] : [

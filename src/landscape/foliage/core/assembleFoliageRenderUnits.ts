@@ -357,11 +357,12 @@ export default function assembleFoliageRenderUnits(
 
         const bbStartOffset = renderUnits.length;
         const bbReceiveShadow = options.receiveShadow !== false;
+        const bbIndexCount = impostorGeometry.indexBuffer?.indexCount ?? 0;
         const bbRenderUnit = createPBRRenderUnit(
             impostorGeometry,
             impostorMaterial,
             0,
-            impostorGeometry.indexBuffer.indexCount,
+            bbIndexCount,
             impostorLODIndex,
             bbReceiveShadow,
             impostorHeight,
@@ -388,7 +389,7 @@ export default function assembleFoliageRenderUnits(
             shadowMergedRenderUnits.push(new FoliageRenderUnit({
                 geometry: impostorGeometry,
                 material: impostorMaterial,
-                indexCount: impostorGeometry.indexBuffer.indexCount,
+                indexCount: bbIndexCount,
                 isIndexed: true,
                 strideBytes: PBR_STRIDE_BYTES,
                 slotIndex: shadowSlotIndex,

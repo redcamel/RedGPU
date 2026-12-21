@@ -16,7 +16,7 @@
  * [EN] True if it is a valid hex color, otherwise false
  * @category Checker
  */
-const isHexColor = (hex: any): boolean => {
+const isHexColor = (hex: unknown): boolean => {
     if (typeof hex === 'number') {
         return !Number.isNaN(hex) && Number.isInteger(hex) && hex >= 0 && hex <= 0xFFFFFF;
     }

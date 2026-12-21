@@ -22,7 +22,7 @@ class ResourceStateCubeTexture {
      * [KO] 큐브맵 6면 소스 경로 배열
      * [EN] Array of source paths for the 6 cubemap faces
      */
-    srcList: string[]
+    srcList?: string[]
     /**
      * [KO] 리소스 캐시 키
      * [EN] Resource cache key

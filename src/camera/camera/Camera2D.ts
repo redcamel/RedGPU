@@ -145,10 +145,10 @@ class Camera2D extends ACamera {
             this.#x = x[0];
             this.#y = x[1];
         } else {
-            validateNumber(x);
-            validateNumber(y);
-            this.#x = x;
-            this.#y = y;
+            if (validateNumber(x) && validateNumber(y)) {
+                this.#x = x;
+                this.#y = y;
+            }
         }
         this.#viewMatrix[12] = this.#x;
         this.#viewMatrix[13] = this.#y;

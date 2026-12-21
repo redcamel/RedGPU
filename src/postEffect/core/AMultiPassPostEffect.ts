@@ -105,7 +105,7 @@ abstract class AMultiPassPostEffect extends RedGPUObject {
         for (let i = 0, len = passList.length; i < len; i++) {
             passList[i].destroy();
         }
-        this.#passList = null
+        this.#passList.length = 0;
     }
 
     /**
@@ -140,13 +140,13 @@ abstract class AMultiPassPostEffect extends RedGPUObject {
      * [EN] Output texture information of the final pass (`IPostEffectResult`)
      */
     render(view: View3D, width: number, height: number, sourceTextureInfo: IPostEffectResult): IPostEffectResult {
-        let targetOutputInfo: IPostEffectResult;
+        let targetOutputInfo: IPostEffectResult = sourceTextureInfo;
         const pool = view.postEffectManager.texturePool;
         const passList = this.#passList;
 
         for (let i = 0, len = passList.length; i < len; i++) {
             const effect = passList[i];
-            const prevTemp = targetOutputInfo;
+            const prevTemp: IPostEffectResult | null = i > 0 ? targetOutputInfo : null;
 
             if (i > 0) sourceTextureInfo = targetOutputInfo;
 

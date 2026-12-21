@@ -19,9 +19,9 @@ import createUUID from "../../../../../utils/uuid/createUUID";
  * @category SkyAtmosphere
  */
 class MultiScatteringGenerator extends ASkyAtmosphereLUTGenerator {
-    #lutTexture: DirectTexture;
-    #bindGroup: GPUBindGroup;
-    #pipeline: GPUComputePipeline;
+    #lutTexture: DirectTexture | null;
+    #bindGroup: GPUBindGroup | null = null;
+    #pipeline: GPUComputePipeline | null;
 
     /**
      * [KO] MultiScatteringGenerator 인스턴스를 생성합니다.
@@ -39,7 +39,9 @@ class MultiScatteringGenerator extends ASkyAtmosphereLUTGenerator {
      */
     constructor(redGPUContext: RedGPUContext, sharedUniformBuffer: UniformBuffer, sampler: Sampler) {
         super(redGPUContext, sharedUniformBuffer, sampler, 'MultiScattering_Gen', 32, 32);
-        this.#init();
+        const {lutTexture, pipeline} = this.#init();
+        this.#lutTexture = lutTexture;
+        this.#pipeline = pipeline;
     }
 
     /**
@@ -51,6 +53,9 @@ class MultiScatteringGenerator extends ASkyAtmosphereLUTGenerator {
      * [EN] DirectTexture instance
      */
     get lutTexture(): DirectTexture {
+        if (!this.#lutTexture) {
+            throw new Error('MultiScatteringGenerator has been destroyed.');
+        }
         return this.#lutTexture;
     }
 
@@ -63,6 +68,7 @@ class MultiScatteringGenerator extends ASkyAtmosphereLUTGenerator {
      * [EN] Transmittance LUT texture
      */
     render(transmittance: DirectTexture): void {
+        if (!this.#pipeline || !this.#lutTexture) return;
         if (!this.#bindGroup) {
             this.#bindGroup = this.createBindGroup('SkyAtmosphere_MultiScattering_BindGroup', this.#pipeline, [
                 {binding: 0, resource: this.#lutTexture.gpuTextureView},
@@ -85,10 +91,11 @@ class MultiScatteringGenerator extends ASkyAtmosphereLUTGenerator {
         this.#pipeline = null;
     }
 
-    #init(): void {
+    #init() {
         const SHADER_INFO = this.resourceManager.wgslParser.parse('SkyAtmosphere_MultiScattering_Generator', multiScatteringShaderCode_wgsl);
-        this.#lutTexture = new DirectTexture(this.redGPUContext, `SkyAtmosphere_MultiScat_LUTTexture_${createUUID()}`, this.createLUTTexture());
-        this.#pipeline = this.createComputePipeline('SkyAtmosphere_MultiScattering_Pipeline', SHADER_INFO.defaultSource);
+        const lutTexture = new DirectTexture(this.redGPUContext, `SkyAtmosphere_MultiScat_LUTTexture_${createUUID()}`, this.createLUTTexture());
+        const pipeline = this.createComputePipeline('SkyAtmosphere_MultiScattering_Pipeline', SHADER_INFO.defaultSource);
+        return {lutTexture, pipeline};
     }
 }
 

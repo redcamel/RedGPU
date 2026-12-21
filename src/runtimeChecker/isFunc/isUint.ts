@@ -16,9 +16,7 @@
  * [EN] True if the value is an unsigned integer, otherwise false
  * @category Checker
  */
-const isUint = (value: number): boolean => {
-    const passInteger = Number.isInteger(value)
-    const passNaturalNumber = value >= 0
-    return passInteger && passNaturalNumber
+const isUint = (value: unknown): value is number => {
+    return typeof value === 'number' && Number.isInteger(value) && value >= 0;
 }
 export default isUint;

@@ -49,9 +49,11 @@ const getScratchViews = (ViewCtor: any) => {
  * @category Buffer
  */
 abstract class AUniformBaseBuffer extends ABaseBuffer {
-    [GPU_BUFFER_DATA_SYMBOL]: ArrayBuffer
+    [GPU_BUFFER_DATA_SYMBOL]: ArrayBuffer | null = null;
+    [GPU_BUFFER_DATA_SYMBOL_F32]: Float32Array | null = null;
+    [GPU_BUFFER_DATA_SYMBOL_U32]: Uint32Array | null = null;
     readonly #uniformBufferDescriptor: GPUBufferDescriptor
-    readonly #size: number
+    readonly #size: number = 0
     #destroyed: boolean = false
 
     /**
@@ -83,15 +85,15 @@ abstract class AUniformBaseBuffer extends ABaseBuffer {
         cacheKey: string = ''
     ) {
         super(redGPUContext, MANAGED_STATE_KEY, usage)
-        if (cacheKey && this.targetResourceManagedState?.table.has(cacheKey)) {
-            return;
-        }
         this.#size = data.byteLength
         this.#uniformBufferDescriptor = {
             size: this.#size,
             usage: this.usage,
             label
         };
+        if (cacheKey && this.targetResourceManagedState?.table.has(cacheKey)) {
+            return;
+        }
         try {
             this[GPU_BUFFER_SYMBOL] = redGPUContext.gpuDevice.createBuffer(this.#uniformBufferDescriptor);
         } catch (error) {
@@ -126,7 +128,7 @@ abstract class AUniformBaseBuffer extends ABaseBuffer {
      * [EN] Buffer data (`ArrayBuffer`)
      */
     get data(): ArrayBuffer {
-        return this[GPU_BUFFER_DATA_SYMBOL];
+        return this[GPU_BUFFER_DATA_SYMBOL] as ArrayBuffer;
     }
 
     /**
@@ -138,7 +140,7 @@ abstract class AUniformBaseBuffer extends ABaseBuffer {
      * [EN] `Float32Array` view
      */
     get dataViewF32(): Float32Array {
-        return this[GPU_BUFFER_DATA_SYMBOL_F32];
+        return this[GPU_BUFFER_DATA_SYMBOL_F32] as Float32Array;
     }
 
     /**
@@ -150,7 +152,7 @@ abstract class AUniformBaseBuffer extends ABaseBuffer {
      * [EN] `Uint32Array` view
      */
     get dataViewU32(): Uint32Array {
-        return this[GPU_BUFFER_DATA_SYMBOL_U32];
+        return this[GPU_BUFFER_DATA_SYMBOL_U32] as Uint32Array;
     }
 
     /**

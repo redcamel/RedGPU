@@ -41,17 +41,16 @@ const BASIC_OPTIONS = {
 abstract class ANoiseTexture extends ManagementResourceBase {
     mipLevelCount: number = 1;
     useMipmap: boolean = true;
-    src: string;
-    #gpuTexture: GPUTexture;
+    src: string = '';
+    #gpuTexture: GPUTexture | null = null;
     #COMPUTE_WORKGROUP_SIZE_X = 8;
     #COMPUTE_WORKGROUP_SIZE_Y = 8;
     #COMPUTE_WORKGROUP_SIZE_Z = 1;
-    #textureComputeShaderModule: GPUShaderModule;
     #textureComputeBindGroup: GPUBindGroup;
     #textureComputeBindGroupLayout: GPUBindGroupLayout;
     #textureComputePipeline: GPUComputePipeline;
     #textureDescriptor: GPUTextureDescriptor;
-    #uniformBuffer: UniformBuffer;
+    #uniformBuffer: UniformBuffer | null = null;
     #uniformInfo: any;
     #width: number;
     #height: number;
@@ -96,9 +95,29 @@ abstract class ANoiseTexture extends ManagementResourceBase {
         this.#height = height;
         this.#currentEffect = define;
         this.useMipmap = useMipmap;
-        this.#init(redGPUContext);
+        const {
+            textureComputeBindGroupLayout,
+            textureComputePipeline,
+            uniformBuffer,
+        } = this.#init(redGPUContext);
+        this.#textureComputeBindGroupLayout = textureComputeBindGroupLayout;
+        this.#textureComputePipeline = textureComputePipeline;
+        this.#uniformBuffer = uniformBuffer;
+        if (this.#currentEffect.uniformDefaults) {
+            this.updateUniforms({
+                ...BASIC_OPTIONS,
+                ...this.#currentEffect.uniformDefaults
+            });
+        }
         this.cacheKey = `NoiseTexture_${width}x${height}_${Date.now()}`;
-        this.#gpuTexture = this.#createStorageTexture(redGPUContext, width, height);
+        const {
+            storageTexture,
+            textureDescriptor,
+            textureComputeBindGroup
+        } = this.#createStorageTexture(redGPUContext, width, height);
+        this.#gpuTexture = storageTexture;
+        this.#textureDescriptor = textureDescriptor;
+        this.#textureComputeBindGroup = textureComputeBindGroup;
         this.#videoMemorySize = calculateTextureByteSize(this.#gpuTexture);
         this.#executeComputePass();
         this.#registerResource();
@@ -199,7 +218,7 @@ abstract class ANoiseTexture extends ManagementResourceBase {
      * [EN] Returns the GPUTexture object.
      */
     get gpuTexture(): GPUTexture {
-        return this.#gpuTexture;
+        return this.#gpuTexture as GPUTexture;
     }
 
     /**
@@ -236,9 +255,9 @@ abstract class ANoiseTexture extends ManagementResourceBase {
      * [EN] Value to set
      */
     updateUniform(name: string, value: any) {
-        if (this.#uniformInfo.members[name]) {
+        if (this.#uniformInfo.members[name] && this.#uniformBuffer) {
             this.#uniformBuffer.writeOnlyBuffer(this.#uniformInfo.members[name], value);
-            this.#currentEffect[name] = value;
+            (this.#currentEffect as Record<string, any>)[name] = value;
         }
         this.#executeComputePass();
     }
@@ -252,12 +271,14 @@ abstract class ANoiseTexture extends ManagementResourceBase {
      * [EN] Record of uniform key-value pairs to update
      */
     updateUniforms(uniforms: Record<string, any>) {
-        Object.entries(uniforms).forEach(([name, value]) => {
-            if (this.#uniformInfo.members[name]) {
-                this.#uniformBuffer.writeOnlyBuffer(this.#uniformInfo.members[name], value);
-                this.#currentEffect[name] = value;
-            }
-        });
+        if (this.#uniformBuffer) {
+            Object.entries(uniforms).forEach(([name, value]) => {
+                if (this.#uniformInfo.members[name] && this.#uniformBuffer) {
+                    this.#uniformBuffer.writeOnlyBuffer(this.#uniformInfo.members[name], value);
+                    (this.#currentEffect as Record<string, any>)[name] = value;
+                }
+            });
+        }
         this.#executeComputePass();
     }
 
@@ -288,8 +309,8 @@ abstract class ANoiseTexture extends ManagementResourceBase {
             this.#uniformBuffer.destroy();
             this.#uniformBuffer = null;
         }
-        this.src = null;
-        this.cacheKey = null;
+        this.src = '';
+        this.cacheKey = '';
         this.#gpuTexture = null;
     }
 
@@ -297,29 +318,28 @@ abstract class ANoiseTexture extends ManagementResourceBase {
         const {gpuDevice} = redGPUContext;
         const textureComputeShader = this.#generateShader();
         this.cacheKey = this.uuid;
-        this.#textureComputeShaderModule = gpuDevice.createShaderModule({
+        const textureComputeShaderModule = gpuDevice.createShaderModule({
             code: textureComputeShader,
         });
-        this.#textureComputeBindGroupLayout = this.#createTextureBindGroupLayout(redGPUContext);
-        this.#textureComputePipeline = this.#createTextureComputePipeline(
+        const textureComputeBindGroupLayout = this.#createTextureBindGroupLayout(redGPUContext);
+        const textureComputePipeline = this.#createTextureComputePipeline(
             gpuDevice,
-            this.#textureComputeShaderModule,
-            this.#textureComputeBindGroupLayout
+            textureComputeShaderModule,
+            textureComputeBindGroupLayout
         );
         const SHADER_INFO = redGPUContext.resourceManager.wgslParser.parse(this.cacheKey, textureComputeShader);
         this.#uniformInfo = SHADER_INFO.uniforms.uniforms;
         const uniformData = new ArrayBuffer(this.#uniformInfo.arrayBufferByteLength);
-        this.#uniformBuffer = new UniformBuffer(
+        const uniformBuffer = new UniformBuffer(
             redGPUContext,
             uniformData,
             `${this.constructor.name}_UniformBuffer`,
         );
-        if (this.#currentEffect.uniformDefaults) {
-            this.updateUniforms({
-                ...BASIC_OPTIONS,
-                ...this.#currentEffect.uniformDefaults
-            });
-        }
+        return {
+            textureComputeBindGroupLayout,
+            textureComputePipeline,
+            uniformBuffer,
+        };
     }
 
     #generateShader(): string {
@@ -375,7 +395,7 @@ abstract class ANoiseTexture extends ManagementResourceBase {
                 Math.ceil(this.#height / this.#COMPUTE_WORKGROUP_SIZE_Y)
             );
         });
-        if (this.useMipmap) {
+        if (this.useMipmap && this.#gpuTexture) {
             resourceManager.mipmapGenerator.generateMipmap(this.#gpuTexture, this.#textureDescriptor);
         }
     }
@@ -391,36 +411,40 @@ abstract class ANoiseTexture extends ManagementResourceBase {
 
     #createStorageTexture(redGPUContext: RedGPUContext, width: number, height: number) {
         this.mipLevelCount = this.useMipmap ? getMipLevelCount(width, height) : 1;
-        this.#textureDescriptor = {
+        const textureDescriptor: GPUTextureDescriptor = {
             size: {width: width, height: height},
             format: 'rgba16float',
             mipLevelCount: this.mipLevelCount,
             usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING | (this.mipLevelCount > 1 ? GPUTextureUsage.RENDER_ATTACHMENT : 0),
             label: this.cacheKey,
         };
-        const storageTexture = redGPUContext.gpuDevice.createTexture(this.#textureDescriptor);
+        const storageTexture = redGPUContext.gpuDevice.createTexture(textureDescriptor);
         const storageTextureView = storageTexture.createView({
             baseMipLevel: 0,
             mipLevelCount: 1
         });
-        this.#textureComputeBindGroup = this.#createTextureBindGroup(
+        const textureComputeBindGroup = this.#createTextureBindGroup(
             redGPUContext,
             this.#textureComputeBindGroupLayout,
             storageTextureView,
         );
-        return storageTexture;
+        return {storageTexture, textureDescriptor, textureComputeBindGroup};
     }
 
     #createTextureBindGroup(redGPUContext: RedGPUContext, bindGroupLayout: GPUBindGroupLayout, storageTextureView: GPUTextureView) {
+        const uniformBuffer = this.#uniformBuffer;
+        if (!uniformBuffer) {
+            throw new Error('ANoiseTexture has been destroyed.');
+        }
         return redGPUContext.gpuDevice.createBindGroup({
             layout: bindGroupLayout,
             entries: [
                 {
                     binding: 0,
                     resource: {
-                        buffer: this.#uniformBuffer.gpuBuffer,
+                        buffer: uniformBuffer.gpuBuffer,
                         offset: 0,
-                        size: this.#uniformBuffer.gpuBuffer.size
+                        size: uniformBuffer.gpuBuffer.size
                     }
                 },
                 {binding: 1, resource: storageTextureView},

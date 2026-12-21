@@ -95,7 +95,7 @@ class SimplexTexture extends ANoiseTexture {
                 define?.uniformStruct
             ),
             uniformDefaults: mergerNoiseUniformDefault(BASIC_OPTIONS, define?.uniformDefaults),
-            helperFunctions: mergerNoiseHelperFunctions(simplexComputeFunctions, define?.helperFunctions),
+            helperFunctions: mergerNoiseHelperFunctions(simplexComputeFunctions, define?.helperFunctions ?? ''),
         }, useMipmap);
     }
 

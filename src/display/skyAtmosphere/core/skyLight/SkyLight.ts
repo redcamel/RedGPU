@@ -28,17 +28,17 @@ const IRRADIANCE_COPY_SIZE: GPUExtent3DStrict = Object.freeze({
  * @category SkyAtmosphere
  */
 class SkyLight extends ASkyAtmosphereLUTGenerator {
-    #reflectionSourceTexture: GPUTexture;
-    #reflectionSourceDescriptor: GPUTextureDescriptor;
-    #irradianceSourceTexture: GPUTexture;
-    #irradianceSourceDescriptor: GPUTextureDescriptor;
-    #irradianceTargetTexture: GPUTexture;
-    #skyLightTexture: DirectCubeTexture;
-    #copySrcInfo: GPUTexelCopyTextureInfo;
-    #copyDstInfo: GPUTexelCopyTextureInfo;
-    #copyExecutor: (encoder: GPUCommandEncoder) => void;
-    #pipeline: GPUComputePipeline;
-    #bindGroup: GPUBindGroup;
+    #reflectionSourceTexture: GPUTexture | null;
+    #reflectionSourceDescriptor: GPUTextureDescriptor | null;
+    #irradianceSourceTexture: GPUTexture | null;
+    #irradianceSourceDescriptor: GPUTextureDescriptor | null;
+    #irradianceTargetTexture: GPUTexture | null;
+    #skyLightTexture: DirectCubeTexture | null;
+    #copySrcInfo: GPUTexelCopyTextureInfo | null;
+    #copyDstInfo: GPUTexelCopyTextureInfo | null;
+    #copyExecutor: ((encoder: GPUCommandEncoder) => void) | null;
+    #pipeline: GPUComputePipeline | null;
+    #bindGroup: GPUBindGroup | null = null;
 
     /**
      * [KO] SkyLight 인스턴스를 생성합니다.
@@ -56,7 +56,28 @@ class SkyLight extends ASkyAtmosphereLUTGenerator {
      */
     constructor(redGPUContext: RedGPUContext, sharedUniformBuffer: UniformBuffer, sampler: Sampler) {
         super(redGPUContext, sharedUniformBuffer, sampler, 'SkyLight_Source_Gen', 256, 256, 6);
-        this.#init();
+        const {
+            reflectionSourceDescriptor,
+            reflectionSourceTexture,
+            irradianceSourceDescriptor,
+            irradianceSourceTexture,
+            irradianceTargetTexture,
+            skyLightTexture,
+            copySrcInfo,
+            copyDstInfo,
+            copyExecutor,
+            pipeline,
+        } = this.#init();
+        this.#reflectionSourceDescriptor = reflectionSourceDescriptor;
+        this.#reflectionSourceTexture = reflectionSourceTexture;
+        this.#irradianceSourceDescriptor = irradianceSourceDescriptor;
+        this.#irradianceSourceTexture = irradianceSourceTexture;
+        this.#irradianceTargetTexture = irradianceTargetTexture;
+        this.#skyLightTexture = skyLightTexture;
+        this.#copySrcInfo = copySrcInfo;
+        this.#copyDstInfo = copyDstInfo;
+        this.#copyExecutor = copyExecutor;
+        this.#pipeline = pipeline;
     }
 
     /**
@@ -68,6 +89,9 @@ class SkyLight extends ASkyAtmosphereLUTGenerator {
      * [EN] Integrated IBL `DirectCubeTexture` instance
      */
     get lutTexture(): DirectCubeTexture {
+        if (!this.#skyLightTexture) {
+            throw new Error('SkyLight has been destroyed.');
+        }
         return this.#skyLightTexture;
     }
 
@@ -80,10 +104,21 @@ class SkyLight extends ASkyAtmosphereLUTGenerator {
      * [EN] Source SkyAtmosphere instance
      */
     update(skyAtmosphere: SkyAtmosphere): void {
+        if (
+            !this.#pipeline ||
+            !this.#reflectionSourceTexture ||
+            !this.#reflectionSourceDescriptor ||
+            !this.#irradianceSourceTexture ||
+            !this.#irradianceSourceDescriptor ||
+            !this.#irradianceTargetTexture ||
+            !this.#skyLightTexture ||
+            !this.#copyExecutor
+        ) return;
         const {transmittanceLUT, skyViewLUT} = skyAtmosphere;
         if (!this.#bindGroup) {
             this.#bindGroup = this.#createBindGroup(transmittanceLUT, skyViewLUT);
         }
+        if (!this.#bindGroup) return;
         const {resourceManager, commandEncoderManager} = this.redGPUContext;
         this.executeComputePass(this.#pipeline, this.#bindGroup, 8, 8, 1, false);
         resourceManager.mipmapGenerator.generateMipmap(this.#reflectionSourceTexture, this.#reflectionSourceDescriptor, true, COMMAND_ENCODER_TYPE.RESOURCE);
@@ -126,7 +161,8 @@ class SkyLight extends ASkyAtmosphereLUTGenerator {
         this.#bindGroup = null;
     }
 
-    #createBindGroup(transmittance: DirectTexture, skyView: DirectTexture): GPUBindGroup {
+    #createBindGroup(transmittance: DirectTexture, skyView: DirectTexture): GPUBindGroup | null {
+        if (!this.#pipeline || !this.#reflectionSourceTexture || !this.#irradianceSourceTexture) return null;
         return this.createBindGroup('SkyLight_Source_Bake_BindGroup', this.#pipeline, [
             {
                 binding: 0,
@@ -151,12 +187,12 @@ class SkyLight extends ASkyAtmosphereLUTGenerator {
         ]);
     }
 
-    #init(): void {
+    #init() {
         const {gpuDevice, resourceManager} = this.redGPUContext;
         const mipLevelCount = getMipLevelCount(this.width, this.height);
         const SOURCE_BAKE_SHADER_INFO = resourceManager.wgslParser.parse('SkyLight_Source_Bake_Generator', sourceBakeShaderCode_wgsl);
 
-        this.#reflectionSourceDescriptor = {
+        const reflectionSourceDescriptor: GPUTextureDescriptor = {
             label: 'SkyLight_Reflection_Source_CubeTexture',
             size: [this.width, this.height, 6],
             format: 'rgba16float',
@@ -164,9 +200,9 @@ class SkyLight extends ASkyAtmosphereLUTGenerator {
             mipLevelCount: mipLevelCount,
             dimension: '2d'
         };
-        this.#reflectionSourceTexture = gpuDevice.createTexture(this.#reflectionSourceDescriptor);
+        const reflectionSourceTexture = gpuDevice.createTexture(reflectionSourceDescriptor);
 
-        this.#irradianceSourceDescriptor = {
+        const irradianceSourceDescriptor: GPUTextureDescriptor = {
             label: 'SkyLight_Irradiance_Source_CubeTexture',
             size: [this.width, this.height, 6],
             format: 'rgba16float',
@@ -174,9 +210,9 @@ class SkyLight extends ASkyAtmosphereLUTGenerator {
             mipLevelCount: mipLevelCount,
             dimension: '2d'
         };
-        this.#irradianceSourceTexture = gpuDevice.createTexture(this.#irradianceSourceDescriptor);
+        const irradianceSourceTexture = gpuDevice.createTexture(irradianceSourceDescriptor);
 
-        this.#irradianceTargetTexture = resourceManager.createManagedTexture({
+        const irradianceTargetTexture = resourceManager.createManagedTexture({
             label: 'SkyAtmosphere_Irradiance_LUT',
             size: [32, 32, 6],
             format: 'rgba16float',
@@ -193,27 +229,41 @@ class SkyLight extends ASkyAtmosphereLUTGenerator {
             mipLevelCount: mipLevelCount,
             dimension: '2d'
         });
-        this.#skyLightTexture = new DirectCubeTexture(
+        const skyLightTexture = new DirectCubeTexture(
             this.redGPUContext,
             `SkyAtmosphere_SkyLight_CubeArray_${createUUID()}`,
             skyLightGPUTexture
         );
 
-        this.#copySrcInfo = {
-            texture: this.#irradianceTargetTexture,
+        const copySrcInfo: GPUTexelCopyTextureInfo = {
+            texture: irradianceTargetTexture,
             mipLevel: 0,
             origin: {x: 0, y: 0, z: 0}
         };
-        this.#copyDstInfo = {
+        const copyDstInfo: GPUTexelCopyTextureInfo = {
             texture: skyLightGPUTexture,
             mipLevel: 3,
             origin: {x: 0, y: 0, z: 6}
         };
-        this.#copyExecutor = (encoder: GPUCommandEncoder) => {
-            encoder.copyTextureToTexture(this.#copySrcInfo, this.#copyDstInfo, IRRADIANCE_COPY_SIZE);
+        const copyExecutor = (encoder: GPUCommandEncoder) => {
+            if (this.#copySrcInfo && this.#copyDstInfo) {
+                encoder.copyTextureToTexture(this.#copySrcInfo, this.#copyDstInfo, IRRADIANCE_COPY_SIZE);
+            }
         };
 
-        this.#pipeline = this.createComputePipeline('SkyLight_Source_Bake_Pipeline', SOURCE_BAKE_SHADER_INFO.defaultSource);
+        const pipeline = this.createComputePipeline('SkyLight_Source_Bake_Pipeline', SOURCE_BAKE_SHADER_INFO.defaultSource);
+        return {
+            reflectionSourceDescriptor,
+            reflectionSourceTexture,
+            irradianceSourceDescriptor,
+            irradianceSourceTexture,
+            irradianceTargetTexture,
+            skyLightTexture,
+            copySrcInfo,
+            copyDstInfo,
+            copyExecutor,
+            pipeline,
+        };
     }
 }
 

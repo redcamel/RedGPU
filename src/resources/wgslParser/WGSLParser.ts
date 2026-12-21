@@ -87,7 +87,7 @@ export interface PreprocessedWGSLResult {
 }
 
 const createUniformMember = (curr: any, start: number, typeName: string) => {
-    const UniformTypeInfo = WGSLUniformTypes[typeName];
+    const UniformTypeInfo = (WGSLUniformTypes as Record<string, any>)[typeName];
     return {
         uniformOffset: curr.offset + start,
         uniformOffsetForData: curr.offset,
@@ -404,11 +404,6 @@ class WGSLParser {
                 } catch (e) {
                 }
             }
-            value.cacheKey = null;
-            value.conditionalBlockInfos = null;
-            value.conditionalBlocks = null;
-            value.defaultSource = null;
-            value.shaderSourceVariant = null;
         }
         this.#preprocessCache.clear();
         this.#sourceNameRegistry.clear();
@@ -456,7 +451,7 @@ class WGSLParser {
         } = this.#preprocess(sourceName, code);
 
         const cachedReflect = this.#reflectCache.get(cacheKey);
-        let reflectResult;
+        let reflectResult: any;
 
         if (cachedReflect) {
             reflectResult = {...cachedReflect};
@@ -480,10 +475,10 @@ class WGSLParser {
                 const variantSource = shaderSourceVariant.getVariant(key);
                 const variantReflect = new WgslReflect(variantSource);
                 const extraTextures = variantReflect.textures.filter(t =>
-                    !reflectResult.textures.find(bt => bt.name === t.name)
+                    !reflectResult.textures.find((bt: any) => bt.name === t.name)
                 );
                 const extraSamplers = variantReflect.samplers.filter(s =>
-                    !reflectResult.samplers.find(bs => bs.name === s.name)
+                    !reflectResult.samplers.find((bs: any) => bs.name === s.name)
                 );
                 shaderSourceVariant.addConditionalInfo(key, extraTextures, extraSamplers);
             });

@@ -113,7 +113,7 @@ class InstancingMesh extends Mesh {
     dirtyInstanceNum: boolean = true;
     #lastLodSlotIndexes: Uint32Array = new Uint32Array(8);
 
-    #lastUpdateMSAAID: string;
+    #lastUpdateMSAAID: string = '';
     #prevIsDirect2DOverlay: boolean = false;
 
     readonly #redGPUContext: RedGPUContext;
@@ -121,18 +121,18 @@ class InstancingMesh extends Mesh {
     #maxInstanceCount: number = 1;
     #instanceChildren: InstancingMeshObject3D[] = [];
 
-    #displacementScale: number;
-    #useDisplacementTexture: boolean;
+    #displacementScale: number = 0;
+    #useDisplacementTexture: boolean = false;
 
-    #cullingComputePipeline: GPUComputePipeline;
-    #cullingBindGroup: GPUBindGroup;
-    #cullingUniformBuffer: StorageBuffer;
+    #cullingComputePipeline: GPUComputePipeline | null;
+    #cullingBindGroup: GPUBindGroup | null;
+    #cullingUniformBuffer: StorageBuffer | null;
 
-    #visibilityBuffer: StorageBuffer;
+    #visibilityBuffer: StorageBuffer | null;
     #visibilityStrideBytes: number = 0;
     #visibilityStrideU32: number = 0;
 
-    #indirectDrawBuffer: GPUBuffer;
+    #indirectDrawBuffer: GPUBuffer | null;
 
     #lodGPURenderInfoList: LODGPURenderInfo[] = [];
 
@@ -175,11 +175,20 @@ class InstancingMesh extends Mesh {
         this.#maxInstanceCount = Math.min(maxInstanceCount, limitNum);
         this.#instanceCount = Math.min(instanceCount, this.#maxInstanceCount);
 
-        this.#init();
-        this.gpuRenderInfo.vertexUniformInfo = redGPUContext.resourceManager.wgslParser.parse(`INSTANCING_MESH_VERTEX_${this.#maxInstanceCount}_${this.uuid}`, this.#getVertexModuleSource(this.geometry, this.material)).storage.instanceUniforms;
+        const {indirectDrawBuffer, cullingUniformBuffer} = this.#init();
+        this.#indirectDrawBuffer = indirectDrawBuffer;
+        this.#cullingUniformBuffer = cullingUniformBuffer;
+        this.gpuRenderInfo.vertexUniformInfo = redGPUContext.resourceManager.wgslParser.parse(`INSTANCING_MESH_VERTEX_${this.#maxInstanceCount}_${this.uuid}`, this.#getVertexModuleSource(this.geometry as Geometry | Primitive, this.material)).storage.instanceUniforms;
         this.#rebuildInstanceUniformBuffer();
         this.#updateVisibilityStride();
-        this.#initGPURenderInfos(this.#redGPUContext);
+        const {
+            visibilityBuffer,
+            cullingComputePipeline,
+            cullingBindGroup
+        } = this.#initGPURenderInfos(this.#redGPUContext);
+        this.#visibilityBuffer = visibilityBuffer;
+        this.#cullingComputePipeline = cullingComputePipeline;
+        this.#cullingBindGroup = cullingBindGroup;
         this.instanceCount = this.#instanceCount;
     }
 
@@ -363,22 +372,13 @@ class InstancingMesh extends Mesh {
         if (this.gpuRenderInfo) {
             if (this.gpuRenderInfo.vertexUniformBuffer) {
                 this.gpuRenderInfo.vertexUniformBuffer.destroy();
-                this.gpuRenderInfo.vertexUniformBuffer = null;
             }
-            this.gpuRenderInfo.vertexShaderModule = null;
-            this.gpuRenderInfo.pipeline = null;
-            this.gpuRenderInfo.shadowPipeline = null;
-            this.gpuRenderInfo.vertexUniformBindGroup = null;
-            this.gpuRenderInfo.vertexUniformInfo = null;
+            this.gpuRenderInfo = null;
         }
 
         this.#cullingComputePipeline = null;
         this.#cullingBindGroup = null;
 
-        this.#lodGPURenderInfoList.forEach(info => {
-            info.pipeline = null;
-            info.vertexUniformBindGroup = null;
-        });
         this.#lodGPURenderInfoList = [];
 
         this.#instanceChildren.forEach(child => {
@@ -427,7 +427,7 @@ class InstancingMesh extends Mesh {
     #renderGeometry(
         renderViewStateData: RenderViewStateData,
         shadowRender: boolean,
-        renderPassEncoder: GPURenderPassEncoder
+        renderPassEncoder: GPURenderPassEncoder | null
     ): void {
         const {gpuRenderInfo} = this;
         const {pipeline, shadowPipeline} = gpuRenderInfo;
@@ -439,21 +439,31 @@ class InstancingMesh extends Mesh {
         const srgbFormat: GPUTextureFormat = presentationFormat.endsWith('-srgb')
             ? presentationFormat
             : `${presentationFormat}-srgb` as GPUTextureFormat;
-        const targetEncoder: GPURenderPassEncoder | GPURenderBundleEncoder = renderPassEncoder || this.#redGPUContext.gpuDevice.createRenderBundleEncoder({
-            ...(renderViewStateData.isDirect2DOverlay
-                ? {
-                    colorFormats: [srgbFormat] as GPUTextureFormat[],
-                    sampleCount: 1,
-                }
-                : view.basicRenderBundleEncoderDescriptor),
-            label: this.uuid,
-        });
+        let bundleEncoder: GPURenderBundleEncoder | null = null;
+        let targetEncoder: GPURenderPassEncoder | GPURenderBundleEncoder;
+        if (renderPassEncoder) {
+            targetEncoder = renderPassEncoder;
+        } else {
+            bundleEncoder = this.#redGPUContext.gpuDevice.createRenderBundleEncoder({
+                ...(renderViewStateData.isDirect2DOverlay
+                    ? {
+                        colorFormats: [srgbFormat] as GPUTextureFormat[],
+                        sampleCount: 1,
+                    }
+                    : view.basicRenderBundleEncoderDescriptor),
+                label: this.uuid,
+            });
+            targetEncoder = bundleEncoder;
+        }
+        const activePipeline = shadowRender ? shadowPipeline : pipeline;
+        if (!activePipeline) return;
         targetEncoder.setBindGroup(0, view.systemUniform_Vertex_UniformBindGroup);
         targetEncoder.setBindGroup(2, fragmentUniformBindGroup);
-        targetEncoder.setPipeline(shadowRender ? shadowPipeline : pipeline);
+        targetEncoder.setPipeline(activePipeline);
 
         const indirectArgsSize = INDIRECT_ARGS_SIZE;
 
+        if (!this.geometry) return;
         this.#renderGeometryWithBuffer(
             targetEncoder,
             this.geometry,
@@ -478,8 +488,8 @@ class InstancingMesh extends Mesh {
             );
         }
 
-        if (!renderPassEncoder) {
-            const renderBundle = (targetEncoder as GPURenderBundleEncoder).finish({
+        if (bundleEncoder) {
+            const renderBundle = bundleEncoder.finish({
                 label: `${this.name}_Instancing`
             });
             if (renderViewStateData.isScene2DMode) {
@@ -503,6 +513,8 @@ class InstancingMesh extends Mesh {
         lodIndex: number,
         indirectArgsSize: number
     ): void {
+        const indirectDrawBuffer = this.#indirectDrawBuffer;
+        if (!indirectDrawBuffer) return;
         const {vertexBuffer, indexBuffer} = geometry;
         const offsetInBuffer = indirectArgsSize * lodIndex;
         renderPassEncoder.setBindGroup(1, vertexUniformBindGroup);
@@ -511,9 +523,9 @@ class InstancingMesh extends Mesh {
         if (indexBuffer) {
             const {gpuBuffer: indexGPUBuffer, format} = indexBuffer;
             renderPassEncoder.setIndexBuffer(indexGPUBuffer, format);
-            renderPassEncoder.drawIndexedIndirect(this.#indirectDrawBuffer, offsetInBuffer);
+            renderPassEncoder.drawIndexedIndirect(indirectDrawBuffer, offsetInBuffer);
         } else {
-            renderPassEncoder.drawIndirect(this.#indirectDrawBuffer, offsetInBuffer);
+            renderPassEncoder.drawIndirect(indirectDrawBuffer, offsetInBuffer);
         }
     }
 
@@ -580,11 +592,15 @@ class InstancingMesh extends Mesh {
                 members.instanceGroupNormalModelMatrix.uniformOffset / 4,
             );
 
-            gpuDevice.queue.writeBuffer(
-                vertexUniformBuffer.gpuBuffer,
-                members.instanceGroupModelMatrix.uniformOffset,
-                this.modelMatrix as unknown as BufferSource,
-            );
+            if (this.modelMatrix instanceof Float32Array) {
+                gpuDevice.queue.writeBuffer(
+                    vertexUniformBuffer.gpuBuffer,
+                    members.instanceGroupModelMatrix.uniformOffset,
+                    this.modelMatrix.buffer,
+                    this.modelMatrix.byteOffset,
+                    this.modelMatrix.byteLength,
+                );
+            }
             gpuDevice.queue.writeBuffer(
                 vertexUniformBuffer.gpuBuffer,
                 members.instanceGroupNormalModelMatrix.uniformOffset,
@@ -602,7 +618,7 @@ class InstancingMesh extends Mesh {
         }
     }
 
-    #init(): void {
+    #init() {
         const {gpuDevice} = this.#redGPUContext;
         this.gpuRenderInfo = new VertexGPURenderInfo(
             null,
@@ -615,35 +631,38 @@ class InstancingMesh extends Mesh {
             null,
         );
         const totalIndirectSize = INDIRECT_ARGS_SIZE * 8;
-        this.#indirectDrawBuffer = gpuDevice.createBuffer({
+        const indirectDrawBuffer = gpuDevice.createBuffer({
             size: totalIndirectSize,
             usage: GPUBufferUsage.INDIRECT | GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
             label: `IndirectDrawBuffer_${this.uuid}`,
         });
         const cullingUniformData = new Float32Array(40);
-        this.#cullingUniformBuffer = new StorageBuffer(
+        const cullingUniformBuffer = new StorageBuffer(
             this.#redGPUContext,
             cullingUniformData.buffer,
             `CullingUniformBuffer_${this.uuid}`,
         );
+        return {indirectDrawBuffer, cullingUniformBuffer};
     }
 
-    #initGPURenderInfos(redGPUContext: RedGPUContext): void {
+    #initGPURenderInfos(redGPUContext: RedGPUContext) {
         this.dirtyPipeline = true;
         const visibilityData = new ArrayBuffer(
             this.#visibilityStrideBytes * (this.LODManager.LODList.length + 1),
         );
         this.#visibilityBuffer?.destroy();
-        this.#visibilityBuffer = new StorageBuffer(
+        const visibilityBuffer = new StorageBuffer(
             redGPUContext,
             visibilityData,
             `VisibilityBuffer_${this.uuid}`,
         );
+        this.#visibilityBuffer = visibilityBuffer;
         this.#updatePipelines();
-        this.#initGPUCulling(this.#redGPUContext);
+        const {cullingComputePipeline, cullingBindGroup} = this.#initGPUCulling(this.#redGPUContext);
+        return {visibilityBuffer, cullingComputePipeline, cullingBindGroup};
     }
 
-    #initGPUCulling(redGPUContext: RedGPUContext): void {
+    #initGPUCulling(redGPUContext: RedGPUContext) {
         const {gpuDevice, resourceManager} = redGPUContext;
         const computeModuleDescriptor: GPUShaderModuleDescriptor = {
             code: this.#getCullingComputeSource(),
@@ -686,6 +705,9 @@ class InstancingMesh extends Mesh {
                 entryPoint: "main",
             },
         });
+        if (!this.#cullingUniformBuffer || !this.#visibilityBuffer || !this.#indirectDrawBuffer) {
+            throw new Error('InstancingMesh culling buffers are not initialized.');
+        }
         this.#cullingBindGroup = gpuDevice.createBindGroup({
             layout: computeBindGroupLayout,
             entries: [
@@ -707,12 +729,18 @@ class InstancingMesh extends Mesh {
                 },
             ],
         });
+        return {
+            cullingComputePipeline: this.#cullingComputePipeline,
+            cullingBindGroup: this.#cullingBindGroup,
+        };
     }
 
     #updateCullingUniforms(renderViewStateData: RenderViewStateData): void {
+        const cullingUniformBuffer = this.#cullingUniformBuffer;
+        if (!cullingUniformBuffer) return;
         const {view} = renderViewStateData;
         const {gpuDevice} = this.#redGPUContext;
-        const {data, dataViewU32, dataViewF32} = this.#cullingUniformBuffer;
+        const {data, dataViewU32, dataViewF32} = cullingUniformBuffer;
         const lodList = this.LODManager.LODList;
         const lodLen = lodList.length;
         dataViewU32[0] = this.#instanceCount;
@@ -724,13 +752,17 @@ class InstancingMesh extends Mesh {
             dataViewF32[32 + i] = lodList[i].distance;
         }
         gpuDevice.queue.writeBuffer(
-            this.#cullingUniformBuffer.gpuBuffer,
+            cullingUniformBuffer.gpuBuffer,
             0,
             data,
         );
     }
 
     #performGPUCulling(renderViewStateData: RenderViewStateData): void {
+        const indirectDrawBuffer = this.#indirectDrawBuffer;
+        const cullingComputePipeline = this.#cullingComputePipeline;
+        const cullingBindGroup = this.#cullingBindGroup;
+        if (!this.geometry || !indirectDrawBuffer || !cullingComputePipeline || !cullingBindGroup) return;
         const {gpuDevice, commandEncoderManager} = this.#redGPUContext;
         const {indexBuffer, vertexBuffer} = this.geometry
         this.#updateCullingUniforms(renderViewStateData);
@@ -743,20 +775,20 @@ class InstancingMesh extends Mesh {
         TEMP_INDIRECT_DRAW_DATA[2] = 0;
         TEMP_INDIRECT_DRAW_DATA[3] = 0;
         TEMP_INDIRECT_DRAW_DATA[4] = 0;
-        gpuDevice.queue.writeBuffer(this.#indirectDrawBuffer, 0, TEMP_INDIRECT_DRAW_DATA);
+        gpuDevice.queue.writeBuffer(indirectDrawBuffer, 0, TEMP_INDIRECT_DRAW_DATA);
 
         const lodList = this.LODManager.LODList;
         for (let index = 0, len = lodList.length; index < len; index++) {
             const lodGeo = lodList[index].geometry;
             TEMP_INDIRECT_DRAW_DATA[0] = lodGeo.indexBuffer ? lodGeo.indexBuffer.indexCount : lodGeo.vertexBuffer.vertexCount;
             const offset = INDIRECT_ARGS_SIZE * (index + 1);
-            gpuDevice.queue.writeBuffer(this.#indirectDrawBuffer, offset, TEMP_INDIRECT_DRAW_DATA);
+            gpuDevice.queue.writeBuffer(indirectDrawBuffer, offset, TEMP_INDIRECT_DRAW_DATA);
         }
 
         if (this.#instanceCount > 0) {
             commandEncoderManager.addPreProcessComputePass('InstancingMesh_GPUCulling_ComputePass', (computePass) => {
-                computePass.setPipeline(this.#cullingComputePipeline);
-                computePass.setBindGroup(0, this.#cullingBindGroup);
+                computePass.setPipeline(cullingComputePipeline);
+                computePass.setBindGroup(0, cullingBindGroup);
                 const workgroupSize = 64;
                 const workgroupCount = Math.ceil(this.#instanceCount / workgroupSize);
                 if (workgroupCount > 0) {
@@ -768,6 +800,7 @@ class InstancingMesh extends Mesh {
 
     #updatePipelines(isDirect2DOverlay: boolean = false): void {
         const {resourceManager, gpuDevice} = this.#redGPUContext;
+        if (!this.geometry) return;
         const pipelineType = isDirect2DOverlay ? PIPELINE_TYPE.DIRECT_2D_OVERLAY : undefined;
         const vModuleDescriptor: GPUShaderModuleDescriptor = {
             code: this.#getVertexModuleSource(this.geometry, this.material),
@@ -802,7 +835,7 @@ class InstancingMesh extends Mesh {
         for (let index = 0, len = lodList.length; index < len; index++) {
             const lod = lodList[index];
             const vModuleDescriptor: GPUShaderModuleDescriptor = {
-                code: this.#getVertexModuleSource(lod.geometry, lod.material),
+                code: this.#getVertexModuleSource(lod.geometry, lod.material ?? this.material),
             };
             const vertexShaderModule: GPUShaderModule = resourceManager.createGPUShaderModule(
                 `${VERTEX_SHADER_MODULE_NAME}_${this.#maxInstanceCount}_LOD${index}_${this.uuid}`,
@@ -841,7 +874,11 @@ class InstancingMesh extends Mesh {
         const offset = stride * index;
         const size = stride;
 
-        if (offset + size > this.#visibilityBuffer.size) {
+        const visibilityBuffer = this.#visibilityBuffer;
+        if (!visibilityBuffer) {
+            throw new Error("InstancingMesh has been destroyed (visibilityBuffer is null).");
+        }
+        if (offset + size > visibilityBuffer.size) {
             throw new Error("Binding range exceeds visibility buffer size.");
         }
         return {
@@ -868,7 +905,7 @@ class InstancingMesh extends Mesh {
                 {
                     binding: 3,
                     resource: {
-                        buffer: this.#visibilityBuffer.gpuBuffer,
+                        buffer: visibilityBuffer.gpuBuffer,
                         offset,
                         size,
                     },

@@ -22,7 +22,8 @@ import parseNode_GLTF from "./parseNode_GLTF";
 const parseScene_GLTF = (gltfLoader: GLTFLoader, gltfData: GLTF, parseContext: GLTFParseContext) => {
     const SCENE_INDEX = gltfData.scene ?? 0;
     const {scenes: SCENES, skins} = gltfData;
-    const nodesInScene = SCENES[SCENE_INDEX].nodes;
+    const nodesInScene = SCENES?.[SCENE_INDEX]?.nodes;
+    if (!nodesInScene) return;
     // Pass 1: create full node/mesh hierarchy and collect pending skins
     for (let i = 0, len = nodesInScene.length; i < len; i++) {
         const nodeGlTfId: GlTfId = nodesInScene[i];

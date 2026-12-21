@@ -29,7 +29,7 @@ export interface DefineTextureInfo {
 
 function createSetter(propertyKey: string, symbol: symbol) {
     const useKey = `use${propertyKey.charAt(0).toUpperCase()}${propertyKey.substring(1)}`;
-    return function (texture: Texture2DSource | null) {
+    return function (this: any, texture: Texture2DSource | null) {
         const prevTexture: Texture2DSource | null = this[symbol];
         this[symbol] = texture;
         this.updateTexture(prevTexture, texture);
@@ -45,7 +45,7 @@ function defineTexture_func(propertyInfo: DefineTextureInfo) {
     const {key} = propertyInfo;
     const symbol = Symbol(key);
     return {
-        get: function (): Texture2DSource | null {
+        get: function (this: any): Texture2DSource | null {
             return this[symbol];
         },
         set: createSetter(key, symbol),

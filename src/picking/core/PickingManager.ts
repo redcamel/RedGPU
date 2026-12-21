@@ -39,16 +39,16 @@ class PickingManager extends RedGPUObject {
      * [KO] 마지막으로 수신된 마우스 이동/버튼 이벤트
      * [EN] Last received mouse move/button event
      */
-    lastMouseEvent: MouseEvent
+    lastMouseEvent: MouseEvent | null = null
     /**
      * [KO] 마지막으로 수신된 마우스 클릭 이벤트
      * [EN] Last received mouse click event
      */
-    lastMouseClickEvent: MouseEvent
-    #pickingDepthGPUTexture: GPUTexture
-    #pickingDepthGPUTextureView: GPUTextureView
-    #pickingGPUTexture: GPUTexture
-    #pickingGPUTextureView: GPUTextureView
+    lastMouseClickEvent: MouseEvent | null = null
+    #pickingDepthGPUTexture: GPUTexture | null = null
+    #pickingDepthGPUTextureView: GPUTextureView | null = null
+    #pickingGPUTexture: GPUTexture | null = null
+    #pickingGPUTextureView: GPUTextureView | null = null
 
     #view: AView
     #castingList: (Mesh | InstancingMesh)[] = []
@@ -57,14 +57,14 @@ class PickingManager extends RedGPUObject {
     #readMouseX: number = 0
     #readMouseY: number = 0
     #hasPendingRead: boolean = false
-    #prevPickingEvent: PickingEvent
-    #prevOverTarget: Mesh
+    #prevPickingEvent: PickingEvent | null = null
+    #prevOverTarget: Mesh | null = null
     #videoMemorySize: number = 0
     #raycaster3D: Raycaster3D = new Raycaster3D();
     #raycaster2D: Raycaster2D = new Raycaster2D();
-    #readPixelBuffer: GPUBuffer;
+    #readPixelBuffer: GPUBuffer | null = null;
     #isReading: boolean = false;
-    #pickingPassDescriptor: GPURenderPassDescriptor
+    #pickingPassDescriptor: GPURenderPassDescriptor | null = null
     #pickingTable: Map<number, Mesh | InstancingMesh> = new Map();
 
     /**
@@ -144,7 +144,7 @@ class PickingManager extends RedGPUObject {
      * [KO] 피킹용 `GPUTexture`
      * [EN] `GPUTexture` for picking
      */
-    get pickingGPUTexture(): GPUTexture {
+    get pickingGPUTexture(): GPUTexture | null {
         return this.#pickingGPUTexture;
     }
 
@@ -156,7 +156,7 @@ class PickingManager extends RedGPUObject {
      * [KO] 피킹용 `GPUTextureView`
      * [EN] `GPUTextureView` for picking
      */
-    get pickingGPUTextureView(): GPUTextureView {
+    get pickingGPUTextureView(): GPUTextureView | null {
         return this.#pickingGPUTextureView;
     }
 
@@ -168,7 +168,7 @@ class PickingManager extends RedGPUObject {
      * [KO] 피킹 깊이용 `GPUTextureView`
      * [EN] `GPUTextureView` for picking depth
      */
-    get pickingDepthGPUTextureView(): GPUTextureView {
+    get pickingDepthGPUTextureView(): GPUTextureView | null {
         return this.#pickingDepthGPUTextureView;
     }
 
@@ -180,7 +180,7 @@ class PickingManager extends RedGPUObject {
      * [KO] `GPURenderPassDescriptor` 객체
      * [EN] `GPURenderPassDescriptor` object
      */
-    get pickingPassDescriptor(): GPURenderPassDescriptor {
+    get pickingPassDescriptor(): GPURenderPassDescriptor | null {
         return this.#pickingPassDescriptor;
     }
 
@@ -206,24 +206,28 @@ class PickingManager extends RedGPUObject {
                     gpuRenderInfo.pickingPipeline = gpuRenderInfo.vertexStructInfo.vertexEntries.includes('entryPointPickingVertex') ? createBasePipeline(target as Mesh, gpuRenderInfo.vertexShaderModule, gpuRenderInfo.vertexBindGroupLayout, PIPELINE_TYPE.PICKING) : null
                 }
             }
-            this.#pickingPassDescriptor = {
+            const pickingView = this.#pickingGPUTextureView;
+            const depthView = this.#pickingDepthGPUTextureView;
+            if (!pickingView || !depthView) return;
+            const pickingPassDescriptor: GPURenderPassDescriptor = {
                 label: `${view.name} Picking Render Pass`,
                 colorAttachments: [
                     {
-                        view: this.pickingGPUTextureView,
+                        view: pickingView,
                         clearValue: {r: 0.0, g: 0.0, b: 0.0, a: 0.0},
                         loadOp: GPU_LOAD_OP.CLEAR,
                         storeOp: GPU_STORE_OP.STORE
                     }
                 ],
                 depthStencilAttachment: {
-                    view: this.pickingDepthGPUTextureView,
+                    view: depthView,
                     depthClearValue: 1.0,
                     depthLoadOp: GPU_LOAD_OP.CLEAR,
                     depthStoreOp: GPU_STORE_OP.DISCARD,
                 },
             };
-            redGPUContext.commandEncoderManager.addMainRenderPass(this.pickingPassDescriptor, (viewPickingRenderPassEncoder) => {
+            this.#pickingPassDescriptor = pickingPassDescriptor;
+            redGPUContext.commandEncoderManager.addMainRenderPass(pickingPassDescriptor, (viewPickingRenderPassEncoder) => {
                 updateViewportAndScissor(view, viewPickingRenderPassEncoder, 'PICKING')
                 renderPickingLayer(view, viewPickingRenderPassEncoder)
             });
@@ -246,7 +250,7 @@ class PickingManager extends RedGPUObject {
     destroy() {
         if (this.#pickingGPUTexture) {
             this.#pickingGPUTexture.destroy()
-            this.#pickingDepthGPUTexture.destroy()
+            this.#pickingDepthGPUTexture?.destroy()
             this.#pickingGPUTexture = null
             this.#pickingGPUTextureView = null
             this.#pickingDepthGPUTexture = null
@@ -369,9 +373,13 @@ class PickingManager extends RedGPUObject {
             });
         }
 
+        const pickingTexture = this.#pickingGPUTexture;
+        const readBuffer = this.#readPixelBuffer;
+        if (!pickingTexture || !readBuffer) return;
+
         commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.MAIN, mainRenderEncoder => {
-            const textureView = {texture: this.#pickingGPUTexture, origin: {x: 0, y: 0, z: 0}};
-            const bufferView = {buffer: this.#readPixelBuffer, bytesPerRow: 256, rowsPerImage: 1};
+            const textureView = {texture: pickingTexture, origin: {x: 0, y: 0, z: 0}};
+            const bufferView = {buffer: readBuffer, bytesPerRow: 256, rowsPerImage: 1};
             const textureExtent = {width: 1, height: 1, depthOrArrayLayers: 1};
             mainRenderEncoder.copyTextureToBuffer(textureView, bufferView, textureExtent);
         });
@@ -379,8 +387,9 @@ class PickingManager extends RedGPUObject {
 
     #calcVideoMemory() {
         const texture = this.#pickingGPUTexture
-        if (!texture) return 0;
-        this.#videoMemorySize = calculateTextureByteSize(texture) + calculateTextureByteSize(this.#pickingDepthGPUTexture)
+        const depthTexture = this.#pickingDepthGPUTexture
+        if (!texture || !depthTexture) return 0;
+        this.#videoMemorySize = calculateTextureByteSize(texture) + calculateTextureByteSize(depthTexture)
     }
 
     #createTexture(label: string, format: GPUTextureFormat, usage: GPUTextureUsageFlags): GPUTexture {
@@ -406,7 +415,7 @@ class PickingManager extends RedGPUObject {
         return table;
     }
 
-    #createPickingEvent(uint32Color, mouseX, mouseY, tMesh, time, eventType, nativeEvent) {
+    #createPickingEvent(uint32Color: number, mouseX: number, mouseY: number, tMesh: Mesh | InstancingMesh | undefined, time: number, eventType: string, nativeEvent: MouseEvent | null) {
         const isView2D = Boolean((this.#view.rawCamera as any)?.isCamera2D);
         const raycaster = isView2D ? this.#raycaster2D : this.#raycaster3D;
         raycaster.setFromCamera(mouseX, mouseY, this.#view as any);
@@ -415,7 +424,7 @@ class PickingManager extends RedGPUObject {
             const intersects = raycaster.intersectObject(tMesh);
             hit = intersects[0];
         }
-        const pickingEvent = new PickingEvent(uint32Color, mouseX, mouseY, tMesh, time, eventType, nativeEvent, hit);
+        const pickingEvent = new PickingEvent(uint32Color, mouseX, mouseY, tMesh as Mesh, time, eventType, nativeEvent as MouseEvent, hit);
         if (!pickingEvent.ray) {
             pickingEvent.ray = raycaster.ray.clone();
         }
@@ -486,7 +495,7 @@ class PickingManager extends RedGPUObject {
     async #getUint32Color(buffer: GPUBuffer) {
         await buffer.mapAsync(GPUMapMode.READ);
         const dataView = new DataView(buffer.getMappedRange());
-        const isRgba = this.#pickingGPUTexture.format === 'rgba8unorm';
+        const isRgba = this.#pickingGPUTexture?.format === 'rgba8unorm';
         const r = dataView.getUint8(isRgba ? 0 : 2);
         const g = dataView.getUint8(1);
         const b = dataView.getUint8(isRgba ? 2 : 0);
@@ -495,7 +504,7 @@ class PickingManager extends RedGPUObject {
         return ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
     }
 
-    #fireEvent(type, e: PickingEvent) {
+    #fireEvent(type: string, e: PickingEvent) {
         if (e.target && e.target.parent && e.target.events?.[type]) {
             e.target.events[type](e)
         }

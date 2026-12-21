@@ -50,6 +50,7 @@ const parseIndicesInfo_GLTF = (accessorInfo: AccessorInfo_GLTF): Uint32Array => 
         }
     }
 
+    if (!bufferURIDataView) return result;
     let byteOffset = baseByteOffset;
     for (let i = 0; i < count; i++) {
         result[i] = bufferURIDataView[getMethod](byteOffset, true);

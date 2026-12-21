@@ -34,13 +34,13 @@ import SoftParticleRenderPass from "./SoftParticleRenderPass";
  * @category Renderer
  */
 class Renderer {
-    #finalRender: FinalRender
-    #debuggerRenderer: DebuggerRenderer = new DebuggerRenderer()
-    #gltfAnimationLooperManager: GltfAnimationLooperManager = new GltfAnimationLooperManager()
-    #softParticleRenderPass: SoftParticleRenderPass = new SoftParticleRenderPass()
-    #HD_render
+    #finalRender: FinalRender | null = null
+    #debuggerRenderer: DebuggerRenderer | null = new DebuggerRenderer()
+    #gltfAnimationLooperManager: GltfAnimationLooperManager | null = new GltfAnimationLooperManager()
+    #softParticleRenderPass: SoftParticleRenderPass | null = new SoftParticleRenderPass()
+    #HD_render: ((time: number) => void) | null = null
     #screenViews: View3D[] = []
-    #screenRenderPassDescriptors: GPURenderPassDescriptor[] = []
+    #screenRenderPassDescriptors: (GPURenderPassDescriptor | null)[] = []
     #pass2DescriptorCache: WeakMap<View3D, {
         viewName: string;
         descriptor: GPURenderPassDescriptor;
@@ -120,7 +120,7 @@ class Renderer {
      */
     stop(redGPUContext: RedGPUContext) {
         cancelAnimationFrame(redGPUContext.currentRequestAnimationFrame)
-        redGPUContext.currentRequestAnimationFrame = null
+        redGPUContext.currentRequestAnimationFrame = 0
         this.#HD_render = null
     }
 
@@ -199,7 +199,9 @@ class Renderer {
 
         view.syncRenderTargetSize(renderTarget);
         const {renderPassDescriptor} = this.renderView(view);
-        this.#finalRender.renderToTarget(redGPUContext, view, renderPassDescriptor, renderTarget);
+        if (renderPassDescriptor) {
+            this.#finalRender.renderToTarget(redGPUContext, view, renderPassDescriptor, renderTarget);
+        }
         view.renderViewStateData.commandBatchStats = commandEncoderManager.submitAll();
 
         if (!ownsTarget) {
@@ -224,7 +226,7 @@ class Renderer {
      * [EN] Generated render pass descriptor
      */
     renderView(view: View3D): {
-        renderPassDescriptor: GPURenderPassDescriptor
+        renderPassDescriptor: GPURenderPassDescriptor | null
     } {
         const {
             redGPUContext,
@@ -244,7 +246,7 @@ class Renderer {
             globalFragmentSSBO_BuiltIn,
             globalFragmentSSBO_PBR
         } = redGPUContext
-        let renderPassDescriptor: GPURenderPassDescriptor
+        let renderPassDescriptor: GPURenderPassDescriptor | null = null
 
         if (pixelRectObject.width && pixelRectObject.height) {
             const {scene} = view
@@ -330,7 +332,7 @@ class Renderer {
 
                 this.#renderPassViewBasicLayer(view, renderPassDescriptor)
                 this.#renderPassView2PathLayer(view, renderPassDescriptor, depthStencilAttachment)
-                this.#softParticleRenderPass.render(view, renderPassDescriptor, depthStencilAttachment)
+                this.#softParticleRenderPass?.render(view, renderPassDescriptor, depthStencilAttachment)
                 pickingManager.render(view)
             }
         } else if (!renderViewStateData.isDirect2DOverlay) {
@@ -348,13 +350,15 @@ class Renderer {
             }
         }
 
-        if (!renderViewStateData.isDirect2DOverlay) {
+        if (!renderViewStateData.isDirect2DOverlay && renderPassDescriptor) {
             const postEffectView = view.postEffectManager.render().textureView;
-            this.#debuggerRenderer.render(view, postEffectView);
-            (renderPassDescriptor.colorAttachments[0] as FinalRenderPassColorAttachment).postEffectView = postEffectView;
+            this.#debuggerRenderer?.render(view, postEffectView);
+            ((renderPassDescriptor.colorAttachments as FinalRenderPassColorAttachment[])[0]).postEffectView = postEffectView;
         }
 
-        processAnimationsAndSkinning(redGPUContext, renderViewStateData, this.#gltfAnimationLooperManager, view);
+        if (this.#gltfAnimationLooperManager) {
+            processAnimationsAndSkinning(redGPUContext, renderViewStateData, this.#gltfAnimationLooperManager, view);
+        }
 
         {
             globalVertexSSBO.flush()

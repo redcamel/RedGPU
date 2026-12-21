@@ -85,7 +85,8 @@ class FollowController extends AController {
                 if (this.#targetDistance < 0.1) this.#targetDistance = 0.1;
             },
         });
-        this.targetMesh = targetMesh || new Mesh(redGPUContext);
+        this.#targetMesh = targetMesh || new Mesh(redGPUContext);
+        this.targetMesh = this.#targetMesh;
         this.#targetMesh.setIgnoreFrustumCullingRecursively(true);
     }
 

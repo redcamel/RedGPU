@@ -53,20 +53,20 @@ class DOF extends AMultiPassPostEffect {
     #postFilterFgPass: DOFPostFilter;
     #compositePass: DOFComposite;
 
-    #persistentFocusTexture: GPUTexture = null;
-    #persistentFocusResult: IPostEffectResult = null;
-    #inactiveBindingResult: IPostEffectResult = null;
-    #copySrcInfo: { texture: GPUTexture } = {texture: null};
-    #copyDstInfo: { texture: GPUTexture } = {texture: null};
+    #persistentFocusTexture: GPUTexture | null = null;
+    #persistentFocusResult: IPostEffectResult | null = null;
+    #inactiveBindingResult: IPostEffectResult | null = null;
+    #copySrcInfo: { texture: GPUTexture } | null = null;
+    #copyDstInfo: { texture: GPUTexture } | null = null;
     #copyExtent: { width: number; height: number } = {width: 1, height: 1};
 
-    #persistentCoCTexture: GPUTexture = null;
-    #persistentCoCResult: IPostEffectResult = null;
+    #persistentCoCTexture: GPUTexture | null = null;
+    #persistentCoCResult: IPostEffectResult | null = null;
     #prevCoCHalfW: number = 0;
     #prevCoCHalfH: number = 0;
     #isCoCHistoryValid: boolean = false;
-    #copyCoCSrcInfo: { texture: GPUTexture } = {texture: null};
-    #copyCoCDstInfo: { texture: GPUTexture } = {texture: null};
+    #copyCoCSrcInfo: { texture: GPUTexture } | null = null;
+    #copyCoCDstInfo: { texture: GPUTexture } | null = null;
     #copyCoCExtent: { width: number; height: number } = {width: 1, height: 1};
 
     #focusDistance: number = DOF_CONFIG.DEFAULT_FOCUS_DISTANCE;
@@ -428,7 +428,8 @@ class DOF extends AMultiPassPostEffect {
                 : (this.#hasRenderedManualFocus ? DOF_CONFIG.AF_HISTORY_MODE.SEED_MANUAL : DOF_CONFIG.AF_HISTORY_MODE.NONE);
             this.#autoFocusPass.historyMode = historyMode;
             currFocusResult = this.#autoFocusPass.render(view, 1, 1, prevFocusResult);
-            this.#copySrcInfo.texture = currFocusResult.texture;
+            if (!this.#copySrcInfo) this.#copySrcInfo = {texture: currFocusResult.texture};
+            else this.#copySrcInfo.texture = currFocusResult.texture;
             this.commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.POST_PROCESS, this.#copyFocusStateCallback);
             this.#isAutoFocusHistoryValid = true;
             this.#hasRenderedManualFocus = false;
@@ -461,7 +462,8 @@ class DOF extends AMultiPassPostEffect {
         );
 
         if (isTAADispatched) {
-            this.#copyCoCSrcInfo.texture = cocMip0.texture;
+            if (!this.#copyCoCSrcInfo) this.#copyCoCSrcInfo = {texture: cocMip0.texture};
+            else this.#copyCoCSrcInfo.texture = cocMip0.texture;
             this.commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.POST_PROCESS, this.#copyCoCStateCallback);
             this.#isCoCHistoryValid = true;
         }
@@ -516,13 +518,13 @@ class DOF extends AMultiPassPostEffect {
     }
 
     #copyFocusStateCallback = (encoder: GPUCommandEncoder): void => {
-        if (this.#copySrcInfo.texture && this.#copyDstInfo.texture) {
+        if (this.#copySrcInfo && this.#copyDstInfo) {
             encoder.copyTextureToTexture(this.#copySrcInfo, this.#copyDstInfo, this.#copyExtent);
         }
     };
 
     #copyCoCStateCallback = (encoder: GPUCommandEncoder): void => {
-        if (this.#copyCoCSrcInfo.texture && this.#copyCoCDstInfo.texture) {
+        if (this.#copyCoCSrcInfo && this.#copyCoCDstInfo) {
             encoder.copyTextureToTexture(this.#copyCoCSrcInfo, this.#copyCoCDstInfo, this.#copyCoCExtent);
         }
     };
@@ -530,7 +532,7 @@ class DOF extends AMultiPassPostEffect {
     #getInactiveBindingResult(): IPostEffectResult {
         if (!this.#inactiveBindingResult) {
             this.#inactiveBindingResult = {
-                texture: null,
+                texture: this.#ensurePersistentFocusTexture().texture,
                 textureView: this.resourceManager.emptyBitmapTextureView
             };
         }
@@ -546,13 +548,14 @@ class DOF extends AMultiPassPostEffect {
                 usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
                 label: 'DOF_PersistentFocusState_1x1'
             });
-            const textureView = resourceManager.getGPUResourceBitmapTextureView(texture);
+            const textureView = resourceManager.getGPUResourceBitmapTextureView(texture) as GPUTextureView;
             this.#persistentFocusTexture = texture;
             this.#persistentFocusResult = {texture, textureView};
-            this.#copyDstInfo.texture = texture;
+            if (!this.#copyDstInfo) this.#copyDstInfo = {texture};
+            else this.#copyDstInfo.texture = texture;
             this.#isAutoFocusHistoryValid = false;
         }
-        return this.#persistentFocusResult;
+        return this.#persistentFocusResult as IPostEffectResult;
     }
 
     #ensurePersistentCoCTexture(halfW: number, halfH: number): IPostEffectResult {
@@ -567,17 +570,18 @@ class DOF extends AMultiPassPostEffect {
                 usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
                 label: `DOF_PersistentCoCMip0_${halfW}x${halfH}`
             });
-            const textureView = resourceManager.getGPUResourceBitmapTextureView(texture);
+            const textureView = resourceManager.getGPUResourceBitmapTextureView(texture) as GPUTextureView;
             this.#persistentCoCTexture = texture;
             this.#persistentCoCResult = {texture, textureView};
-            this.#copyCoCDstInfo.texture = texture;
+            if (!this.#copyCoCDstInfo) this.#copyCoCDstInfo = {texture};
+            else this.#copyCoCDstInfo.texture = texture;
             this.#copyCoCExtent.width = halfW;
             this.#copyCoCExtent.height = halfH;
             this.#prevCoCHalfW = halfW;
             this.#prevCoCHalfH = halfH;
             this.#isCoCHistoryValid = false;
         }
-        return this.#persistentCoCResult;
+        return this.#persistentCoCResult as IPostEffectResult;
     }
 
     #releasePersistentFocusTexture(): void {
@@ -585,8 +589,8 @@ class DOF extends AMultiPassPostEffect {
             this.redGPUContext.commandEncoderManager.addDeferredDestroy(this.#persistentFocusTexture);
             this.#persistentFocusTexture = null;
             this.#persistentFocusResult = null;
-            this.#copySrcInfo.texture = null;
-            this.#copyDstInfo.texture = null;
+            this.#copySrcInfo = null;
+            this.#copyDstInfo = null;
         }
         this.#isAutoFocusHistoryValid = false;
     }
@@ -596,8 +600,8 @@ class DOF extends AMultiPassPostEffect {
             this.redGPUContext.commandEncoderManager.addDeferredDestroy(this.#persistentCoCTexture);
             this.#persistentCoCTexture = null;
             this.#persistentCoCResult = null;
-            this.#copyCoCSrcInfo.texture = null;
-            this.#copyCoCDstInfo.texture = null;
+            this.#copyCoCSrcInfo = null;
+            this.#copyCoCDstInfo = null;
         }
         this.#prevCoCHalfW = 0;
         this.#prevCoCHalfH = 0;

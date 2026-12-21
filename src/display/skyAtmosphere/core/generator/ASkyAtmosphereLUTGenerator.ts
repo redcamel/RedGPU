@@ -17,8 +17,8 @@ import RedGPUObject from "../../../../base/RedGPUObject";
  * @category SkyAtmosphere
  */
 abstract class ASkyAtmosphereLUTGenerator extends RedGPUObject {
-    #sharedUniformBuffer: UniformBuffer;
-    #sampler: Sampler;
+    #sharedUniformBuffer: UniformBuffer | null;
+    #sampler: Sampler | null;
     #label: string;
     #computePassLabel: string;
     #width: number;
@@ -54,7 +54,7 @@ abstract class ASkyAtmosphereLUTGenerator extends RedGPUObject {
     constructor(
         redGPUContext: RedGPUContext,
         sharedUniformBuffer: UniformBuffer,
-        sampler: Sampler,
+        sampler: Sampler | null,
         label: string,
         width: number, height: number, depth: number = 1
     ) {
@@ -77,6 +77,9 @@ abstract class ASkyAtmosphereLUTGenerator extends RedGPUObject {
      * [EN] Shared uniform buffer
      */
     get sharedUniformBuffer(): UniformBuffer {
+        if (!this.#sharedUniformBuffer) {
+            throw new Error(`ASkyAtmosphereLUTGenerator(${this.#label}) has been destroyed.`);
+        }
         return this.#sharedUniformBuffer;
     }
 
@@ -89,6 +92,9 @@ abstract class ASkyAtmosphereLUTGenerator extends RedGPUObject {
      * [EN] Sampler instance
      */
     get sampler(): Sampler {
+        if (!this.#sampler) {
+            throw new Error(`ASkyAtmosphereLUTGenerator(${this.#label}) sampler is not available.`);
+        }
         return this.#sampler;
     }
 

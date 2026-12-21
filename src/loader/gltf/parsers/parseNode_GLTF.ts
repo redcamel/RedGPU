@@ -17,7 +17,7 @@ const parseChildren = (
     nodeInfo: Node,
     parseContext: GLTFParseContext
 ) => {
-    if ('children' in nodeInfo) {
+    if (nodeInfo.children) {
         const children = nodeInfo.children;
         const childCount = children.length;
         for (let i = 0; i < childCount; i++) {
@@ -66,11 +66,13 @@ const parseNode_GLTF = (
 ) => {
     const {redGPUContext} = gltfLoader;
     const {nodes: nodeData, meshes: meshData} = gltfData;
+    if (!nodeData) return;
     const nodeInfo = nodeData[nodeGlTfId];
+    if (!nodeInfo) return;
     const isVisible = resolveNodeVisibility(nodeInfo);
     const isSkinned = 'skin' in nodeInfo && nodeInfo.skin !== undefined;
 
-    if ('mesh' in nodeInfo && nodeInfo.mesh !== undefined) {
+    if ('mesh' in nodeInfo && nodeInfo.mesh !== undefined && meshData) {
         const meshGlTfId = nodeInfo.mesh;
         const meshes = parseMesh_GLTF(
             gltfLoader,
@@ -110,7 +112,7 @@ const parseNode_GLTF = (
         if (!targetGroup) {
             targetGroup = new Mesh(redGPUContext);
             parentMesh.addChild(targetGroup);
-            targetGroup['name'] = nodeInfo['name'];
+            if (nodeInfo['name']) targetGroup['name'] = nodeInfo['name'];
         }
         parseContext.nodeObjectMap.set(nodeGlTfId, targetGroup);
         targetGroup.visible = isVisible;

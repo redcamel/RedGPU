@@ -73,14 +73,14 @@ class CubeTexture extends ManagementResourceBase {
         baseArrayLayer: 0,
         arrayLayerCount: 6,
     }
-    #gpuTexture: GPUTexture
+    #gpuTexture: GPUTexture | null = null
     #srcList: string[]
-    #mipLevelCount: number
+    #mipLevelCount: number = 0
     #useMipmap: boolean
     #videoMemorySize: number = 0
     readonly #format: GPUTextureFormat
-    readonly #onLoad: (cubeTextureInstance: CubeTexture) => void;
-    readonly #onError: (error: Error) => void;
+    readonly #onLoad?: (cubeTextureInstance?: CubeTexture) => void;
+    readonly #onError?: (error: Error) => void;
 
     /**
      * [KO] `CubeTexture` 인스턴스 식별자입니다. 번들러 난독화 환경에서도 안전하게 타입을 판별합니다.
@@ -186,7 +186,7 @@ class CubeTexture extends ManagementResourceBase {
      * [EN] `GPUTexture` instance
      */
     get gpuTexture(): GPUTexture {
-        return this.#gpuTexture;
+        return this.#gpuTexture as GPUTexture;
     }
 
     /**
@@ -246,8 +246,8 @@ class CubeTexture extends ManagementResourceBase {
         this.#setGpuTexture(null);
         this.notifyUpdate(true)
         this.#unregisterResource()
-        this.#srcList = null
-        this.cacheKey = null
+        this.#srcList.length = 0
+        this.cacheKey = ''
         if (temp) {
             this.redGPUContext.commandEncoderManager.addDeferredDestroy(temp)
         }
@@ -296,10 +296,10 @@ class CubeTexture extends ManagementResourceBase {
     }
 
     #getParsedSrc(srcInfo?: CubeSrcInfo): string[] {
-        return srcInfo instanceof Array ? srcInfo : srcInfo?.srcList
+        return srcInfo instanceof Array ? srcInfo : (srcInfo?.srcList ?? [])
     }
 
-    #setGpuTexture(value: GPUTexture) {
+    #setGpuTexture(value: GPUTexture | null) {
         this.#gpuTexture = value;
         this.notifyUpdate();
     }
@@ -369,7 +369,7 @@ class CubeTexture extends ManagementResourceBase {
         } catch (error) {
             if (this.redGPUContext?.destroyed) return;
             console.error(error);
-            this.#onError?.(error)
+            this.#onError?.(error instanceof Error ? error : new Error(String(error)))
         }
     }
 }

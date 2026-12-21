@@ -60,11 +60,11 @@ export interface TextureArrayOptions {
  * @category Texture
  */
 class TextureArray extends ManagementResourceBase {
-    #gpuTexture: GPUTexture
+    #gpuTexture: GPUTexture | null = null
     #srcList: string[] = []
     #format: GPUTextureFormat
-    #onLoad: (textureInstance: TextureArray) => void;
-    #onError: (error: Error) => void;
+    #onLoad?: (textureInstance?: TextureArray) => void;
+    #onError?: (error: Error) => void;
     #width: number = 0;
     #height: number = 0;
     #mipLevelCount: number = 1;
@@ -148,7 +148,7 @@ class TextureArray extends ManagementResourceBase {
      * [EN] `GPUTexture` instance
      */
     get gpuTexture(): GPUTexture {
-        return this.#gpuTexture
+        return this.#gpuTexture as GPUTexture
     }
 
     /**
@@ -192,7 +192,7 @@ class TextureArray extends ManagementResourceBase {
         this.#gpuTexture = null as any;
         this.notifyUpdate(true);
         this.redGPUContext.resourceManager.unregisterManagementResource(this);
-        this.cacheKey = null;
+        this.cacheKey = '';
         this.#videoMemorySize = 0;
         if (temp) {
             this.redGPUContext.commandEncoderManager.addDeferredDestroy(temp);
@@ -222,8 +222,10 @@ class TextureArray extends ManagementResourceBase {
                 if (bitmap.width === this.#width && bitmap.height === this.#height) {
                     return Promise.resolve(bitmap);
                 }
-                ctx.clearRect(0, 0, this.#width, this.#height);
-                ctx.drawImage(bitmap, 0, 0, this.#width, this.#height);
+                if (ctx) {
+                    ctx.clearRect(0, 0, this.#width, this.#height);
+                    ctx.drawImage(bitmap, 0, 0, this.#width, this.#height);
+                }
                 return createImageBitmap(canvas);
             });
 

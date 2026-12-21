@@ -41,7 +41,7 @@ class FoliageInstanceBaker extends AScatterInstanceBaker {
     #uniformCPUBuffer: Float32Array;
     #uniformUintBuffer: Uint32Array;
 
-    #tasksGPUBuffer: GPUBuffer;
+    #tasksGPUBuffer: GPUBuffer | null;
     #tasksCPUBuffer: Uint32Array;
     #taskCapacity: number;
 
@@ -71,7 +71,7 @@ class FoliageInstanceBaker extends AScatterInstanceBaker {
         this.#tasksCPUBuffer = new Uint32Array(this.#taskCapacity * 4);
 
         this.initComputePipeline(computeShaderCode, label, 256);
-        this.#initTaskBuffer();
+        this.#tasksGPUBuffer = this.#initTaskBuffer();
     }
 
     /**
@@ -157,6 +157,7 @@ class FoliageInstanceBaker extends AScatterInstanceBaker {
         }
 
         const taskBytes = tOffset * 4;
+        if (!this.#tasksGPUBuffer) return;
         queue.writeBuffer(this.#tasksGPUBuffer, 0, tasksBuf.buffer, 0, taskBytes);
 
         const {
@@ -232,6 +233,7 @@ class FoliageInstanceBaker extends AScatterInstanceBaker {
         u32[34] = 0;
         u32[35] = 0;
 
+        if (!uniformGPUBuffer || !computePipeline) return;
         queue.writeBuffer(uniformGPUBuffer, 0, f32.buffer, 0, 144);
 
         const bindGroup = this.getOrCreateBindGroup(
@@ -265,21 +267,23 @@ class FoliageInstanceBaker extends AScatterInstanceBaker {
      * [EN] Releases the task buffer and GPU resources held by the baker.
      */
     override destroy(): void {
-        this.#tasksGPUBuffer.destroy();
+        this.#tasksGPUBuffer?.destroy();
         this.#tasksGPUBuffer = null;
         super.destroy();
     }
 
-    #initTaskBuffer(): void {
+    #initTaskBuffer(): GPUBuffer {
         const {gpuDevice} = this;
         const {STORAGE, COPY_DST} = GPUBufferUsage;
 
         this.#tasksGPUBuffer?.destroy();
-        this.#tasksGPUBuffer = gpuDevice.createBuffer({
+        const tasksGPUBuffer = gpuDevice.createBuffer({
             label: `${this.#label}_TasksGPUBuffer`,
             size: this.#taskCapacity * 16,
             usage: STORAGE | COPY_DST
         });
+        this.#tasksGPUBuffer = tasksGPUBuffer;
+        return tasksGPUBuffer;
     }
 
     #ensureTaskCapacity(required: number): void {
@@ -291,7 +295,7 @@ class FoliageInstanceBaker extends AScatterInstanceBaker {
         this.#tasksCPUBuffer = new Uint32Array(newCap * 4);
         this.#taskCapacity = newCap;
 
-        this.#initTaskBuffer();
+        this.#tasksGPUBuffer = this.#initTaskBuffer();
     }
 }
 

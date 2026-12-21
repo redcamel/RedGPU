@@ -81,6 +81,7 @@ class GrassCuller extends AScatterCuller {
 
         uf.set(frustumPlanesFlat, 4);
 
+        if (!this.#globalUniformBuffer || !bindGroupLayout) return;
         gpuDevice.queue.writeBuffer(this.#globalUniformBuffer, 0, this.#uniformArrayBuffer, 0, 112);
 
         const unifiedBG = megaBuffer.getOrCreateUnifiedCullingBindGroup(
@@ -98,7 +99,7 @@ class GrassCuller extends AScatterCuller {
      */
     override destroy(): void {
         super.destroy();
-        this.#globalUniformBuffer.destroy();
+        this.#globalUniformBuffer?.destroy();
         this.#globalUniformBuffer = null;
     }
 }

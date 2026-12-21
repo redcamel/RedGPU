@@ -21,10 +21,10 @@ import View3D from "../../../../view/View3D";
  * @category SkyAtmosphere
  */
 class AerialPerspectiveGenerator extends ASkyAtmosphereLUTGenerator {
-    #lutTexture: DirectCubeTexture;
-    #bindGroup: GPUBindGroup;
-    #pipeline: GPUComputePipeline;
-    #prevSystemBuffer: GPUBuffer;
+    #lutTexture: DirectCubeTexture | null;
+    #bindGroup: GPUBindGroup | null = null;
+    #pipeline: GPUComputePipeline | null;
+    #prevSystemBuffer: GPUBuffer | null = null;
 
     /**
      * [KO] AerialPerspectiveGenerator 인스턴스를 생성합니다.
@@ -42,7 +42,9 @@ class AerialPerspectiveGenerator extends ASkyAtmosphereLUTGenerator {
      */
     constructor(redGPUContext: RedGPUContext, sharedUniformBuffer: UniformBuffer, sampler: Sampler) {
         super(redGPUContext, sharedUniformBuffer, sampler, 'AerialPerspective_Gen', 32, 32, 32);
-        this.#init();
+        const {lutTexture, pipeline} = this.#init();
+        this.#lutTexture = lutTexture;
+        this.#pipeline = pipeline;
     }
 
     /**
@@ -54,6 +56,9 @@ class AerialPerspectiveGenerator extends ASkyAtmosphereLUTGenerator {
      * [EN] DirectCubeTexture instance
      */
     get lutTexture(): DirectCubeTexture {
+        if (!this.#lutTexture) {
+            throw new Error('AerialPerspectiveGenerator has been destroyed.');
+        }
         return this.#lutTexture;
     }
 
@@ -79,6 +84,7 @@ class AerialPerspectiveGenerator extends ASkyAtmosphereLUTGenerator {
             return;
         }
 
+        if (!this.#pipeline || !this.#lutTexture) return;
         if (!this.#bindGroup || this.#prevSystemBuffer !== systemBuffer) {
             this.#prevSystemBuffer = systemBuffer;
             this.#bindGroup = this.createBindGroup('SkyAtmosphere_AerialPerspective_BindGroup', this.#pipeline, [
@@ -106,12 +112,13 @@ class AerialPerspectiveGenerator extends ASkyAtmosphereLUTGenerator {
         this.#prevSystemBuffer = null;
     }
 
-    #init(): void {
+    #init() {
         const gpuTexture = this.createLUTTexture(true);
         const SHADER_INFO = this.resourceManager.wgslParser.parse('SkyAtmosphere_AerialPerspective_Generator', aerialPerspectiveShaderCode_wgsl);
 
-        this.#lutTexture = new DirectCubeTexture(this.redGPUContext, `SkyAtmosphere_AerialPerspective_LUTTexture_${createUUID()}`, gpuTexture);
-        this.#pipeline = this.createComputePipeline('SkyAtmosphere_AerialPerspective_Pipeline', SHADER_INFO.defaultSource);
+        const lutTexture = new DirectCubeTexture(this.redGPUContext, `SkyAtmosphere_AerialPerspective_LUTTexture_${createUUID()}`, gpuTexture);
+        const pipeline = this.createComputePipeline('SkyAtmosphere_AerialPerspective_Pipeline', SHADER_INFO.defaultSource);
+        return {lutTexture, pipeline};
     }
 }
 

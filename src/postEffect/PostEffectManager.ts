@@ -37,17 +37,17 @@ import {IPostEffectResult} from "./core/types";
 class PostEffectManager extends RedGPUObject {
     #view: View3D
     #postEffects: Array<ASingleComputePassPostEffect | ASingleRenderPassPostEffect | AMultiPassPostEffect> = []
-    #texturePool: PostEffectTexturePool
+    #texturePool: PostEffectTexturePool | null
 
     #prevWidth: number = 0
     #prevHeight: number = 0
-    #postEffectSystemUniformBuffer: UniformBuffer;
-    #postEffectSystemUniformBufferStructInfo;
+    #postEffectSystemUniformBuffer: UniformBuffer | null;
+    #postEffectSystemUniformBufferStructInfo: any;
     #videoMemorySize: number = 0
     #uniformData: ArrayBuffer
     #uniformDataF32: Float32Array
     #uniformDataU32: Uint32Array
-    #initialResult: IPostEffectResult = {texture: null as any, textureView: null as any};
+    #initialResult: IPostEffectResult | null = null;
     #projectionInfo: {
         projectionMatrix: mat4;
         projectionViewMatrix: mat4;
@@ -57,19 +57,19 @@ class PostEffectManager extends RedGPUObject {
         inverseProjectionViewMatrix: mat4;
         prevNoneJitterProjectionViewMatrix: mat4;
     } = {
-        projectionMatrix: null,
-        projectionViewMatrix: null,
-        noneJitterProjectionMatrix: null,
-        noneJitterProjectionViewMatrix: null,
-        inverseProjectionMatrix: null,
-        inverseProjectionViewMatrix: null,
-        prevNoneJitterProjectionViewMatrix: null
+        projectionMatrix: mat4.create(),
+        projectionViewMatrix: mat4.create(),
+        noneJitterProjectionMatrix: mat4.create(),
+        noneJitterProjectionViewMatrix: mat4.create(),
+        inverseProjectionMatrix: mat4.create(),
+        inverseProjectionViewMatrix: mat4.create(),
+        prevNoneJitterProjectionViewMatrix: mat4.create()
     };
 
     #gbufferBindGroupLayout: GPUBindGroupLayout;
-    #gbufferBindGroupSwap0: GPUBindGroup;
-    #gbufferBindGroupSwap1: GPUBindGroup;
-    #prevMsaaIdForGbuffer: string;
+    #gbufferBindGroupSwap0: GPUBindGroup | null = null;
+    #gbufferBindGroupSwap1: GPUBindGroup | null = null;
+    #prevMsaaIdForGbuffer: string = '';
     #destroyed: boolean = false
 
     /**
@@ -84,8 +84,17 @@ class PostEffectManager extends RedGPUObject {
         super(view.redGPUContext);
         this.#view = view;
         this.#texturePool = new PostEffectTexturePool(this.redGPUContext);
-        this.#init();
-        this.#initGBufferLayouts();
+        const {
+            postEffectSystemUniformBuffer,
+            uniformData,
+            uniformDataF32,
+            uniformDataU32,
+        } = this.#init();
+        this.#postEffectSystemUniformBuffer = postEffectSystemUniformBuffer;
+        this.#uniformData = uniformData;
+        this.#uniformDataF32 = uniformDataF32;
+        this.#uniformDataU32 = uniformDataU32;
+        this.#gbufferBindGroupLayout = this.#initGBufferLayouts();
     }
 
     /**
@@ -108,7 +117,7 @@ class PostEffectManager extends RedGPUObject {
      * [KO] 공유 G-Buffer `GPUBindGroup`
      * [EN] Shared G-Buffer `GPUBindGroup`
      */
-    get gbufferBindGroup(): GPUBindGroup {
+    get gbufferBindGroup(): GPUBindGroup | null {
         return this.#view.renderViewStateData.swapBufferIndex ? this.#gbufferBindGroupSwap1 : this.#gbufferBindGroupSwap0;
     }
 
@@ -121,6 +130,7 @@ class PostEffectManager extends RedGPUObject {
      * [EN] `PostEffectTexturePool` instance
      */
     get texturePool(): PostEffectTexturePool {
+        if (!this.#texturePool) throw new Error('PostEffectManager has been destroyed.');
         return this.#texturePool;
     }
 
@@ -133,6 +143,7 @@ class PostEffectManager extends RedGPUObject {
      * [EN] System `UniformBuffer` instance
      */
     get postEffectSystemUniformBuffer(): UniformBuffer {
+        if (!this.#postEffectSystemUniformBuffer) throw new Error('PostEffectManager has been destroyed.');
         return this.#postEffectSystemUniformBuffer;
     }
 
@@ -185,12 +196,12 @@ class PostEffectManager extends RedGPUObject {
         for (let i = 0, len = effects.length; i < len; i++) {
             effects[i].destroy();
         }
-        this.#postEffects = null
+        this.#postEffects.length = 0;
 
-        this.#texturePool.clear();
-        this.#texturePool = null
+        this.#texturePool?.clear();
+        this.#texturePool = null;
 
-        this.#postEffectSystemUniformBuffer.destroy()
+        this.#postEffectSystemUniformBuffer?.destroy()
         this.#postEffectSystemUniformBuffer = null
         this.#postEffectSystemUniformBufferStructInfo = null
 
@@ -289,7 +300,7 @@ class PostEffectManager extends RedGPUObject {
         let currentTextureView = this.#renderBuiltIn(this.#view, this.#prepareInitialSourceTexture(this.#view));
         currentTextureView = this.#renderLDRToScreen(this.#view, currentTextureView);
 
-        this.#texturePool.releaseAll();
+        this.#texturePool?.releaseAll();
 
         return currentTextureView;
     }
@@ -410,7 +421,7 @@ class PostEffectManager extends RedGPUObject {
             currentTextureView.texture &&
             currentTextureView.texture !== nextTextureView?.texture
         ) {
-            this.#texturePool.release(currentTextureView.texture);
+            this.#texturePool?.release(currentTextureView.texture);
         }
         return nextTextureView;
     }
@@ -419,7 +430,7 @@ class PostEffectManager extends RedGPUObject {
         const {resourceManager} = this.#view.redGPUContext;
         const sharedVisibility = GPUShaderStage.COMPUTE | GPUShaderStage.FRAGMENT;
 
-        this.#gbufferBindGroupLayout = resourceManager.createBindGroupLayout('POST_EFFECT_SHARED_GBUFFER_BGL', {
+        return resourceManager.createBindGroupLayout('POST_EFFECT_SHARED_GBUFFER_BGL', {
             label: 'PostEffect_Shared_GBuffer_BGL',
             entries: [
                 {
@@ -469,9 +480,9 @@ class PostEffectManager extends RedGPUObject {
 
             const basicSampler = resourceManager.basicSampler.gpuSampler;
             const systemUniformBuffer = {
-                buffer: this.#postEffectSystemUniformBuffer.gpuBuffer,
+                buffer: this.postEffectSystemUniformBuffer.gpuBuffer,
                 offset: 0,
-                size: this.#postEffectSystemUniformBuffer.size
+                size: this.postEffectSystemUniformBuffer.size
             };
 
             const layout = this.#gbufferBindGroupLayout;
@@ -519,6 +530,7 @@ class PostEffectManager extends RedGPUObject {
         } = this.#view;
         const {gpuDevice, antialiasingManager} = redGPUContext;
         const {viewMatrix} = rawCamera;
+        if (!this.#postEffectSystemUniformBuffer) return;
         const {gpuBuffer} = this.#postEffectSystemUniformBuffer;
         const {members} = this.#postEffectSystemUniformBufferStructInfo;
         const {camera, time, projection} = members;
@@ -538,7 +550,7 @@ class PostEffectManager extends RedGPUObject {
         projectionInfo.noneJitterProjectionMatrix = noneJitterProjectionMatrix;
         projectionInfo.noneJitterProjectionViewMatrix = noneJitterProjectionViewMatrix;
         projectionInfo.inverseProjectionMatrix = inverseProjectionMatrix;
-        projectionInfo.inverseProjectionViewMatrix = mat4.invert(temp3, projectionViewMatrix);
+        projectionInfo.inverseProjectionViewMatrix = mat4.invert(temp3, projectionViewMatrix) ?? temp3;
         projectionInfo.prevNoneJitterProjectionViewMatrix = antialiasingManager.useTAA ? this.#view.taa.prevNoneJitterProjectionViewMatrix : noneJitterProjectionViewMatrix;
 
         SystemUniformUpdater.updateProjection(
@@ -548,7 +560,7 @@ class PostEffectManager extends RedGPUObject {
             this.#uniformDataU32
         );
 
-        SystemUniformUpdater.updateSkyAtmosphere(skyAtmosphere, members, this.#uniformDataF32, this.#uniformDataU32);
+        SystemUniformUpdater.updateSkyAtmosphere(skyAtmosphere ?? undefined, members, this.#uniformDataF32, this.#uniformDataU32);
 
         writeSystemUniformScalar(members.preExposure, this.#uniformDataF32, this.#uniformDataU32, builtInEffectManager.getPreExposure());
         writeSystemUniformScalar(members.preExposureRatio, this.#uniformDataF32, this.#uniformDataU32, 1.0);
@@ -571,10 +583,16 @@ class PostEffectManager extends RedGPUObject {
         const UNIFORM_STRUCT = SHADER_INFO.uniforms.systemUniforms;
         const postEffectSystemUniformData = new ArrayBuffer(UNIFORM_STRUCT.arrayBufferByteLength)
         this.#postEffectSystemUniformBufferStructInfo = UNIFORM_STRUCT;
-        this.#postEffectSystemUniformBuffer = new UniformBuffer(redGPUContext, postEffectSystemUniformData, `${this.#view.name}_POST_EFFECT_SYSTEM_UNIFORM_BUFFER`);
-        this.#uniformData = new ArrayBuffer(this.#postEffectSystemUniformBufferStructInfo.endOffset)
-        this.#uniformDataF32 = new Float32Array(this.#uniformData)
-        this.#uniformDataU32 = new Uint32Array(this.#uniformData)
+        const postEffectSystemUniformBuffer = new UniformBuffer(redGPUContext, postEffectSystemUniformData, `${this.#view.name}_POST_EFFECT_SYSTEM_UNIFORM_BUFFER`);
+        const uniformData = new ArrayBuffer(this.#postEffectSystemUniformBufferStructInfo.endOffset)
+        const uniformDataF32 = new Float32Array(uniformData)
+        const uniformDataU32 = new Uint32Array(uniformData)
+        return {
+            postEffectSystemUniformBuffer,
+            uniformData,
+            uniformDataF32,
+            uniformDataU32,
+        };
     }
 
     #calcVideoMemory() {
@@ -599,7 +617,7 @@ class PostEffectManager extends RedGPUObject {
 
         const dimensionsChanged = width !== this.#prevWidth || height !== this.#prevHeight;
         if (dimensionsChanged) {
-            this.#texturePool.clear();
+            this.#texturePool?.clear();
             this.#prevWidth = width;
             this.#prevHeight = height;
         }
@@ -607,10 +625,18 @@ class PostEffectManager extends RedGPUObject {
             ? viewRenderTextureManager.getGBufferResolveTexture(GBUFFER_TYPE.COLOR)
             : viewRenderTextureManager.getGBufferTexture(GBUFFER_TYPE.COLOR);
 
-        this.#initialResult.texture = initialSourceTexture;
-        this.#initialResult.textureView = antialiasingManager.useMSAA
+        const initialTextureView = antialiasingManager.useMSAA
             ? viewRenderTextureManager.getGBufferResolveTextureView(GBUFFER_TYPE.COLOR)
             : viewRenderTextureManager.getGBufferTextureView(GBUFFER_TYPE.COLOR);
+        if (!this.#initialResult) {
+            this.#initialResult = {
+                texture: initialSourceTexture,
+                textureView: initialTextureView,
+            };
+        } else {
+            this.#initialResult.texture = initialSourceTexture;
+            this.#initialResult.textureView = initialTextureView;
+        }
 
         return this.#initialResult;
     }

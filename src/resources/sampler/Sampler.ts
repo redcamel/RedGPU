@@ -39,9 +39,9 @@ class Sampler extends ResourceBase {
     #magFilter: GPUFilterMode = GPU_FILTER_MODE.LINEAR
     #minFilter: GPUFilterMode = GPU_FILTER_MODE.LINEAR
     #mipmapFilter: GPUMipmapFilterMode = GPU_MIPMAP_FILTER_MODE.LINEAR
-    #addressModeU?: GPUAddressMode = GPU_ADDRESS_MODE.CLAMP_TO_EDGE
-    #addressModeV?: GPUAddressMode = GPU_ADDRESS_MODE.CLAMP_TO_EDGE;
-    #addressModeW?: GPUAddressMode = GPU_ADDRESS_MODE.REPEAT;
+    #addressModeU: GPUAddressMode = GPU_ADDRESS_MODE.CLAMP_TO_EDGE
+    #addressModeV: GPUAddressMode = GPU_ADDRESS_MODE.CLAMP_TO_EDGE;
+    #addressModeW: GPUAddressMode = GPU_ADDRESS_MODE.REPEAT;
     #lodMinClamp?: number;
     #lodMaxClamp?: number;
     #compare?: GPUCompareFunction;
@@ -70,7 +70,7 @@ class Sampler extends ResourceBase {
      */
     constructor(redGPUContext: RedGPUContext, options?: GPUSamplerDescriptor) {
         super(redGPUContext)
-        this.#updateSampler(options)
+        this.#gpuSampler = this.#updateSampler(options)
     }
 
     /**
@@ -294,6 +294,7 @@ class Sampler extends ResourceBase {
 
         this.#gpuSampler = this.redGPUContext.resourceManager.createSampler(descriptorKey, samplerOptions);
         this.#onGpuSamplerChanged();
+        return this.#gpuSampler;
     }
 }
 

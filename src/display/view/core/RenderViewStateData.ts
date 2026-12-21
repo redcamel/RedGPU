@@ -61,17 +61,17 @@ class RenderViewStateData {
      * [KO] 거리 기반 컬링 활성화 여부
      * [EN] Whether distance-based culling is enabled
      */
-    useDistanceCulling: boolean;
+    useDistanceCulling: boolean = false;
     /**
      * [KO] 거리 컬링 계산에 사용되는 임계 거리의 제곱값
      * [EN] Squared distance threshold used for distance culling calculations
      */
-    cullingDistanceSquared: number;
+    cullingDistanceSquared: number = 0;
     /**
      * [KO] 객체 컬링을 위한 거리 임계값
      * [EN] Distance threshold for culling objects
      */
-    distanceCulling: number;
+    distanceCulling: number = 0;
 
     /**
      * [KO] 현재 프레임의 렌더링 통계 결과
@@ -91,12 +91,12 @@ class RenderViewStateData {
      * [KO] 뷰 렌더링 시작 시점의 성능 타임스탬프 (ms)
      * [EN] Performance timestamp at the start of view rendering (ms)
      */
-    viewRenderStartTime: number;
+    viewRenderStartTime: number = 0;
     /**
      * [KO] 현재 프레임의 타임스탬프 (ms)
      * [EN] Timestamp of the current frame (ms)
      */
-    timestamp: number;
+    timestamp: number = 0;
     /**
      * [KO] 이전 물리 스텝 기준 타임스탬프 (ms)
      * [EN] Timestamp of the previous physics step (ms)
@@ -111,7 +111,7 @@ class RenderViewStateData {
      * [KO] 뷰 렌더링 CPU 기록에 소요된 시간 (ms)
      * [EN] Time taken for view render CPU recording (ms)
      */
-    viewRenderCPURecordingTime: number;
+    viewRenderCPURecordingTime: number = 0;
     /**
      * [KO] 현재 누적 렌더링 프레임 인덱스
      * [EN] Current accumulated rendering frame index
@@ -164,12 +164,12 @@ class RenderViewStateData {
      * [KO] 현재 뷰포트 크기 및 위치 정보
      * [EN] Current viewport size and position information
      */
-    viewportSize: ViewportSize;
+    viewportSize: ViewportSize = {x: 0, y: 0, width: 0, height: 0, pixelRectArray: [0, 0, 0, 0]};
     /**
      * [KO] 컨텍스트 내 뷰 인덱스
      * [EN] View index within the context
      */
-    viewIndex: number;
+    viewIndex: number = 0;
     /**
      * [KO] 더블 버퍼링용 스왑 버퍼 인덱스 (`0` 또는 `1`)
      * [EN] Swap buffer index for double buffering (`0` or `1`)
@@ -179,18 +179,18 @@ class RenderViewStateData {
      * [KO] 뷰 관련 렌더 텍스처가 사용 중인 총 비디오 메모리 크기 (바이트)
      * [EN] Total video memory size used by view-related render textures (bytes)
      */
-    usedVideoMemory: number;
+    usedVideoMemory: number = 0;
     /**
      * [KO] 현재 활성화된 GPU 렌더 패스 인코더
      * [EN] Currently active GPU render pass encoder
      */
-    currentRenderPassEncoder: GPURenderPassEncoder;
+    currentRenderPassEncoder: GPURenderPassEncoder | null = null;
 
     /**
      * [KO] 프러스텀 컬링용 6개 평면 배열
      * [EN] Array of 6 planes for frustum culling
      */
-    frustumPlanes: number[][];
+    frustumPlanes: number[][] | null = null;
     /**
      * [KO] GPU 업로드 및 고속 컬링용 1차원 평탄 프러스텀 평면 버퍼 (`Float32Array(24)`)
      * [EN] 1D flattened frustum planes buffer for GPU upload and fast culling (`Float32Array(24)`)
@@ -225,7 +225,7 @@ class RenderViewStateData {
      * [KO] 재질로부터 변경된 버텍스 유니폼 상태 맵
      * [EN] Map of vertex uniform states dirtied by materials
      */
-    dirtyVertexUniformFromMaterial = {};
+    dirtyVertexUniformFromMaterial: Record<string, boolean> = {};
     #lastCascadePVFlat: Float32Array = new Float32Array(64);
     #hasInitializedShadowFrustum: boolean = false;
 
@@ -252,12 +252,12 @@ class RenderViewStateData {
      * [KO] 프레임 내 처리할 스킨 메시 목록
      * [EN] List of skin meshes to process in the frame
      */
-    skinList = [];
+    skinList: any[] = [];
     /**
      * [KO] 프레임 내 처리할 애니메이션 목록
      * [EN] List of animations to process in the frame
      */
-    animationList = [];
+    animationList: any[] = [];
 
     /**
      * [KO] 현재 씬이 2D 카메라 모드인지 여부
@@ -371,7 +371,7 @@ class RenderViewStateData {
                 + postEffectManager.videoMemorySize
                 + pickingManager.videoMemorySize;
         } catch (e) {
-            throw new Error('Could not calculate texture size: ' + e.message);
+            throw new Error('Could not calculate texture size: ' + (e instanceof Error ? e.message : String(e)));
         }
         this.frustumPlanes = useFrustumCulling ? frustumPlanes : null;
         this.frustumPlanesFlat.set(view.frustumPlanesFlat);

@@ -144,13 +144,13 @@ const isPixelNeeded = (key: string) => !['lineHeight', 'fontWeight'].includes(ke
 class ATextField extends Mesh {
     #textureCvs: OffscreenCanvas | HTMLCanvasElement;
     #textureCtx: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
-    #svg: SVGSVGElement;
-    #htmlElement: HTMLDivElement;
+    #svg: SVGSVGElement | null;
+    #htmlElement: HTMLDivElement | null;
     #textureImg: HTMLImageElement;
-    #text: string
+    #text: string = ''
     #textureImgOnload: (width: number, height: number) => void
     #redGPUContext: RedGPUContext
-    #currentRequestAnimationFrame: number;
+    #currentRequestAnimationFrame: number = 0;
     #needsUpdate: boolean = false;
     #updateVersion: number = 0;
     #renderWidth: number = 1
@@ -186,14 +186,16 @@ class ATextField extends Mesh {
             this._material.diffuseTextureSampler = new Sampler(redGPUContext, {
                 minFilter: GPU_FILTER_MODE.NEAREST,
                 magFilter: GPU_FILTER_MODE.NEAREST,
-                mipmapFilter: null
+                mipmapFilter: undefined
             })
         }
         this.depthStencilState.depthWriteEnabled = false
-        this.#createCanvasAndContext();
-        this.#setHtmlElement()
-        this.#setSvgElement()
-        this.#setImgElement()
+        const {textureCvs, textureCtx} = this.#createCanvasAndContext();
+        this.#textureCvs = textureCvs;
+        this.#textureCtx = textureCtx;
+        this.#htmlElement = this.#setHtmlElement();
+        this.#svg = this.#setSvgElement();
+        this.#textureImg = this.#setImgElement();
         this.#setBasicStyle()
     }
 
@@ -213,10 +215,12 @@ class ATextField extends Mesh {
         if (this.#text === text) return
         this.#text = text
         const svg = this.#svg;
+        const htmlElement = this.#htmlElement;
+        if (!svg || !htmlElement) return;
         const htmlContainer = svg.querySelector('foreignObject div');
         const processedText = this.#processText(text)
-        this.#htmlElement.innerHTML = processedText;
-        htmlContainer.innerHTML = processedText;
+        htmlElement.innerHTML = processedText;
+        if (htmlContainer) htmlContainer.innerHTML = processedText;
         this.#needsUpdate = true;
         this.#updateVersion++;
     }
@@ -272,12 +276,15 @@ class ATextField extends Mesh {
     }
 
     #createCanvasAndContext() {
-        if (typeof OffscreenCanvas !== 'undefined') this.#textureCvs = new OffscreenCanvas(100, 100);
-        else this.#textureCvs = document.createElement('canvas');
-        this.#textureCtx = this.#textureCvs.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+        const textureCvs = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(100, 100) : document.createElement('canvas');
+        const textureCtx = textureCvs.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+        return {textureCvs, textureCtx};
     }
 
     #getRenderHtmlSize() {
+        if (!this.#htmlElement) {
+            return {width: 2, height: 2, extraTop: 3, extraRight: 3, extraBottom: 3, extraLeft: 3};
+        }
         const rect = this.#htmlElement.getBoundingClientRect();
         let extraLeft = 3, extraRight = 3, extraTop = 3, extraBottom = 3;
         const renderedWidth = rect.width + extraLeft + extraRight;
@@ -294,7 +301,9 @@ class ATextField extends Mesh {
 
     #setSvgToImg(requestVersion: number) {
         const svg = this.#svg;
+        if (!svg) return;
         const foreignObject = svg.querySelector('foreignObject');
+        if (!foreignObject) return;
         const {width, height, extraTop, extraRight, extraBottom, extraLeft} = this.#getRenderHtmlSize();
         foreignObject.setAttribute('width', width.toString());
         foreignObject.setAttribute('height', height.toString());
@@ -308,10 +317,10 @@ class ATextField extends Mesh {
         (this.#textureImg as any)._requestVersion = requestVersion;
     }
 
-    #setImgElement() {
-        this.#textureImg = new Image();
-        this.#textureImg.style.cssText = 'position:absolute;bottom:0px;left:0;'
-        this.#textureImg.onload = _ => {
+    #setImgElement(): HTMLImageElement {
+        const textureImg = new Image();
+        textureImg.style.cssText = 'position:absolute;bottom:0px;left:0;'
+        textureImg.onload = _ => {
             const requestVersion = (this.#textureImg as any)._requestVersion;
             if (requestVersion !== this.#updateVersion) {
                 if (this.#needsUpdate) this.#updateTexture();
@@ -372,9 +381,12 @@ class ATextField extends Mesh {
             if (this.#textureCvs instanceof OffscreenCanvas) {
                 this.#textureCvs.convertToBlob({type: 'image/png'}).then(callback);
             } else {
-                this.#textureCvs.toBlob(callback, 'image/png');
+                this.#textureCvs.toBlob((blob) => {
+                    if (blob) callback(blob);
+                }, 'image/png');
             }
         };
+        return textureImg;
     }
 
     #updateTexture() {
@@ -389,18 +401,21 @@ class ATextField extends Mesh {
     }
 
     #setStyle = (key: string, baseValue: number | string) => {
-        const svgDom: HTMLElement = this.#svg.querySelector('foreignObject > div')
+        if (!this.#svg || !this.#htmlElement) return;
+        const svgDom = this.#svg.querySelector('foreignObject > div') as HTMLElement | null;
+        if (!svgDom) return;
         const tStyle: any = svgDom.style;
         const tStyle2: any = this.#htmlElement.style;
         const internalKey = `_${key}`;
-        this[internalKey] = baseValue;
+        const self = this as Record<string, any>;
+        self[internalKey] = baseValue;
         Object.defineProperty(this, key, {
             get: () => {
-                return this[internalKey];
+                return self[internalKey];
             },
             set: (value: number | string) => {
-                const oldValue = this[internalKey];
-                this[internalKey] = value;
+                const oldValue = self[internalKey];
+                self[internalKey] = value;
                 const processedValue = (isValidNumber(value) && isPixelNeeded(key))
                     ? `${value}px`
                     : value;
@@ -413,17 +428,18 @@ class ATextField extends Mesh {
             },
             configurable: true
         });
-        this[key] = baseValue;
+        self[key] = baseValue;
     };
 
-    #setHtmlElement() {
-        this.#htmlElement = document.createElement('div')
-        this.#htmlElement.style.cssText = TEXT_CONTAINER_STYLE + ';position:absolute;top:200px;left:0;visibility:hidden;text-rendering:optimizeLegibility'
-        document.body.appendChild(this.#htmlElement)
+    #setHtmlElement(): HTMLDivElement {
+        const htmlElement = document.createElement('div');
+        htmlElement.style.cssText = TEXT_CONTAINER_STYLE + ';position:absolute;top:200px;left:0;visibility:hidden;text-rendering:optimizeLegibility';
+        document.body.appendChild(htmlElement);
+        return htmlElement;
     }
 
-    #setSvgElement() {
-        const svg = this.#svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    #setSvgElement(): SVGSVGElement {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('xmlns', "http://www.w3.org/2000/svg");
         svg.setAttribute('text-rendering', 'optimizeLegibility');
         svg.style.cssText = 'position:absolute;top:0px;left:0px;z-index:1;margin:0;padding:0;overflow:visible;background:transparent';
@@ -432,6 +448,7 @@ class ATextField extends Mesh {
             <foreignObject  width="100%" height="100%" style="margin:0;padding:0;" overflow="visible">
 			    <div xmlns="http://www.w3.org/1999/xhtml" style="${TEXT_CONTAINER_STYLE}"></div>
 			</foreignObject>`;
+        return svg;
     }
 
     #setBasicStyle() {

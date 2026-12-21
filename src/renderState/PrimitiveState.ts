@@ -41,7 +41,7 @@ class PrimitiveState {
     state: GPUPrimitiveState;
     #targetObject3D: Mesh;
     #topology: GPUPrimitiveTopology = GPU_PRIMITIVE_TOPOLOGY.TRIANGLE_LIST;
-    #stripIndexFormat: GPUIndexFormat;
+    #stripIndexFormat: GPUIndexFormat | undefined;
     #frontFace: GPUFrontFace = GPU_FRONT_FACE.CCW;
     #cullMode: GPUCullMode = GPU_CULL_MODE.BACK;
     #unclippedDepth: boolean = false;
@@ -56,7 +56,7 @@ class PrimitiveState {
      */
     constructor(targetObject3D: any) {
         this.#targetObject3D = targetObject3D;
-        this.#update();
+        this.state = this.#update();
     }
 
     /**
@@ -74,7 +74,7 @@ class PrimitiveState {
     set topology(value: GPUPrimitiveTopology) {
         if (validatePrimitiveTopology.includes(value)) {
             this.#topology = value;
-            this.#update();
+            this.state = this.#update();
         } else consoleAndThrowError(`Invalid value for topology. Received ${value}. Expected one of: ${validatePrimitiveTopology.join(", ")}`);
     }
 
@@ -86,14 +86,14 @@ class PrimitiveState {
      * [KO] 현재 설정된 `GPUIndexFormat` 값
      * [EN] Currently configured `GPUIndexFormat` value
      */
-    get stripIndexFormat(): GPUIndexFormat {
+    get stripIndexFormat(): GPUIndexFormat | undefined {
         return this.#stripIndexFormat;
     }
 
     set stripIndexFormat(format: GPUIndexFormat | undefined) {
         if (format === undefined || validateStripIndex.includes(format)) {
             this.#stripIndexFormat = format;
-            this.#update();
+            this.state = this.#update();
         } else consoleAndThrowError(`Invalid value for stripIndexFormat. Received ${format}. Expected one of: undefined, ${validateStripIndex.join(", ")}`);
     }
 
@@ -112,7 +112,7 @@ class PrimitiveState {
     set frontFace(face: GPUFrontFace) {
         if (validateFrontFaces.includes(face)) {
             this.#frontFace = face;
-            this.#update();
+            this.state = this.#update();
         } else consoleAndThrowError(`Invalid value for frontFace. Received ${face}. Expected one of: ${validateFrontFaces.join(", ")}`);
     }
 
@@ -131,7 +131,7 @@ class PrimitiveState {
     set cullMode(mode: GPUCullMode) {
         if (validateCullModes.includes(mode)) {
             this.#cullMode = mode;
-            this.#update();
+            this.state = this.#update();
         } else consoleAndThrowError(`Invalid value for cullMode. Received ${mode}. Expected one of: ${validateCullModes.join(", ")}`);
     }
 
@@ -150,7 +150,7 @@ class PrimitiveState {
     set unclippedDepth(state: boolean) {
         if (typeof state === 'boolean') {
             this.#unclippedDepth = state;
-            this.#update();
+            this.state = this.#update();
         } else consoleAndThrowError(`Invalid type for unclippedDepth. Received ${typeof state}. Expected type: boolean.`);
     }
 
@@ -163,6 +163,7 @@ class PrimitiveState {
             unclippedDepth: this.#unclippedDepth,
         };
         this.#targetObject3D.dirtyPipeline = true;
+        return this.state;
     }
 }
 

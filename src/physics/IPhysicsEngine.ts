@@ -123,7 +123,7 @@ export interface IPhysicsEngine {
      * [KO] 두 번째 충돌체의 핸들
      * [EN] Handle of the second collider
      */
-    onCollisionStarted: (handle1: number, handle2: number) => void;
+    onCollisionStarted: ((handle1: number, handle2: number) => void) | null;
     /**
      * [KO] 물리 월드의 중력 가속도 벡터
      * [EN] Gravity acceleration vector of the physics world

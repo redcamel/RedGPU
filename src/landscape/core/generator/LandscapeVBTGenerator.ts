@@ -45,8 +45,10 @@ class LandscapeVBTGenerator extends ALandscapeAtlasGenerator {
      */
     constructor(redGPUContext: RedGPUContext) {
         super(redGPUContext, 'VBT', 8);
-        this.#initComputeResources();
-        this.#initTileMipComputeResources();
+        const {uniformFloatArray, uniformUintArray} = this.#initComputeResources();
+        this.#uniformFloatArray = uniformFloatArray;
+        this.#uniformUintArray = uniformUintArray;
+        this.#mipUniformArray = this.#initTileMipComputeResources();
     }
 
     /**
@@ -263,13 +265,13 @@ class LandscapeVBTGenerator extends ALandscapeAtlasGenerator {
         return view;
     }
 
-    #initComputeResources(): void {
+    #initComputeResources() {
         const resourceManager = this.redGPUContext.resourceManager;
         const shaderInfo = resourceManager.wgslParser.parse('LandscapeVBTBakeComputeShaderModule', vbtBakeShaderCode);
         this.#vbtUniformByteLength = shaderInfo.uniforms.uniforms?.arrayBufferByteLength || 0;
 
-        this.#uniformFloatArray = new Float32Array(this.#vbtUniformByteLength / Float32Array.BYTES_PER_ELEMENT);
-        this.#uniformUintArray = new Uint32Array(this.#uniformFloatArray.buffer);
+        const uniformFloatArray = new Float32Array(this.#vbtUniformByteLength / Float32Array.BYTES_PER_ELEMENT);
+        const uniformUintArray = new Uint32Array(uniformFloatArray.buffer);
 
         const descriptor = getComputeBindGroupLayoutDescriptorFromShaderInfo(shaderInfo, 0);
 
@@ -279,16 +281,17 @@ class LandscapeVBTGenerator extends ALandscapeAtlasGenerator {
             descriptor.entries as GPUBindGroupLayoutEntry[],
             this.#vbtUniformByteLength
         );
+        return {uniformFloatArray, uniformUintArray};
     }
 
-    #initTileMipComputeResources(): void {
+    #initTileMipComputeResources(): Uint32Array {
         const {gpuDevice, resourceManager} = this.redGPUContext;
-        if (!gpuDevice) return;
+        if (!gpuDevice) return new Uint32Array(0);
 
         const mipShaderInfo = resourceManager.wgslParser.parse('Landscape_TileMipmap_ShaderModule', tileMipShaderCode);
         this.#tileMipUniformByteLength = mipShaderInfo.uniforms.params?.arrayBufferByteLength || 0;
 
-        this.#mipUniformArray = new Uint32Array(this.#tileMipUniformByteLength / Uint32Array.BYTES_PER_ELEMENT);
+        const mipUniformArray = new Uint32Array(this.#tileMipUniformByteLength / Uint32Array.BYTES_PER_ELEMENT);
 
         let shaderModule = resourceManager.getGPUShaderModule('Landscape_TileMipmap_ShaderModule');
         if (!shaderModule) {
@@ -318,6 +321,7 @@ class LandscapeVBTGenerator extends ALandscapeAtlasGenerator {
                 entryPoint: 'main'
             }
         });
+        return mipUniformArray;
     }
 
     #dispatchTileMipmaps(

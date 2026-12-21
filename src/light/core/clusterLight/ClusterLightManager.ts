@@ -28,14 +28,14 @@ const INV_FOUR_PI = 1.0 / (4.0 * Math.PI);
  */
 class ClusterLightManager extends RedGPUObject {
 
-    #view: View3D
-    #prevWidth: number = undefined
-    #prevHeight: number = undefined
+    #view: View3D | null
+    #prevWidth: number | undefined = undefined
+    #prevHeight: number | undefined = undefined
     #prevTotalLightCount: number = 0
-    #passClusterLightBound: PassClusterLightBound
-    #passClustersLight: PassClustersLight
-    #clusterLightsBuffer: GPUBuffer
-    #clusterLightsBufferData: Float32Array
+    #passClusterLightBound: PassClusterLightBound | null
+    #passClustersLight: PassClustersLight | null
+    #clusterLightsBuffer: GPUBuffer | null
+    #clusterLightsBufferData: Float32Array | null
 
     /**
      * [KO] ClusterLightManager 인스턴스를 초기화합니다.
@@ -58,8 +58,9 @@ class ClusterLightManager extends RedGPUObject {
             }
         )
 
-        this.#passClusterLightBound = new PassClusterLightBound(this.redGPUContext, this.#view)
-        this.#passClustersLight = new PassClustersLight(this.redGPUContext, this.#view, this.#passClusterLightBound)
+        const passClusterLightBound = new PassClusterLightBound(this.redGPUContext, view)
+        this.#passClusterLightBound = passClusterLightBound
+        this.#passClustersLight = new PassClustersLight(this.redGPUContext, view, passClusterLightBound)
     }
 
     /**
@@ -71,6 +72,9 @@ class ClusterLightManager extends RedGPUObject {
      * [EN] `PassClusterLightBound` instance
      */
     get passClusterLightBound(): PassClusterLightBound {
+        if (!this.#passClusterLightBound) {
+            throw new Error('ClusterLightManager has been destroyed.');
+        }
         return this.#passClusterLightBound;
     }
 
@@ -83,6 +87,9 @@ class ClusterLightManager extends RedGPUObject {
      * [EN] `PassClustersLight` instance
      */
     get passClustersLight(): PassClustersLight {
+        if (!this.#passClustersLight) {
+            throw new Error('ClusterLightManager has been destroyed.');
+        }
         return this.#passClustersLight;
     }
 
@@ -95,6 +102,9 @@ class ClusterLightManager extends RedGPUObject {
      * [EN] Cluster light `GPUBuffer`
      */
     get clusterLightsBuffer(): GPUBuffer {
+        if (!this.#clusterLightsBuffer) {
+            throw new Error('ClusterLightManager has been destroyed.');
+        }
         return this.#clusterLightsBuffer;
     }
 
@@ -103,7 +113,13 @@ class ClusterLightManager extends RedGPUObject {
      * [EN] Uploads `PointLight` and `SpotLight` data from the scene to the GPU buffer and executes the clustered lighting compute passes.
      */
     updateClusterLights() {
-        const {scene, pixelRectArray} = this.#view
+        const view = this.#view
+        const passClusterLightBound = this.#passClusterLightBound
+        const passClustersLight = this.#passClustersLight
+        const clusterLightsBuffer = this.#clusterLightsBuffer
+        const clusterLightsBufferData = this.#clusterLightsBufferData
+        if (!view || !passClusterLightBound || !passClustersLight || !clusterLightsBuffer || !clusterLightsBufferData) return
+        const {scene, pixelRectArray} = view
         if (!scene) return
 
         const {pointLights, spotLights} = scene.lightManager
@@ -115,13 +131,13 @@ class ClusterLightManager extends RedGPUObject {
         const width = pixelRectArray[2]
         const height = pixelRectArray[3]
 
-        if (!this.#view.systemUniform_Vertex_UniformBindGroup || width === 0 || height === 0) return
+        if (!view.systemUniform_Vertex_UniformBindGroup || width === 0 || height === 0) return
 
         this.#prevTotalLightCount = totalLightNum
 
         const dirtyPixelSize = this.#prevWidth === undefined || this.#prevHeight === undefined || this.#prevWidth !== width || this.#prevHeight !== height
         if (dirtyPixelSize) {
-            this.#passClusterLightBound.render()
+            passClusterLightBound.render()
             this.#prevWidth = width
             this.#prevHeight = height
         }
@@ -132,7 +148,7 @@ class ClusterLightManager extends RedGPUObject {
                 const tLight = pointLights[i]
                 const stride = 16
                 const offset = 4 + stride * i
-                this.#clusterLightsBufferData.set(
+                clusterLightsBufferData.set(
                     [
                         ...tLight.position, tLight.radius,
                         ...tLight.color.rgbNormalLinear, tLight.intensityMultiplier * tLight.lumen * INV_FOUR_PI, 0
@@ -151,7 +167,7 @@ class ClusterLightManager extends RedGPUObject {
             while (i--) {
                 const tLight = spotLights[i]
                 const offset = 4 + stride * i + prevOffset;
-                this.#clusterLightsBufferData.set(
+                clusterLightsBufferData.set(
                     [
                         ...tLight.position, tLight.radius,
                         ...tLight.color.rgbNormalLinear, tLight.intensityMultiplier * tLight.lumen * INV_FOUR_PI, 1, ...tLight.direction, tLight.outerCutoff, tLight.innerCutoff
@@ -163,12 +179,12 @@ class ClusterLightManager extends RedGPUObject {
                 }
             }
         }
-        this.#clusterLightsBufferData.set(
+        clusterLightsBufferData.set(
             [pointLightNum, spotLightNum, 0, 0],
             0,
         )
-        this.gpuDevice.queue.writeBuffer(this.#clusterLightsBuffer, 0, this.#clusterLightsBufferData as BufferSource);
-        this.#passClustersLight.render()
+        this.gpuDevice.queue.writeBuffer(clusterLightsBuffer, 0, clusterLightsBufferData as BufferSource);
+        passClustersLight.render()
     }
 
     /**

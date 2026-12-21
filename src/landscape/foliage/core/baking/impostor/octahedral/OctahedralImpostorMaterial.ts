@@ -118,13 +118,13 @@ class OctahedralImpostorMaterial extends AUVTransformBaseMaterial {
         if (name) this.name = name;
         const {resourceManager} = redGPUContext;
         const {basicSampler} = resourceManager;
-        this.baseColorTexture = baseColorTexture;
+        if (baseColorTexture) this.baseColorTexture = baseColorTexture;
         this.baseColorTextureSampler = basicSampler;
 
-        this.normalTexture = normalTexture;
+        if (normalTexture) this.normalTexture = normalTexture;
         this.normalTextureSampler = basicSampler;
 
-        this.packedORMTexture = packedORMTexture;
+        if (packedORMTexture) this.packedORMTexture = packedORMTexture;
 
         this.useCutOff = true;
         this.cutOff = 0.3333;

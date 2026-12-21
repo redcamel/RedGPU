@@ -149,6 +149,7 @@ const processAnimationsAndSkinning = (
                 );
             }
 
+            if (!skinInfo.uniformBuffer || !skinInfo.computePipeline) continue;
             const invertNodeGlobalTransformOffset = 16 + (skinInfo.joints.length * 16) + (skinInfo.joints.length * 64) + 16 + (Math.ceil(skinInfo.usedJoints.length / 4) * 16);
             gpuDevice.queue.writeBuffer(
                 skinInfo.uniformBuffer,
@@ -165,6 +166,7 @@ const processAnimationsAndSkinning = (
                 )
             }
 
+            if (!skinInfo.bindGroup) continue;
             passEncoder.setPipeline(skinInfo.computePipeline);
             passEncoder.setBindGroup(1, skinInfo.bindGroup);
             passEncoder.dispatchWorkgroups(Math.ceil(mesh.geometry.vertexBuffer.vertexCount / skinInfo.WORK_SIZE));

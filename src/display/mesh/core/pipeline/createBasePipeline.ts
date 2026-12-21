@@ -114,7 +114,7 @@ const createBasePipeline = (
                     ...mesh.depthStencilState.state,
                     depthWriteEnabled: true,
                     depthCompare: GPU_COMPARE_FUNCTION.LESS_EQUAL,
-                }
+                } as GPUDepthStencilState
             }
             break
         case PIPELINE_TYPE.DIRECT_2D_OVERLAY : {
@@ -143,7 +143,7 @@ const createBasePipeline = (
         }
         default :
             pipelineDescriptor.fragment = material_gpuRenderInfo.fragmentState
-            pipelineDescriptor.depthStencil = mesh.depthStencilState.state
+            pipelineDescriptor.depthStencil = mesh.depthStencilState.state as GPUDepthStencilState
             pipelineDescriptor.multisample = {
                 count: mesh.material.isDebuggerMaterial ? 1 : (redGPUContext.antialiasingManager.useMSAA ? 4 : 1),
             }

@@ -336,6 +336,7 @@ class GrassRenderer extends AScatterRenderer<MainBundleCacheEntry> {
             if (!alloc || alloc.nearSlots.length === 0) continue;
 
             const {vertexBuffer, indexBuffer} = geometry as Geometry;
+            if (!indexBuffer) continue;
 
             this.dynamicOffsetArray[0] = slotIndex * 256;
             bundleEncoder.setBindGroup(1, unifiedGroup1, this.dynamicOffsetArray, 0, 1);
@@ -367,6 +368,7 @@ class GrassRenderer extends AScatterRenderer<MainBundleCacheEntry> {
             if (!alloc || alloc.farSlots.length === 0) continue;
 
             const {vertexBuffer, indexBuffer} = geometry as Geometry;
+            if (!indexBuffer) continue;
 
             this.dynamicOffsetArray[0] = slotIndex * 256;
             bundleEncoder.setBindGroup(1, unifiedGroup1, this.dynamicOffsetArray, 0, 1);
@@ -428,6 +430,7 @@ class GrassRenderer extends AScatterRenderer<MainBundleCacheEntry> {
             if (!alloc || alloc.nearSlots.length === 0) continue;
 
             const {vertexBuffer, indexBuffer} = geometry as Geometry;
+            if (!indexBuffer) continue;
 
             this.dynamicOffsetArray[0] = slotIndex * 256;
             bundleEncoder.setBindGroup(1, unifiedGroup1, this.dynamicOffsetArray, 0, 1);

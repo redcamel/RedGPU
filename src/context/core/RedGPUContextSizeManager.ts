@@ -87,7 +87,7 @@ class RedGPUContextSizeManager extends RedGPUObject {
     #width: number | string
     #height: number | string
     #pixelRectArray: [number, number, number, number] = [0, 0, 0, 0]
-    #htmlCanvas: HTMLCanvasElement
+    #htmlCanvas: HTMLCanvasElement | null
     #renderScale: number = 1
 
     /**
@@ -202,8 +202,12 @@ class RedGPUContextSizeManager extends RedGPUObject {
      * [EN] Position and dimension information of the parent DOM element
      */
     get parentDomRect(): ParentRect {
-        const parent = this.#htmlCanvas.parentElement;
-        const canvasRect = this.#htmlCanvas.getBoundingClientRect();
+        const htmlCanvas = this.#htmlCanvas;
+        if (!htmlCanvas) {
+            return {x: 0, y: 0, width: 0, height: 0};
+        }
+        const parent = htmlCanvas.parentElement;
+        const canvasRect = htmlCanvas.getBoundingClientRect();
 
         if (!parent || parent === document.body || parent === document.documentElement) {
             return {
@@ -312,7 +316,7 @@ class RedGPUContextSizeManager extends RedGPUObject {
      * [KO] 픽셀 단위로 환산된 숫자 값
      * [EN] Calculated value in pixels
      */
-    static getPixelDimension(parentRect: ParentRect, key: string, value: string | number): number {
+    static getPixelDimension(parentRect: ParentRect, key: 'x' | 'y' | 'width' | 'height', value: string | number): number {
         return typeof value === 'number' ? value : RedGPUContextSizeManager.calculateSizeFromString(parentRect, key, value);
     }
 
@@ -338,7 +342,7 @@ class RedGPUContextSizeManager extends RedGPUObject {
         y: number,
         width: number,
         height: number
-    }, key: string, value: string) {
+    }, key: 'x' | 'y' | 'width' | 'height', value: string) {
         if (value.includes('%')) {
             return Math.round(rect[key] * (+value.replace('%', '')) / 100)
         } else {
@@ -379,11 +383,13 @@ class RedGPUContextSizeManager extends RedGPUObject {
         const targetPixelW = Math.max(1, Math.floor(tW * this.#renderScale * dpr));
         const targetPixelH = Math.max(1, Math.floor(tH * this.#renderScale * dpr));
 
+        const htmlCanvas = this.#htmlCanvas;
+        if (!htmlCanvas) return;
         if (
             this.#pixelRectArray[2] === targetPixelW &&
             this.#pixelRectArray[3] === targetPixelH &&
-            Math.abs(parseFloat(this.#htmlCanvas.style.width) - tW) < 0.1 &&
-            Math.abs(parseFloat(this.#htmlCanvas.style.height) - tH) < 0.1
+            Math.abs(parseFloat(htmlCanvas.style.width) - tW) < 0.1 &&
+            Math.abs(parseFloat(htmlCanvas.style.height) - tH) < 0.1
         ) return;
 
         this.#changeCanvasStyles(tW, tH);
@@ -413,6 +419,7 @@ class RedGPUContextSizeManager extends RedGPUObject {
 
     #changeCanvasStyles(width: number, height: number): void {
         const cvs = this.#htmlCanvas
+        if (!cvs) return;
         const {style} = cvs
         cvs.width = Math.max(1, width * this.#renderScale * window.devicePixelRatio);
         cvs.height = Math.max(1, height * this.#renderScale * window.devicePixelRatio);

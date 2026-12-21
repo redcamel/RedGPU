@@ -27,7 +27,7 @@ class Raycaster2D {
      */
     readonly ray: Ray;
 
-    #view: View2D;
+    #view: View2D | null = null;
     #ndcPoint: vec3 = vec3.create();
     #tempMat4 = mat4.create();
     #tempMat4_2 = mat4.create();
@@ -137,6 +137,7 @@ class Raycaster2D {
     #intersectObject(mesh: Mesh, recursive: boolean, intersects: RayIntersectResult[]): void {
         if (mesh.geometry) {
             const view = this.#view;
+            if (!view) return;
             const projectionMatrix = view.projectionMatrix;
             const viewMatrix = view.rawCamera.viewMatrix;
 
@@ -167,6 +168,7 @@ class Raycaster2D {
 
                 if (isHit) {
                     const invProjView = mat4.invert(mat4.create(), mat4.multiply(mat4.create(), projectionMatrix, viewMatrix));
+                    if (!invProjView) return;
                     const worldPoint = vec3.transformMat4(vec3.create(), this.#ndcPoint, invProjView);
 
                     const faceIndex = (localPoint[0] / width) > (localPoint[1] / height) ? 1 : 0;

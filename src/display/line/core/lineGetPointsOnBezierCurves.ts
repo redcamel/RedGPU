@@ -85,7 +85,7 @@ const getPointsOnBezierCurveWithSplitting = (
  * @category Line
  */
 const lineGetPointsOnBezierCurves = (points: LinePoint[], tolerance: number) => {
-    let newPoints = [];
+    let newPoints: LinePoint[] = [];
     const safeTolerance = Math.max(tolerance, MIN_TOLERANCE);
     let numSegments = (points.length - 1) / 3;
     numSegments = Math.floor(numSegments);

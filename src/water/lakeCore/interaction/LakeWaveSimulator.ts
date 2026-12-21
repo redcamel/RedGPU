@@ -58,8 +58,8 @@ class LakeWaveSimulator extends RedGPUObject {
     #waveBufferBView: GPUTextureView;
     #uniformBuffer: GPUBuffer;
     #pipeline: GPUComputePipeline;
-    #bindGroupA: GPUBindGroup;
-    #bindGroupB: GPUBindGroup;
+    #bindGroupA: GPUBindGroup | null = null;
+    #bindGroupB: GPUBindGroup | null = null;
     #isBufferAPrimary: boolean = true;
     #uniformData: Float32Array = new Float32Array(8);
     #computePassDescriptor: GPUComputePassDescriptor = {
@@ -84,8 +84,26 @@ class LakeWaveSimulator extends RedGPUObject {
         this.textureSize = textureSize;
         this.#workgroups = Math.ceil(textureSize / 16);
 
-        this.#createTextures();
-        this.#createPipeline();
+        const {
+            waveBufferA,
+            waveBufferAView,
+            waveBufferB,
+            waveBufferBView,
+            rippleNormalTexture,
+            rippleNormalTextureView,
+            clearPassDescriptor,
+        } = this.#createTextures();
+        this.#waveBufferA = waveBufferA;
+        this.#waveBufferAView = waveBufferAView;
+        this.#waveBufferB = waveBufferB;
+        this.#waveBufferBView = waveBufferBView;
+        this.rippleNormalTexture = rippleNormalTexture;
+        this.rippleNormalTextureView = rippleNormalTextureView;
+        this.#clearPassDescriptor = clearPassDescriptor;
+
+        const {uniformBuffer, pipeline} = this.#createPipeline();
+        this.#uniformBuffer = uniformBuffer;
+        this.#pipeline = pipeline;
     }
 
     /**
@@ -152,7 +170,7 @@ class LakeWaveSimulator extends RedGPUObject {
         this.#uniformData[5] = 0;
         this.#uniformData[6] = 0;
         this.#uniformData[7] = 0;
-        gpuDevice.queue.writeBuffer(this.#uniformBuffer, 0, this.#uniformData as unknown as BufferSource);
+        gpuDevice.queue.writeBuffer(this.#uniformBuffer, 0, this.#uniformData.buffer, this.#uniformData.byteOffset, this.#uniformData.byteLength);
 
         const passEncoder = commandEncoder.beginComputePass(this.#computePassDescriptor);
 
@@ -191,7 +209,7 @@ class LakeWaveSimulator extends RedGPUObject {
         if (this.#uniformBuffer) this.#uniformBuffer.destroy();
     }
 
-    #createTextures(): void {
+    #createTextures() {
         const {gpuDevice} = this;
 
         const createStorageTexture = (label: string) => {
@@ -203,31 +221,31 @@ class LakeWaveSimulator extends RedGPUObject {
             });
         };
 
-        this.#waveBufferA = createStorageTexture('LakeWave_BufferA');
-        this.#waveBufferAView = this.#waveBufferA.createView();
+        const waveBufferA = createStorageTexture('LakeWave_BufferA');
+        const waveBufferAView = waveBufferA.createView();
 
-        this.#waveBufferB = createStorageTexture('LakeWave_BufferB');
-        this.#waveBufferBView = this.#waveBufferB.createView();
+        const waveBufferB = createStorageTexture('LakeWave_BufferB');
+        const waveBufferBView = waveBufferB.createView();
 
-        this.rippleNormalTexture = createStorageTexture('LakeWave_RippleNormalTexture');
-        this.rippleNormalTextureView = this.rippleNormalTexture.createView();
+        const rippleNormalTexture = createStorageTexture('LakeWave_RippleNormalTexture');
+        const rippleNormalTextureView = rippleNormalTexture.createView();
 
-        this.#clearPassDescriptor = {
+        const clearPassDescriptor: GPURenderPassDescriptor = {
             colorAttachments: [
                 {
-                    view: this.#waveBufferAView,
+                    view: waveBufferAView,
                     clearValue: {r: 0, g: 0, b: 0, a: 0},
                     loadOp: GPU_LOAD_OP.CLEAR,
                     storeOp: GPU_STORE_OP.STORE
                 },
                 {
-                    view: this.#waveBufferBView,
+                    view: waveBufferBView,
                     clearValue: {r: 0, g: 0, b: 0, a: 0},
                     loadOp: GPU_LOAD_OP.CLEAR,
                     storeOp: GPU_STORE_OP.STORE
                 },
                 {
-                    view: this.rippleNormalTextureView,
+                    view: rippleNormalTextureView,
                     clearValue: {r: 0, g: 0, b: 0, a: 0},
                     loadOp: GPU_LOAD_OP.CLEAR,
                     storeOp: GPU_STORE_OP.STORE
@@ -235,9 +253,18 @@ class LakeWaveSimulator extends RedGPUObject {
             ],
             label: 'LakeWave_ClearPass'
         };
+        return {
+            waveBufferA,
+            waveBufferAView,
+            waveBufferB,
+            waveBufferBView,
+            rippleNormalTexture,
+            rippleNormalTextureView,
+            clearPassDescriptor,
+        };
     }
 
-    #createPipeline(): void {
+    #createPipeline() {
         const {gpuDevice} = this;
 
         const shaderModule = gpuDevice.createShaderModule({
@@ -245,7 +272,7 @@ class LakeWaveSimulator extends RedGPUObject {
             label: 'LakeWaveSimulationShader'
         });
 
-        this.#uniformBuffer = gpuDevice.createBuffer({
+        const uniformBuffer = gpuDevice.createBuffer({
             size: 32,
             usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
             label: 'LakeWave_SimUniformBuffer'
@@ -293,7 +320,7 @@ class LakeWaveSimulator extends RedGPUObject {
             label: 'LakeWave_ComputePipelineLayout'
         });
 
-        this.#pipeline = gpuDevice.createComputePipeline({
+        const pipeline = gpuDevice.createComputePipeline({
             layout: pipelineLayout,
             compute: {
                 module: shaderModule,
@@ -301,6 +328,7 @@ class LakeWaveSimulator extends RedGPUObject {
             },
             label: 'LakeWave_ComputePipeline'
         });
+        return {uniformBuffer, pipeline};
     }
 }
 

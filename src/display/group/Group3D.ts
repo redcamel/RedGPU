@@ -36,7 +36,7 @@ class Group3D extends Object3DContainer {
      */
     localMatrix = mat4.create()
 
-    #parent: Object3DContainer
+    #parent: Object3DContainer | null = null
     #x: number = 0
     #z: number = 0
     #y: number = 0
@@ -100,11 +100,11 @@ class Group3D extends Object3DContainer {
      * [KO] 부모 컨테이너 객체
      * [EN] Parent container object
      */
-    get parent(): Object3DContainer {
+    get parent(): Object3DContainer | null {
         return this.#parent;
     }
 
-    set parent(value: Object3DContainer) {
+    set parent(value: Object3DContainer | null) {
         this.#parent = value;
     }
 

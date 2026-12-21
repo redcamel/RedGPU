@@ -382,7 +382,7 @@ class GrassMegaBuffer extends AScatterMegaBuffer {
         const culledCapacity = capacity * 2;
         const culledByteSize = culledCapacity * strideBytes;
 
-        this.culledGPUBuffer.destroy();
+        this.culledGPUBuffer?.destroy();
         this.culledGPUBuffer = gpuDevice.createBuffer({
             label: 'GrassMegaBuffer_CulledInstances',
             size: culledByteSize,

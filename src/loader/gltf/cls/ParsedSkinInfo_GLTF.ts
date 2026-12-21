@@ -32,37 +32,37 @@ class ParsedSkinInfo_GLTF {
      * [KO] 각 조인트의 역바인드 행렬(`Float32Array`) 배열
      * [EN] Array of inverse bind matrices (`Float32Array`) for each joint
      */
-    inverseBindMatrices: Float32Array[]
+    inverseBindMatrices: Float32Array[] | null = null
     /**
      * [KO] 스켈레톤 루트 메쉬
      * [EN] Skeleton root mesh
      */
-    skeletonMesh: Mesh
+    skeletonMesh: Mesh | null
     /**
      * [KO] 정점 스토리지 메타 정보
      * [EN] Vertex storage meta information
      */
-    vertexStorageInfo
+    vertexStorageInfo: any
     /**
      * [KO] 현재 프레임의 스키닝된 정점 데이터를 저장하는 GPU 버퍼
      * [EN] GPU buffer storing skinned vertex data for the current frame
      */
-    vertexStorageBuffer: GPUBuffer
+    vertexStorageBuffer: GPUBuffer | null = null
     /**
      * [KO] 이전 프레임의 스키닝된 정점 데이터를 저장하는 GPU 버퍼
      * [EN] GPU buffer storing skinned vertex data for the previous frame
      */
-    prevVertexStorageBuffer: GPUBuffer
+    prevVertexStorageBuffer: GPUBuffer | null = null
     /**
      * [KO] 대상 메쉬 노드의 글로벌 변환 역행렬
      * [EN] Inverse global transform matrix of the target mesh node
      */
-    invertNodeGlobalTransform: Float32Array
+    invertNodeGlobalTransform: Float32Array | null = null
     /**
      * [KO] 메쉬 정점에서 실제로 참조하는 조인트 인덱스 배열
      * [EN] Array of joint indices actually referenced by the mesh vertices
      */
-    usedJoints: number[] = null
+    usedJoints: number[] | null = null
     /**
      * [KO] 컴퓨트 셰이더 워크그룹 크기
      * [EN] Compute shader workgroup size
@@ -72,37 +72,37 @@ class ParsedSkinInfo_GLTF {
      * [KO] 조인트 행렬 연산용 데이터 버퍼
      * [EN] Data buffer for joint matrix computation
      */
-    jointData: Float32Array
+    jointData: Float32Array | null = null
     /**
      * [KO] 스키닝 유니폼 데이터를 저장하는 GPU 버퍼
      * [EN] GPU buffer storing skinning uniform data
      */
-    uniformBuffer: GPUBuffer
+    uniformBuffer: GPUBuffer | null = null
     /**
      * [KO] 스키닝 연산용 컴퓨트 셰이더 모듈
      * [EN] Compute shader module for skinning calculation
      */
-    computeShader: GPUShaderModule;
+    computeShader: GPUShaderModule | null = null;
     /**
      * [KO] 스키닝 연산용 컴퓨트 파이프라인
      * [EN] Compute pipeline for skinning calculation
      */
-    computePipeline: GPUComputePipeline;
+    computePipeline: GPUComputePipeline | null = null;
     /**
      * [KO] 스키닝 리소스 바인드 그룹
      * [EN] Skinning resource bind group
      */
-    bindGroup: GPUBindGroup;
+    bindGroup: GPUBindGroup | null = null;
     /**
      * [KO] 스키닝 바인드 그룹 레이아웃
      * [EN] Skinning bind group layout
      */
-    skinnerBindGroupLayout: GPUBindGroupLayout;
+    skinnerBindGroupLayout: GPUBindGroupLayout | null = null;
     /**
      * [KO] 이전 프레임의 글로벌 정점 SSBO GPU 버퍼 참조
      * [EN] Reference to the previous frame's global vertex SSBO GPU buffer
      */
-    prevGlobalVertexSSBOBuffer: GPUBuffer;
+    prevGlobalVertexSSBOBuffer: GPUBuffer | null = null;
 
     /**
      * [KO] ParsedSkinInfo_GLTF 인스턴스를 생성합니다.
@@ -195,7 +195,7 @@ class ParsedSkinInfo_GLTF {
 			  normalOffset:   u32,
 			  tangentOffset:  u32,
 
-			  jointSlotIndices:       array<vec4<u32>, ${Math.ceil(this.usedJoints.length / 4)}>,
+			  jointSlotIndices:       array<vec4<u32>, ${Math.ceil((this.usedJoints?.length ?? 0) / 4)}>,
 			  invertNodeGlobalTransform: mat4x4<f32>,
 			};
 			
@@ -307,7 +307,8 @@ class ParsedSkinInfo_GLTF {
 			  skinnedVertexBuffer[idx] = skinnedOut;
 			}
     `;
-        const usedJointsLen = this.usedJoints.length;
+        const usedJoints = this.usedJoints ?? [];
+        const usedJointsLen = usedJoints.length;
         const jointSlotVec4Count = Math.ceil(usedJointsLen / 4);
         const skinCacheKey = `${this.joints.length}_${jointSlotVec4Count}_${this.WORK_SIZE}`;
         this.computeShader = redGPUContext.resourceManager.createGPUShaderModule(`calcSkinMatrix_${skinCacheKey}`, {code: source})
@@ -342,6 +343,7 @@ class ParsedSkinInfo_GLTF {
 
         let computePipeline = cachedLayouts.computePipelines.get(skinCacheKey);
         if (!computePipeline) {
+            if (!this.computeShader) return;
             computePipeline = device.createComputePipeline({
                 label: `calcSkinMatrix_${skinCacheKey}`,
                 layout: cachedLayouts.pipelineLayout,
@@ -368,7 +370,7 @@ class ParsedSkinInfo_GLTF {
         )
 
         const searchJointIndexTableData = new Uint32Array(this.joints.length * 4);
-        this.usedJoints.forEach((jointIdx, i) => {
+        usedJoints.forEach((jointIdx, i) => {
             searchJointIndexTableData[jointIdx * 4] = i;
         });
         device.queue.writeBuffer(
@@ -377,16 +379,19 @@ class ParsedSkinInfo_GLTF {
             searchJointIndexTableData
         )
 
-        const ibmCount = this.inverseBindMatrices.length;
-        const flatInverseBind = new Float32Array(ibmCount * 16);
-        for (let i = 0; i < ibmCount; i++) {
-            flatInverseBind.set(this.inverseBindMatrices[i], i * 16);
+        const inverseBindMatrices = this.inverseBindMatrices;
+        if (inverseBindMatrices) {
+            const ibmCount = inverseBindMatrices.length;
+            const flatInverseBind = new Float32Array(ibmCount * 16);
+            for (let i = 0; i < ibmCount; i++) {
+                flatInverseBind.set(inverseBindMatrices[i], i * 16);
+            }
+            device.queue.writeBuffer(
+                this.uniformBuffer,
+                16 + (this.joints.length * 16),
+                flatInverseBind
+            )
         }
-        device.queue.writeBuffer(
-            this.uniformBuffer,
-            16 + (this.joints.length * 16),
-            flatInverseBind
-        )
 
         const layoutMetadata = new Uint32Array([stride, positionOffset, normalOffset, tangentOffset]);
         device.queue.writeBuffer(
@@ -396,7 +401,7 @@ class ParsedSkinInfo_GLTF {
         )
 
         const jointSlotIndices = new Uint32Array(jointSlotIndicesNum);
-        this.usedJoints.forEach((jointIdx, i) => {
+        usedJoints.forEach((jointIdx, i) => {
             jointSlotIndices[i] = this.joints[jointIdx].globalVertexSlotIndex;
         });
         device.queue.writeBuffer(
@@ -441,6 +446,7 @@ class ParsedSkinInfo_GLTF {
         weightBuffer: VertexBuffer,
         jointBuffer: IndexBuffer,
     ) {
+        if (!this.skinnerBindGroupLayout || !this.vertexStorageBuffer || !this.prevVertexStorageBuffer || !this.uniformBuffer) return;
         this.bindGroup = device.createBindGroup({
             layout: this.skinnerBindGroupLayout,
             entries: [

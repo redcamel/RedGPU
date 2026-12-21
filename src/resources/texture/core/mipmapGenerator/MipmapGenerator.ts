@@ -1,3 +1,4 @@
+import consoleAndThrowError from "../../../../utils/consoleAndThrowError";
 import RedGPUContext from "../../../../context/RedGPUContext";
 import GPU_LOAD_OP from "../../../../gpuConst/GPU_LOAD_OP";
 import GPU_STORE_OP from "../../../../gpuConst/GPU_STORE_OP";
@@ -20,10 +21,10 @@ import RedGPUObject from "../../../../base/RedGPUObject";
 class MipmapGenerator extends RedGPUObject {
 
     readonly #sampler: GPUSampler;
-    #pipelineLayout: GPUPipelineLayout;
+    #pipelineLayout: GPUPipelineLayout | null = null;
     readonly #pipelines: Map<string, GPURenderPipeline> = new Map();
-    #bindGroupLayout: GPUBindGroupLayout;
-    #mipmapShaderModule: GPUShaderModule;
+    #bindGroupLayout: GPUBindGroupLayout | null = null;
+    #mipmapShaderModule: GPUShaderModule | null = null;
     #tempViewCache: Map<string, GPUTextureView> = new Map();
     #tempBindGroupCache: Map<string, GPUBindGroup> = new Map();
     #persistentBindGroupCache: WeakMap<GPUTexture, Map<string, GPUBindGroup>> = new WeakMap();
@@ -70,8 +71,9 @@ class MipmapGenerator extends RedGPUObject {
                 textureViewMap = new Map();
                 this.#persistentViewCache.set(texture, textureViewMap);
             }
-            if (textureViewMap.has(key)) {
-                return textureViewMap.get(key);
+            const cachedView = textureViewMap.get(key);
+            if (cachedView) {
+                return cachedView;
             }
             const view = texture.createView({
                 baseMipLevel,
@@ -85,8 +87,9 @@ class MipmapGenerator extends RedGPUObject {
             return view;
         } else {
             const tempKey = `MIPMAP_GENERATOR_${texture.label}_${baseMipLevel}_${baseArrayLayer}`;
-            if (!this.#tempViewCache.has(tempKey)) {
-                const view = texture.createView({
+            let view = this.#tempViewCache.get(tempKey);
+            if (!view) {
+                view = texture.createView({
                     baseMipLevel,
                     mipLevelCount: 1,
                     dimension: '2d',
@@ -96,7 +99,7 @@ class MipmapGenerator extends RedGPUObject {
                 });
                 this.#tempViewCache.set(tempKey, view);
             }
-            return this.#tempViewCache.get(tempKey);
+            return view;
         }
     }
 
@@ -126,12 +129,13 @@ class MipmapGenerator extends RedGPUObject {
                 this.#persistentBindGroupCache.set(texture, bindGroupMap);
             }
             const viewKey = textureView.label || 'unlabeled';
-            if (bindGroupMap.has(viewKey)) {
-                return bindGroupMap.get(viewKey);
+            const cachedBindGroup = bindGroupMap.get(viewKey);
+            if (cachedBindGroup) {
+                return cachedBindGroup;
             }
             const bindGroup = gpuDevice.createBindGroup({
                 label: `MIPMAP_GENERATOR_BIND_GROUP_CACHED_${texture.label}_${viewKey}`,
-                layout: this.#bindGroupLayout,
+                layout: this.#ensurePipelineResources().bindGroupLayout,
                 entries: [{
                     binding: 0,
                     resource: this.#sampler,
@@ -144,12 +148,13 @@ class MipmapGenerator extends RedGPUObject {
             return bindGroup;
         } else {
             const tempKey = `${texture.label}_${textureView.label}`;
-            if (this.#tempBindGroupCache.has(tempKey)) {
-                return this.#tempBindGroupCache.get(tempKey);
+            const cachedBindGroup = this.#tempBindGroupCache.get(tempKey);
+            if (cachedBindGroup) {
+                return cachedBindGroup;
             }
             const bindGroup = gpuDevice.createBindGroup({
                 label: `MIPMAP_GENERATOR_BIND_GROUP_TEMP_${tempKey}`,
-                layout: this.#bindGroupLayout,
+                layout: this.#ensurePipelineResources().bindGroupLayout,
                 entries: [{
                     binding: 0,
                     resource: this.#sampler,
@@ -163,52 +168,21 @@ class MipmapGenerator extends RedGPUObject {
         }
     }
 
-    /**
-     * [KO] 지정된 텍스처 포맷에 대응하는 밉맵 렌더 파이프라인을 반환합니다.
-     * [EN] Returns the mipmap render pipeline corresponding to the specified texture format.
-     *
-     * @param format -
-     * [KO] 대상 GPUTextureFormat
-     * [EN] Target GPUTextureFormat
-     * @returns
-     * [KO] 밉맵 GPURenderPipeline
-     * [EN] Mipmap GPURenderPipeline
-     */
     getMipmapPipeline(format: GPUTextureFormat, useKawaseKaris: boolean = false): GPURenderPipeline {
-        const {gpuDevice, resourceManager} = this;
+        const {gpuDevice} = this;
         const pipelineKey = useKawaseKaris ? `${format}_kawase_karis` : format;
         let pipeline = this.#pipelines.get(pipelineKey);
         if (!pipeline) {
-            if (!this.#mipmapShaderModule) {
-                this.#mipmapShaderModule = resourceManager.createGPUShaderModule(
-                    'MIPMAP_GENERATOR_SHADER_MODULE',
-                    {code: shaderSource}
-                )
-                this.#bindGroupLayout = resourceManager.createBindGroupLayout(
-                    'MIPMAP_GENERATOR_FRAGMENT_BIND_GROUP_LAYOUT',
-                    {
-                        entries: [
-                            {binding: 0, visibility: GPUShaderStage.FRAGMENT, sampler: {}},
-                            {binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: {}}
-                        ]
-                    }
-                )
-                this.#pipelineLayout = resourceManager.createGPUPipelineLayout(
-                    'MIPMAP_GENERATOR_PIPELINE_LAYOUT',
-                    {
-                        bindGroupLayouts: [this.#bindGroupLayout],
-                    }
-                )
-            }
+            const {mipmapShaderModule, pipelineLayout} = this.#ensurePipelineResources();
             pipeline = gpuDevice.createRenderPipeline({
                 label: `MIPMAP_GENERATOR_PIPELINE_${pipelineKey}`,
-                layout: this.#pipelineLayout,
+                layout: pipelineLayout,
                 vertex: {
-                    module: this.#mipmapShaderModule,
+                    module: mipmapShaderModule,
                     entryPoint: 'vertexMain',
                 },
                 fragment: {
-                    module: this.#mipmapShaderModule,
+                    module: mipmapShaderModule,
                     entryPoint: useKawaseKaris ? 'fragmentMainKawaseKaris' : 'fragmentMain',
                     targets: [{format}],
                 }
@@ -257,10 +231,12 @@ class MipmapGenerator extends RedGPUObject {
             throw new Error('Generating mipmaps for non-2d textures is currently unsupported!');
         }
         let mipTexture = texture;
-        const W = textureDescriptor.size[0]
-        const H = textureDescriptor.size[1]
-        const depthOrArrayLayers = textureDescriptor.size[2]
+        const textureSize = textureDescriptor.size as number[];
+        const W = textureSize[0]
+        const H = textureSize[1]
+        const depthOrArrayLayers = textureSize[2]
         const arrayLayerCount = depthOrArrayLayers || 1;
+        const mipLevelCount = textureDescriptor.mipLevelCount ?? 1;
         const renderToSource = textureDescriptor.usage & GPUTextureUsage.RENDER_ATTACHMENT;
         if (!renderToSource) {
             const mipTextureDescriptor = {
@@ -271,7 +247,7 @@ class MipmapGenerator extends RedGPUObject {
                 },
                 format: textureDescriptor.format,
                 usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC | GPUTextureUsage.RENDER_ATTACHMENT,
-                mipLevelCount: textureDescriptor.mipLevelCount - 1,
+                mipLevelCount: mipLevelCount - 1,
             };
             mipTexture = resourceManager.createManagedTexture(mipTextureDescriptor);
         }
@@ -281,7 +257,7 @@ class MipmapGenerator extends RedGPUObject {
             for (let arrayLayer = 0; arrayLayer < arrayLayerCount; ++arrayLayer) {
                 let srcView: GPUTextureView = this.createTextureView(texture, 0, arrayLayer, useCache);
                 let dstMipLevel = renderToSource ? 1 : 0;
-                for (let i = 1; i < textureDescriptor.mipLevelCount; ++i) {
+                for (let i = 1; i < mipLevelCount; ++i) {
                     const dstView: GPUTextureView = this.createTextureView(mipTexture, dstMipLevel++, arrayLayer, useCache);
                     const bindGroup: GPUBindGroup = this.createBindGroup(texture, srcView, useCache);
 
@@ -337,7 +313,7 @@ class MipmapGenerator extends RedGPUObject {
                         height: Math.max(1, H >>> 1),
                         depthOrArrayLayers: arrayLayerCount,
                     };
-                    for (let i = 1; i < textureDescriptor.mipLevelCount; ++i) {
+                    for (let i = 1; i < mipLevelCount; ++i) {
                         encoder.copyTextureToTexture({
                             texture: mipTexture,
                             mipLevel: i - 1,
@@ -374,6 +350,59 @@ class MipmapGenerator extends RedGPUObject {
             this.#clearTempCaches();
         }
         return texture;
+    }
+
+    /**
+     * [KO] 지정된 텍스처 포맷에 대응하는 밉맵 렌더 파이프라인을 반환합니다.
+     * [EN] Returns the mipmap render pipeline corresponding to the specified texture format.
+     *
+     * @param format -
+     * [KO] 대상 GPUTextureFormat
+     * [EN] Target GPUTextureFormat
+     * @returns
+     * [KO] 밉맵 GPURenderPipeline
+     * [EN] Mipmap GPURenderPipeline
+     */
+    #ensurePipelineResources(): {
+        mipmapShaderModule: GPUShaderModule;
+        bindGroupLayout: GPUBindGroupLayout;
+        pipelineLayout: GPUPipelineLayout
+    } {
+        let mipmapShaderModule = this.#mipmapShaderModule;
+        let bindGroupLayout = this.#bindGroupLayout;
+        let pipelineLayout = this.#pipelineLayout;
+        if (!mipmapShaderModule || !bindGroupLayout || !pipelineLayout) {
+            const {resourceManager} = this;
+            mipmapShaderModule = resourceManager.createGPUShaderModule(
+                'MIPMAP_GENERATOR_SHADER_MODULE',
+                {code: shaderSource}
+            );
+            if (!mipmapShaderModule) consoleAndThrowError('Failed to create MipmapGenerator shader module.');
+            bindGroupLayout = resourceManager.createBindGroupLayout(
+                'MIPMAP_GENERATOR_FRAGMENT_BIND_GROUP_LAYOUT',
+                {
+                    entries: [
+                        {binding: 0, visibility: GPUShaderStage.FRAGMENT, sampler: {}},
+                        {binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: {}}
+                    ]
+                }
+            );
+            pipelineLayout = resourceManager.createGPUPipelineLayout(
+                'MIPMAP_GENERATOR_PIPELINE_LAYOUT',
+                {
+                    bindGroupLayouts: [bindGroupLayout],
+                }
+            );
+            if (!pipelineLayout) consoleAndThrowError('Failed to create MipmapGenerator pipeline layout.');
+            this.#mipmapShaderModule = mipmapShaderModule;
+            this.#bindGroupLayout = bindGroupLayout;
+            this.#pipelineLayout = pipelineLayout;
+        }
+        return {
+            mipmapShaderModule,
+            bindGroupLayout,
+            pipelineLayout,
+        };
     }
 
     /**

@@ -17,7 +17,7 @@ import parseMaterialTexture, {getSRGBTextureFormat} from "../parseMaterialTextur
  * [EN] `GLTFLoader` instance
  * @category GLTF
  */
-const parse_KHR_materials_sheen = (currentMaterial: PBRMaterial, KHR_materials_sheen, gltfLoader: GLTFLoader) => {
+const parse_KHR_materials_sheen = (currentMaterial: PBRMaterial, KHR_materials_sheen: any, gltfLoader: GLTFLoader) => {
     currentMaterial.KHR_sheenColorFactor = KHR_materials_sheen.sheenColorFactor || [0, 0, 0]
     currentMaterial.KHR_sheenRoughnessFactor = KHR_materials_sheen.sheenRoughnessFactor || 0
     currentMaterial.useKHR_materials_sheen = true

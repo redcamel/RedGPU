@@ -50,27 +50,35 @@ class SkyBox extends RedGPUObject {
      * [EN] Skybox model transformation matrix
      */
     modelMatrix = mat4.create()
+    #gpuRenderInfo: VertexGPURenderInfo | null = null
+    #renderBundle: GPURenderBundle | null = null
+    #singleBundleArray: GPURenderBundle[] = []
+
+    #dirtyPipeline: boolean = true
+    #geometry: Primitive | null
+    #material: SkyBoxMaterial | null
+    #texture: CubeTexture | DirectCubeTexture | null
+    #transitionTexture: CubeTexture | DirectCubeTexture | null = null
+    #primitiveState: PrimitiveState
+    #depthStencilState: DepthStencilState
+    #prevSystemUniform_Vertex_UniformBindGroup: GPUBindGroup | null = null
+    #lastUpdateMSAAID: string = ''
+    #transitionStartTime: number = 0
+    #transitionDuration: number = 0
+    #transitionElapsed: number = 0
+
     /**
      * [KO] 버텍스 GPU 렌더링 정보 객체
      * [EN] Vertex GPU render info object
      */
-    gpuRenderInfo: VertexGPURenderInfo
-
-    #dirtyPipeline: boolean = true
-    #renderBundle: GPURenderBundle
-    #singleBundleArray: [GPURenderBundle] = [null]
-    #geometry: Primitive
-    #material: SkyBoxMaterial
-    #primitiveState: PrimitiveState
-    #depthStencilState: DepthStencilState
-    #texture: CubeTexture | DirectCubeTexture
-    #transitionTexture: CubeTexture | DirectCubeTexture
-    #transitionStartTime: number = 0
-    #transitionDuration: number = 0
-    #transitionElapsed: number = 0
-    #prevSystemUniform_Vertex_UniformBindGroup: GPUBindGroup
+    get gpuRenderInfo(): VertexGPURenderInfo {
+        return this.#gpuRenderInfo as VertexGPURenderInfo;
+    }
     #luminance: number = 25000.0;
-    #lastUpdateMSAAID: string
+
+    set gpuRenderInfo(value: VertexGPURenderInfo | null) {
+        this.#gpuRenderInfo = value;
+    }
     #SHADER_INFO: any
 
     /**
@@ -113,13 +121,14 @@ class SkyBox extends RedGPUObject {
      * [EN] Current cube texture instance
      */
     get texture(): CubeTexture | DirectCubeTexture {
+        if (!this.#texture) throw new Error('SkyBox has been destroyed.');
         return this.#texture;
     }
 
     set texture(texture: CubeTexture | DirectCubeTexture) {
         if (!texture) consoleAndThrowError('SkyBox requires a valid CubeTexture | DirectCubeTexture');
         this.#texture = texture;
-        this.#material.texture0 = texture;
+        if (this.#material) this.#material.texture0 = texture;
     }
 
     /**
@@ -136,7 +145,7 @@ class SkyBox extends RedGPUObject {
 
     set luminance(value: number) {
         this.#luminance = value;
-        this.#material.luminance = value;
+        if (this.#material) this.#material.luminance = value;
     }
 
     /**
@@ -148,11 +157,11 @@ class SkyBox extends RedGPUObject {
      * [EN] Intensity multiplier
      */
     get intensityMultiplier(): number {
-        return this.#material.intensityMultiplier;
+        return this.#material?.intensityMultiplier ?? 1;
     }
 
     set intensityMultiplier(value: number) {
-        this.#material.intensityMultiplier = value;
+        if (this.#material) this.#material.intensityMultiplier = value;
     }
 
     /**
@@ -164,12 +173,12 @@ class SkyBox extends RedGPUObject {
      * [EN] Blur strength (0.0 to 1.0)
      */
     get blur(): number {
-        return this.#material.blur;
+        return this.#material?.blur ?? 0;
     }
 
     set blur(value: number) {
         validatePositiveNumberRange(value, 0, 1);
-        this.#material.blur = value;
+        if (this.#material) this.#material.blur = value;
     }
 
     /**
@@ -181,12 +190,12 @@ class SkyBox extends RedGPUObject {
      * [EN] Opacity (0.0 to 1.0)
      */
     get opacity(): number {
-        return this.#material.opacity;
+        return this.#material?.opacity ?? 1;
     }
 
     set opacity(value: number) {
         validatePositiveNumberRange(value, 0, 1);
-        this.#material.opacity = value;
+        if (this.#material) this.#material.opacity = value;
     }
 
     /**
@@ -197,7 +206,7 @@ class SkyBox extends RedGPUObject {
      * [KO] 전환 목표 큐브 텍스처
      * [EN] Target cube texture for transition
      */
-    get transitionTexture(): CubeTexture | DirectCubeTexture {
+    get transitionTexture(): CubeTexture | DirectCubeTexture | null {
         return this.#transitionTexture;
     }
 
@@ -221,6 +230,7 @@ class SkyBox extends RedGPUObject {
      * [EN] Noise mask texture to use for the transition effect
      */
     transition(targetTexture: CubeTexture | DirectCubeTexture, duration: number = 300, mask: ANoiseTexture) {
+        if (!this.#material) return;
         this.#transitionTexture = targetTexture;
         this.#material.transitionTexture = targetTexture;
         this.#transitionDuration = duration;
@@ -237,8 +247,11 @@ class SkyBox extends RedGPUObject {
      * [EN] Render state data of the current view
      */
     render(renderViewStateData: RenderViewStateData) {
+        const geometry = this.#geometry;
+        const material = this.#material;
+        if (!geometry || !material) return;
         const {currentRenderPassEncoder, viewRenderStartTime, view} = renderViewStateData
-        const {indexBuffer} = this.#geometry
+        const {indexBuffer} = geometry
         const {triangleCount, indexCount, format} = indexBuffer
         const {gpuDevice} = this
 
@@ -249,23 +262,23 @@ class SkyBox extends RedGPUObject {
             this.#transitionElapsed = Math.max(viewRenderStartTime - this.#transitionStartTime, 0)
             if (this.#transitionElapsed > this.#transitionDuration) {
                 this.#transitionStartTime = 0
-                this.#material.transitionProgress = 0
-                this.texture = this.#transitionTexture
-                this.#material.transitionTexture = null
+                material.transitionProgress = 0
+                if (this.#transitionTexture) this.texture = this.#transitionTexture
+                material.transitionTexture = null
                 this.#dirtyPipeline = true
             } else {
                 const value = this.#transitionElapsed / this.#transitionDuration
-                this.#material.transitionProgress = value < 0 ? 0 : value > 1 ? 1 : value
+                material.transitionProgress = value < 0 ? 0 : value > 1 ? 1 : value
             }
         }
 
-        if (this.#dirtyPipeline || this.#material.dirtyPipeline || this.#prevSystemUniform_Vertex_UniformBindGroup !== view.systemUniform_Vertex_UniformBindGroup) {
+        if (this.#dirtyPipeline || material.dirtyPipeline || this.#prevSystemUniform_Vertex_UniformBindGroup !== view.systemUniform_Vertex_UniformBindGroup) {
             this.gpuRenderInfo.pipeline = this.#updatePipeline()
             this.#dirtyPipeline = false
             renderViewStateData.renderResults.numDirtyPipelines++
             this.#prevSystemUniform_Vertex_UniformBindGroup = view.systemUniform_Vertex_UniformBindGroup
             {
-                this.#material.dirtyPipeline = false
+                material.dirtyPipeline = false
                 const bundleEncoder = gpuDevice.createRenderBundleEncoder({
                     ...view.basicRenderBundleEncoderDescriptor,
                     label: 'skybox'
@@ -274,16 +287,18 @@ class SkyBox extends RedGPUObject {
                 const {vertexUniformBindGroup, pipeline} = gpuRenderInfo
                 bundleEncoder.setPipeline(pipeline)
                 bundleEncoder.setBindGroup(0, view.systemUniform_Vertex_UniformBindGroup);
-                bundleEncoder.setVertexBuffer(0, this.#geometry.vertexBuffer.gpuBuffer)
+                bundleEncoder.setVertexBuffer(0, geometry.vertexBuffer.gpuBuffer)
                 bundleEncoder.setBindGroup(1, vertexUniformBindGroup);
-                bundleEncoder.setBindGroup(2, this.#material.gpuRenderInfo.fragmentUniformBindGroup)
+                bundleEncoder.setBindGroup(2, material.gpuRenderInfo.fragmentUniformBindGroup)
                 bundleEncoder.setIndexBuffer(indexBuffer.gpuBuffer, format)
                 bundleEncoder.drawIndexed(indexBuffer.indexCount, 1, 0, 0, 0);
                 this.#renderBundle = bundleEncoder.finish({label: 'renderBundle skybox'})
             }
         }
-        this.#singleBundleArray[0] = this.#renderBundle;
-        currentRenderPassEncoder.executeBundles(this.#singleBundleArray);
+        if (this.#renderBundle && currentRenderPassEncoder) {
+            this.#singleBundleArray[0] = this.#renderBundle;
+            currentRenderPassEncoder.executeBundles(this.#singleBundleArray);
+        }
 
         const {renderResults} = renderViewStateData;
         renderResults.num3DObjects++
@@ -298,11 +313,11 @@ class SkyBox extends RedGPUObject {
      */
     destroy() {
         this.#SHADER_INFO = null
-        if (this.gpuRenderInfo) {
-            if (this.gpuRenderInfo.vertexUniformBuffer) {
-                this.gpuRenderInfo.vertexUniformBuffer.destroy();
+        if (this.#gpuRenderInfo) {
+            if (this.#gpuRenderInfo.vertexUniformBuffer) {
+                this.#gpuRenderInfo.vertexUniformBuffer.destroy();
             }
-            this.gpuRenderInfo = null;
+            this.#gpuRenderInfo = null;
         }
         if (this.#material) {
             this.#material.destroy();
@@ -317,7 +332,7 @@ class SkyBox extends RedGPUObject {
             this.#geometry = null;
         }
         this.#renderBundle = null;
-        this.#singleBundleArray[0] = null;
+        this.#singleBundleArray.length = 0;
         this.#texture = null;
         this.#transitionTexture = null;
         this.#prevSystemUniform_Vertex_UniformBindGroup = null;
@@ -362,6 +377,11 @@ class SkyBox extends RedGPUObject {
     }
 
     #updatePipeline(): GPURenderPipeline {
+        const geometry = this.#geometry;
+        const material = this.#material;
+        if (!geometry || !material) {
+            throw new Error('SkyBox has been destroyed.');
+        }
         const {resourceManager, gpuDevice, antialiasingManager} = this
         const vertexShaderModule: GPUShaderModule = resourceManager.createGPUShaderModule(
             VERTEX_SHADER_MODULE_NAME, {code: vertexModuleSource}
@@ -369,7 +389,7 @@ class SkyBox extends RedGPUObject {
         const vertexState: GPUVertexState = {
             module: vertexShaderModule,
             entryPoint: 'main',
-            buffers: this.#geometry.gpuRenderInfo.buffers
+            buffers: geometry.gpuRenderInfo.buffers
         }
         const vertex_BindGroupLayout: GPUBindGroupLayout = resourceManager.getGPUBindGroupLayout('SKYBOX_VERTEX_BIND_GROUP_LAYOUT') || resourceManager.createBindGroupLayout(
             'SKYBOX_VERTEX_BIND_GROUP_LAYOUT',
@@ -378,7 +398,7 @@ class SkyBox extends RedGPUObject {
         const bindGroupLayouts: GPUBindGroupLayout[] = [
             resourceManager.getGPUBindGroupLayout(ResourceManager.PRESET_GPUBindGroupLayout_System),
             vertex_BindGroupLayout,
-            this.#material.gpuRenderInfo.fragmentBindGroupLayout
+            material.gpuRenderInfo.fragmentBindGroupLayout
         ]
         const pipelineLayout: GPUPipelineLayout = resourceManager.createGPUPipelineLayout(
             'SKYBOX_PIPELINE_LAYOUT', {bindGroupLayouts}
@@ -387,9 +407,9 @@ class SkyBox extends RedGPUObject {
             label: PIPELINE_DESCRIPTOR_LABEL,
             layout: pipelineLayout,
             vertex: vertexState,
-            fragment: this.#material.gpuRenderInfo.fragmentState,
+            fragment: material.gpuRenderInfo.fragmentState,
             primitive: this.#primitiveState.state,
-            depthStencil: this.#depthStencilState.state,
+            depthStencil: this.#depthStencilState.state as GPUDepthStencilState,
             multisample: {count: antialiasingManager.useMSAA ? 4 : 1},
         }
         return gpuDevice.createRenderPipeline(pipelineDescriptor)

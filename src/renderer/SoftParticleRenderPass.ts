@@ -17,17 +17,8 @@ import updateViewportAndScissor from "./helperFunc/updateViewportAndScissor";
  */
 class SoftParticleRenderPass {
     #colorAttachments: GPURenderPassColorAttachment[] = [];
-    #depthAttachment: GPURenderPassDepthStencilAttachment = {
-        view: null,
-        depthClearValue: 1.0,
-        depthLoadOp: GPU_LOAD_OP.LOAD,
-        depthStoreOp: GPU_STORE_OP.STORE,
-    };
-    #passDescriptor: GPURenderPassDescriptor = {
-        label: 'Soft Particle Render Pass',
-        colorAttachments: this.#colorAttachments,
-        depthStencilAttachment: this.#depthAttachment,
-    };
+    #depthAttachment: GPURenderPassDepthStencilAttachment | null = null;
+    #passDescriptor: GPURenderPassDescriptor | null = null;
     #activeView: View3D | null = null;
 
     /**
@@ -82,14 +73,29 @@ class SoftParticleRenderPass {
             dst.storeOp = useMSAA ? GPU_STORE_OP.DISCARD : src.storeOp;
         }
 
-        const dstDepth = this.#depthAttachment;
-        dstDepth.view = depthStencilAttachment.view;
-        dstDepth.depthClearValue = depthStencilAttachment.depthClearValue;
-        dstDepth.depthLoadOp = GPU_LOAD_OP.LOAD;
-        dstDepth.depthStoreOp = depthStencilAttachment.depthStoreOp;
+        let dstDepth = this.#depthAttachment;
+        if (!dstDepth) {
+            dstDepth = {
+                view: depthStencilAttachment.view,
+                depthClearValue: depthStencilAttachment.depthClearValue,
+                depthLoadOp: GPU_LOAD_OP.LOAD,
+                depthStoreOp: depthStencilAttachment.depthStoreOp,
+            };
+            this.#depthAttachment = dstDepth;
+        } else {
+            dstDepth.view = depthStencilAttachment.view;
+            dstDepth.depthClearValue = depthStencilAttachment.depthClearValue;
+            dstDepth.depthLoadOp = GPU_LOAD_OP.LOAD;
+            dstDepth.depthStoreOp = depthStencilAttachment.depthStoreOp;
+        }
 
-        this.#passDescriptor.label = `${view.name} Soft Particle Render Pass`;
-        commandEncoderManager.addMainRenderPass(this.#passDescriptor, this.#passExecutor);
+        const passDescriptor = this.#passDescriptor ?? (this.#passDescriptor = {
+            label: 'Soft Particle Render Pass',
+            colorAttachments: this.#colorAttachments,
+            depthStencilAttachment: dstDepth,
+        });
+        passDescriptor.label = `${view.name} Soft Particle Render Pass`;
+        commandEncoderManager.addMainRenderPass(passDescriptor, this.#passExecutor);
         this.#activeView = null;
     }
 
@@ -100,7 +106,8 @@ class SoftParticleRenderPass {
     destroy(): void {
         this.#activeView = null;
         this.#colorAttachments.length = 0;
-        this.#depthAttachment.view = null;
+        this.#depthAttachment = null;
+        this.#passDescriptor = null;
     }
 
     #copyExecutor = (encoder: GPUCommandEncoder) => {

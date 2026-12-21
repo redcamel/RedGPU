@@ -623,7 +623,7 @@ abstract class AScatterMegaBuffer extends RedGPUObject {
         this.#instanceCapacity = newCapacity;
 
         const {STORAGE, COPY_DST} = GPUBufferUsage;
-        this.#rawGPUBuffer.destroy();
+        this.#rawGPUBuffer?.destroy();
         this.#rawGPUBuffer = gpuDevice.createBuffer({
             label: `${this.constructor.name}_RawInstances`,
             size: newCapacity * this.#strideBytes,
@@ -641,10 +641,10 @@ abstract class AScatterMegaBuffer extends RedGPUObject {
      * [EN] Destroys all base and derived GPU buffers held by the mega buffer.
      */
     destroy(): void {
-        this.#rawGPUBuffer.destroy();
+        this.#rawGPUBuffer?.destroy();
         this.#culledGPUBuffer?.destroy();
-        this.#indirectGPUBuffer.destroy();
-        this.#indirectResetTemplateGPUBuffer.destroy();
+        this.#indirectGPUBuffer?.destroy();
+        this.#indirectResetTemplateGPUBuffer?.destroy();
         this.#typeParamsGPUBuffer?.destroy();
 
         this.#rawGPUBuffer = null;

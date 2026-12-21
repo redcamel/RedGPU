@@ -26,7 +26,7 @@ class IndexBuffer extends ABaseBuffer {
      * [KO] 인덱스 데이터가 저장되는 내부 버퍼입니다.
      * [EN] Internal buffer where index data is stored.
      */
-    [GPU_BUFFER_DATA_SYMBOL]: Uint32Array | Uint16Array
+    [GPU_BUFFER_DATA_SYMBOL]: Uint32Array | Uint16Array | null = null;
     #indexCount: number = 0
     #triangleCount: number = 0
 
@@ -121,7 +121,7 @@ class IndexBuffer extends ABaseBuffer {
      * [EN] Index data
      */
     get data(): NumberArray {
-        return this[GPU_BUFFER_DATA_SYMBOL];
+        return this[GPU_BUFFER_DATA_SYMBOL] as NumberArray;
     }
 
     /**

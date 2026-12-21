@@ -46,7 +46,7 @@ class Raycaster3D {
     #tempVec3 = vec3.create();
     #tempVec4 = vec4.create();
     #tempVec4_2 = vec4.create();
-    #view: View3D;
+    #view: View3D | null = null;
     #screenPoint: vec2 = vec2.create();
 
     /**
@@ -252,6 +252,7 @@ class Raycaster3D {
 
     #intersectPixelBillboard(mesh: Mesh, intersects: RayIntersectResult[]) {
         const view = this.#view;
+        if (!view) return;
         const m = mesh.modelMatrix;
         const pixelSize = (mesh as any).pixelSize;
 
@@ -300,11 +301,13 @@ class Raycaster3D {
 
     #intersectWorldBillboard(mesh: Mesh, intersects: RayIntersectResult[]) {
         const view = this.#view;
+        if (!view) return;
         const m = mesh.modelMatrix;
         const rx = (mesh as any).renderRatioX || 1;
         const ry = (mesh as any).renderRatioY || 1;
 
         const invView = mat4.invert(this.#tempMat4_2, view.rawCamera.viewMatrix);
+        if (!invView) return;
         const billboardWorldMatrix = this.#tempMat4_3;
         mat4.copy(billboardWorldMatrix, invView);
 
@@ -330,6 +333,7 @@ class Raycaster3D {
             localRay.applyMatrix4(invModelMatrix);
 
             const geometry = mesh.geometry;
+            if (!geometry) return;
             const vertexBuffer = geometry.vertexBuffer;
             const indexBuffer = geometry.indexBuffer;
             const data = vertexBuffer.data;

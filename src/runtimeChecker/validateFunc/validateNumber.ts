@@ -20,7 +20,7 @@ import consoleAndThrowError from "../../utils/consoleAndThrowError";
  * [EN] Throws Error if the value is not a number or is NaN
  * @category Validation
  */
-const validateNumber = (value: number): boolean => {
+const validateNumber = (value: unknown): value is number => {
     if (typeof value !== 'number' || Number.isNaN(value)) {
         consoleAndThrowError('Only numbers allowed.')
         return false

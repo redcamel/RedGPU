@@ -64,7 +64,7 @@ class ParticleMaterial extends AUVTransformBaseMaterial {
             2
         );
         if (name) this.name = name;
-        this.diffuseTexture = diffuseTexture;
+        this.diffuseTexture = diffuseTexture ?? null;
         this.diffuseTextureSampler = new Sampler(this.redGPUContext);
         this.colorLutTextureSampler = new Sampler(this.redGPUContext);
         this.#applyBlendMode(this.#blendMode);

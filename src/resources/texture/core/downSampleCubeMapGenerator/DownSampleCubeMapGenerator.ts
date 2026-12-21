@@ -54,8 +54,9 @@ class DownSampleCubeMapGenerator extends RedGPUObject {
      */
     createSourceTextureView(sourceCubemap: GPUTexture, sourceMipLevel: number): GPUTextureView {
         const key = `DOWN_SAMPLE_CUBE_GENERATOR_SOURCE_VIEW_${sourceCubemap.label}_${sourceMipLevel}`;
-        if (!this.#tempViewCache.has(key)) {
-            const view = sourceCubemap.createView({
+        let view = this.#tempViewCache.get(key);
+        if (!view) {
+            view = sourceCubemap.createView({
                 label: key,
                 dimension: 'cube',
                 baseMipLevel: sourceMipLevel,
@@ -63,7 +64,7 @@ class DownSampleCubeMapGenerator extends RedGPUObject {
             });
             this.#tempViewCache.set(key, view);
         }
-        return this.#tempViewCache.get(key);
+        return view;
     }
 
     /**
@@ -82,8 +83,9 @@ class DownSampleCubeMapGenerator extends RedGPUObject {
      */
     createTargetTextureView(targetCubemap: GPUTexture, targetMipLevel: number): GPUTextureView {
         const key = `DOWN_SAMPLE_CUBE_GENERATOR_TARGET_VIEW_${targetCubemap.label}_${targetMipLevel}`;
-        if (!this.#tempViewCache.has(key)) {
-            const view = targetCubemap.createView({
+        let view = this.#tempViewCache.get(key);
+        if (!view) {
+            view = targetCubemap.createView({
                 label: key,
                 dimension: '2d-array',
                 baseMipLevel: targetMipLevel,
@@ -92,7 +94,7 @@ class DownSampleCubeMapGenerator extends RedGPUObject {
             });
             this.#tempViewCache.set(key, view);
         }
-        return this.#tempViewCache.get(key);
+        return view;
     }
 
     /**
@@ -122,21 +124,22 @@ class DownSampleCubeMapGenerator extends RedGPUObject {
         uniformBuffer: GPUBuffer
     ): GPUBindGroup {
         const key = `DOWN_SAMPLE_CUBE_GENERATOR_BIND_GROUP_${sourceView.label}_${targetView.label}`;
-        if (!this.#tempBindGroupCache.has(key)) {
+        let bindGroup = this.#tempBindGroupCache.get(key);
+        if (!bindGroup) {
             const {gpuDevice} = this;
-            const bindGroup = gpuDevice.createBindGroup({
+            bindGroup = gpuDevice.createBindGroup({
                 label: key,
                 layout: bindGroupLayout,
                 entries: [
                     {binding: 0, resource: sourceView},
                     {binding: 1, resource: targetView},
-                    {binding: 2, resource: this.#cubemapSampler},
+                    {binding: 2, resource: this.#cubemapSampler as GPUSampler},
                     {binding: 3, resource: {buffer: uniformBuffer}}
                 ]
             });
             this.#tempBindGroupCache.set(key, bindGroup);
         }
-        return this.#tempBindGroupCache.get(key);
+        return bindGroup;
     }
 
     /**
@@ -277,7 +280,7 @@ class DownSampleCubeMapGenerator extends RedGPUObject {
         let pipeline = this.#cubemapComputePipelines.get(format);
         if (!pipeline) {
             this.#initCubemapDownsampler();
-            const cubemapShaderModule = this.#cubemapShaderModule;
+            const cubemapShaderModule = this.#cubemapShaderModule as GPUShaderModule;
             const {gpuDevice, resourceManager} = this;
             const bindGroupLayout = resourceManager.createBindGroupLayout(`DOWN_SAMPLE_CUBE_GENERATOR_BGL_${format}`, {
                 entries: [

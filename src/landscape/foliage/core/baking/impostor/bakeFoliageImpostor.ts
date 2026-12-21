@@ -280,7 +280,7 @@ function bakeFoliageImpostor(
 
 
     const maxCameraDist = maxRadius * 4.0;
-        const renderPassViews = [];
+    const renderPassViews: any[] = [];
 
         for (let gy = 0; gy < gridSize; gy++) {
             for (let gx = 0; gx < gridSize; gx++) {

@@ -43,7 +43,7 @@ class LandscapeVHTGenerator extends ALandscapeAtlasGenerator {
         this.#globalUniformU32 = new Uint32Array(this.#globalUniformBuffer);
         this.#globalUniformF32 = new Float32Array(this.#globalUniformBuffer);
 
-        this.#initComputeResources();
+        this.#uniformArray = this.#initComputeResources();
         this.#initGlobalComputeResources();
     }
 
@@ -224,12 +224,12 @@ class LandscapeVHTGenerator extends ALandscapeAtlasGenerator {
         );
     }
 
-    #initComputeResources(): void {
+    #initComputeResources(): Uint32Array {
         const {resourceManager} = this.redGPUContext;
         const shaderInfo = resourceManager.wgslParser.parse('Landscape_VHT_Bake_ShaderModule', vhtShaderCode);
         const uniformByteLength = shaderInfo?.uniforms?.uniforms?.arrayBufferByteLength || 16;
         this.#uniformByteLength = uniformByteLength;
-        this.#uniformArray = new Uint32Array(uniformByteLength / Uint32Array.BYTES_PER_ELEMENT);
+        const uniformArray = new Uint32Array(uniformByteLength / Uint32Array.BYTES_PER_ELEMENT);
 
         const descriptor = getComputeBindGroupLayoutDescriptorFromShaderInfo(shaderInfo, 0, {
             0: {
@@ -246,6 +246,7 @@ class LandscapeVHTGenerator extends ALandscapeAtlasGenerator {
             descriptor.entries as GPUBindGroupLayoutEntry[],
             uniformByteLength
         );
+        return uniformArray;
     }
 
     #initGlobalComputeResources(): void {

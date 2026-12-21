@@ -1,4 +1,5 @@
 import PBRMaterial from "../../../../../material/pbrMaterial/PBRMaterial";
+import GLTFLoader from "../../../GLTFLoader";
 import parseMaterialTexture, {getSRGBTextureFormat} from "../parseMaterialTexture";
 
 /**
@@ -16,7 +17,7 @@ import parseMaterialTexture, {getSRGBTextureFormat} from "../parseMaterialTextur
  * [EN] GLTFLoader instance for loading textures
  * @category GLTF
  */
-const parse_KHR_materials_specular = (currentMaterial: PBRMaterial, KHR_materials_specular, gltfLoader) => {
+const parse_KHR_materials_specular = (currentMaterial: PBRMaterial, KHR_materials_specular: any, gltfLoader: GLTFLoader) => {
     currentMaterial.useKHR_materials_specular = true
     currentMaterial.KHR_specularFactor = KHR_materials_specular.specularFactor ?? 1.0
     currentMaterial.KHR_specularColorFactor = KHR_materials_specular.specularColorFactor || [1, 1, 1]

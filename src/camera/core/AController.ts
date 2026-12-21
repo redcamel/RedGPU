@@ -34,7 +34,7 @@ abstract class AController extends RedGPUObject {
     static #globalKeyboardActiveController: AController | null = null;
 
     #camera: PerspectiveCamera | OrthographicCamera;
-    #initInfo: controllerInit;
+    #initInfo: controllerInit | null;
 
     #lastUpdateTime = -1;
     #currentDeltaTime = 0;
@@ -196,10 +196,10 @@ abstract class AController extends RedGPUObject {
         htmlCanvas.removeEventListener(moveKey, this.#handleMove);
         window.removeEventListener(upKey, this.#handleUp);
         if (this.#initInfo) {
-            if (this.#initInfo.HD_Wheel) {
+            if (this.#initInfo?.HD_Wheel) {
                 htmlCanvas.removeEventListener('wheel', this.#handleWheel);
             }
-            if (this.#initInfo.HD_TouchPinch) {
+            if (this.#initInfo?.HD_TouchPinch) {
                 htmlCanvas.removeEventListener('touchmove', this.#handleTouchPinch);
             }
         }
@@ -361,20 +361,21 @@ abstract class AController extends RedGPUObject {
         const {downKey, moveKey} = this.#eventTypeKeys;
         htmlCanvas.addEventListener(downKey, this.#handleDown);
         htmlCanvas.addEventListener(moveKey, this.#handleHover);
-        if (this.#initInfo.HD_Wheel) {
+        if (this.#initInfo?.HD_Wheel) {
             htmlCanvas.addEventListener('wheel', this.#handleWheel, {passive: false});
         }
-        if (this.#initInfo.HD_TouchPinch) {
+        if (this.#initInfo?.HD_TouchPinch) {
             htmlCanvas.addEventListener('touchmove', this.#handleTouchPinch, {passive: false});
         }
     }
 
-    #handleHover = (e: MouseEvent | TouchEvent) => {
+    #handleHover = (event: Event) => {
         if (AController.#globalKeyboardActiveView || this.#isDragging) return;
-        this.#hoveredView = this.findTargetViewByInputEvent(e);
+        this.#hoveredView = this.findTargetViewByInputEvent(event as MouseEvent | TouchEvent);
     }
 
-    #handleDown = (e: MouseEvent | TouchEvent) => {
+    #handleDown = (event: Event) => {
+        const e = event as MouseEvent | TouchEvent;
         const targetView = this.findTargetViewByInputEvent(e);
         if (!targetView) return;
 
@@ -407,7 +408,8 @@ abstract class AController extends RedGPUObject {
         }
     }
 
-    #handleMove = (e: MouseEvent | TouchEvent) => {
+    #handleMove = (event: Event) => {
+        const e = event as MouseEvent | TouchEvent;
         if (e instanceof TouchEvent && e.touches.length >= 2) {
             this.#isMultiTouch = true;
             return;
@@ -420,11 +422,11 @@ abstract class AController extends RedGPUObject {
         this.#dragStartX = x;
         this.#dragStartY = y;
 
-        this.#initInfo.HD_Move?.(deltaX, deltaY);
+        this.#initInfo?.HD_Move?.(deltaX, deltaY);
     }
 
     #handleTouchPinch = (e: TouchEvent) => {
-        if (e.touches.length < 2 || !this.#initInfo.HD_TouchPinch) return;
+        if (e.touches.length < 2 || !this.#initInfo?.HD_TouchPinch) return;
         if (!this.#isMultiTouch) return;
         e.preventDefault();
         const currentDistance = this.#getTouchDistance(e.touches);
@@ -436,7 +438,7 @@ abstract class AController extends RedGPUObject {
         if (!targetView) return;
         if (targetView.rawCamera !== this.#camera) return;
         const deltaScale = currentDistance / this.#pinchStartDistance;
-        this.#initInfo.HD_TouchPinch?.(deltaScale);
+        this.#initInfo?.HD_TouchPinch?.(deltaScale);
         this.#pinchStartDistance = currentDistance;
     }
 
@@ -458,7 +460,7 @@ abstract class AController extends RedGPUObject {
         if (targetView.rawCamera !== this.#camera) return;
         e.stopPropagation();
         e.preventDefault();
-        this.#initInfo.HD_Wheel?.(e);
+        this.#initInfo?.HD_Wheel?.(e);
     }
 }
 

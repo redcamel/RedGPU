@@ -35,29 +35,29 @@ interface ASingleRenderPassPostEffect {
  */
 abstract class ASingleRenderPassPostEffect extends RedGPUObject {
     #isLdr: boolean = false
-    #blendState: GPUBlendState
+    #blendState: GPUBlendState | undefined
     #useGroup2: boolean = true
-    #renderShader: GPUShaderModule
-    #fragmentBindGroupLayout0: GPUBindGroupLayout
-    #fragmentBindGroupLayout1: GPUBindGroupLayout
-    #fragmentBindGroup0: GPUBindGroup
-    #fragmentBindGroup1: GPUBindGroup
-    #renderPipeline: GPURenderPipeline
-    #prevTargetFormat: GPUTextureFormat
-    #uniformBuffer: UniformBuffer
-    #uniformsInfo
-    #name: string
-    #shaderInfo
+    #renderShader: GPUShaderModule | null = null
+    #fragmentBindGroupLayout0: GPUBindGroupLayout | null = null
+    #fragmentBindGroupLayout1: GPUBindGroupLayout | null = null
+    #fragmentBindGroup0: GPUBindGroup | null = null
+    #fragmentBindGroup1: GPUBindGroup | null = null
+    #renderPipeline: GPURenderPipeline | null = null
+    #prevTargetFormat: GPUTextureFormat | null = null
+    #uniformBuffer: UniformBuffer | null = null
+    #uniformsInfo: any
+    #name: string = ''
+    #shaderInfo: any
     #prevWidth: number = 0
     #prevHeight: number = 0
     #videoMemorySize: number = 0
     #bindGroupCache0 = new Map<string, GPUBindGroup>();
-    #bindGroupCache1: GPUBindGroup;
-    #colorAttachment: GPURenderPassColorAttachment;
-    #renderPassDescriptor: GPURenderPassDescriptor;
-    #currentGbufferBindGroup: GPUBindGroup = null;
-    #copySrcInfo: { texture: GPUTexture } = {texture: null};
-    #copyDstInfo: { texture: GPUTexture } = {texture: null};
+    #bindGroupCache1: GPUBindGroup | null = null;
+    #colorAttachment: GPURenderPassColorAttachment | null = null;
+    #renderPassDescriptor: GPURenderPassDescriptor | null = null;
+    #currentGbufferBindGroup: GPUBindGroup | null = null;
+    #copySrcInfo: { texture: GPUTexture } | null = null;
+    #copyDstInfo: { texture: GPUTexture } | null = null;
     #copyExtent: { width: number; height: number; depthOrArrayLayers: number } = {
         width: 1,
         height: 1,
@@ -89,16 +89,6 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
             if (isLdr !== undefined) this.#isLdr = isLdr;
             if (blendState !== undefined) this.#blendState = blendState;
         }
-        this.#colorAttachment = {
-            view: null,
-            clearValue: {r: 0, g: 0, b: 0, a: 0},
-            loadOp: GPU_LOAD_OP.LOAD,
-            storeOp: GPU_STORE_OP.STORE
-        };
-        this.#renderPassDescriptor = {
-            label: 'ASingleRenderPassPostEffect_RenderPass',
-            colorAttachments: [this.#colorAttachment]
-        };
     }
 
     /**
@@ -122,7 +112,7 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
      * [KO] 하드웨어 블렌딩 상태
      * [EN] Hardware blend state
      */
-    get blendState(): GPUBlendState {
+    get blendState(): GPUBlendState | undefined {
         return this.#blendState;
     }
 
@@ -158,7 +148,7 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
      * [KO] `UniformBuffer` 인스턴스
      * [EN] `UniformBuffer` instance
      */
-    get uniformBuffer(): UniformBuffer {
+    get uniformBuffer(): UniformBuffer | null {
         return this.#uniformBuffer;
     }
 
@@ -181,8 +171,10 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
     clear() {
         this.#bindGroupCache0.clear();
         this.#bindGroupCache1 = null;
-        this.#copySrcInfo.texture = null;
-        this.#copyDstInfo.texture = null;
+        this.#copySrcInfo = null;
+        this.#copyDstInfo = null;
+        this.#colorAttachment = null;
+        this.#renderPassDescriptor = null;
     }
 
     /**
@@ -197,7 +189,7 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
         this.#uniformBuffer = null
         this.#videoMemorySize = 0
         this.#uniformsInfo = null
-        this.#name = null
+        this.#name = ''
         this.#shaderInfo = null
         this.#renderShader = null
         this.#renderPipeline = null
@@ -219,7 +211,9 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
      */
     init(redGPUContext: RedGPUContext, name: string, shaderCode: string) {
         this.#name = this.#isLdr ? `${name}_LDR` : name;
-        this.#renderPassDescriptor.label = `ASingleRenderPassPostEffect_${this.#name}_RenderPass`;
+        if (this.#renderPassDescriptor) {
+            this.#renderPassDescriptor.label = `ASingleRenderPassPostEffect_${this.#name}_RenderPass`;
+        }
         const {resourceManager} = redGPUContext;
 
         this.#renderShader = resourceManager.createGPUShaderModule(this.#name, {code: shaderCode});
@@ -237,16 +231,17 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
 
         {
             const {members} = this.#uniformsInfo || {}
-            if (members) {
+            if (members && this.#uniformBuffer) {
+                const self = this as Record<string, any>;
                 for (const k in members) {
-                    const property = this[k];
+                    const property = self[k];
                     if (property === undefined) continue;
                     if (property instanceof ColorRGBA) {
-                        this.uniformBuffer.writeOnlyBuffer(members[k], property.rgbaNormalLinear);
+                        this.#uniformBuffer.writeOnlyBuffer(members[k], property.rgbaNormalLinear);
                     } else if (property instanceof ColorRGB) {
-                        this.uniformBuffer.writeOnlyBuffer(members[k], property.rgbNormalLinear);
+                        this.#uniformBuffer.writeOnlyBuffer(members[k], property.rgbNormalLinear);
                     } else {
-                        this.uniformBuffer.writeOnlyBuffer(members[k], property);
+                        this.#uniformBuffer.writeOnlyBuffer(members[k], property);
                     }
                 }
             }
@@ -287,8 +282,10 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
             result = primarySource;
         } else {
             result = view.postEffectManager.texturePool.allocResult(width, height, targetFormat, false);
-            this.#copySrcInfo.texture = srcTexture;
-            this.#copyDstInfo.texture = result.texture;
+            if (!this.#copySrcInfo) this.#copySrcInfo = {texture: srcTexture};
+            else this.#copySrcInfo.texture = srcTexture;
+            if (!this.#copyDstInfo) this.#copyDstInfo = {texture: result.texture};
+            else this.#copyDstInfo.texture = result.texture;
             this.#copyExtent.width = width;
             this.#copyExtent.height = height;
             this.commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.POST_PROCESS, this.#executeCopyTexture);
@@ -321,10 +318,10 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
      * [KO] 기록할 값
      * [EN] Value to write
      */
-    updateUniform(key: string, value: number | number[] | boolean) {
+    updateUniform(key: string, value: number | number[] | Float32Array | boolean) {
         const memberInfo = this.uniformsInfo?.members[key];
-        if (memberInfo) {
-            this.uniformBuffer.writeOnlyBuffer(memberInfo, value);
+        if (memberInfo && this.#uniformBuffer) {
+            this.#uniformBuffer.writeOnlyBuffer(memberInfo, value);
         }
     }
 
@@ -339,12 +336,13 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
     }
 
     #executeCopyTexture = (encoder: GPUCommandEncoder): void => {
-        if (this.#copySrcInfo.texture && this.#copyDstInfo.texture) {
+        if (this.#copySrcInfo && this.#copyDstInfo) {
             encoder.copyTextureToTexture(this.#copySrcInfo, this.#copyDstInfo, this.#copyExtent);
         }
     };
 
     #executeRenderPass = (renderPassEncoder: GPURenderPassEncoder): void => {
+        if (!this.#renderPipeline) return;
         renderPassEncoder.setPipeline(this.#renderPipeline);
 
         if (this.#fragmentBindGroup0) renderPassEncoder.setBindGroup(0, this.#fragmentBindGroup0);
@@ -356,8 +354,21 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
         renderPassEncoder.draw(3, 1, 0, 0);
     };
 
-    #execute(targetOutputView: GPUTextureView, gbufferBindGroup: GPUBindGroup) {
-        this.#colorAttachment.view = targetOutputView;
+    #execute(targetOutputView: GPUTextureView, gbufferBindGroup: GPUBindGroup | null) {
+        if (!this.#colorAttachment || !this.#renderPassDescriptor) {
+            this.#colorAttachment = {
+                view: targetOutputView,
+                clearValue: {r: 0, g: 0, b: 0, a: 0},
+                loadOp: GPU_LOAD_OP.LOAD,
+                storeOp: GPU_STORE_OP.STORE
+            };
+            this.#renderPassDescriptor = {
+                label: `ASingleRenderPassPostEffect_${this.#name}_RenderPass`,
+                colorAttachments: [this.#colorAttachment]
+            };
+        } else {
+            this.#colorAttachment.view = targetOutputView;
+        }
         this.#currentGbufferBindGroup = gbufferBindGroup;
 
         this.commandEncoderManager.addPostProcessRenderPass(
@@ -406,6 +417,7 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
                 this.#fragmentBindGroupLayout1
             ];
 
+        if (!this.#renderShader) return;
         const pipelineLayoutKey = `${this.#name}_RENDER_PIPELINE_LAYOUT_${this.#useGroup2 ? 'G2' : 'NO_G2'}`;
         this.#renderPipeline = gpuDevice.createRenderPipeline({
             label: `${this.#name}_RENDER_PIPELINE_${targetFormat}`,
@@ -430,6 +442,9 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
     }
 
     #updateBindGroups(sourceTextureInfoList: IPostEffectResult[], gpuDevice: GPUDevice) {
+        const layout0 = this.#fragmentBindGroupLayout0;
+        const layout1 = this.#fragmentBindGroupLayout1;
+        if (!layout0 || !layout1) return;
         const {textures, samplers} = this.#shaderInfo;
         const sourceOffset = 1;
         const sourceCount = sourceTextureInfoList.length;
@@ -476,7 +491,7 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
 
             this.#fragmentBindGroup0 = gpuDevice.createBindGroup({
                 label: `${this.#name}_FRAGMENT_BG_0`,
-                layout: this.#fragmentBindGroupLayout0,
+                layout: layout0,
                 entries: fragmentBindGroupEntries0
             });
 
@@ -488,7 +503,7 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
         } else if (this.#uniformBuffer && this.uniformsInfo) {
             this.#fragmentBindGroup1 = gpuDevice.createBindGroup({
                 label: `${this.#name}_FRAGMENT_BG_1`,
-                layout: this.#fragmentBindGroupLayout1,
+                layout: layout1,
                 entries: [{
                     binding: 0,
                     resource: {
@@ -502,7 +517,7 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
         } else {
             this.#fragmentBindGroup1 = gpuDevice.createBindGroup({
                 label: `${this.#name}_FRAGMENT_BG_1_EMPTY`,
-                layout: this.#fragmentBindGroupLayout1,
+                layout: layout1,
                 entries: []
             });
             this.#bindGroupCache1 = this.#fragmentBindGroup1;

@@ -24,11 +24,11 @@ import RedGPUObject from "../../../base/RedGPUObject";
  */
 class IBL extends RedGPUObject {
 
-    #sourceCubeTexture: GPUTexture;
-    #environmentTexture: DirectCubeTexture;
-    #irradianceTexture: DirectCubeTexture;
-    #prefilterTexture: DirectCubeTexture;
-    #targetTexture: HDRTexture | CubeTexture;
+    #sourceCubeTexture: GPUTexture | null = null;
+    #environmentTexture: DirectCubeTexture | null;
+    #irradianceTexture: DirectCubeTexture | null;
+    #prefilterTexture: DirectCubeTexture | null;
+    #targetTexture: HDRTexture | CubeTexture | null;
     #environmentSize: number;
     #prefilterSize: number;
     #irradianceSize: number;
@@ -92,8 +92,8 @@ class IBL extends RedGPUObject {
         this.#prefilterTexture = new DirectCubeTexture(redGPUContext, `IBL_SPECULAR_${cacheKeyPart}`);
         this.#irradianceTexture = new DirectCubeTexture(redGPUContext, `IBL_IRRADIANCE_${cacheKeyPart}`);
 
-        const onLoad = async (v: HDRTexture | CubeTexture) => {
-            if (this.#destroyed || this.redGPUContext?.destroyed) return;
+        const onLoad = async (v?: HDRTexture | CubeTexture) => {
+            if (!v || this.#destroyed || this.redGPUContext?.destroyed) return;
             v.__addDirtyPipelineListener(this.#onSourceChanged);
             if (v.gpuTexture) await this.#onSourceChanged(v);
         };
@@ -150,6 +150,7 @@ class IBL extends RedGPUObject {
      * [EN] Irradiance cube texture
      */
     get irradianceTexture(): DirectCubeTexture {
+        if (!this.#irradianceTexture) throw new Error('IBL has been destroyed.');
         return this.#irradianceTexture;
     }
 
@@ -162,6 +163,7 @@ class IBL extends RedGPUObject {
      * [EN] Environment cube texture
      */
     get environmentTexture(): DirectCubeTexture {
+        if (!this.#environmentTexture) throw new Error('IBL has been destroyed.');
         return this.#environmentTexture;
     }
 
@@ -174,6 +176,7 @@ class IBL extends RedGPUObject {
      * [EN] Prefilter cube texture
      */
     get prefilterTexture(): DirectCubeTexture {
+        if (!this.#prefilterTexture) throw new Error('IBL has been destroyed.');
         return this.#prefilterTexture;
     }
 
@@ -237,19 +240,19 @@ class IBL extends RedGPUObject {
 
     #onSourceChanged = async (v?: HDRTexture | CubeTexture) => {
         if (this.#destroyed || this.redGPUContext?.destroyed) return;
-        v = v || this.#targetTexture;
-        if (!v || !v.gpuTexture || this.#isInitializing) return;
+        const target = v || this.#targetTexture;
+        if (!target || !target.gpuTexture || this.#isInitializing) return;
         const {resourceManager} = this;
 
         this.#isInitializing = true;
         try {
-            if (v instanceof HDRTexture) {
+            if (target instanceof HDRTexture) {
                 const {equirectangularToCubeGenerator} = resourceManager;
-                const rawCube = await equirectangularToCubeGenerator.generate(v.gpuTexture, this.#environmentSize);
+                const rawCube = await equirectangularToCubeGenerator.generate(target.gpuTexture, this.#environmentSize);
                 if (this.#destroyed || this.redGPUContext?.destroyed) return;
                 this.#sourceCubeTexture = rawCube.gpuTexture;
             } else {
-                this.#sourceCubeTexture = v.gpuTexture;
+                this.#sourceCubeTexture = target.gpuTexture;
             }
             await this.#initMaps();
         } finally {
@@ -262,13 +265,13 @@ class IBL extends RedGPUObject {
         const {resourceManager} = this;
         const {prefilterGenerator, irradianceGenerator} = resourceManager;
 
-        if (this.#sourceCubeTexture) {
+        if (this.#sourceCubeTexture && this.#environmentTexture && this.#prefilterTexture && this.#irradianceTexture) {
             this.#environmentTexture.gpuTexture = this.#sourceCubeTexture;
             const prefiltered = await prefilterGenerator.generate(this.#sourceCubeTexture, this.#prefilterSize);
-            if (this.#destroyed || this.redGPUContext?.destroyed) return;
+            if (this.#destroyed || this.redGPUContext?.destroyed || !this.#prefilterTexture) return;
             this.#prefilterTexture.gpuTexture = prefiltered.gpuTexture;
             const irradiance = await irradianceGenerator.generate(this.#sourceCubeTexture, this.#irradianceSize);
-            if (this.#destroyed || this.redGPUContext?.destroyed) return;
+            if (this.#destroyed || this.redGPUContext?.destroyed || !this.#irradianceTexture) return;
             this.#irradianceTexture.gpuTexture = irradiance.gpuTexture;
         }
     }

@@ -46,7 +46,7 @@ interface LakeMaterial {
      * [KO] 상호작용 파동 시뮬레이션 결과가 저장된 리플 노멀 텍스처입니다.
      * [EN] Ripple normal texture storing the interaction wave simulation result.
      */
-    rippleTexture: DirectTexture | BitmapTexture | GPUTexture;
+    rippleTexture: DirectTexture | BitmapTexture | GPUTexture | null;
     /**
      * [KO] 기본 노멀 텍스처의 강도입니다. (범위: `0` ~ `1`, 기본값: `1.0`)
      * [EN] Strength of the primary normal texture. (Range: `0` ~ `1`, default: `1.0`)

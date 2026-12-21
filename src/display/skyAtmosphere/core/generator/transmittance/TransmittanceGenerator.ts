@@ -18,9 +18,9 @@ import createUUID from "../../../../../utils/uuid/createUUID";
  * @category SkyAtmosphere
  */
 class TransmittanceGenerator extends ASkyAtmosphereLUTGenerator {
-    #lutTexture: DirectTexture;
-    #bindGroup: GPUBindGroup;
-    #pipeline: GPUComputePipeline;
+    #lutTexture: DirectTexture | null;
+    #bindGroup: GPUBindGroup | null;
+    #pipeline: GPUComputePipeline | null;
 
     /**
      * [KO] TransmittanceGenerator 인스턴스를 생성합니다.
@@ -35,7 +35,10 @@ class TransmittanceGenerator extends ASkyAtmosphereLUTGenerator {
      */
     constructor(redGPUContext: RedGPUContext, sharedUniformBuffer: UniformBuffer) {
         super(redGPUContext, sharedUniformBuffer, null, 'Transmittance_Gen', 256, 64);
-        this.#init();
+        const {lutTexture, pipeline, bindGroup} = this.#init();
+        this.#lutTexture = lutTexture;
+        this.#pipeline = pipeline;
+        this.#bindGroup = bindGroup;
     }
 
     /**
@@ -47,6 +50,9 @@ class TransmittanceGenerator extends ASkyAtmosphereLUTGenerator {
      * [EN] DirectTexture instance
      */
     get lutTexture(): DirectTexture {
+        if (!this.#lutTexture) {
+            throw new Error('TransmittanceGenerator has been destroyed.');
+        }
         return this.#lutTexture;
     }
 
@@ -55,6 +61,7 @@ class TransmittanceGenerator extends ASkyAtmosphereLUTGenerator {
      * [EN] Computes the transmittance LUT based on shared atmospheric parameters.
      */
     render(): void {
+        if (!this.#pipeline || !this.#bindGroup) return;
         this.executeComputePass(this.#pipeline, this.#bindGroup);
     }
 
@@ -69,15 +76,16 @@ class TransmittanceGenerator extends ASkyAtmosphereLUTGenerator {
         this.#pipeline = null;
     }
 
-    #init(): void {
+    #init() {
         const SHADER_INFO = this.resourceManager.wgslParser.parse('SkyAtmosphere_Transmittance_Generator', transmittanceShaderCode_wgsl);
 
-        this.#lutTexture = new DirectTexture(this.redGPUContext, `SkyAtmosphere_Transmittance_LUTTexture_${createUUID()}`, this.createLUTTexture());
-        this.#pipeline = this.createComputePipeline('SkyAtmosphere_Transmittance_Pipeline', SHADER_INFO.defaultSource);
-        this.#bindGroup = this.createBindGroup('SkyAtmosphere_Transmittance_BindGroup', this.#pipeline, [
-            {binding: 0, resource: this.#lutTexture.gpuTextureView},
+        const lutTexture = new DirectTexture(this.redGPUContext, `SkyAtmosphere_Transmittance_LUTTexture_${createUUID()}`, this.createLUTTexture());
+        const pipeline = this.createComputePipeline('SkyAtmosphere_Transmittance_Pipeline', SHADER_INFO.defaultSource);
+        const bindGroup = this.createBindGroup('SkyAtmosphere_Transmittance_BindGroup', pipeline, [
+            {binding: 0, resource: lutTexture.gpuTextureView},
             {binding: 1, resource: {buffer: this.sharedUniformBuffer.gpuBuffer}}
         ]);
+        return {lutTexture, pipeline, bindGroup};
     }
 }
 

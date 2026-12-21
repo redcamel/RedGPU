@@ -2,7 +2,7 @@ import defineProperty_SETTING from "./defineProperty_SETTING";
 import updateTargetUniform from "./updateTargetUniform";
 
 function createSetter(propertyKey: string, symbol: symbol) {
-    return function (newValue: any) {
+    return function (this: any, newValue: any) {
         this[symbol] = newValue;
         updateTargetUniform(this, propertyKey, newValue);
     }
@@ -26,7 +26,7 @@ function createSetter(propertyKey: string, symbol: symbol) {
 function defineVector(propertyKey: string, initValue: number[]) {
     const symbol = Symbol(propertyKey);
     return {
-        get: function (): number[] {
+        get: function (this: any): number[] {
             if (this[symbol] === undefined) this[symbol] = initValue.slice()
             return this[symbol]
         },

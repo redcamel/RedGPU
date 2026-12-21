@@ -29,7 +29,7 @@ class Scene extends Object3DContainer {
     #lightManager: LightManager = new LightManager()
     #shadowManager: ShadowManager = new ShadowManager()
     #windManager: WindManager = new WindManager(this)
-    #physicsEngine: IPhysicsEngine
+    #physicsEngine: IPhysicsEngine | null = null
     #destroyed: boolean = false
 
     #landscape: Landscape | null = null;
@@ -87,11 +87,11 @@ class Scene extends Object3DContainer {
      * [KO] 물리 엔진(IPhysicsEngine) 인스턴스
      * [EN] Physics engine (IPhysicsEngine) instance
      */
-    get physicsEngine(): IPhysicsEngine {
+    get physicsEngine(): IPhysicsEngine | null {
         return this.#physicsEngine;
     }
 
-    set physicsEngine(value: IPhysicsEngine) {
+    set physicsEngine(value: IPhysicsEngine | null) {
         this.#physicsEngine = value;
     }
 
@@ -216,7 +216,7 @@ class Scene extends Object3DContainer {
         }
         if (this.#physicsEngine) {
             this.#physicsEngine.destroy?.();
-            this.#physicsEngine = null as any;
+            this.#physicsEngine = null;
         }
         this.#landscape = null;
         this.#waterChildren.length = 0;

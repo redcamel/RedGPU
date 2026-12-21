@@ -98,17 +98,20 @@ const applyInitialMorphTargets = (
     vertexCount: number,
     hasVertexBuffer: VertexBuffer | undefined
 ): void => {
-    const morphList = mesh.animationInfo.morphInfo.morphInfoDataList;
-    if (morphList.length === 0) return;
+    const morphInfo = mesh.animationInfo.morphInfo;
+    if (!morphInfo) return;
+    const morphList = morphInfo.morphInfoDataList;
+    const geometry = mesh.geometry;
+    if (morphList.length === 0 || !geometry) return;
 
-    const targetGeometryData = mesh.geometry.vertexBuffer.data;
+    const targetGeometryData = geometry.vertexBuffer.data;
     const stride = vertexCount > 0 ? PBR_VERTEX_FLOAT_STRIDE : 0;
     if (!hasVertexBuffer && stride > 0) {
         const listLen = morphList.length;
         const morphVertexCount = targetGeometryData.length / stride;
         for (let index = 0; index < listLen; index++) {
             const morphVertices = morphList[index].vertices;
-            const tWeights = mesh.animationInfo.morphInfo.weights[index] ?? 0.5;
+            const tWeights = morphInfo.weights[index] ?? 0.5;
             for (let vi = 0; vi < morphVertexCount; vi++) {
                 const base = vi * stride;
                 const v3 = vi * 3;
@@ -117,9 +120,9 @@ const applyInitialMorphTargets = (
                 targetGeometryData[base + 2] += morphVertices[v3 + 2] * tWeights;
             }
         }
-        mesh.geometry.vertexBuffer.updateAllData(targetGeometryData);
+        geometry.vertexBuffer.updateAllData(targetGeometryData);
     }
-    mesh.animationInfo.morphInfo.origin = new Float32Array(targetGeometryData);
+    morphInfo.origin = new Float32Array(targetGeometryData);
 };
 
 /**
@@ -207,7 +210,7 @@ const parseMesh_GLTF = function (
             tGeo = cachedGeoEntry.geometry;
             hasVertexColor = cachedGeoEntry.hasVertexColor;
             hasVertexTangent = cachedGeoEntry.hasVertexTangent;
-            morphInfo = new MorphInfo_GLTF(gltfLoader, gltfData, meshPrimitive, gltfMesh.weights);
+            morphInfo = new MorphInfo_GLTF(gltfLoader, gltfData, meshPrimitive, gltfMesh.weights ?? []);
         } else {
             let indices: Uint32Array = EMPTY_UINT32_ARRAY;
             let vertices: Float32Array = EMPTY_FLOAT32_ARRAY;
@@ -261,7 +264,7 @@ const parseMesh_GLTF = function (
                     }
                 }
             }
-            if ('indices' in meshPrimitive) {
+            if (meshPrimitive.indices !== undefined) {
                 const accessorGlTfId = meshPrimitive.indices;
                 const accessorInfo = new AccessorInfo_GLTF(gltfLoader, gltfData, accessorGlTfId);
                 indices = parseIndicesInfo_GLTF(accessorInfo);
@@ -307,7 +310,7 @@ const parseMesh_GLTF = function (
             const interleaveData = parseInterleaveData_GLTF(vertices, verticesColor_0, normalData, uvs, uvs1, tangents);
             vertexCount = (vertices.length / 3) | 0;
 
-            morphInfo = new MorphInfo_GLTF(gltfLoader, gltfData, meshPrimitive, gltfMesh.weights);
+            morphInfo = new MorphInfo_GLTF(gltfLoader, gltfData, meshPrimitive, gltfMesh.weights ?? []);
             const vertexCacheKey = canShareGeometry
                 ? `Vertex_${gltfLoader.url}_mesh${meshGlTfId}_${i}`
                 : `Vertex_${gltfLoader.url}_${nodeGlTfId}_${i}_${morphInfo.weights.length ? createUUID() : ''}`;
@@ -329,7 +332,7 @@ const parseMesh_GLTF = function (
                     indices,
                     undefined,
                     indexCacheKey
-                ) : null
+                ) : undefined
             );
 
             const needsSkinBuffers = isSkinned || jointWeights.length > 0 || joints.length > 0;
@@ -390,8 +393,8 @@ const parseMesh_GLTF = function (
             forceUnlit,
             bypassMaterialCache
         );
-        tMesh.animationInfo.weightBuffer = weightBuffer;
-        tMesh.animationInfo.jointBuffer = jointBuffer;
+        if (weightBuffer) tMesh.animationInfo.weightBuffer = weightBuffer;
+        if (jointBuffer) tMesh.animationInfo.jointBuffer = jointBuffer;
         if (tName) {
             tMesh.name = tName;
             if (gltfLoader.parsingOption) {

@@ -47,77 +47,35 @@ class AniTrack_GLTF {
      * [KO] 마지막으로 탐색된 이전 키프레임 인덱스
      * [EN] Last searched previous keyframe index
      */
-    lastPrevIdx: number
+    lastPrevIdx: number = -1
     /**
      * [KO] 마지막으로 탐색된 다음 키프레임 인덱스
      * [EN] Last searched next keyframe index
      */
-    lastNextIdx: number
+    lastNextIdx: number = -1
     /**
      * [KO] 마지막으로 계산된 보간 비율 값
      * [EN] Last calculated interpolation ratio value
      */
-    lastInterpolationValue: number
-
+    lastInterpolationValue: number = 0
     /**
-     * [KO] 키프레임 시간(`input`) 애니메이션 데이터
-     * [EN] Keyframe time (`input`) animation data
+     * [KO] 쿼터니언 보간 연산 캐시 테이블
+     * [EN] Quaternion interpolation calculation cache table
      */
-    timeAnimationInfo: AnimationData_GLTF;
-    /**
-     * [KO] 키프레임 변환값(`output`) 애니메이션 데이터
-     * [EN] Keyframe transform value (`output`) animation data
-     */
-    aniDataAnimationInfo: AnimationData_GLTF;
+    cacheTable: Record<number, Float32Array> = {};
+    #timeAnimationInfo: AnimationData_GLTF | null = null;
+    #aniDataAnimationInfo: AnimationData_GLTF | null = null;
+    #animationTargetMesh: Mesh | null = null;
+    #computeShader: GPUShaderModule | null = null;
+    #computePipeline: GPUComputePipeline | null = null;
+    #animationDataListBuffer: GPUBuffer | null = null;
 
     /**
      * [KO] 모프 가중치 애니메이션이 적용될 대상 메쉬 목록
      * [EN] List of target meshes to which morph weight animation is applied
      */
     weightMeshes: Mesh[];
-    /**
-     * [KO] 애니메이션이 적용될 대상 메쉬
-     * [EN] Target mesh to which the animation is applied
-     */
-    animationTargetMesh: Mesh;
-    /**
-     * [KO] 쿼터니언 보간 연산 캐시 테이블
-     * [EN] Quaternion interpolation calculation cache table
-     */
-    cacheTable = {};
-
-    /**
-     * [KO] 정수형으로 인코딩된 애니메이션 키 타입 (1: 회전, 2: 이동, 3: 스케일, 4: 모프 가중치, 5: JSON Pointer)
-     * [EN] Integer-encoded animation key type (1: rotation, 2: translation, 3: scale, 4: morph weights, 5: JSON Pointer)
-     */
-    keyType: number;
-    /**
-     * [KO] `KHR_animation_pointer` 트랙의 런타임 프로퍼티 적용 바인딩
-     * [EN] Runtime property binding for a `KHR_animation_pointer` track
-     */
-    pointerBinding: PointerTargetBinding | null = null;
-    /**
-     * [KO] 정수형으로 인코딩된 보간 방식 (0: STEP, 1: LINEAR, 2: CUBICSPLINE)
-     * [EN] Integer-encoded interpolation mode (0: STEP, 1: LINEAR, 2: CUBICSPLINE)
-     */
-    interpolationType: number;
-    /**
-     * [KO] 마지막으로 조회된 캐시 키
-     * [EN] Last looked-up cache key
-     */
-    lastCachedKey: number = -1;
-    /**
-     * [KO] 마지막으로 조회된 캐시 데이터
-     * [EN] Last looked-up cache data
-     */
-    lastCachedItem: Float32Array | null = null;
-
-    #computeShader: GPUShaderModule;
-    #computePipeline: GPUComputePipeline;
-    #animationDataListBuffer: GPUBuffer;
-    #uniformBuffer: GPUBuffer;
-    #uniformData: Float32Array;
-    #meshResourcesMap: Map<Mesh, MeshResources> = new Map();
+    #uniformBuffer: GPUBuffer | null = null;
 
     /**
      * [KO] `AniTrack_GLTF` 인스턴스를 생성합니다.
@@ -145,7 +103,7 @@ class AniTrack_GLTF {
      * [KO] `KHR_animation_pointer` 런타임 바인딩 (선택)
      * [EN] Optional `KHR_animation_pointer` runtime binding
      */
-    constructor(key, time, data, interpolation, targetMesh: Mesh, weightMeshes, pointerBinding: PointerTargetBinding | null = null) {
+    constructor(key: string, time: AnimationData_GLTF, data: AnimationData_GLTF, interpolation: string, targetMesh: Mesh, weightMeshes: Mesh[], pointerBinding: PointerTargetBinding | null = null) {
         this.timeAnimationInfo = time
         this.aniDataAnimationInfo = data
         this.animationTargetMesh = targetMesh
@@ -191,6 +149,70 @@ class AniTrack_GLTF {
     }
 
     /**
+     * [KO] 키프레임 시간(`input`) 애니메이션 데이터
+     * [EN] Keyframe time (`input`) animation data
+     */
+    get timeAnimationInfo(): AnimationData_GLTF {
+        return this.#timeAnimationInfo as AnimationData_GLTF;
+    }
+
+    /**
+     * [KO] 정수형으로 인코딩된 애니메이션 키 타입 (1: 회전, 2: 이동, 3: 스케일, 4: 모프 가중치, 5: JSON Pointer)
+     * [EN] Integer-encoded animation key type (1: rotation, 2: translation, 3: scale, 4: morph weights, 5: JSON Pointer)
+     */
+    keyType: number;
+    /**
+     * [KO] `KHR_animation_pointer` 트랙의 런타임 프로퍼티 적용 바인딩
+     * [EN] Runtime property binding for a `KHR_animation_pointer` track
+     */
+    pointerBinding: PointerTargetBinding | null = null;
+    /**
+     * [KO] 정수형으로 인코딩된 보간 방식 (0: STEP, 1: LINEAR, 2: CUBICSPLINE)
+     * [EN] Integer-encoded interpolation mode (0: STEP, 1: LINEAR, 2: CUBICSPLINE)
+     */
+    interpolationType: number;
+    /**
+     * [KO] 마지막으로 조회된 캐시 키
+     * [EN] Last looked-up cache key
+     */
+    lastCachedKey: number = -1;
+    /**
+     * [KO] 마지막으로 조회된 캐시 데이터
+     * [EN] Last looked-up cache data
+     */
+    lastCachedItem: Float32Array | null = null;
+
+    set timeAnimationInfo(value: AnimationData_GLTF | null) {
+        this.#timeAnimationInfo = value;
+    }
+
+    /**
+     * [KO] 키프레임 변환값(`output`) 애니메이션 데이터
+     * [EN] Keyframe transform value (`output`) animation data
+     */
+    get aniDataAnimationInfo(): AnimationData_GLTF {
+        return this.#aniDataAnimationInfo as AnimationData_GLTF;
+    }
+
+    set aniDataAnimationInfo(value: AnimationData_GLTF | null) {
+        this.#aniDataAnimationInfo = value;
+    }
+
+    /**
+     * [KO] 애니메이션이 적용될 대상 메쉬
+     * [EN] Target mesh to which the animation is applied
+     */
+    get animationTargetMesh(): Mesh {
+        return this.#animationTargetMesh as Mesh;
+    }
+    #uniformData: Float32Array;
+    #meshResourcesMap: Map<Mesh, MeshResources> = new Map();
+
+    set animationTargetMesh(value: Mesh | null) {
+        this.#animationTargetMesh = value;
+    }
+
+    /**
      * [KO] 컴퓨트 셰이더를 디스패치하여 대상 메쉬의 모프 타겟 가중치 변형을 계산합니다.
      * [EN] Dispatches the compute shader to calculate morph target weight deformation for the target mesh.
      *
@@ -224,20 +246,22 @@ class AniTrack_GLTF {
             this.#initMeshResources(redGPUContext, targetMesh);
         }
         const resources = this.#meshResourcesMap.get(targetMesh);
-        if (!resources) return;
+        const geometry = targetMesh.geometry;
+        const morphInfo = targetMesh.animationInfo.morphInfo;
+        if (!resources || !geometry || !morphInfo || !this.#uniformBuffer || !this.#computePipeline) return;
         const uniformData = this.#uniformData;
         uniformData[0] = interpolationValue;
         uniformData[1] = prevIDX;
         uniformData[2] = nextIDX;
-        uniformData[3] = targetMesh.animationInfo.morphInfo.morphInfoDataList.length;
-        uniformData[4] = targetMesh.geometry.vertexBuffer.stride;
-        uniformData[5] = targetMesh.geometry.vertexBuffer.vertexCount;
+        uniformData[3] = morphInfo.morphInfoDataList.length;
+        uniformData[4] = geometry.vertexBuffer.stride;
+        uniformData[5] = geometry.vertexBuffer.vertexCount;
         uniformData[6] = 0;
         uniformData[7] = 0;
         gpuDevice.queue.writeBuffer(this.#uniformBuffer, 0, uniformData as BufferSource);
         computePassEncoder.setPipeline(this.#computePipeline);
         computePassEncoder.setBindGroup(0, resources.bindGroup);
-        const workgroupCount = Math.ceil(targetMesh.geometry.vertexBuffer.vertexCount / 64);
+        const workgroupCount = Math.ceil(geometry.vertexBuffer.vertexCount / 64);
         computePassEncoder.dispatchWorkgroups(workgroupCount);
     }
 
@@ -271,49 +295,6 @@ class AniTrack_GLTF {
             0,
             this.aniDataAnimationInfo.dataList as BufferSource
         );
-    }
-
-    #initMeshResources(redGPUContext: RedGPUContext, mesh: Mesh) {
-        const {gpuDevice} = redGPUContext;
-        const morphInfo = mesh.animationInfo.morphInfo;
-        const vertexBuffer = mesh.geometry.vertexBuffer;
-        const originBuffer = gpuDevice.createBuffer({
-            size: morphInfo.origin.length * 4,
-            usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
-        });
-        const morphList = morphInfo.morphInfoDataList;
-        let totalMorphFloats = 0;
-        for (let i = 0, len = morphList.length; i < len; i++) {
-            totalMorphFloats += morphList[i].interleaveData.length;
-        }
-        const morphInterleavedData = new Float32Array(totalMorphFloats);
-        let writeOffset = 0;
-        for (let i = 0, len = morphList.length; i < len; i++) {
-            const src = morphList[i].interleaveData;
-            morphInterleavedData.set(src, writeOffset);
-            writeOffset += src.length;
-        }
-        const morphInterleavedBuffer = gpuDevice.createBuffer({
-            size: morphInterleavedData.byteLength,
-            usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
-        });
-        gpuDevice.queue.writeBuffer(originBuffer, 0, morphInfo.origin);
-        gpuDevice.queue.writeBuffer(morphInterleavedBuffer, 0, morphInterleavedData);
-        const bindGroup = gpuDevice.createBindGroup({
-            layout: this.#computePipeline.getBindGroupLayout(0),
-            entries: [
-                {binding: 0, resource: {buffer: this.#animationDataListBuffer}},
-                {binding: 1, resource: {buffer: this.#uniformBuffer}},
-                {binding: 2, resource: {buffer: vertexBuffer.gpuBuffer}},
-                {binding: 3, resource: {buffer: originBuffer}},
-                {binding: 4, resource: {buffer: morphInterleavedBuffer}}
-            ]
-        });
-        this.#meshResourcesMap.set(mesh, {
-            bindGroup,
-            originBuffer,
-            morphInterleavedBuffer
-        });
     }
 
     /**
@@ -351,12 +332,59 @@ class AniTrack_GLTF {
         }
         this.#meshResourcesMap.clear();
         this.weightMeshes = [];
-        this.animationTargetMesh = null;
+        this.#animationTargetMesh = null;
         this.#computeShader = null;
         this.#computePipeline = null;
-        this.timeAnimationInfo = null;
-        this.aniDataAnimationInfo = null;
+        this.#timeAnimationInfo = null;
+        this.#aniDataAnimationInfo = null;
         this.lastCachedItem = null;
+    }
+
+    #initMeshResources(redGPUContext: RedGPUContext, mesh: Mesh) {
+        const {gpuDevice} = redGPUContext;
+        const morphInfo = mesh.animationInfo.morphInfo;
+        const geometry = mesh.geometry;
+        if (!morphInfo) return;
+        const origin = morphInfo.origin;
+        if (!geometry || !origin || !this.#computePipeline || !this.#animationDataListBuffer || !this.#uniformBuffer) return;
+        const vertexBuffer = geometry.vertexBuffer;
+        const originBuffer = gpuDevice.createBuffer({
+            size: origin.length * 4,
+            usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
+        });
+        const morphList = morphInfo.morphInfoDataList;
+        let totalMorphFloats = 0;
+        for (let i = 0, len = morphList.length; i < len; i++) {
+            totalMorphFloats += morphList[i].interleaveData.length;
+        }
+        const morphInterleavedData = new Float32Array(totalMorphFloats);
+        let writeOffset = 0;
+        for (let i = 0, len = morphList.length; i < len; i++) {
+            const src = morphList[i].interleaveData;
+            morphInterleavedData.set(src, writeOffset);
+            writeOffset += src.length;
+        }
+        const morphInterleavedBuffer = gpuDevice.createBuffer({
+            size: morphInterleavedData.byteLength,
+            usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
+        });
+        gpuDevice.queue.writeBuffer(originBuffer, 0, origin);
+        gpuDevice.queue.writeBuffer(morphInterleavedBuffer, 0, morphInterleavedData);
+        const bindGroup = gpuDevice.createBindGroup({
+            layout: this.#computePipeline.getBindGroupLayout(0),
+            entries: [
+                {binding: 0, resource: {buffer: this.#animationDataListBuffer}},
+                {binding: 1, resource: {buffer: this.#uniformBuffer}},
+                {binding: 2, resource: {buffer: vertexBuffer.gpuBuffer}},
+                {binding: 3, resource: {buffer: originBuffer}},
+                {binding: 4, resource: {buffer: morphInterleavedBuffer}}
+            ]
+        });
+        this.#meshResourcesMap.set(mesh, {
+            bindGroup,
+            originBuffer,
+            morphInterleavedBuffer
+        });
     }
 }
 

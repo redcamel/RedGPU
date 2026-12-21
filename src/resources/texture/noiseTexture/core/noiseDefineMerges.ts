@@ -37,7 +37,7 @@ const mergerNoiseUniformStruct = (baseStruct: string, addStruct: string): string
  * [KO] 병합된 유니폼 기본값 객체
  * [EN] Merged uniform default object
  */
-const mergerNoiseUniformDefault = (basicOption, addOption) => {
+const mergerNoiseUniformDefault = (basicOption: Record<string, any>, addOption?: Record<string, any>) => {
     return {
         ...basicOption,
         ...(addOption || {}),

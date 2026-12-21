@@ -68,10 +68,10 @@ export interface BitmapTextureOptions {
  * @category Texture
  */
 class BitmapTexture extends ManagementResourceBase {
-    #gpuTexture: GPUTexture
-    #src: string
-    #mimeType: string
-    #mipLevelCount: number
+    #gpuTexture: GPUTexture | null = null
+    #src: string = ''
+    #mimeType: string = ''
+    #mipLevelCount: number = 0
     #useMipmap: boolean
     #width: number = 0
     #height: number = 0
@@ -204,7 +204,7 @@ class BitmapTexture extends ManagementResourceBase {
      * [EN] `GPUTexture` instance
      */
     get gpuTexture(): GPUTexture {
-        return this.#gpuTexture;
+        return this.#gpuTexture as GPUTexture;
     }
 
     /**
@@ -245,7 +245,7 @@ class BitmapTexture extends ManagementResourceBase {
 
     set src(value: BitmapSrcInfo) {
         this.#src = this.#getParsedSrc(value);
-        this.#mimeType = this.#getMimeType(value);
+        this.#mimeType = this.#getMimeType(value) ?? '';
         this.cacheKey = this.#getCacheKey(value);
         if (this.#src) this.#loadBitmapTexture(this.#src);
     }
@@ -288,8 +288,8 @@ class BitmapTexture extends ManagementResourceBase {
         this.#setGpuTexture(null);
         this.notifyUpdate(true)
         this.#unregisterResource()
-        this.cacheKey = null
-        this.#src = null
+        this.cacheKey = ''
+        this.#src = ''
         if (temp) {
             this.redGPUContext.commandEncoderManager.addDeferredDestroy(temp)
         }
@@ -307,14 +307,14 @@ class BitmapTexture extends ManagementResourceBase {
     }
 
     #getParsedSrc(srcInfo?: BitmapSrcInfo): string {
-        return typeof srcInfo === 'string' ? srcInfo : srcInfo.src
+        return typeof srcInfo === 'string' ? srcInfo : (srcInfo?.src ?? '')
     }
 
-    #getMimeType(srcInfo?: BitmapSrcInfo): string {
+    #getMimeType(srcInfo?: BitmapSrcInfo): string | undefined {
         return typeof srcInfo === 'object' && srcInfo ? srcInfo.mimeType : undefined
     }
 
-    #setGpuTexture(value: GPUTexture) {
+    #setGpuTexture(value: GPUTexture | null) {
         this.#gpuTexture = value;
         this.notifyUpdate();
     }
@@ -366,7 +366,7 @@ class BitmapTexture extends ManagementResourceBase {
     async #loadBitmapTexture(src: string) {
         try {
             if (this.redGPUContext?.destroyed) return;
-            let imgBitmap: ImageBitmap;
+            let imgBitmap: ImageBitmap | null = null;
             const premultiplyAlpha = this.#usePremultiplyAlpha ? 'premultiply' : 'none';
             const ext = getFileExtension(src).toLowerCase();
             const isKtx2 = ext === "ktx2" || src.endsWith(".ktx2") || this.#mimeType === "image/ktx2" || src.startsWith("data:image/ktx2");

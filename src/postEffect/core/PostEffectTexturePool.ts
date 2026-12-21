@@ -278,7 +278,7 @@ class PostEffectTexturePool extends RedGPUObject {
             });
             this.#videoMemorySize += calculateTextureByteSize(texture);
 
-            const textureView = resourceManager.getGPUResourceBitmapTextureView(texture);
+            const textureView = resourceManager.getGPUResourceBitmapTextureView(texture) as GPUTextureView;
             this.#textureToKey.set(texture, key);
             this.#textureToResult.set(texture, {texture, textureView});
         }

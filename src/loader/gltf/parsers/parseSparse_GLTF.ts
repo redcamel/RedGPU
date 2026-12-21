@@ -56,6 +56,7 @@ const parseSparse_GLTF = (
 
     const {values: sparseValuesAccessor, indices: sparseIndices, count: sparseCount} = targetSparse;
     const bufferViewsData = gltfData.bufferViews;
+    if (!bufferViewsData) return;
     const valuesBufferView = bufferViewsData[sparseValuesAccessor.bufferView];
     const indicesBufferView = bufferViewsData[sparseIndices.bufferView];
     if (!valuesBufferView || !indicesBufferView) return;
@@ -68,7 +69,7 @@ const parseSparse_GLTF = (
 
     const valueComponentType = GLTF_COMPONENT_TYPES[targetAccessor.componentType];
     const valueBytes = valueComponentType.BYTES_PER_ELEMENT;
-    let valueGetMethod: string;
+    let valueGetMethod: 'getFloat32' | 'getUint32' | 'getUint16' | 'getInt16' | 'getUint8' | 'getInt8';
     switch (valueComponentType) {
         case Float32Array:
             valueGetMethod = 'getFloat32';
@@ -95,7 +96,7 @@ const parseSparse_GLTF = (
 
     const indicesComponentType = GLTF_COMPONENT_TYPES[sparseIndices.componentType];
     const indicesBytes = indicesComponentType.BYTES_PER_ELEMENT;
-    let indicesGetMethod: string;
+    let indicesGetMethod: 'getUint32' | 'getUint16' | 'getUint8';
     switch (indicesComponentType) {
         case Uint32Array:
             indicesGetMethod = 'getUint32';

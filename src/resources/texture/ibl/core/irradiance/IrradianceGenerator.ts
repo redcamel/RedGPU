@@ -29,10 +29,10 @@ import RedGPUObject from "../../../../../base/RedGPUObject";
  * @category IBL
  */
 class IrradianceGenerator extends RedGPUObject {
-    #sampler: Sampler;
-    #pipeline: GPUComputePipeline;
-    #shaderModule: GPUShaderModule;
-    #uniformBuffer: GPUBuffer;
+    #sampler: Sampler | null;
+    #pipeline: GPUComputePipeline | null = null;
+    #shaderModule: GPUShaderModule | null = null;
+    #uniformBuffer: GPUBuffer | null = null;
 
     /**
      * [KO] IrradianceGenerator 인스턴스를 생성합니다.
@@ -125,50 +125,58 @@ class IrradianceGenerator extends RedGPUObject {
         const {gpuDevice, resourceManager, commandEncoderManager} = this;
         const size = targetTexture.width;
 
-        if (!this.#shaderModule) {
-            this.#shaderModule = resourceManager.createGPUShaderModule(
+        let shaderModule = this.#shaderModule;
+        if (!shaderModule) {
+            shaderModule = resourceManager.createGPUShaderModule(
                 'IRRADIANCE_GENERATOR_SHADER_MODULE',
                 {code: irradianceShaderCode}
             );
+            if (!shaderModule) return;
+            this.#shaderModule = shaderModule;
         }
 
-        if (!this.#pipeline) {
-            this.#pipeline = gpuDevice.createComputePipeline({
+        let pipeline = this.#pipeline;
+        if (!pipeline) {
+            pipeline = gpuDevice.createComputePipeline({
                 label: 'IRRADIANCE_GENERATOR_PIPELINE',
                 layout: 'auto',
                 compute: {
-                    module: this.#shaderModule,
+                    module: shaderModule,
                     entryPoint: 'cs_main'
                 },
             });
+            this.#pipeline = pipeline;
         }
 
         const faceMatrices = this.#getCubeMapFaceMatrices();
 
-        if (!this.#uniformBuffer) {
-            this.#uniformBuffer = gpuDevice.createBuffer({
+        let uniformBuffer = this.#uniformBuffer;
+        if (!uniformBuffer) {
+            uniformBuffer = gpuDevice.createBuffer({
                 size: 64 * 6,
                 usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
                 label: `Irradiance_face_matrices_uniform`
             });
+            this.#uniformBuffer = uniformBuffer;
         }
         const combinedMatrices = new Float32Array(16 * 6);
         faceMatrices.forEach((m, i) => combinedMatrices.set(m, i * 16));
-        gpuDevice.queue.writeBuffer(this.#uniformBuffer, 0, combinedMatrices);
+        gpuDevice.queue.writeBuffer(uniformBuffer, 0, combinedMatrices);
 
+        if (!this.#sampler) return;
         const bindGroup = gpuDevice.createBindGroup({
-            layout: this.#pipeline.getBindGroupLayout(0),
+            layout: pipeline.getBindGroupLayout(0),
             entries: [
                 {binding: 0, resource: sourceCubeTexture.createView({dimension: 'cube'})},
                 {binding: 1, resource: this.#sampler.gpuSampler},
                 {binding: 2, resource: targetTexture.createView({dimension: '2d-array'})},
-                {binding: 3, resource: {buffer: this.#uniformBuffer}}
+                {binding: 3, resource: {buffer: uniformBuffer}}
             ]
         });
 
         const computePassLabel = 'Irradiance_Generator_Compute_Pass';
         const computePassExecutor = (computePass: GPUComputePassEncoder) => {
-            computePass.setPipeline(this.#pipeline);
+            computePass.setPipeline(pipeline);
             computePass.setBindGroup(0, bindGroup);
             computePass.dispatchWorkgroups(Math.ceil(size / 8), Math.ceil(size / 8), 6);
         };

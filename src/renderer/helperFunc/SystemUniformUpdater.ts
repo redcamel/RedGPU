@@ -138,7 +138,7 @@ class SystemUniformUpdater {
      * [EN] Target `Uint32Array` buffer
      */
     static updateSkyAtmosphere(
-        skyAtmosphere: SkyAtmosphere,
+        skyAtmosphere: SkyAtmosphere | null | undefined,
         systemMembers: any,
         uniformDataF32: Float32Array,
         uniformDataU32: Uint32Array
@@ -299,7 +299,7 @@ class SystemUniformUpdater {
      * [EN] Target `Uint32Array` buffer
      */
     static updateAmbientLight(
-        ambientLight: AmbientLight,
+        ambientLight: AmbientLight | null | undefined,
         ambientLightMembers: any,
         uniformDataF32: Float32Array,
         uniformDataU32: Uint32Array

@@ -132,6 +132,7 @@ class FoliageCuller extends AScatterCuller {
         if (!megaBuffer) return;
 
         const {bindGroupLayout} = this;
+        if (!bindGroupLayout) return;
 
         const totalAllocatedInstances = megaBuffer.totalAllocatedInstances;
         if (totalAllocatedInstances <= 0) return;

@@ -126,11 +126,16 @@ class GLTFLoader extends RedGPUObject {
      * [EN] GLTF parsing result data
      */
     parsingResult: GLTFParsingResult
+    #resultMesh: Mesh | null = null
+    #gltfData: GLTF | null = null
+
     /**
      * [KO] 파싱된 결과가 포함된 루트 메쉬 컨테이너
      * [EN] Root mesh container containing the parsed result
      */
-    resultMesh: Mesh
+    get resultMesh(): Mesh {
+        return this.#resultMesh as Mesh;
+    }
     /**
      * [KO] GLTF 파싱 옵션
      * [EN] GLTF parsing options
@@ -145,7 +150,10 @@ class GLTFLoader extends RedGPUObject {
     #fileName: string
     #url: string
     #fileExtension: string
-    #gltfData: GLTF
+
+    set resultMesh(value: Mesh | null) {
+        this.#resultMesh = value;
+    }
     #materialVariants: string[] = []
     #materialVariantEntries: MaterialVariantEntry[] = []
     #activeMaterialVariant: string | null = null
@@ -302,7 +310,7 @@ class GLTFLoader extends RedGPUObject {
      * [KO] 원본 GLTF 데이터 객체
      * [EN] Source GLTF data object
      */
-    get gltfData(): GLTF {
+    get gltfData(): GLTF | null {
         return this.#gltfData;
     }
 
@@ -473,13 +481,13 @@ class GLTFLoader extends RedGPUObject {
         this.#onError = undefined;
         this.#onProgress = undefined;
 
-        if (this.resultMesh) {
-            const parent = this.resultMesh.parent;
+        if (this.#resultMesh) {
+            const parent = this.#resultMesh.parent;
             if (parent && typeof parent.removeChild === 'function') {
-                parent.removeChild(this.resultMesh);
+                parent.removeChild(this.#resultMesh);
             }
-            this.resultMesh.gltfLoaderInfo = null;
-            this.resultMesh = null;
+            this.#resultMesh.gltfLoaderInfo = null;
+            this.#resultMesh = null;
         }
     }
 

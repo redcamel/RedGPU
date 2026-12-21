@@ -60,7 +60,7 @@ class Line3D extends Mesh {
     #distance: number = 0.01
     #interleaveData: number[] = []
     #originalPoints: LinePointWithInOut[] = []
-    #serializedLinePoints: LinePoint[]
+    #serializedLinePoints: LinePoint[] = []
     #lineVertexBuffer: VertexBuffer | null = null
     #lineGeometry: Geometry | null = null
 
@@ -207,7 +207,7 @@ class Line3D extends Mesh {
      * [KO] 라인 지오메트리 객체
      * [EN] Line geometry object
      */
-    get geometry(): Geometry | Primitive {
+    get geometry(): Geometry | Primitive | null {
         return this._geometry;
     }
 

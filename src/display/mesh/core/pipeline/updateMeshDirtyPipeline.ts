@@ -51,8 +51,9 @@ const updateMeshDirtyPipeline = (
 
     if (vertexUniformInfo) {
         const {members} = vertexUniformInfo
+        const meshRecord = mesh as Record<string, any>
         for (const k in members) {
-            if (k !== 'pickingId' && k !== 'pixelSize' && k !== 'renderRatioX' && k !== 'renderRatioY' && k in mesh) mesh[k] = mesh[k]
+            if (k !== 'pickingId' && k !== 'pixelSize' && k !== 'renderRatioX' && k !== 'renderRatioY' && k in mesh) meshRecord[k] = meshRecord[k]
         }
     }
 

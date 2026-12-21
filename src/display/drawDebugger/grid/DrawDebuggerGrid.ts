@@ -80,11 +80,11 @@ const GRID_BLEND_STATE: GPUBlendState = Object.freeze({
  * @category Debugger
  */
 class DrawDebuggerGrid extends BaseObject {
-    #vertexBuffer: VertexBuffer = null;
-    #indexBuffer: IndexBuffer = null;
-    #uniformBuffer: UniformBuffer = null;
-    #bindGroupLayout: GPUBindGroupLayout = null;
-    #pipeline: GPURenderPipeline = null;
+    #vertexBuffer: VertexBuffer | null;
+    #indexBuffer: IndexBuffer | null;
+    #uniformBuffer: UniformBuffer | null;
+    #bindGroupLayout: GPUBindGroupLayout | null;
+    #pipeline: GPURenderPipeline | null;
 
     #lineColor: ColorRGBA;
     #majorLineColor: ColorRGBA;
@@ -102,8 +102,8 @@ class DrawDebuggerGrid extends BaseObject {
 
     #uniformData: Float32Array = new Float32Array(GRID_UNIFORM_FLOAT_COUNT);
 
-    #renderBundle: GPURenderBundle = null;
-    #prevSystemUniformGpuBuffer: GPUBuffer = null;
+    #renderBundle: GPURenderBundle | null = null;
+    #prevSystemUniformGpuBuffer: GPUBuffer | null = null;
     #renderBundleCache: WeakMap<GPUBuffer, GPURenderBundle> = new WeakMap();
 
     #bundleEncoderDescriptor: GPURenderBundleEncoderDescriptor;
@@ -174,7 +174,11 @@ class DrawDebuggerGrid extends BaseObject {
         );
         this.#bindGroupLayout = gridBindGroupLayout;
 
-        this.#setBuffers(redGPUContext);
+        const {vertexBuffer, indexBuffer, uniformBuffer} = this.#setBuffers(redGPUContext);
+        this.#vertexBuffer = vertexBuffer;
+        this.#indexBuffer = indexBuffer;
+        this.#uniformBuffer = uniformBuffer;
+        this.#updateUniformBuffer();
 
         const pipelineLayout = resourceManager.createGPUPipelineLayout(
             GRID_PIPELINE_LAYOUT_NAME,
@@ -183,7 +187,7 @@ class DrawDebuggerGrid extends BaseObject {
                 bindGroupLayouts: [gridBindGroupLayout],
             }
         );
-        const {interleavedStruct} = this.#vertexBuffer;
+        const {interleavedStruct} = vertexBuffer;
 
         const basePipelineDescriptor: GPURenderPipelineDescriptor = {
             label: PIPELINE_DESCRIPTOR_LABEL,
@@ -453,7 +457,9 @@ class DrawDebuggerGrid extends BaseObject {
             this.#prevSystemUniformGpuBuffer = systemUniformGpuBuffer;
         }
 
-        bundleListDebuggerLayer[bundleListDebuggerLayer.length] = this.#renderBundle;
+        if (this.#renderBundle) {
+            bundleListDebuggerLayer[bundleListDebuggerLayer.length] = this.#renderBundle;
+        }
     }
 
     /**
@@ -474,7 +480,10 @@ class DrawDebuggerGrid extends BaseObject {
         this.#renderBundleCache = new WeakMap();
     }
 
-    #getOrCreateRenderBundle(redGPUContext: RedGPUContext, systemUniformBuffer: UniformBuffer): GPURenderBundle {
+    #getOrCreateRenderBundle(redGPUContext: RedGPUContext, systemUniformBuffer: UniformBuffer): GPURenderBundle | null {
+        if (!this.#bindGroupLayout || !this.#uniformBuffer || !this.#pipeline || !this.#vertexBuffer || !this.#indexBuffer) {
+            return null;
+        }
         const systemUniformGpuBuffer = systemUniformBuffer.gpuBuffer;
         let cachedBundle = this.#renderBundleCache.get(systemUniformGpuBuffer);
         if (!cachedBundle) {
@@ -562,57 +571,49 @@ class DrawDebuggerGrid extends BaseObject {
         const {resourceManager} = redGPUContext;
         const {cachedBufferState} = resourceManager;
 
-        {
-            let vertexBuffer = cachedBufferState[VERTEX_BUFFER_UNIQUE_KEY];
-            if (!vertexBuffer) {
-                const interleaveData = new Float32Array([
-                    -GRID_QUAD_HALF_EXTENT, GRID_QUAD_Y, -GRID_QUAD_HALF_EXTENT,
-                    GRID_QUAD_HALF_EXTENT, GRID_QUAD_Y, -GRID_QUAD_HALF_EXTENT,
-                    GRID_QUAD_HALF_EXTENT, GRID_QUAD_Y, GRID_QUAD_HALF_EXTENT,
-                    -GRID_QUAD_HALF_EXTENT, GRID_QUAD_Y, GRID_QUAD_HALF_EXTENT,
-                ]);
-                vertexBuffer = new VertexBuffer(
-                    redGPUContext,
-                    interleaveData,
-                    new VertexInterleavedStruct({
-                        position: VertexInterleaveType.float32x3,
-                    }),
-                    undefined,
-                    VERTEX_BUFFER_UNIQUE_KEY
-                );
-                cachedBufferState[VERTEX_BUFFER_UNIQUE_KEY] = vertexBuffer;
-            }
-            this.#vertexBuffer = vertexBuffer;
-        }
-
-        {
-            let indexBuffer = cachedBufferState[INDEX_BUFFER_UNIQUE_KEY];
-            if (!indexBuffer) {
-                const indexData = new Uint32Array([
-                    0, 1, 2,
-                    0, 2, 3,
-                ]);
-                indexBuffer = new IndexBuffer(
-                    redGPUContext,
-                    indexData,
-                    undefined,
-                    INDEX_BUFFER_UNIQUE_KEY
-                );
-                cachedBufferState[INDEX_BUFFER_UNIQUE_KEY] = indexBuffer;
-            }
-            this.#indexBuffer = indexBuffer;
-        }
-
-        {
-            const uniformData = new ArrayBuffer(GRID_UNIFORM_BYTE_LENGTH);
-            this.#uniformBuffer = new UniformBuffer(
+        let vertexBuffer = cachedBufferState[VERTEX_BUFFER_UNIQUE_KEY];
+        if (!vertexBuffer) {
+            const interleaveData = new Float32Array([
+                -GRID_QUAD_HALF_EXTENT, GRID_QUAD_Y, -GRID_QUAD_HALF_EXTENT,
+                GRID_QUAD_HALF_EXTENT, GRID_QUAD_Y, -GRID_QUAD_HALF_EXTENT,
+                GRID_QUAD_HALF_EXTENT, GRID_QUAD_Y, GRID_QUAD_HALF_EXTENT,
+                -GRID_QUAD_HALF_EXTENT, GRID_QUAD_Y, GRID_QUAD_HALF_EXTENT,
+            ]);
+            vertexBuffer = new VertexBuffer(
                 redGPUContext,
-                uniformData,
-                `UniformBuffer_Grid_${this.name}`
+                interleaveData,
+                new VertexInterleavedStruct({
+                    position: VertexInterleaveType.float32x3,
+                }),
+                undefined,
+                VERTEX_BUFFER_UNIQUE_KEY
             );
+            cachedBufferState[VERTEX_BUFFER_UNIQUE_KEY] = vertexBuffer;
         }
 
-        this.#updateUniformBuffer();
+        let indexBuffer = cachedBufferState[INDEX_BUFFER_UNIQUE_KEY];
+        if (!indexBuffer) {
+            const indexData = new Uint32Array([
+                0, 1, 2,
+                0, 2, 3,
+            ]);
+            indexBuffer = new IndexBuffer(
+                redGPUContext,
+                indexData,
+                undefined,
+                INDEX_BUFFER_UNIQUE_KEY
+            );
+            cachedBufferState[INDEX_BUFFER_UNIQUE_KEY] = indexBuffer;
+        }
+
+        const uniformData = new ArrayBuffer(GRID_UNIFORM_BYTE_LENGTH);
+        const uniformBuffer = new UniformBuffer(
+            redGPUContext,
+            uniformData,
+            `UniformBuffer_Grid_${this.name}`
+        );
+
+        return {vertexBuffer, indexBuffer, uniformBuffer};
     }
 }
 

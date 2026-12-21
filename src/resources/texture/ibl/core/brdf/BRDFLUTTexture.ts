@@ -33,7 +33,8 @@ class BRDFLUTTexture extends ManagementResourceBase {
      */
     constructor(redGPUContext: RedGPUContext) {
         super(redGPUContext, MANAGED_STATE_KEY);
-        this.#init();
+        this.#gpuTexture = this.redGPUContext.resourceManager.brdfGenerator.brdfLUTTexture;
+        this.notifyUpdate();
     }
 
     /**
@@ -58,11 +59,6 @@ class BRDFLUTTexture extends ManagementResourceBase {
      */
     get videoMemorySize(): number {
         return 128 * 128 * 4;
-    }
-
-    #init() {
-        this.#gpuTexture = this.redGPUContext.resourceManager.brdfGenerator.brdfLUTTexture;
-        this.notifyUpdate();
     }
 }
 

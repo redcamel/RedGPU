@@ -29,7 +29,7 @@ class PointLight extends ABaseLight {
     #y: number = 0;
     #z: number = 0;
     #lumen: number;
-    #drawDebugger: DrawDebuggerPointLight = null;
+    #drawDebugger: DrawDebuggerPointLight | null = null;
 
     /**
      * [KO] PointLight 인스턴스를 생성합니다.
@@ -145,6 +145,18 @@ class PointLight extends ABaseLight {
     }
 
     /**
+     * [KO] 점광원의 시각적 디버거(`DrawDebuggerPointLight`) 인스턴스를 반환합니다.
+     * [EN] Returns the visual debugger (`DrawDebuggerPointLight`) instance for the point light.
+     *
+     * @returns
+     * [KO] 디버거 인스턴스 (`DrawDebuggerPointLight`)
+     * [EN] Debugger instance (`DrawDebuggerPointLight`)
+     */
+    get drawDebugger(): DrawDebuggerPointLight | null {
+        return this.#drawDebugger;
+    }
+
+    /**
      * [KO] 광원의 월드 위치를 설정합니다.
      * [EN] Sets the world position of the light source.
      *
@@ -169,26 +181,18 @@ class PointLight extends ABaseLight {
      * [KO] Z축 좌표 (`x`가 숫자인 경우)
      * [EN] Z-axis coordinate (when `x` is a number)
      */
-    setPosition(x: number | [number, number, number], y?: number, z?: number) {
+    setPosition(pos: [number, number, number]): void;
+
+    setPosition(x: number, y: number, z: number): void;
+
+    setPosition(x: number | [number, number, number], y?: number, z?: number): void {
         if (Array.isArray(x)) {
             [this.#x, this.#y, this.#z] = x;
         } else {
             this.#x = x;
-            this.#y = y;
-            this.#z = z;
+            if (y !== undefined) this.#y = y;
+            if (z !== undefined) this.#z = z;
         }
-    }
-
-    /**
-     * [KO] 점광원의 시각적 디버거(`DrawDebuggerPointLight`) 인스턴스를 반환합니다.
-     * [EN] Returns the visual debugger (`DrawDebuggerPointLight`) instance for the point light.
-     *
-     * @returns
-     * [KO] 디버거 인스턴스 (`DrawDebuggerPointLight`)
-     * [EN] Debugger instance (`DrawDebuggerPointLight`)
-     */
-    get drawDebugger(): DrawDebuggerPointLight {
-        return this.#drawDebugger;
     }
 
     /**

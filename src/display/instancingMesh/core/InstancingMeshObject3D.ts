@@ -65,7 +65,7 @@ class InstancingMeshObject3D {
     #rotationArray: number[] = [0, 0, 0]
 
     readonly #location: number = 0
-    #instancingMesh: InstancingMesh
+    #instancingMesh: InstancingMesh | null
     #opacity: number = 1
 
     /**
@@ -514,7 +514,7 @@ class InstancingMeshObject3D {
                     tNMatrix[15] = (a20 * b3 - a21 * b1 + a22 * a30) * b22;
             }
         }
-        if (this.#instancingMesh.gpuRenderInfo) {
+        if (this.#instancingMesh?.gpuRenderInfo) {
             const {vertexUniformBuffer, vertexUniformInfo} = this.#instancingMesh.gpuRenderInfo
             const {dataViewF32} = vertexUniformBuffer
             const {members} = vertexUniformInfo

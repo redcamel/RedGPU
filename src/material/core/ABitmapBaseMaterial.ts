@@ -21,7 +21,7 @@ abstract class ABitmapBaseMaterial extends ABaseMaterial {
      * [KO] 프래그먼트 상태 갱신 시 실행되는 텍스처 패킹 콜백 함수 목록
      * [EN] List of texture packing callback functions executed when updating fragment state
      */
-    __packingList: any[]
+    __packingList: any[] | null = null
     #boundResources: Set<any> = new Set()
 
     /**
@@ -84,7 +84,7 @@ abstract class ABitmapBaseMaterial extends ABaseMaterial {
      * [KO] 새로 바인딩할 Sampler 인스턴스
      * [EN] New Sampler instance to bind
      */
-    updateSampler(prevSampler: Sampler, newSampler: Sampler) {
+    updateSampler(prevSampler: Sampler | null, newSampler: Sampler | null) {
         if (prevSampler) {
             prevSampler.__removeDirtyPipelineListener(this.#updateFragmentState);
             this.#boundResources.delete(prevSampler);

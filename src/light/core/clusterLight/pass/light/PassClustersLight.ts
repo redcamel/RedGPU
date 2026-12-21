@@ -21,12 +21,10 @@ const emptyArray = new Uint32Array([0, 0, 0, 0]);
  * @category Light
  */
 class PassClustersLight extends RedGPUObject {
-    #view: View3D
-    #clusterLightBindGroup: GPUBindGroup
-    #clusterLightPipeline: GPUComputePipeline
-    #clusterLightBindGroupLayout: GPUBindGroupLayout
-    #clusterLightsBuffer: GPUBuffer
-    #passClusterLightBound: PassClusterLightBound
+    #view: View3D | null
+    #clusterLightBindGroup: GPUBindGroup | null
+    #clusterLightPipeline: GPUComputePipeline | null
+    #clusterLightsBuffer: GPUBuffer | null
 
     /**
      * [KO] 새로운 PassClustersLight 인스턴스를 생성합니다.
@@ -45,8 +43,14 @@ class PassClustersLight extends RedGPUObject {
     constructor(redGPUContext: RedGPUContext, view: View3D, passClusterLightBound: PassClusterLightBound) {
         super(redGPUContext)
         this.#view = view;
-        this.#passClusterLightBound = passClusterLightBound;
-        this.#initPipeLine();
+        const {
+            clusterLightsBuffer,
+            clusterLightBindGroup,
+            clusterLightPipeline,
+        } = this.#initPipeLine(passClusterLightBound);
+        this.#clusterLightsBuffer = clusterLightsBuffer;
+        this.#clusterLightBindGroup = clusterLightBindGroup;
+        this.#clusterLightPipeline = clusterLightPipeline;
     }
 
     /**
@@ -58,6 +62,9 @@ class PassClustersLight extends RedGPUObject {
      * [EN] Cluster light grid `GPUBuffer` instance
      */
     get clusterLightsBuffer(): GPUBuffer {
+        if (!this.#clusterLightsBuffer) {
+            throw new Error('PassClustersLight has been destroyed.');
+        }
         return this.#clusterLightsBuffer;
     }
 
@@ -66,15 +73,20 @@ class PassClustersLight extends RedGPUObject {
      * [EN] Dispatches the per-cluster light intersection culling compute pass.
      */
     render() {
-        const systemUniformBindGroup: GPUBindGroup = this.#view.systemUniform_Vertex_UniformBindGroup;
+        const view = this.#view;
+        const pipeline = this.#clusterLightPipeline;
+        const bindGroup = this.#clusterLightBindGroup;
+        const lightsBuffer = this.#clusterLightsBuffer;
+        if (!view || !pipeline || !bindGroup || !lightsBuffer) return;
+        const systemUniformBindGroup: GPUBindGroup = view.systemUniform_Vertex_UniformBindGroup;
         if (systemUniformBindGroup) {
             const {commandEncoderManager, gpuDevice} = this;
             commandEncoderManager.addPreProcessComputePass('PassClustersLight_ComputePass', (computePass) => {
                 const DISPATCH_SIZE = PassClustersLightHelper.getDispatchSize();
-                gpuDevice.queue.writeBuffer(this.clusterLightsBuffer, 0, emptyArray);
-                computePass.setPipeline(this.#clusterLightPipeline);
+                gpuDevice.queue.writeBuffer(lightsBuffer, 0, emptyArray);
+                computePass.setPipeline(pipeline);
                 computePass.setBindGroup(0, systemUniformBindGroup);
-                computePass.setBindGroup(1, this.#clusterLightBindGroup);
+                computePass.setBindGroup(1, bindGroup);
                 computePass.dispatchWorkgroups(DISPATCH_SIZE[0], DISPATCH_SIZE[1], DISPATCH_SIZE[2]);
             });
         }
@@ -94,19 +106,17 @@ class PassClustersLight extends RedGPUObject {
         }
         this.#clusterLightBindGroup = null;
         this.#clusterLightPipeline = null;
-        this.#passClusterLightBound = null;
-        this.#clusterLightBindGroupLayout = null
         this.#view = null;
     }
 
-    #initPipeLine() {
+    #initPipeLine(passClusterLightBound: PassClusterLightBound) {
         const {gpuDevice, resourceManager} = this;
         const source = resourceManager.wgslParser.parse('PASS_CLUSTERS_LIGHT', ClusterCellBoundsSource + PassLightClustersSource).defaultSource;
-        this.#clusterLightsBuffer = resourceManager.createGPUBuffer(`PASS_CLUSTER_LIGHTS_BUFFER`, {
+        const clusterLightsBuffer = resourceManager.createGPUBuffer(`PASS_CLUSTER_LIGHTS_BUFFER`, {
             size: PassClustersLightHelper.getClusterLightsBufferSize(),
             usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
         });
-        this.#clusterLightBindGroupLayout = gpuDevice.createBindGroupLayout({
+        const clusterLightBindGroupLayout = gpuDevice.createBindGroupLayout({
             entries: [
                 {
                     binding: 0,
@@ -115,25 +125,25 @@ class PassClustersLight extends RedGPUObject {
                 }
             ]
         });
-        this.#clusterLightBindGroup = gpuDevice.createBindGroup({
+        const clusterLightBindGroup = gpuDevice.createBindGroup({
             label: 'CLUSTER_LIGHT_BIND_GROUP',
-            layout: this.#clusterLightBindGroupLayout,
+            layout: clusterLightBindGroupLayout,
             entries: [
                 {
                     binding: 0,
                     resource: {
-                        buffer: this.#passClusterLightBound.clusterBoundBuffer
+                        buffer: passClusterLightBound.clusterBoundBuffer
                     }
                 }
             ]
         });
-        this.#clusterLightPipeline = gpuDevice.createComputePipeline({
+        const clusterLightPipeline = gpuDevice.createComputePipeline({
             label: 'CLUSTER_LIGHT_PIPELINE',
             layout: gpuDevice.createPipelineLayout({
                 label: 'CLUSTER_LIGHT_PIPELINE_LAYOUT',
                 bindGroupLayouts: [
                     resourceManager.getGPUBindGroupLayout(ResourceManager.PRESET_GPUBindGroupLayout_System),
-                    this.#clusterLightBindGroupLayout
+                    clusterLightBindGroupLayout
                 ]
             }),
             compute: {
@@ -143,6 +153,11 @@ class PassClustersLight extends RedGPUObject {
                 entryPoint: 'main'
             }
         });
+        return {
+            clusterLightsBuffer,
+            clusterLightBindGroup,
+            clusterLightPipeline,
+        };
     }
 }
 

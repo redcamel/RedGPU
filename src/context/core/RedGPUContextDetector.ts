@@ -19,7 +19,7 @@ class RedGPUContextDetector extends RedGPUObject {
     #activeLimits: GPUSupportedLimits;
     #supportedFeatures: Record<string, boolean> = {};
     #activeFeatures: Record<string, boolean> = {};
-    #isFallbackAdapter: boolean;
+    #isFallbackAdapter: boolean = false;
     #userAgent: string;
 
     #isMobile: boolean;
@@ -83,10 +83,11 @@ class RedGPUContextDetector extends RedGPUObject {
             "texture-component-swizzle"
         ];
 
+        this.#adapterInfo = gpuAdapter?.info;
+        this.#supportedLimits = gpuAdapter?.limits;
+        this.#activeLimits = gpuDevice?.limits;
         if (gpuAdapter) {
-            this.#adapterInfo = gpuAdapter.info;
             this.#isFallbackAdapter = gpuAdapter.info.isFallbackAdapter;
-            this.#supportedLimits = gpuAdapter.limits;
 
             const actualSupported = Array.from(gpuAdapter.features);
             const finalFeatureList = Array.from(new Set([...allKnownFeatures, ...actualSupported])).sort();
@@ -98,7 +99,6 @@ class RedGPUContextDetector extends RedGPUObject {
         }
 
         if (gpuDevice) {
-            this.#activeLimits = gpuDevice.limits;
             this.#activeFeatures = {};
             for (const k in this.#supportedFeatures) {
                 this.#activeFeatures[k] = gpuDevice.features.has(k);

@@ -43,8 +43,8 @@ const setMeshRotation = (tRotation: number[] | Float32Array, mesh: Mesh) => {
 const parseTRSAndMATRIX_GLTF = (mesh: Mesh, nodeInfo: Node) => {
     const {rotation: quaternion, translation, scale} = nodeInfo;
 
-    if ('matrix' in nodeInfo) {
-        const matrix = nodeInfo.matrix;
+    if (nodeInfo.matrix) {
+        const matrix = nodeInfo.matrix as Float32Array | [number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number];
         mat4.getScaling(TEMP_SCALE, matrix);
         mesh.setScale(TEMP_SCALE[0], TEMP_SCALE[1], TEMP_SCALE[2]);
         mesh.setPosition(matrix[12], matrix[13], matrix[14]);
@@ -82,9 +82,9 @@ const parseTRSAndMATRIX_GLTF = (mesh: Mesh, nodeInfo: Node) => {
             mat4ToEuler(TEMP_ROTATION_MTX, TEMP_ROTATION);
             setMeshRotation(TEMP_ROTATION, mesh);
         }
-        if ('translation' in nodeInfo)
+        if (translation)
             mesh.setPosition(translation[0], translation[1], translation[2]);
-        if ('scale' in nodeInfo) {
+        if (scale) {
             mesh.setScale(scale[0], scale[1], scale[2]);
             if (scale[0] < 0 || scale[1] < 0 || scale[2] < 0) {
                 mesh.primitiveState.frontFace = GPU_FRONT_FACE.CW

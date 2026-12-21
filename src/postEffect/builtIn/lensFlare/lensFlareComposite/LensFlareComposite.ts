@@ -161,7 +161,7 @@ class LensFlareComposite extends ASingleRenderPassPostEffect {
             this.#sunDirectionBuffer[0] = dirX;
             this.#sunDirectionBuffer[1] = dirY;
             this.#sunDirectionBuffer[2] = dirZ;
-            this.updateUniform('sunDirection', this.#sunDirectionBuffer as unknown as number[]);
+            this.updateUniform('sunDirection', this.#sunDirectionBuffer);
         }
 
         if (this.#prevSunActive !== active) {
@@ -180,7 +180,7 @@ class LensFlareComposite extends ASingleRenderPassPostEffect {
             this.#sunColorBuffer[0] = colorR;
             this.#sunColorBuffer[1] = colorG;
             this.#sunColorBuffer[2] = colorB;
-            this.updateUniform('sunColor', this.#sunColorBuffer as unknown as number[]);
+            this.updateUniform('sunColor', this.#sunColorBuffer);
         }
 
         if (this.#prevSunIntensityScale !== intensityScale) {

@@ -158,7 +158,7 @@ class TextField3D extends ATextField {
      * [KO] 지오메트리 인스턴스
      * [EN] Geometry instance
      */
-    get geometry(): Geometry | Primitive {
+    get geometry(): Geometry | Primitive | null {
         return this._geometry;
     }
 

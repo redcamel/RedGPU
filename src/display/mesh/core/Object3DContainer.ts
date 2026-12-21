@@ -114,7 +114,7 @@ class Object3DContainer extends BaseObject {
      * [KO] 추가된 자식 객체 (실패 시 `null`)
      * [EN] Added child object (`null` on failure)
      */
-    addChild(child: Mesh): Mesh {
+    addChild(child: Mesh): Mesh | null {
         this.#checkObject3DInstance(child);
         if (this.#assignChild(child)) {
             this.#children.push(child);
@@ -168,7 +168,7 @@ class Object3DContainer extends BaseObject {
      * [KO] 해당 위치의 자식 객체 (범위 초과 시 `undefined`)
      * [EN] Child object at the index (`undefined` if out of bounds)
      */
-    getChildAt(index: number): Mesh {
+    getChildAt(index: number): Mesh | undefined {
         validateUintRange(index);
         if (index >= this.#children.length || index < 0) {
             console.warn(`Invalid index. Index should be within 0 and ${this.#children.length - 1}.`);

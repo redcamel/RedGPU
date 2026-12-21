@@ -1,3 +1,4 @@
+import type RedGPUContext from "../../context/RedGPUContext";
 import consoleAndThrowError from "../../utils/consoleAndThrowError";
 
 /**
@@ -20,9 +21,15 @@ import consoleAndThrowError from "../../utils/consoleAndThrowError";
  * [EN] Throws Error if the constructor name is not 'RedGPUContext'
  * @category Validation
  */
-const validateRedGPUContext = (value: any) => {
-    if (!(value?.isRedGPUContext === true || value?.constructor?.name === 'RedGPUContext')) {
-        const errorMsg = `from ${value?.constructor?.name} : requires a RedGPUContext instance, but received : ${value}`
+const validateRedGPUContext = (value: unknown): value is RedGPUContext => {
+    const isObject = typeof value === 'object' && value !== null;
+    const isContext = isObject && (
+        ('isRedGPUContext' in value && value.isRedGPUContext === true) ||
+        value.constructor?.name === 'RedGPUContext'
+    );
+    if (!isContext) {
+        const constructorName = value != null ? Object.getPrototypeOf(value)?.constructor?.name : undefined;
+        const errorMsg = `from ${constructorName} : requires a RedGPUContext instance, but received : ${value}`
         consoleAndThrowError(errorMsg)
         return false
     }

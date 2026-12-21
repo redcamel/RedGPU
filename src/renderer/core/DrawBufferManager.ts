@@ -30,10 +30,10 @@ class DrawBufferManager extends RedGPUObject {
 
     #bufferPool: GPUBuffer[] = []
     #dataPool: Uint32Array[] = []
-    #maxCommandsPerBuffer: number
+    #maxCommandsPerBuffer: number = 0
     #currentBufferIndex: number = 0
     #currentCommandIndex: number = 0
-    #deviceMaxBufferSize: number
+    #deviceMaxBufferSize: number = 0
     #usedBufferIndices: Set<number> = new Set()
 
     /**

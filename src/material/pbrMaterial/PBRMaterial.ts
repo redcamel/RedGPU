@@ -675,11 +675,11 @@ interface PBRMaterial {
  * @category Material
  */
 class PBRMaterial extends AUVTransformBaseMaterial {
-    #packedORMTexture: PackedTexture
-    #packedKHR_diffuse_transmission: PackedTexture
-    #packedKHR_sheen: PackedTexture
-    #packedKHR_iridescence: PackedTexture
-    #packedKHR_clearcoatTexture_transmission: PackedTexture
+    #packedORMTexture: PackedTexture | null = null
+    #packedKHR_diffuse_transmission: PackedTexture | null = null
+    #packedKHR_sheen: PackedTexture | null = null
+    #packedKHR_iridescence: PackedTexture | null = null
+    #packedKHR_clearcoatTexture_transmission: PackedTexture | null = null
 
     /**
      * [KO] PBRMaterial 인스턴스를 생성합니다.
@@ -718,7 +718,7 @@ class PBRMaterial extends AUVTransformBaseMaterial {
      * [KO] PackedTexture 인스턴스
      * [EN] PackedTexture instance
      */
-    get packedKHR_clearcoatTexture_transmission(): PackedTexture {
+    get packedKHR_clearcoatTexture_transmission(): PackedTexture | null {
         return this.#packedKHR_clearcoatTexture_transmission;
     }
 
@@ -730,7 +730,7 @@ class PBRMaterial extends AUVTransformBaseMaterial {
      * [KO] PackedTexture 인스턴스
      * [EN] PackedTexture instance
      */
-    get packedKHR_iridescence(): PackedTexture {
+    get packedKHR_iridescence(): PackedTexture | null {
         return this.#packedKHR_iridescence;
     }
 
@@ -742,7 +742,7 @@ class PBRMaterial extends AUVTransformBaseMaterial {
      * [KO] PackedTexture 인스턴스
      * [EN] PackedTexture instance
      */
-    get packedORMTexture(): PackedTexture {
+    get packedORMTexture(): PackedTexture | null {
         return this.#packedORMTexture;
     }
 
@@ -754,7 +754,7 @@ class PBRMaterial extends AUVTransformBaseMaterial {
      * [KO] PackedTexture 인스턴스
      * [EN] PackedTexture instance
      */
-    get packedKHR_sheen(): PackedTexture {
+    get packedKHR_sheen(): PackedTexture | null {
         return this.#packedKHR_sheen;
     }
 
@@ -766,7 +766,7 @@ class PBRMaterial extends AUVTransformBaseMaterial {
      * [KO] PackedTexture 인스턴스
      * [EN] PackedTexture instance
      */
-    get packedKHR_diffuse_transmission(): PackedTexture {
+    get packedKHR_diffuse_transmission(): PackedTexture | null {
         return this.#packedKHR_diffuse_transmission;
     }
 
@@ -1009,7 +1009,14 @@ const defineTexturePropertys = (textureList: string[], useSampler: boolean) => {
         }
     })
 }
-const extensionDefine = (defineList) => {
+const extensionDefine = (defineList: Array<{
+    extensionName?: string;
+    textureList?: string[];
+    useSampler?: boolean;
+    positiveNumberList?: any[];
+    vec3List?: any[];
+    vec4List?: any[];
+}>) => {
     defineList.forEach(v => {
         const {extensionName, textureList, useSampler} = v;
         const {positiveNumberList, vec3List, vec4List} = v;
@@ -1017,20 +1024,20 @@ const extensionDefine = (defineList) => {
             key: `use${extensionName}`,
             value: false
         }])
-        defineTexturePropertys(textureList, !useSampler)
-        positiveNumberList?.forEach(v => {
+        defineTexturePropertys(textureList ?? [], !useSampler)
+        positiveNumberList?.forEach(item => {
             definePositiveNumber(PBRMaterial, [
-                v
+                item
             ])
         })
-        vec3List?.forEach(v => {
+        vec3List?.forEach(item => {
             defineVector3(PBRMaterial, [
-                v
+                item
             ])
         })
-        vec4List?.forEach(v => {
+        vec4List?.forEach(item => {
             defineVector4(PBRMaterial, [
-                v
+                item
             ])
         })
     })

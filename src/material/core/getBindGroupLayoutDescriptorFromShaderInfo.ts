@@ -16,6 +16,18 @@
  * [EN] Merged GPUBindGroupLayoutDescriptor object
  * @category Material
  */
+const STORAGE_TEXTURE_ACCESS_MAP: Readonly<Record<string, GPUStorageTextureAccess>> = Object.freeze({
+    write: 'write-only',
+    read: 'read-only',
+    read_write: 'read-write',
+});
+
+const STORAGE_BUFFER_ACCESS_MAP: Readonly<Record<string, GPUBufferBindingType>> = Object.freeze({
+    write: 'storage',
+    read: 'read-only-storage',
+    read_write: 'storage',
+});
+
 const getUnionBindGroupLayoutDescriptorFromShaderInfos = (
     stageInfoList: { shaderInfo: any, visibility: GPUFlagsConstant }[],
     targetGroupIndex: number,
@@ -35,11 +47,7 @@ const getUnionBindGroupLayoutDescriptorFromShaderInfos = (
                 const rawAccess = info.access || info.acccess || type?.access || 'read';
 
                 if (isStorageTexture) {
-                    const accessType = {
-                        'write': 'write-only',
-                        'read': 'read-only',
-                        'read_write': 'read-write',
-                    }[rawAccess] || 'read-only';
+                    const accessType: GPUStorageTextureAccess = STORAGE_TEXTURE_ACCESS_MAP[rawAccess] || 'read-only';
                     const formatType = type?.format?.name || 'rgba8unorm';
 
                     const existingEntry = entryMap.get(binding);
@@ -56,11 +64,7 @@ const getUnionBindGroupLayoutDescriptorFromShaderInfos = (
                         });
                     }
                 } else {
-                    const accessType: GPUBufferBindingType = {
-                        'write': 'storage',
-                        'read': 'read-only-storage',
-                        'read_write': 'storage',
-                    }[rawAccess] || 'storage';
+                    const accessType: GPUBufferBindingType = STORAGE_BUFFER_ACCESS_MAP[rawAccess] || 'storage';
 
                     const existingEntry = entryMap.get(binding);
                     if (existingEntry) {

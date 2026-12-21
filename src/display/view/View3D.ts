@@ -61,32 +61,32 @@ let temp3 = mat4.create()
  */
 class View3D extends AView {
     #systemUniform_Vertex_StructInfo: any;
-    #systemUniform_Vertex_UniformBindGroup: GPUBindGroup;
-    #systemUniform_Debugger_UniformBindGroup: GPUBindGroup;
-    #systemUniform_Vertex_UniformBuffer: UniformBuffer;
+    #systemUniform_Vertex_UniformBindGroup: GPUBindGroup | null = null;
+    #systemUniform_Debugger_UniformBindGroup: GPUBindGroup | null = null;
+    #systemUniform_Vertex_UniformBuffer: UniformBuffer | null;
     #skybox: SkyBox | null = null
     #skyAtmosphere: SkyAtmosphere | null = null
     #ibl: IBL | null = null
     readonly #renderViewStateData: RenderViewStateData
-    #builtInEffectManager: BuiltInEffectManager
-    #postEffectManager: PostEffectManager
+    #builtInEffectManager: BuiltInEffectManager | null
+    #postEffectManager: PostEffectManager | null
     readonly #toneMappingManager: ToneMappingManager
     readonly #viewRenderTextureManager: ViewRenderTextureManager
-    #prevInfoList = {}
+    #prevInfoList: Record<string, any> = {}
     #shadowDepthSampler: GPUSampler
     #basicSampler: GPUSampler
     #basicPackedSampler: GPUSampler
-    #emptySkyAtmosphereCubeArrayTexture: GPUTexture
-    #emptySkyAtmosphereCubeArrayView: GPUTextureView
+    #emptySkyAtmosphereCubeArrayTexture: GPUTexture | null
+    #emptySkyAtmosphereCubeArrayView: GPUTextureView | null
 
-    #prevIBL_prefilterTexture: DirectCubeTexture
-    #prevIBL_irradianceTexture: DirectCubeTexture
+    #prevIBL_prefilterTexture: DirectCubeTexture | null = null
+    #prevIBL_irradianceTexture: DirectCubeTexture | null = null
     #uniformData: ArrayBuffer
     #uniformDataF32: Float32Array
     #uniformDataU32: Uint32Array
     #uniformDataU8: Uint8Array
     #noneJitterProjectionViewMatrix: mat4 = mat4.create()
-    #clusterLightManager: ClusterLightManager
+    #clusterLightManager: ClusterLightManager | null
     #currentCascadeIndex: number | undefined = undefined
     #systemUniform_Cascade_Buffers: UniformBuffer[] = []
     #systemUniform_Cascade_BindGroups: GPUBindGroup[] = []
@@ -103,13 +103,13 @@ class View3D extends AView {
         inverseProjectionViewMatrix: mat4;
         prevNoneJitterProjectionViewMatrix: mat4;
     } = {
-        projectionMatrix: null,
-        projectionViewMatrix: null,
-        noneJitterProjectionMatrix: null,
-        noneJitterProjectionViewMatrix: null,
-        inverseProjectionMatrix: null,
-        inverseProjectionViewMatrix: null,
-        prevNoneJitterProjectionViewMatrix: null
+        projectionMatrix: mat4.create(),
+        projectionViewMatrix: mat4.create(),
+        noneJitterProjectionMatrix: mat4.create(),
+        noneJitterProjectionViewMatrix: mat4.create(),
+        inverseProjectionMatrix: mat4.create(),
+        inverseProjectionViewMatrix: mat4.create(),
+        prevNoneJitterProjectionViewMatrix: mat4.create()
     };
 
     /**
@@ -146,7 +146,26 @@ class View3D extends AView {
         super(redGPUContext, scene, camera, name)
         const SHADER_INFO = this.resourceManager.wgslParser.parse('VIEW3D_SYSTEM_UNIFORM', ShaderLibrary.SYSTEM_UNIFORM)
         this.#systemUniform_Vertex_StructInfo = SHADER_INFO.uniforms.systemUniforms
-        this.#init()
+        const {
+            systemUniform_Vertex_UniformBuffer,
+            cascadeUniformData,
+            cascadeUniformDataF32,
+            cascadeUniformDataU8,
+            shadowDepthSampler,
+            basicSampler,
+            basicPackedSampler,
+            emptySkyAtmosphereCubeArrayTexture,
+            emptySkyAtmosphereCubeArrayView,
+        } = this.#init()
+        this.#systemUniform_Vertex_UniformBuffer = systemUniform_Vertex_UniformBuffer
+        this.#cascadeUniformData = cascadeUniformData
+        this.#cascadeUniformDataF32 = cascadeUniformDataF32
+        this.#cascadeUniformDataU8 = cascadeUniformDataU8
+        this.#shadowDepthSampler = shadowDepthSampler
+        this.#basicSampler = basicSampler
+        this.#basicPackedSampler = basicPackedSampler
+        this.#emptySkyAtmosphereCubeArrayTexture = emptySkyAtmosphereCubeArrayTexture
+        this.#emptySkyAtmosphereCubeArrayView = emptySkyAtmosphereCubeArrayView
         this.#clusterLightManager = new ClusterLightManager(this)
         this.#viewRenderTextureManager = new ViewRenderTextureManager(this)
         this.#hierarchicalZBuffer = new HierarchicalZBuffer(redGPUContext)
@@ -181,6 +200,9 @@ class View3D extends AView {
      * [EN] `ClusterLightManager` instance
      */
     get clusterLightManager(): ClusterLightManager {
+        if (!this.#clusterLightManager) {
+            throw new Error('View3D has been destroyed (clusterLightManager is null).');
+        }
         return this.#clusterLightManager;
     }
 
@@ -236,7 +258,7 @@ class View3D extends AView {
         if (this.#currentCascadeIndex !== undefined && this.#systemUniform_Cascade_BindGroups[this.#currentCascadeIndex]) {
             return this.#systemUniform_Cascade_BindGroups[this.#currentCascadeIndex];
         }
-        return this.#systemUniform_Vertex_UniformBindGroup;
+        return this.#systemUniform_Vertex_UniformBindGroup as GPUBindGroup;
     }
 
     /**
@@ -248,7 +270,7 @@ class View3D extends AView {
      * [EN] Debugger system uniform `GPUBindGroup`
      */
     get systemUniform_Debugger_UniformBindGroup(): GPUBindGroup {
-        return this.#systemUniform_Debugger_UniformBindGroup;
+        return this.#systemUniform_Debugger_UniformBindGroup as GPUBindGroup;
     }
 
     /**
@@ -260,6 +282,9 @@ class View3D extends AView {
      * [EN] `UniformBuffer` instance
      */
     get systemUniform_Vertex_UniformBuffer(): UniformBuffer {
+        if (!this.#systemUniform_Vertex_UniformBuffer) {
+            throw new Error('View3D has been destroyed (systemUniform_Vertex_UniformBuffer is null).');
+        }
         return this.#systemUniform_Vertex_UniformBuffer;
     }
 
@@ -284,6 +309,9 @@ class View3D extends AView {
      * [EN] `PostEffectManager` instance
      */
     get postEffectManager(): PostEffectManager {
+        if (!this.#postEffectManager) {
+            throw new Error('View3D has been destroyed (postEffectManager is null).');
+        }
         return this.#postEffectManager;
     }
 
@@ -296,6 +324,9 @@ class View3D extends AView {
      * [EN] `BuiltInEffectManager` instance
      */
     get builtInEffectManager(): BuiltInEffectManager {
+        if (!this.#builtInEffectManager) {
+            throw new Error('View3D has been destroyed (builtInEffectManager is null).');
+        }
         return this.#builtInEffectManager;
     }
 
@@ -436,7 +467,7 @@ class View3D extends AView {
         this.#systemUniform_Cascade_Buffers = [];
         this.#systemUniform_Cascade_BindGroups = [];
 
-        this.#prevInfoList = []
+        this.#prevInfoList = {}
         this.#systemUniform_Vertex_UniformBindGroup = null
         this.#systemUniform_Debugger_UniformBindGroup = null
         if (this.#viewRenderTextureManager) {
@@ -532,10 +563,10 @@ class View3D extends AView {
                     prevInfo.globalSSAOVertexGPUBuffer !== globalSSAOVertexGPUBuffer ||
                     prevInfo.globalSSAOFragmentGPUBuffer !== globalSSAOFragmentGPUBuffer ||
                     prevInfo.globalSSAOFragmentBuiltInGPUBuffer !== globalSSAOFragmentBuiltInGPUBuffer ||
-                    !this.#clusterLightManager.passClustersLight
+                    !this.#clusterLightManager?.passClustersLight
                 )
             }
-            if (needResetBindGroup) this.#createVertexUniformBindGroup(key, shadowDepthTextureView, this.ibl, renderPath1ResultTextureView, renderPath1DepthTextureView)
+            if (needResetBindGroup && shadowDepthTextureView) this.#createVertexUniformBindGroup(key, shadowDepthTextureView, this.ibl, renderPath1ResultTextureView, renderPath1DepthTextureView)
             else {
                 this.#systemUniform_Vertex_UniformBindGroup = this.#prevInfoList[key].vertexUniformBindGroup;
                 this.#systemUniform_Debugger_UniformBindGroup = this.#prevInfoList[key].debuggerUniformBindGroup;
@@ -580,7 +611,7 @@ class View3D extends AView {
             const projectionViewMatrix = mat4.multiply(temp, projectionMatrix, viewMatrix);
             SystemUniformUpdater.updateCamera(rawCamera, members.camera.members, this.#uniformDataF32, this.#uniformDataU32)
             SystemUniformUpdater.updateShadow(shadowManager, members.shadow.members, this.#uniformDataF32, this.#uniformDataU32)
-            SystemUniformUpdater.updateSkyAtmosphere(this.skyAtmosphere, members, this.#uniformDataF32, this.#uniformDataU32)
+            SystemUniformUpdater.updateSkyAtmosphere(this.skyAtmosphere ?? undefined, members, this.#uniformDataF32, this.#uniformDataU32)
             SystemUniformUpdater.updateDirectionalLights(lightManager.directionalLights, members.directionalLights.memberList, this.#uniformDataF32, this.#uniformDataU32)
             SystemUniformUpdater.updateAmbientLight(lightManager.ambientLight, members.ambientLight.members, this.#uniformDataF32, this.#uniformDataU32)
             SystemUniformUpdater.updateWind(this.scene?.windManager, members.wind, this.#uniformDataF32, this.#uniformDataU32)
@@ -591,7 +622,7 @@ class View3D extends AView {
             projectionInfo.noneJitterProjectionMatrix = noneJitterProjectionMatrix;
             projectionInfo.noneJitterProjectionViewMatrix = this.#noneJitterProjectionViewMatrix;
             projectionInfo.inverseProjectionMatrix = inverseProjectionMatrix;
-            projectionInfo.inverseProjectionViewMatrix = mat4.invert(temp3, projectionViewMatrix);
+            projectionInfo.inverseProjectionViewMatrix = mat4.invert(temp3, projectionViewMatrix) ?? temp3;
             projectionInfo.prevNoneJitterProjectionViewMatrix = redGPUContext.antialiasingManager.useTAA ? this.taa.prevNoneJitterProjectionViewMatrix : this.#noneJitterProjectionViewMatrix;
 
             SystemUniformUpdater.updateProjection(
@@ -617,7 +648,7 @@ class View3D extends AView {
             writeSystemUniformScalar(members.directionalLightCount, this.#uniformDataF32, this.#uniformDataU32, lightManager.directionalLightCount);
             writeSystemUniformScalar(members.iblIntensity, this.#uniformDataF32, this.#uniformDataU32, this.ibl ? this.ibl.luminance * this.ibl.intensityMultiplier : 1.0);
             writeSystemUniformArray(members.directionalLightProjectionViewMatrix, this.#uniformDataF32, this.#uniformDataU32, shadowManager.directionalShadowManager.cascadeProjectionViewMatrices[0]);
-            writeSystemUniformScalar(members.preExposure, this.#uniformDataF32, this.#uniformDataU32, this.#builtInEffectManager.getPreExposure());
+            writeSystemUniformScalar(members.preExposure, this.#uniformDataF32, this.#uniformDataU32, this.builtInEffectManager.getPreExposure());
         }
         gpuDevice.queue.writeBuffer(systemUniform_Vertex_UniformBuffer.gpuBuffer, 0, this.#uniformData);
 
@@ -638,7 +669,7 @@ class View3D extends AView {
         }
 
         if (rawCamera.useAutoExposure && this.constructor === View3D && members.preExposure) {
-            this.#builtInEffectManager.autoExposure.syncVertexSystemUniformBuffers(
+            this.builtInEffectManager.autoExposure.syncVertexSystemUniformBuffers(
                 systemUniform_Vertex_UniformBuffer.gpuBuffer,
                 members.preExposure.uniformOffset,
                 this.#systemUniform_Cascade_Buffers,
@@ -650,8 +681,8 @@ class View3D extends AView {
     #createVertexUniformBindGroup(
         key: string,
         shadowDepthTextureView: GPUTextureView,
-        ibl: IBL,
-        renderPath1ResultTextureView: GPUTextureView,
+        ibl: IBL | null,
+        renderPath1ResultTextureView?: GPUTextureView,
         renderPath1DepthTextureView?: GPUTextureView
     ) {
 
@@ -659,6 +690,10 @@ class View3D extends AView {
         const ibl_irradianceTexture = ibl?.irradianceTexture
         const {redGPUContext} = this
         const {gpuDevice, resourceManager} = redGPUContext;
+        const systemUniformBuffer = this.#systemUniform_Vertex_UniformBuffer;
+        const clusterLightManager = this.#clusterLightManager;
+        const emptySkyAtmosphereCubeArrayView = this.#emptySkyAtmosphereCubeArrayView;
+        if (!systemUniformBuffer || !clusterLightManager || !emptySkyAtmosphereCubeArrayView) return;
         const systemUniform_Vertex_BindGroupDescriptor: GPUBindGroupDescriptor = {
             layout: resourceManager.getGPUBindGroupLayout(ResourceManager.PRESET_GPUBindGroupLayout_System),
             label: `SYSTEM_UNIFORM_bindGroup_${key}`,
@@ -666,9 +701,9 @@ class View3D extends AView {
                 {
                     binding: 0,
                     resource: {
-                        buffer: this.#systemUniform_Vertex_UniformBuffer.gpuBuffer,
+                        buffer: systemUniformBuffer.gpuBuffer,
                         offset: 0,
-                        size: this.#systemUniform_Vertex_UniformBuffer.size
+                        size: systemUniformBuffer.size
                     }
                 },
                 {binding: 1, resource: this.#shadowDepthSampler},
@@ -677,17 +712,17 @@ class View3D extends AView {
                 {
                     binding: 5,
                     resource: {
-                        buffer: this.#clusterLightManager.clusterLightsBuffer,
+                        buffer: clusterLightManager.clusterLightsBuffer,
                         offset: 0,
-                        size: this.#clusterLightManager.clusterLightsBuffer.size
+                        size: clusterLightManager.clusterLightsBuffer.size
                     }
                 },
                 {
                     binding: 6,
                     resource: {
-                        buffer: this.#clusterLightManager.passClustersLight.clusterLightsBuffer,
+                        buffer: clusterLightManager.passClustersLight.clusterLightsBuffer,
                         offset: 0,
-                        size: this.#clusterLightManager.passClustersLight.clusterLightsBuffer.size
+                        size: clusterLightManager.passClustersLight.clusterLightsBuffer.size
                     }
                 },
                 {binding: 7, resource: this.#basicSampler},
@@ -695,11 +730,11 @@ class View3D extends AView {
                 {binding: 9, resource: this.#basicPackedSampler},
                 {
                     binding: 10,
-                    resource: resourceManager.getGPUResourceCubeTextureView(ibl_prefilterTexture, ibl_prefilterTexture?.viewDescriptor || CubeTexture.defaultViewDescriptor)
+                    resource: resourceManager.getGPUResourceCubeTextureView(ibl_prefilterTexture, ibl_prefilterTexture?.viewDescriptor || CubeTexture.defaultViewDescriptor) || resourceManager.emptyCubeTextureView
                 },
                 {
                     binding: 11,
-                    resource: resourceManager.getGPUResourceCubeTextureView(ibl_irradianceTexture, ibl_irradianceTexture?.viewDescriptor || CubeTexture.defaultViewDescriptor)
+                    resource: resourceManager.getGPUResourceCubeTextureView(ibl_irradianceTexture, ibl_irradianceTexture?.viewDescriptor || CubeTexture.defaultViewDescriptor) || resourceManager.emptyCubeTextureView
                 },
                 {
                     binding: 12,
@@ -715,12 +750,12 @@ class View3D extends AView {
                 },
                 {
                     binding: 15,
-                    resource: this.skyAtmosphere?.skyLightLUTTextureArray?.gpuTexture
+                    resource: (this.skyAtmosphere?.skyLightLUTTextureArray?.gpuTexture
                         ? resourceManager.getGPUResourceCubeTextureView(
                             this.skyAtmosphere.skyLightLUTTextureArray,
                             {dimension: 'cube-array'}
                         )
-                        : this.#emptySkyAtmosphereCubeArrayView
+                        : null) || emptySkyAtmosphereCubeArrayView
                 },
                 {
                     binding: 17,
@@ -813,35 +848,46 @@ class View3D extends AView {
 
     #init() {
         const systemUniform_Vertex_UniformData = new ArrayBuffer(this.#systemUniform_Vertex_StructInfo.arrayBufferByteLength)
-        this.#systemUniform_Vertex_UniformBuffer = new UniformBuffer(this.redGPUContext, systemUniform_Vertex_UniformData, 'SYSTEM_UNIFORM_BUFFER_VERTEX', 'SYSTEM_UNIFORM_BUFFER_VERTEX');
+        const systemUniform_Vertex_UniformBuffer = new UniformBuffer(this.redGPUContext, systemUniform_Vertex_UniformData, 'SYSTEM_UNIFORM_BUFFER_VERTEX', 'SYSTEM_UNIFORM_BUFFER_VERTEX');
 
-        this.#cascadeUniformData = new ArrayBuffer(this.#systemUniform_Vertex_StructInfo.arrayBufferByteLength);
-        this.#cascadeUniformDataF32 = new Float32Array(this.#cascadeUniformData);
-        this.#cascadeUniformDataU8 = new Uint8Array(this.#cascadeUniformData);
+        const cascadeUniformData = new ArrayBuffer(this.#systemUniform_Vertex_StructInfo.arrayBufferByteLength);
+        const cascadeUniformDataF32 = new Float32Array(cascadeUniformData);
+        const cascadeUniformDataU8 = new Uint8Array(cascadeUniformData);
         this.#systemUniform_Cascade_Buffers = [];
         for (let c = 0; c < 4; c++) {
             const cascadeBuf = new UniformBuffer(this.redGPUContext, new ArrayBuffer(this.#systemUniform_Vertex_StructInfo.arrayBufferByteLength), `SYSTEM_UNIFORM_BUFFER_CASCADE_${c}`, `SYSTEM_UNIFORM_BUFFER_CASCADE_${c}`);
             this.#systemUniform_Cascade_Buffers.push(cascadeBuf);
         }
 
-        this.#shadowDepthSampler = new Sampler(this.redGPUContext, {
+        const shadowDepthSampler = new Sampler(this.redGPUContext, {
             addressModeU: GPU_ADDRESS_MODE.CLAMP_TO_EDGE,
             addressModeV: GPU_ADDRESS_MODE.CLAMP_TO_EDGE,
             addressModeW: GPU_ADDRESS_MODE.CLAMP_TO_EDGE,
             compare: GPU_COMPARE_FUNCTION.LESS_EQUAL
         }).gpuSampler
-        this.#basicSampler = new Sampler(this.redGPUContext).gpuSampler
-        this.#basicPackedSampler = new Sampler(this.redGPUContext, {
+        const basicSampler = new Sampler(this.redGPUContext).gpuSampler
+        const basicPackedSampler = new Sampler(this.redGPUContext, {
             addressModeU: GPU_ADDRESS_MODE.REPEAT,
             addressModeV: GPU_ADDRESS_MODE.REPEAT
         }).gpuSampler
-        this.#emptySkyAtmosphereCubeArrayTexture = this.redGPUContext.gpuDevice.createTexture({
+        const emptySkyAtmosphereCubeArrayTexture = this.redGPUContext.gpuDevice.createTexture({
             size: {width: 1, height: 1, depthOrArrayLayers: 6},
             format: 'rgba8unorm',
             usage: GPUTextureUsage.TEXTURE_BINDING,
             label: 'VIEW3D_EMPTY_SKY_ATMOSPHERE_CUBE_ARRAY_TEXTURE',
         });
-        this.#emptySkyAtmosphereCubeArrayView = this.#emptySkyAtmosphereCubeArrayTexture.createView({dimension: 'cube-array'});
+        const emptySkyAtmosphereCubeArrayView = emptySkyAtmosphereCubeArrayTexture.createView({dimension: 'cube-array'});
+        return {
+            systemUniform_Vertex_UniformBuffer,
+            cascadeUniformData,
+            cascadeUniformDataF32,
+            cascadeUniformDataU8,
+            shadowDepthSampler,
+            basicSampler,
+            basicPackedSampler,
+            emptySkyAtmosphereCubeArrayTexture,
+            emptySkyAtmosphereCubeArrayView,
+        };
     }
 }
 

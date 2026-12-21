@@ -174,7 +174,7 @@ class SpriteSheet3D extends ASpriteSheet {
      * [KO] 새 지오메트리 할당 시 에러가 발생합니다.
      * [EN] Throws an error if a new geometry is assigned.
      */
-    get geometry(): Geometry | Primitive {
+    get geometry(): Geometry | Primitive | null {
         return this._geometry;
     }
 

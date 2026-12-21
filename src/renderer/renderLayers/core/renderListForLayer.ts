@@ -15,13 +15,14 @@ import RenderViewStateData from "../../../display/view/core/RenderViewStateData"
  * [EN] Property key of the render pipeline to use (default: `'pipeline'`)
  * @category Renderer
  */
-const renderListForLayer = (list, renderViewStateData: RenderViewStateData, pipelineKey: string = 'pipeline') => {
+const renderListForLayer = (list: any[], renderViewStateData: RenderViewStateData, pipelineKey: string = 'pipeline') => {
     let i = 0
     const len = list.length;
     const {
         currentRenderPassEncoder,
         renderResults
     } = renderViewStateData
+    if (!currentRenderPassEncoder) return;
     currentRenderPassEncoder.setBindGroup(0, renderViewStateData.view.systemUniform_Vertex_UniformBindGroup)
     for (i; i < len; i++) {
         const target = list[i]

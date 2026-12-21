@@ -21,7 +21,7 @@ class VertexBuffer extends ABaseBuffer {
      * [KO] 정점 데이터가 저장되는 내부 버퍼입니다.
      * [EN] Internal buffer where vertex data is stored.
      */
-    [GPU_BUFFER_DATA_SYMBOL]: Float32Array
+    [GPU_BUFFER_DATA_SYMBOL]: Float32Array | null = null;
     #vertexCount: number = 0
     #stride: number = 0
     #interleavedStruct: VertexInterleavedStruct
@@ -60,12 +60,12 @@ class VertexBuffer extends ABaseBuffer {
         cacheKey: string = ''
     ) {
         super(redGPUContext, MANAGED_STATE_KEY, usage)
+        this.#interleavedStruct = interleavedStruct
         const {table} = this.targetResourceManagedState
         const cacheBuffer = table.get(cacheKey)
         if (cacheBuffer) {
             return cacheBuffer.buffer
         } else {
-            this.#interleavedStruct = interleavedStruct
             if (cacheKey) {
                 this.name = cacheKey
                 this[GPU_BUFFER_CACHE_KEY] = cacheKey
@@ -87,7 +87,7 @@ class VertexBuffer extends ABaseBuffer {
      * [EN] Vertex data as `Float32Array`
      */
     get data(): Float32Array {
-        return this[GPU_BUFFER_DATA_SYMBOL];
+        return this[GPU_BUFFER_DATA_SYMBOL] as Float32Array;
     }
 
     /**
@@ -218,8 +218,10 @@ class VertexBuffer extends ABaseBuffer {
      */
     updateData(data: Array<number> | Float32Array, offset: number = 0) {
         if (data instanceof Array) data = new Float32Array(data);
+        const gpuBuffer = this[GPU_BUFFER_SYMBOL];
+        if (!gpuBuffer) return;
         const {gpuDevice} = this;
-        gpuDevice.queue.writeBuffer(this[GPU_BUFFER_SYMBOL], offset, data as BufferSource);
+        gpuDevice.queue.writeBuffer(gpuBuffer, offset, data as BufferSource);
     }
 
     /**
@@ -237,16 +239,19 @@ class VertexBuffer extends ABaseBuffer {
      */
     updateAllData(data?: Array<number> | Float32Array) {
         const {gpuDevice} = this;
-        if (data && data !== this[GPU_BUFFER_DATA_SYMBOL]) {
-            const target = this[GPU_BUFFER_DATA_SYMBOL];
-            if (data.length === target.length) {
+        const target = this[GPU_BUFFER_DATA_SYMBOL];
+        if (data && data !== target) {
+            if (target && data.length === target.length) {
                 target.set(data);
             } else {
                 this.changeData(data);
                 return;
             }
         }
-        gpuDevice.queue.writeBuffer(this[GPU_BUFFER_SYMBOL], 0, this[GPU_BUFFER_DATA_SYMBOL] as BufferSource);
+        const gpuBuffer = this[GPU_BUFFER_SYMBOL];
+        if (gpuBuffer && this[GPU_BUFFER_DATA_SYMBOL]) {
+            gpuDevice.queue.writeBuffer(gpuBuffer, 0, this[GPU_BUFFER_DATA_SYMBOL] as BufferSource);
+        }
     }
 
     #updateInterleavedStruct(interleavedStruct: VertexInterleavedStruct) {
@@ -259,7 +264,8 @@ class VertexBuffer extends ABaseBuffer {
             this.#vertexCount += elementCount;
             this.#stride += elementCount;
         }
-        this.#vertexCount = this[GPU_BUFFER_DATA_SYMBOL].length / this.#vertexCount;
+        const bufferData = this[GPU_BUFFER_DATA_SYMBOL];
+        this.#vertexCount = bufferData ? bufferData.length / this.#vertexCount : 0;
     }
 }
 

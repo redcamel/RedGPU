@@ -42,23 +42,23 @@ interface AToneMappingEffect {
  * @category ToneMapping
  */
 abstract class AToneMappingEffect extends RedGPUObject {
-    #name: string;
-    #renderShader: GPUShaderModule;
-    #shaderInfo;
-    #fragmentBindGroupLayout0: GPUBindGroupLayout;
-    #fragmentBindGroupLayout1: GPUBindGroupLayout;
-    #fragmentBindGroup0: GPUBindGroup;
-    #fragmentBindGroup1: GPUBindGroup;
-    #renderPipeline: GPURenderPipeline;
-    #uniformBuffer: UniformBuffer;
-    #uniformsInfo;
+    #name: string = '';
+    #renderShader: GPUShaderModule | null = null;
+    #shaderInfo: any;
+    #fragmentBindGroupLayout0: GPUBindGroupLayout | null = null;
+    #fragmentBindGroupLayout1: GPUBindGroupLayout | null = null;
+    #fragmentBindGroup0: GPUBindGroup | null = null;
+    #fragmentBindGroup1: GPUBindGroup | null = null;
+    #renderPipeline: GPURenderPipeline | null = null;
+    #uniformBuffer: UniformBuffer | null = null;
+    #uniformsInfo: any;
     #videoMemorySize: number = 0;
     #prevWidth: number = 0;
     #prevHeight: number = 0;
-    #outputTextureView: GPUTextureView;
+    #outputTextureView: GPUTextureView | null = null;
     #bindGroupCache0 = new Map<number, GPUBindGroup>();
-    #colorAttachment: GPURenderPassColorAttachment;
-    #renderPassDescriptor: GPURenderPassDescriptor;
+    #colorAttachment: GPURenderPassColorAttachment | null = null;
+    #renderPassDescriptor: GPURenderPassDescriptor | null = null;
     #destroyed: boolean = false;
 
     /**
@@ -71,16 +71,6 @@ abstract class AToneMappingEffect extends RedGPUObject {
      */
     constructor(redGPUContext: RedGPUContext) {
         super(redGPUContext);
-        this.#colorAttachment = {
-            view: null,
-            clearValue: {r: 0, g: 0, b: 0, a: 0},
-            loadOp: GPU_LOAD_OP.CLEAR,
-            storeOp: GPU_STORE_OP.STORE
-        };
-        this.#renderPassDescriptor = {
-            label: 'AToneMappingEffect_RenderPass',
-            colorAttachments: [this.#colorAttachment]
-        };
     }
 
     /**
@@ -116,7 +106,7 @@ abstract class AToneMappingEffect extends RedGPUObject {
      * [KO] `UniformBuffer` 인스턴스
      * [EN] `UniformBuffer` instance
      */
-    get uniformBuffer(): UniformBuffer {
+    get uniformBuffer(): UniformBuffer | null {
         return this.#uniformBuffer;
     }
 
@@ -140,7 +130,7 @@ abstract class AToneMappingEffect extends RedGPUObject {
      * [KO] 출력 `GPUTextureView`
      * [EN] Output `GPUTextureView`
      */
-    get outputTextureView(): GPUTextureView {
+    get outputTextureView(): GPUTextureView | null {
         return this.#outputTextureView;
     }
 
@@ -163,7 +153,9 @@ abstract class AToneMappingEffect extends RedGPUObject {
      */
     init(redGPUContext: RedGPUContext, name: string, code: string, uniformStruct: string = '') {
         this.#name = `${name}_LDR`;
-        this.#renderPassDescriptor.label = `${this.#name}_RenderPass`;
+        if (this.#renderPassDescriptor) {
+            this.#renderPassDescriptor.label = `${this.#name}_RenderPass`;
+        }
         const {resourceManager} = redGPUContext;
 
         const shaderCode = `
@@ -199,8 +191,9 @@ abstract class AToneMappingEffect extends RedGPUObject {
 
             const {members} = this.#uniformsInfo;
             if (members) {
+                const self = this as Record<string, any>;
                 for (const k in members) {
-                    this.#uniformBuffer.writeOnlyBuffer(members[k], this[k]);
+                    this.#uniformBuffer.writeOnlyBuffer(members[k], self[k]);
                 }
             }
         }
@@ -219,7 +212,7 @@ abstract class AToneMappingEffect extends RedGPUObject {
      */
     updateUniform(key: string, value: number | number[] | boolean) {
         const memberInfo = this.#uniformsInfo?.members[key];
-        if (memberInfo) {
+        if (memberInfo && this.#uniformBuffer) {
             this.#uniformBuffer.writeOnlyBuffer(memberInfo, value);
         }
     }
@@ -262,7 +255,20 @@ abstract class AToneMappingEffect extends RedGPUObject {
 
         this.#updateBindGroups(sourceTextureInfo, gpuDevice);
 
-        this.#colorAttachment.view = this.#outputTextureView;
+        if (!this.#colorAttachment || !this.#renderPassDescriptor) {
+            this.#colorAttachment = {
+                view: result.textureView,
+                clearValue: {r: 0, g: 0, b: 0, a: 0},
+                loadOp: GPU_LOAD_OP.CLEAR,
+                storeOp: GPU_STORE_OP.STORE
+            };
+            this.#renderPassDescriptor = {
+                label: `${this.#name}_RenderPass`,
+                colorAttachments: [this.#colorAttachment]
+            };
+        } else {
+            this.#colorAttachment.view = result.textureView;
+        }
         this.commandEncoderManager.addPostProcessRenderPass(
             this.#renderPassDescriptor,
             this.#executeRenderPass
@@ -280,6 +286,8 @@ abstract class AToneMappingEffect extends RedGPUObject {
         this.#bindGroupCache0.clear();
         this.#fragmentBindGroup0 = null;
         this.#fragmentBindGroup1 = null;
+        this.#colorAttachment = null;
+        this.#renderPassDescriptor = null;
     }
 
     /**
@@ -311,9 +319,10 @@ abstract class AToneMappingEffect extends RedGPUObject {
     }
 
     #executeRenderPass = (renderPassEncoder: GPURenderPassEncoder): void => {
+        if (!this.#renderPipeline) return;
         renderPassEncoder.setPipeline(this.#renderPipeline);
-        renderPassEncoder.setBindGroup(0, this.#fragmentBindGroup0);
-        renderPassEncoder.setBindGroup(1, this.#fragmentBindGroup1);
+        if (this.#fragmentBindGroup0) renderPassEncoder.setBindGroup(0, this.#fragmentBindGroup0);
+        if (this.#fragmentBindGroup1) renderPassEncoder.setBindGroup(1, this.#fragmentBindGroup1);
         renderPassEncoder.draw(3, 1, 0, 0);
     };
 
@@ -328,6 +337,7 @@ abstract class AToneMappingEffect extends RedGPUObject {
         this.#fragmentBindGroupLayout1 = resourceManager.getGPUBindGroupLayout(layout1Name) ||
             resourceManager.createBindGroupLayout(layout1Name, getFragmentBindGroupLayoutDescriptorFromShaderInfo(this.#shaderInfo, 1));
 
+        if (!this.#renderShader) return;
         const pipelineLayoutKey = `${this.#name}_PIPELINE_LAYOUT`;
         this.#renderPipeline = gpuDevice.createRenderPipeline({
             label: `${this.#name}_RENDER_PIPELINE`,
@@ -355,6 +365,9 @@ abstract class AToneMappingEffect extends RedGPUObject {
     }
 
     #updateBindGroups(sourceTextureInfo: IPostEffectResult, gpuDevice: GPUDevice) {
+        const layout0 = this.#fragmentBindGroupLayout0;
+        const layout1 = this.#fragmentBindGroupLayout1;
+        if (!layout0 || !layout1) return;
         const resourceId = this.#getResourceId(sourceTextureInfo.texture);
         const cachedBG0 = this.#bindGroupCache0.get(resourceId);
         if (cachedBG0) {
@@ -362,7 +375,7 @@ abstract class AToneMappingEffect extends RedGPUObject {
         } else {
             this.#fragmentBindGroup0 = gpuDevice.createBindGroup({
                 label: `${this.#name}_FRAGMENT_BG_0`,
-                layout: this.#fragmentBindGroupLayout0,
+                layout: layout0,
                 entries: [{
                     binding: 0,
                     resource: sourceTextureInfo.textureView
@@ -371,10 +384,10 @@ abstract class AToneMappingEffect extends RedGPUObject {
             this.#bindGroupCache0.set(resourceId, this.#fragmentBindGroup0);
         }
 
-        if (!this.#fragmentBindGroup1) {
+        if (!this.#fragmentBindGroup1 && this.#uniformBuffer) {
             this.#fragmentBindGroup1 = gpuDevice.createBindGroup({
                 label: `${this.#name}_FRAGMENT_BG_1`,
-                layout: this.#fragmentBindGroupLayout1,
+                layout: layout1,
                 entries: [{
                     binding: 0,
                     resource: {

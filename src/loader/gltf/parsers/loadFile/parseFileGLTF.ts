@@ -79,8 +79,9 @@ const parseFileGLTF = async (
             onProgress(gltfLoader.loadingProgressInfo);
         }
     }
-    if (cache.has(loadFilePath)) {
-        const resolvedGltfData = getData(cache.get(loadFilePath));
+    const cachedGltf = cache.get(loadFilePath);
+    if (cachedGltf) {
+        const resolvedGltfData = getData(cachedGltf);
         cachedProgress();
         await nextFrame(signal);
         await parseGLTF(gltfLoader, resolvedGltfData, callBack, onProgress, signal, onParsed);
@@ -90,9 +91,12 @@ const parseFileGLTF = async (
         await pending.get(loadFilePath);
         throwIfAborted(signal);
         cachedProgress();
-        const resolvedGltfData = getData(cache.get(loadFilePath));
-        await nextFrame(signal);
-        await parseGLTF(gltfLoader, resolvedGltfData, callBack, onProgress, signal, onParsed);
+        const pendingGltf = cache.get(loadFilePath);
+        if (pendingGltf) {
+            const resolvedGltfData = getData(pendingGltf);
+            await nextFrame(signal);
+            await parseGLTF(gltfLoader, resolvedGltfData, callBack, onProgress, signal, onParsed);
+        }
         return;
     }
     const promise = new Promise<GLTF>(async (resolve, reject) => {

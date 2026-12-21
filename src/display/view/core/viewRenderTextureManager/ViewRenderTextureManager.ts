@@ -100,11 +100,11 @@ const GBUFFER_FORMATS: Record<GBUFFER_TYPE, {
  */
 class ViewRenderTextureManager extends RedGPUObject {
     #videoMemorySize: number = 0
-    #view: View3D
+    #view: View3D | null
     #gBuffers: Map<string, GBufferInfo> = new Map()
-    #lastUpdateMSAAID: string
-    #targetTextureSize: GPUExtent3DDict
-    #targetTextureSizeString: string
+    #lastUpdateMSAAID: string = ''
+    #targetTextureSize: GPUExtent3DDict = {width: 0, height: 0, depthOrArrayLayers: 1}
+    #targetTextureSizeString: string = ''
     #depthResolvePipeline: GPURenderPipeline | null = null;
     #depthResolveBindGroupLayout: GPUBindGroupLayout | null = null;
     #depthResolveBindGroupMap: Map<GPUTextureView, GPUBindGroup> = new Map();
@@ -165,7 +165,7 @@ class ViewRenderTextureManager extends RedGPUObject {
      * [EN] Render path 1 result texture descriptor
      */
     get renderPath1ResultTextureDescriptor(): GPUTextureDescriptor {
-        return this.#gBuffers.get(GBUFFER_TYPE.RENDER_PATH1_RESULT)?.textureDescriptor;
+        return this.#gBuffers.get(GBUFFER_TYPE.RENDER_PATH1_RESULT)?.textureDescriptor as GPUTextureDescriptor;
     }
 
     /**
@@ -178,7 +178,7 @@ class ViewRenderTextureManager extends RedGPUObject {
      */
     get depthTexture(): GPUTexture {
         this.#update();
-        return this.#view.renderViewStateData.swapBufferIndex ? this.#gBuffers.get(DEPTH1)?.texture : this.#gBuffers.get(DEPTH0)?.texture;
+        return (this.#view?.renderViewStateData.swapBufferIndex ? this.#gBuffers.get(DEPTH1)?.texture : this.#gBuffers.get(DEPTH0)?.texture) as GPUTexture;
     }
 
     /**
@@ -191,7 +191,7 @@ class ViewRenderTextureManager extends RedGPUObject {
      */
     get depthTextureView(): GPUTextureView {
         this.#update();
-        return this.#view.renderViewStateData.swapBufferIndex ? this.#gBuffers.get(DEPTH1)?.textureView : this.#gBuffers.get(DEPTH0)?.textureView;
+        return (this.#view?.renderViewStateData.swapBufferIndex ? this.#gBuffers.get(DEPTH1)?.textureView : this.#gBuffers.get(DEPTH0)?.textureView) as GPUTextureView;
     }
 
     /**
@@ -204,7 +204,7 @@ class ViewRenderTextureManager extends RedGPUObject {
      */
     get prevDepthTextureView(): GPUTextureView {
         this.#update();
-        return this.#view.renderViewStateData.swapBufferIndex ? this.#gBuffers.get(DEPTH0)?.textureView : this.#gBuffers.get(DEPTH1)?.textureView;
+        return (this.#view?.renderViewStateData.swapBufferIndex ? this.#gBuffers.get(DEPTH0)?.textureView : this.#gBuffers.get(DEPTH1)?.textureView) as GPUTextureView;
     }
 
     /**
@@ -217,7 +217,7 @@ class ViewRenderTextureManager extends RedGPUObject {
      */
     get depthTexture0View(): GPUTextureView {
         this.#update();
-        return this.#gBuffers.get(DEPTH0)?.textureView
+        return this.#gBuffers.get(DEPTH0)?.textureView as GPUTextureView
     }
 
     /**
@@ -230,7 +230,7 @@ class ViewRenderTextureManager extends RedGPUObject {
      */
     get depthTexture1View(): GPUTextureView {
         this.#update();
-        return this.#gBuffers.get(DEPTH1)?.textureView
+        return this.#gBuffers.get(DEPTH1)?.textureView as GPUTextureView
     }
 
     /**
@@ -319,7 +319,7 @@ class ViewRenderTextureManager extends RedGPUObject {
      */
     getGBufferTexture(type: GBUFFER_TYPE): GPUTexture {
         this.#update();
-        return this.#gBuffers.get(type)?.texture;
+        return this.#gBuffers.get(type)?.texture as GPUTexture;
     }
 
     /**
@@ -335,7 +335,7 @@ class ViewRenderTextureManager extends RedGPUObject {
      */
     getGBufferResolveTexture(type: GBUFFER_TYPE): GPUTexture {
         this.#update();
-        return this.#gBuffers.get(type)?.resolveTexture;
+        return this.#gBuffers.get(type)?.resolveTexture as GPUTexture;
     }
 
     /**
@@ -351,7 +351,7 @@ class ViewRenderTextureManager extends RedGPUObject {
      */
     getGBufferTextureView(type: GBUFFER_TYPE): GPUTextureView {
         this.#update();
-        return this.#gBuffers.get(type)?.textureView;
+        return this.#gBuffers.get(type)?.textureView as GPUTextureView;
     }
 
     /**
@@ -367,7 +367,7 @@ class ViewRenderTextureManager extends RedGPUObject {
      */
     getGBufferResolveTextureView(type: GBUFFER_TYPE): GPUTextureView {
         this.#update();
-        return this.#gBuffers.get(type)?.resolveTextureView;
+        return this.#gBuffers.get(type)?.resolveTextureView as GPUTextureView;
     }
 
     /**
@@ -390,6 +390,7 @@ class ViewRenderTextureManager extends RedGPUObject {
     }
 
     #update() {
+        if (!this.#view) return;
         const {antialiasingManager} = this;
         const {msaaID} = antialiasingManager;
         const {pixelRectObject, renderViewStateData} = this.#view;
@@ -411,7 +412,7 @@ class ViewRenderTextureManager extends RedGPUObject {
             this.#createDepthTexture(DEPTH0);
             this.#createDepthTexture(DEPTH1);
 
-            for (const key in GBUFFER_TYPE) {
+            for (const key of Object.keys(GBUFFER_TYPE) as Array<keyof typeof GBUFFER_TYPE>) {
                 this.#createGBuffer(GBUFFER_TYPE[key]);
             }
 
@@ -420,7 +421,7 @@ class ViewRenderTextureManager extends RedGPUObject {
     }
 
     #checkVideoMemorySize() {
-        const textures = []
+        const textures: GPUTexture[] = []
         this.#gBuffers.forEach(info => {
             if (info.texture) textures.push(info.texture);
             if (info.resolveTexture) textures.push(info.resolveTexture);
@@ -436,10 +437,6 @@ class ViewRenderTextureManager extends RedGPUObject {
         const targetInfo = this.#gBuffers.get(type)
         if (targetInfo) {
             const {texture, resolveTexture} = targetInfo;
-            targetInfo.texture = null
-            targetInfo.textureView = null
-            targetInfo.resolveTexture = null
-            targetInfo.resolveTextureView = null
             this.#gBuffers.delete(type)
 
             const {commandEncoderManager} = this;
@@ -463,15 +460,15 @@ class ViewRenderTextureManager extends RedGPUObject {
             textureDescriptor: null as any
         }
 
-        const {name} = this.#view
+        const name = this.#view?.name ?? '';
         const sampleCount = (type === GBUFFER_TYPE.RENDER_PATH1_RESULT || type === GBUFFER_TYPE.RENDER_PATH1_DEPTH_RESULT) ? 1 : (useMSAA && mipLevelCount === 1 ? 4 : 1);
-        let mainUsage = usage;
+        let mainUsage: GPUTextureUsageFlags = usage ?? GPUTextureUsage.RENDER_ATTACHMENT;
         if (withResolve && sampleCount > 1) {
             mainUsage = GPUTextureUsage.RENDER_ATTACHMENT;
         } else if (type === GBUFFER_TYPE.RENDER_PATH1_DEPTH_RESULT && useMSAA) {
             mainUsage = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING;
         }
-        const textureDescriptor = {
+        const textureDescriptor: GPUTextureDescriptor = {
             size: this.#targetTextureSize,
             sampleCount,
             label: `${name}_${type}_texture_${this.#targetTextureSizeString}`,
@@ -482,20 +479,20 @@ class ViewRenderTextureManager extends RedGPUObject {
         const newTexture = resourceManager.createManagedTexture(textureDescriptor)
         newInfo.textureDescriptor = textureDescriptor
         newInfo.texture = newTexture;
-        newInfo.textureView = resourceManager.getGPUResourceBitmapTextureView(newTexture);
+        newInfo.textureView = resourceManager.getGPUResourceBitmapTextureView(newTexture) as GPUTextureView;
 
         if (withResolve && useMSAA) {
-            const resolveTextureDescriptor = {
+            const resolveTextureDescriptor: GPUTextureDescriptor = {
                 size: this.#targetTextureSize,
                 sampleCount: 1,
                 label: `${name}_${type}_resolveTexture_${this.#targetTextureSizeString}`,
                 format: format,
-                usage,
+                usage: usage ?? GPUTextureUsage.RENDER_ATTACHMENT,
             }
             const newResolveTexture = resourceManager.createManagedTexture(resolveTextureDescriptor)
             newInfo.resolveTextureDescriptor = resolveTextureDescriptor
             newInfo.resolveTexture = newResolveTexture
-            newInfo.resolveTextureView = resourceManager.getGPUResourceBitmapTextureView(newResolveTexture)
+            newInfo.resolveTextureView = resourceManager.getGPUResourceBitmapTextureView(newResolveTexture) ?? undefined
         }
         return newInfo
     }
@@ -505,7 +502,7 @@ class ViewRenderTextureManager extends RedGPUObject {
 
         let format = GBUFFER_FORMATS[type]?.format || navigator.gpu.getPreferredCanvasFormat();
         let {usage, withResolve, useMipmap} = GBUFFER_FORMATS[type];
-        let mipLevelCount = useMipmap ? getMipLevelCount(this.#targetTextureSize.width, this.#targetTextureSize.height) : 1;
+        let mipLevelCount = useMipmap ? getMipLevelCount(this.#targetTextureSize.width, this.#targetTextureSize.height ?? 1) : 1;
 
         this.#destroyGBuffer(type)
         this.#gBuffers.set(type, this.#createGBufferTextureAndTextureView(type, format, usage, withResolve, mipLevelCount))

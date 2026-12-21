@@ -76,7 +76,7 @@ class RibbonTrailMaterial extends AUVTransformBaseMaterial {
             2
         );
         if (name) this.name = name;
-        this.diffuseTexture = diffuseTexture;
+        this.diffuseTexture = diffuseTexture ?? null;
         this.diffuseTextureSampler = new Sampler(this.redGPUContext, {
             addressModeU: GPU_ADDRESS_MODE.REPEAT,
             addressModeV: GPU_ADDRESS_MODE.CLAMP_TO_EDGE,

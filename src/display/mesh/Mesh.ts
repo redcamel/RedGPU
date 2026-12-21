@@ -51,6 +51,12 @@ interface Mesh2DLike {
     height: number;
 }
 
+interface ParticleEmitterLike {
+    isParticleEmitter?: boolean;
+    maxParticles?: number;
+    particleInstanceBuffer?: GPUBuffer | null;
+}
+
 type MeshRenderBundle = GPURenderBundle & {
     mesh?: Mesh | null;
 };
@@ -146,12 +152,12 @@ class Mesh extends MeshBase {
      */
     createCustomMeshVertexShaderModule?: () => GPUShaderModule;
 
-    #lastUpdateMSAAID: string;
+    #lastUpdateMSAAID: string = '';
 
     #enableWaterInteraction: boolean = false;
     #waterWaveStrength: number = 1.0;
 
-    #parent: Object3DContainer
+    #parent: Object3DContainer | null = null
     #x: number = 0
     #y: number = 0
     #z: number = 0
@@ -174,17 +180,17 @@ class Mesh extends MeshBase {
     #useScreenSpaceSizeCulling: boolean = false
     #minScreenSpaceSize: number = 0.01
     #opacity: number = 1;
-    #drawDebugger: DrawDebuggerMesh;
+    #drawDebugger: DrawDebuggerMesh | null = null;
     #enableDebugger: boolean = false;
-    #cachedBoundingAABB: AABB = new AABB();
+    #cachedBoundingAABB: AABB | null = new AABB();
     #dirtyBoundingAABB: boolean = true;
-    #cachedBoundingOBB: OBB;
-    #prevModelMatrix: Float32Array;
+    #cachedBoundingOBB: OBB | null = null;
+    #prevModelMatrix: Float32Array | null = null;
     #bundleEncoderList: GPURenderBundleEncoder[] = [];
     #renderBundleList: MeshRenderBundle[] = [];
     #renderBundle_LODList: MeshRenderBundle[][] = [];
     #prevSystemBindGroupList: GPUBindGroup[] = [];
-    #prevFragmentBindGroup: GPUBindGroup;
+    #prevFragmentBindGroup: GPUBindGroup | null = null;
     #prevIsDirect2DOverlay: boolean = false;
     #drawCommandSlot: DrawCommandSlot | null = null;
     #drawCommandSlot_LODList: DrawCommandSlot[] = [];
@@ -192,14 +198,14 @@ class Mesh extends MeshBase {
     #needUpdateNormalMatrixUniform: boolean = true;
     #needUpdateMatrixUniform: boolean = true;
     #needUpdatePrevMatrixUniform: boolean = true;
-    #uniformDataMatrixList: Float32Array;
-    #displacementScale: number;
+    #uniformDataMatrixList: Float32Array | null = null;
+    #displacementScale: number = 0;
     #LODManager: LODManager;
     #lodGPURenderInfoList: LODGPURenderInfo[] = [];
     #currentLODIndex: number = -1;
     #interleavedCullingID: number = Math.floor(Math.random() * 4)
     #globalVertexSlotIndex: number = -1;
-    #prevLodIDX: number;
+    #prevLodIDX: number = -1;
 
     /**
      * [KO] Mesh 인스턴스를 생성합니다.
@@ -218,10 +224,10 @@ class Mesh extends MeshBase {
      * [KO] 메시 이름(선택)
      * [EN] Mesh name (optional)
      */
-    constructor(redGPUContext: RedGPUContext, geometry?: Geometry | Primitive | null, material?, name?: string) {
+    constructor(redGPUContext: RedGPUContext, geometry?: Geometry | Primitive | null, material?: any, name?: string) {
         super(redGPUContext);
         if (name) this.name = name;
-        this._geometry = geometry;
+        this._geometry = geometry ?? null;
         this._material = material;
         this.#pickingId = uuidToUint(this.uuid);
         this.#drawBufferManager = redGPUContext.drawBufferManager;
@@ -307,7 +313,7 @@ class Mesh extends MeshBase {
      * [KO] DrawDebuggerMesh 인스턴스
      * [EN] DrawDebuggerMesh instance
      */
-    get drawDebugger(): DrawDebuggerMesh {
+    get drawDebugger(): DrawDebuggerMesh | null {
         return this.#drawDebugger;
     }
 
@@ -452,7 +458,7 @@ class Mesh extends MeshBase {
      * [EN] Array of GPUVertexBufferLayout
      */
     get vertexStateBuffers(): GPUVertexBufferLayout[] {
-        return this._geometry.gpuRenderInfo.buffers;
+        return this._geometry ? this._geometry.gpuRenderInfo.buffers : [];
     }
 
     /**
@@ -463,11 +469,11 @@ class Mesh extends MeshBase {
      * [KO] 부모 Object3DContainer 인스턴스
      * [EN] Parent Object3DContainer instance
      */
-    get parent(): Object3DContainer {
+    get parent(): Object3DContainer | null {
         return this.#parent;
     }
 
-    set parent(value: Object3DContainer) {
+    set parent(value: Object3DContainer | null) {
         this.#parent = value;
     }
 
@@ -902,7 +908,7 @@ class Mesh extends MeshBase {
      * [EN] Combined opacity value
      */
     getCombinedOpacity(): number {
-        if (this['is2DMeshType']) {
+        if (is2DMesh(this)) {
             const parent = this.parent as { getCombinedOpacity?: () => number } | undefined;
             return this.#opacity * (parent?.getCombinedOpacity ? parent.getCombinedOpacity() : 1);
         }
@@ -1155,7 +1161,7 @@ class Mesh extends MeshBase {
             dirtyOpacityForChildren = this.#enqueueVisibleMesh(renderViewStateData, currentDirtyPipeline, distanceSquared)
         }
         if (this.castShadow && (!currentGeometry || currentMaterial)) castingList[castingList.length] = this
-        if (this.#enableDebugger) this.#drawDebugger.render(renderViewStateData)
+        if (this.#enableDebugger && this.#drawDebugger) this.#drawDebugger.render(renderViewStateData)
 
         const {children} = this
         let i = 0
@@ -1233,18 +1239,18 @@ class Mesh extends MeshBase {
         }
 
         if (this.animationInfo) {
-            this.animationInfo.morphInfo = null;
-            this.animationInfo.weightBuffer = null;
-            this.animationInfo.jointBuffer = null;
-            this.animationInfo.animationsList = null;
+            this.animationInfo.morphInfo = null as any;
+            this.animationInfo.weightBuffer = null as any;
+            this.animationInfo.jointBuffer = null as any;
+            this.animationInfo.animationsList = null as any;
             if (this.animationInfo.skinInfo) {
                 this.animationInfo.skinInfo.destroy();
-                this.animationInfo.skinInfo = null;
+                this.animationInfo.skinInfo = null as any;
             }
         }
         if (this.gltfLoaderInfo) {
             this.gltfLoaderInfo.destroy();
-            this.gltfLoaderInfo = null;
+            this.gltfLoaderInfo = null as any;
         }
 
         this.#events = {};
@@ -1509,62 +1515,39 @@ class Mesh extends MeshBase {
         this.#cachedBoundingOBB = null
     }
 
-    #syncPipelineAndUVTransform(
-        renderViewStateData: RenderViewStateData,
-        currentMaterialUUID: string | undefined,
-        currentDirtyPipeline: boolean
-    ): boolean {
+    /**
+     * [KO] 기본 메시 버텍스 셰이더 모듈과 유니폼 바인드 그룹을 생성하고 반환합니다.
+     * [EN] Creates and returns the basic mesh vertex shader module and uniform bind group.
+     *
+     * @param VERTEX_SHADER_MODULE_NAME -
+     * [KO] 버텍스 셰이더 모듈 이름
+     * [EN] Vertex shader module name
+     * @param SHADER_INFO -
+     * [KO] 파싱된 WGSL 셰이더 정보
+     * [EN] Parsed WGSL shader info
+     * @param UNIFORM_STRUCT_BASIC -
+     * [KO] 버텍스 유니폼 구조체 정보
+     * [EN] Vertex uniform struct info
+     * @param vertexModuleSource -
+     * [KO] 버텍스 셰이더 WGSL 소스 코드
+     * [EN] Vertex shader WGSL source code
+     * @returns
+     * [KO] 생성된 GPUShaderModule 인스턴스
+     * [EN] Created GPUShaderModule instance
+     */
+    createMeshVertexShaderModuleBASIC = (VERTEX_SHADER_MODULE_NAME: string, SHADER_INFO: any, UNIFORM_STRUCT_BASIC: any, vertexModuleSource: string): GPUShaderModule => {
         const {redGPUContext} = this
-        const {antialiasingManager, resourceManager} = redGPUContext
-        const {dirtyVertexUniformFromMaterial} = renderViewStateData
-        const currentMaterial = this._material
-
-        renderViewStateData.renderResults.num3DObjects++
-        if (this.#lastUpdateMSAAID !== antialiasingManager.msaaID) {
-            currentDirtyPipeline = true
-            this.dirtyLOD = true
-            this.#lastUpdateMSAAID = antialiasingManager.msaaID
+        const {gpuRenderInfo} = this
+        if (gpuRenderInfo.vertexUniformInfo !== UNIFORM_STRUCT_BASIC) {
+            gpuRenderInfo.vertexUniformInfo = UNIFORM_STRUCT_BASIC
+            gpuRenderInfo.vertexStructInfo = SHADER_INFO
+            createMeshVertexUniformBuffers(this)
         }
-        if (!this.gpuRenderInfo) this.initGPURenderInfos()
-        const currentUseDisplacementTexture = !!currentMaterial.displacementTexture
-        if (this.useDisplacementTexture !== currentUseDisplacementTexture) {
-            this.useDisplacementTexture = currentUseDisplacementTexture
-            currentDirtyPipeline = true
-        }
-        if (currentDirtyPipeline || dirtyVertexUniformFromMaterial[currentMaterialUUID]) {
-            updateMeshDirtyPipeline(this, renderViewStateData)
-            this.#bundleEncoderList.length = 0
-            this.#renderBundleList.length = 0
-            this.#renderBundle_LODList.length = 0
-            this.#prevSystemBindGroupList.length = 0
-        }
-
-        const {members: vertexUniformInfoMembers} = resourceManager.GLOBAL_VERTEX_STRUCT
-        if (!this.#uniformDataMatrixList) {
-            this.#uniformDataMatrixList = new Float32Array(vertexUniformInfoMembers.matrixList.endOffset / Float32Array.BYTES_PER_ELEMENT)
-        }
-        if (vertexUniformInfoMembers.uvTransform && (currentMaterial.dirtyTextureTransform || dirtyVertexUniformFromMaterial[currentMaterialUUID])) {
-            const material = currentMaterial as any;
-            const offset = material.textureOffset || [0, 0];
-            const scale = material.textureScale || [1, 1];
-
-            if (offset) {
-                dirtyVertexUniformFromMaterial[currentMaterialUUID] = true
-                tempFloat32_4[0] = offset[0];
-                tempFloat32_4[1] = offset[1];
-                tempFloat32_4[2] = scale[0];
-                tempFloat32_4[3] = scale[1];
-
-                redGPUContext.globalVertexSSBO.updateFloatData(
-                    this.#globalVertexSlotIndex,
-                    tempFloat32_4,
-                    vertexUniformInfoMembers.uvTransform.uniformOffset / 4
-                );
-
-                currentMaterial.dirtyTextureTransform = false
-            }
-        }
-        return currentDirtyPipeline
+        gpuRenderInfo.vertexShaderSourceVariant = SHADER_INFO.shaderSourceVariant
+        gpuRenderInfo.vertexShaderVariantConditionalBlocks = SHADER_INFO.conditionalBlocks
+        gpuRenderInfo.vertexUniformBindGroup = redGPUContext.gpuDevice.createBindGroup(getBasicMeshVertexBindGroupDescriptor(this));
+        this.#checkVariant(VERTEX_SHADER_MODULE_NAME)
+        return this.gpuRenderInfo.vertexShaderModule
     }
 
     #uploadMatrixUniforms(redGPUContext: RedGPUContext): boolean {
@@ -1658,6 +1641,82 @@ class Mesh extends MeshBase {
         return false
     }
 
+    #syncPipelineAndUVTransform(
+        renderViewStateData: RenderViewStateData,
+        currentMaterialUUID: string | undefined,
+        currentDirtyPipeline: boolean
+    ): boolean {
+        const {redGPUContext} = this
+        const {antialiasingManager, resourceManager} = redGPUContext
+        const {dirtyVertexUniformFromMaterial} = renderViewStateData
+        const currentMaterial = this._material
+
+        renderViewStateData.renderResults.num3DObjects++
+        if (this.#lastUpdateMSAAID !== antialiasingManager.msaaID) {
+            currentDirtyPipeline = true
+            this.dirtyLOD = true
+            this.#lastUpdateMSAAID = antialiasingManager.msaaID
+        }
+        if (!this.gpuRenderInfo) this.initGPURenderInfos()
+        const currentUseDisplacementTexture = !!currentMaterial.displacementTexture
+        if (this.useDisplacementTexture !== currentUseDisplacementTexture) {
+            this.useDisplacementTexture = currentUseDisplacementTexture
+            currentDirtyPipeline = true
+        }
+        if (currentDirtyPipeline || (currentMaterialUUID && dirtyVertexUniformFromMaterial[currentMaterialUUID])) {
+            updateMeshDirtyPipeline(this, renderViewStateData)
+            this.#bundleEncoderList.length = 0
+            this.#renderBundleList.length = 0
+            this.#renderBundle_LODList.length = 0
+            this.#prevSystemBindGroupList.length = 0
+        }
+
+        const {members: vertexUniformInfoMembers} = resourceManager.GLOBAL_VERTEX_STRUCT
+        if (!this.#uniformDataMatrixList) {
+            this.#uniformDataMatrixList = new Float32Array(vertexUniformInfoMembers.matrixList.endOffset / Float32Array.BYTES_PER_ELEMENT)
+        }
+        if (vertexUniformInfoMembers.uvTransform && (currentMaterial.dirtyTextureTransform || (currentMaterialUUID && dirtyVertexUniformFromMaterial[currentMaterialUUID]))) {
+            const material = currentMaterial as any;
+            const offset = material.textureOffset || [0, 0];
+            const scale = material.textureScale || [1, 1];
+
+            if (offset) {
+                if (currentMaterialUUID) dirtyVertexUniformFromMaterial[currentMaterialUUID] = true
+                tempFloat32_4[0] = offset[0];
+                tempFloat32_4[1] = offset[1];
+                tempFloat32_4[2] = scale[0];
+                tempFloat32_4[3] = scale[1];
+
+                redGPUContext.globalVertexSSBO.updateFloatData(
+                    this.#globalVertexSlotIndex,
+                    tempFloat32_4,
+                    vertexUniformInfoMembers.uvTransform.uniformOffset / 4
+                );
+
+                currentMaterial.dirtyTextureTransform = false
+            }
+        }
+        return currentDirtyPipeline
+    }
+
+    /**
+     * [KO] 메시의 GPU 렌더링 정보(VertexGPURenderInfo)를 초기화하고 파이프라인을 갱신합니다.
+     * [EN] Initializes the mesh's GPU render info (VertexGPURenderInfo) and updates the pipeline.
+     */
+    initGPURenderInfos() {
+        this.gpuRenderInfo = new VertexGPURenderInfo(
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+        )
+        updateMeshDirtyPipeline(this)
+    }
+
     #enqueueVisibleMesh(
         renderViewStateData: RenderViewStateData,
         currentDirtyPipeline: boolean,
@@ -1724,13 +1783,14 @@ class Mesh extends MeshBase {
         }
 
         renderViewStateData.renderResults.numDrawCalls++
-        const particleInstanceCount = this['isParticleEmitter'] ? (this['maxParticles'] || 1) : 1
-        if (currentGeometry.indexBuffer) {
+        const particleEmitter = this as ParticleEmitterLike
+        const particleInstanceCount = particleEmitter.isParticleEmitter ? (particleEmitter.maxParticles || 1) : 1
+        if (currentGeometry && currentGeometry.indexBuffer) {
             const {indexBuffer} = currentGeometry
             const {indexCount, triangleCount} = indexBuffer
             renderViewStateData.renderResults.numTriangles += triangleCount * particleInstanceCount
             renderViewStateData.renderResults.numPoints += indexCount * particleInstanceCount
-        } else {
+        } else if (currentGeometry) {
             const {vertexBuffer} = currentGeometry
             const {vertexCount, triangleCount} = vertexBuffer
             renderViewStateData.renderResults.numTriangles += triangleCount * particleInstanceCount;
@@ -1749,7 +1809,7 @@ class Mesh extends MeshBase {
         } else if (currentMaterial.use2PathRender) {
             bundleListRender2PathLayer[bundleListRender2PathLayer.length] = renderBundle
             renderBundle.mesh = this
-        } else if (this['isParticleEmitter']) {
+        } else if (particleEmitter.isParticleEmitter) {
             bundleListParticleLayer[bundleListParticleLayer.length] = renderBundle
             if (currentMaterial['softParticleDistance'] > 0) {
                 renderViewStateData.hasSoftParticle = true
@@ -1768,59 +1828,6 @@ class Mesh extends MeshBase {
             pickingManager.castingList[pickingManager.castingList.length] = this
         }
         return dirtyOpacityForChildren
-    }
-
-    /**
-     * [KO] 메시의 GPU 렌더링 정보(VertexGPURenderInfo)를 초기화하고 파이프라인을 갱신합니다.
-     * [EN] Initializes the mesh's GPU render info (VertexGPURenderInfo) and updates the pipeline.
-     */
-    initGPURenderInfos() {
-        this.gpuRenderInfo = new VertexGPURenderInfo(
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-        )
-        updateMeshDirtyPipeline(this)
-    }
-
-    /**
-     * [KO] 기본 메시 버텍스 셰이더 모듈과 유니폼 바인드 그룹을 생성하고 반환합니다.
-     * [EN] Creates and returns the basic mesh vertex shader module and uniform bind group.
-     *
-     * @param VERTEX_SHADER_MODULE_NAME -
-     * [KO] 버텍스 셰이더 모듈 이름
-     * [EN] Vertex shader module name
-     * @param SHADER_INFO -
-     * [KO] 파싱된 WGSL 셰이더 정보
-     * [EN] Parsed WGSL shader info
-     * @param UNIFORM_STRUCT_BASIC -
-     * [KO] 버텍스 유니폼 구조체 정보
-     * [EN] Vertex uniform struct info
-     * @param vertexModuleSource -
-     * [KO] 버텍스 셰이더 WGSL 소스 코드
-     * [EN] Vertex shader WGSL source code
-     * @returns
-     * [KO] 생성된 GPUShaderModule 인스턴스
-     * [EN] Created GPUShaderModule instance
-     */
-    createMeshVertexShaderModuleBASIC = (VERTEX_SHADER_MODULE_NAME, SHADER_INFO, UNIFORM_STRUCT_BASIC, vertexModuleSource): GPUShaderModule => {
-        const {redGPUContext} = this
-        const {gpuRenderInfo} = this
-        if (gpuRenderInfo.vertexUniformInfo !== UNIFORM_STRUCT_BASIC) {
-            gpuRenderInfo.vertexUniformInfo = UNIFORM_STRUCT_BASIC
-            gpuRenderInfo.vertexStructInfo = SHADER_INFO
-            createMeshVertexUniformBuffers(this)
-        }
-        gpuRenderInfo.vertexShaderSourceVariant = SHADER_INFO.shaderSourceVariant
-        gpuRenderInfo.vertexShaderVariantConditionalBlocks = SHADER_INFO.conditionalBlocks
-        gpuRenderInfo.vertexUniformBindGroup = redGPUContext.gpuDevice.createBindGroup(getBasicMeshVertexBindGroupDescriptor(this));
-        this.#checkVariant(VERTEX_SHADER_MODULE_NAME)
-        return this.gpuRenderInfo.vertexShaderModule
     }
 
     #selectLODRenderBundle(
@@ -1905,10 +1912,10 @@ class Mesh extends MeshBase {
 
         this.LODManager.LODList.forEach((lod, index) => {
             const vModuleDescriptor: GPUShaderModuleDescriptor = {
-                code: lod.source
+                code: lod.source ?? ''
             };
             const vertexShaderModule: GPUShaderModule = resourceManager.createGPUShaderModule(
-                lod.label,
+                lod.label ?? `${this.uuid}_LOD_${index}`,
                 vModuleDescriptor,
             );
             this.#lodGPURenderInfoList[index] = {
@@ -1955,7 +1962,9 @@ class Mesh extends MeshBase {
             this.#updateLODPipeline()
             this.dirtyLOD = false
         }
-        this.#renderBundleList[viewIndex] = this.#createRenderBundle(view, this._geometry, this._material)
+        if (this._geometry) {
+            this.#renderBundleList[viewIndex] = this.#createRenderBundle(view, this._geometry, this._material)
+        }
         let viewLODBundleList = this.#renderBundle_LODList[viewIndex]
         if (!viewLODBundleList) {
             viewLODBundleList = this.#renderBundle_LODList[viewIndex] = []
@@ -1968,7 +1977,7 @@ class Mesh extends MeshBase {
         });
     }
 
-    #createRenderBundle(view: View3D, geometry: Geometry | Primitive, material: ABaseMaterial, lodIndex: number = null): MeshRenderBundle {
+    #createRenderBundle(view: View3D, geometry: Geometry | Primitive, material: ABaseMaterial, lodIndex: number | null = null): MeshRenderBundle {
         const {gpuDevice} = this.redGPUContext
         const {renderViewStateData} = view
 
@@ -2010,7 +2019,7 @@ class Mesh extends MeshBase {
 
         bundleEncoder.setPipeline(pipeline)
         bundleEncoder.setVertexBuffer(0, gpuBuffer)
-        const particleInstanceBuffer: GPUBuffer | null | undefined = this['particleInstanceBuffer']
+        const particleInstanceBuffer: GPUBuffer | null | undefined = (this as ParticleEmitterLike).particleInstanceBuffer
         if (particleInstanceBuffer) {
             bundleEncoder.setVertexBuffer(1, particleInstanceBuffer)
         }
@@ -2021,12 +2030,14 @@ class Mesh extends MeshBase {
         if (lodIndex !== null) {
             drawCommandSlot = this.#drawCommandSlot_LODList[lodIndex]
         }
-        if (indexBuffer) {
-            const {gpuBuffer: indexGPUBuffer, format} = indexBuffer
-            bundleEncoder.setIndexBuffer(indexGPUBuffer, format)
-            bundleEncoder.drawIndexedIndirect(drawCommandSlot.buffer, drawCommandSlot.commandOffset * 4)
-        } else {
-            bundleEncoder.drawIndirect(drawCommandSlot.buffer, drawCommandSlot.commandOffset * 4)
+        if (drawCommandSlot) {
+            if (indexBuffer) {
+                const {gpuBuffer: indexGPUBuffer, format} = indexBuffer
+                bundleEncoder.setIndexBuffer(indexGPUBuffer, format)
+                bundleEncoder.drawIndexedIndirect(drawCommandSlot.buffer, drawCommandSlot.commandOffset * 4)
+            } else {
+                bundleEncoder.drawIndirect(drawCommandSlot.buffer, drawCommandSlot.commandOffset * 4)
+            }
         }
         const renderBundle = (bundleEncoder as GPURenderBundleEncoder).finish({
             label: `${this.name}_LOD${lodIndex || 0}`
@@ -2036,24 +2047,28 @@ class Mesh extends MeshBase {
     }
 
     #checkDrawCommandSlot() {
-        if (!this.#drawCommandSlot) {
+        if (!this.#drawCommandSlot && this.#drawBufferManager) {
             this.#drawCommandSlot = this.#drawBufferManager.allocateDrawCommand(this.name)
         }
     }
 
-    #setDrawBuffer(geometry: Geometry | Primitive, lodIndex: number = null) {
+    #setDrawBuffer(geometry: Geometry | Primitive, lodIndex: number | null = null) {
         const {vertexBuffer, indexBuffer} = geometry
         const drawBufferManager = this.#drawBufferManager
+        if (!drawBufferManager) return
         let drawCommandSlot = this.#drawCommandSlot
         if (lodIndex !== null) {
             if (!this.#drawCommandSlot_LODList[lodIndex]) {
-                this.#drawCommandSlot_LODList[lodIndex] = this.#drawBufferManager.allocateDrawCommand(`${this.name}_LOD${lodIndex}`)
+                this.#drawCommandSlot_LODList[lodIndex] = drawBufferManager.allocateDrawCommand(`${this.name}_LOD${lodIndex}`)
             }
             drawCommandSlot = this.#drawCommandSlot_LODList[lodIndex]
         }
         this.#checkDrawCommandSlot()
-        const isParticle = Boolean(this['isParticleEmitter'])
-        const instanceCount = isParticle ? (this['maxParticles'] || 1) : 1
+        if (!drawCommandSlot) drawCommandSlot = this.#drawCommandSlot
+        if (!drawCommandSlot) return
+        const particleEmitter = this as ParticleEmitterLike
+        const isParticle = Boolean(particleEmitter.isParticleEmitter)
+        const instanceCount = isParticle ? (particleEmitter.maxParticles || 1) : 1
         const firstInstance = isParticle ? 0 : this.#globalVertexSlotIndex
         if (indexBuffer) {
             const {indexCount} = indexBuffer
@@ -2089,8 +2104,9 @@ class Mesh extends MeshBase {
     #findMatchingVariantKey(): string {
         const {vertexShaderVariantConditionalBlocks} = this.gpuRenderInfo;
         const activeFeatures = new Set<string>();
+        const self = this as Record<string, any>;
         for (const uniformName of vertexShaderVariantConditionalBlocks) {
-            if (this[uniformName]) {
+            if (self[uniformName]) {
                 activeFeatures.add(uniformName);
             }
         }

@@ -41,7 +41,6 @@ class LakeCapturePass extends RedGPUObject {
     captureTextureView: GPUTextureView;
 
     #depthTexture: GPUTexture;
-    #depthTextureView: GPUTextureView;
 
     #shaderModule: GPUShaderModule;
     #pipelineLayout: GPUPipelineLayout;
@@ -90,8 +89,35 @@ class LakeCapturePass extends RedGPUObject {
         super(redGPUContext);
         this.textureSize = textureSize;
 
-        this.#createTextures();
-        this.#initPipelineLayout();
+        const {
+            captureTexture,
+            captureTextureView,
+            depthTexture,
+            renderPassDescriptor,
+        } = this.#createTextures();
+        this.captureTexture = captureTexture;
+        this.captureTextureView = captureTextureView;
+        this.#depthTexture = depthTexture;
+        this.#renderPassDescriptor = renderPassDescriptor;
+
+        const {
+            shaderModule,
+            shaderModuleSkinned,
+            globalUniformBuffer,
+            globalBindGroup,
+            meshBGL,
+            pipelineLayout,
+            meshSkinnedBGL,
+            pipelineSkinnedLayout,
+        } = this.#initPipelineLayout();
+        this.#shaderModule = shaderModule;
+        this.#shaderModuleSkinned = shaderModuleSkinned;
+        this.#globalUniformBuffer = globalUniformBuffer;
+        this.#globalBindGroup = globalBindGroup;
+        this.#meshBGL = meshBGL;
+        this.#pipelineLayout = pipelineLayout;
+        this.#meshSkinnedBGL = meshSkinnedBGL;
+        this.#pipelineSkinnedLayout = pipelineSkinnedLayout;
     }
 
     /**
@@ -151,7 +177,7 @@ class LakeCapturePass extends RedGPUObject {
         this.#globalData[17] = maxPenetration;
         this.#globalData[18] = 0;
         this.#globalData[19] = 0;
-        gpuDevice.queue.writeBuffer(this.#globalUniformBuffer, 0, this.#globalData as unknown as BufferSource);
+        gpuDevice.queue.writeBuffer(this.#globalUniformBuffer, 0, this.#globalData.buffer, this.#globalData.byteOffset, this.#globalData.byteLength);
 
         const passEncoder = commandEncoder.beginRenderPass(this.#renderPassDescriptor);
 
@@ -173,7 +199,7 @@ class LakeCapturePass extends RedGPUObject {
 
                 const buf = this.#getOrCreateMeshUniformBuffer(i);
                 this.#fillMeshUniformData(mesh, entry);
-                gpuDevice.queue.writeBuffer(buf, 0, this.#meshUniformData as unknown as BufferSource);
+                gpuDevice.queue.writeBuffer(buf, 0, this.#meshUniformData.buffer, this.#meshUniformData.byteOffset, this.#meshUniformData.byteLength);
 
                 if (isSkinned) {
                     const pipeline = this.#getOrCreateSkinnedPipeline();
@@ -231,56 +257,62 @@ class LakeCapturePass extends RedGPUObject {
         this.#pipelineSkinned = null;
     }
 
-    #createTextures(): void {
+    #createTextures() {
         const {gpuDevice} = this;
 
-        this.captureTexture = gpuDevice.createTexture({
+        const captureTexture = gpuDevice.createTexture({
             size: [this.textureSize, this.textureSize, 1],
             format: 'rg16float',
             usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
             label: 'LakeInteraction_CaptureTexture'
         });
-        this.captureTextureView = this.captureTexture.createView();
+        const captureTextureView = captureTexture.createView();
 
-        this.#depthTexture = gpuDevice.createTexture({
+        const depthTexture = gpuDevice.createTexture({
             size: [this.textureSize, this.textureSize, 1],
             format: 'depth32float',
             usage: GPUTextureUsage.RENDER_ATTACHMENT,
             label: 'LakeInteraction_CaptureDepthTexture'
         });
-        this.#depthTextureView = this.#depthTexture.createView();
+        const depthTextureView = depthTexture.createView();
 
-        this.#renderPassDescriptor = {
+        const renderPassDescriptor: GPURenderPassDescriptor = {
             colorAttachments: [{
-                view: this.captureTextureView,
+                view: captureTextureView,
                 clearValue: {r: 0, g: 0, b: 0, a: 0},
                 loadOp: GPU_LOAD_OP.CLEAR,
                 storeOp: GPU_STORE_OP.STORE
             }],
             depthStencilAttachment: {
-                view: this.#depthTextureView,
+                view: depthTextureView,
                 depthClearValue: 1.0,
                 depthLoadOp: GPU_LOAD_OP.CLEAR,
                 depthStoreOp: GPU_STORE_OP.DISCARD
             },
             label: 'LakeCapture_RenderPass'
         };
+        return {
+            captureTexture,
+            captureTextureView,
+            depthTexture,
+            renderPassDescriptor,
+        };
     }
 
-    #initPipelineLayout(): void {
+    #initPipelineLayout() {
         const {gpuDevice} = this;
 
-        this.#shaderModule = gpuDevice.createShaderModule({
+        const shaderModule = gpuDevice.createShaderModule({
             code: vertexShaderCode,
             label: 'LakeCapturePenetrationShader'
         });
 
-        this.#shaderModuleSkinned = gpuDevice.createShaderModule({
+        const shaderModuleSkinned = gpuDevice.createShaderModule({
             code: vertexShaderSkinnedCode,
             label: 'LakeCapturePenetrationSkinnedShader'
         });
 
-        this.#globalUniformBuffer = gpuDevice.createBuffer({
+        const globalUniformBuffer = gpuDevice.createBuffer({
             size: 96,
             usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
             label: 'LakeCapture_GlobalUniformBuffer'
@@ -295,16 +327,16 @@ class LakeCapturePass extends RedGPUObject {
             label: 'LakeCapture_GlobalBGL'
         });
 
-        this.#globalBindGroup = gpuDevice.createBindGroup({
+        const globalBindGroup = gpuDevice.createBindGroup({
             layout: globalBGL,
             entries: [{
                 binding: 0,
-                resource: {buffer: this.#globalUniformBuffer}
+                resource: {buffer: globalUniformBuffer}
             }],
             label: 'LakeCapture_GlobalBindGroup'
         });
 
-        this.#meshBGL = gpuDevice.createBindGroupLayout({
+        const meshBGL = gpuDevice.createBindGroupLayout({
             entries: [{
                 binding: 0,
                 visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
@@ -313,12 +345,12 @@ class LakeCapturePass extends RedGPUObject {
             label: 'LakeCapture_MeshBGL'
         });
 
-        this.#pipelineLayout = gpuDevice.createPipelineLayout({
-            bindGroupLayouts: [globalBGL, this.#meshBGL],
+        const pipelineLayout = gpuDevice.createPipelineLayout({
+            bindGroupLayouts: [globalBGL, meshBGL],
             label: 'LakeCapture_PipelineLayout'
         });
 
-        this.#meshSkinnedBGL = gpuDevice.createBindGroupLayout({
+        const meshSkinnedBGL = gpuDevice.createBindGroupLayout({
             entries: [
                 {
                     binding: 0,
@@ -334,10 +366,20 @@ class LakeCapturePass extends RedGPUObject {
             label: 'LakeCapture_MeshSkinnedBGL'
         });
 
-        this.#pipelineSkinnedLayout = gpuDevice.createPipelineLayout({
-            bindGroupLayouts: [globalBGL, this.#meshSkinnedBGL],
+        const pipelineSkinnedLayout = gpuDevice.createPipelineLayout({
+            bindGroupLayouts: [globalBGL, meshSkinnedBGL],
             label: 'LakeCapture_PipelineSkinnedLayout'
         });
+        return {
+            shaderModule,
+            shaderModuleSkinned,
+            globalUniformBuffer,
+            globalBindGroup,
+            meshBGL,
+            pipelineLayout,
+            meshSkinnedBGL,
+            pipelineSkinnedLayout,
+        };
     }
 
     #getOrCreatePipeline(stride: number): GPURenderPipeline {

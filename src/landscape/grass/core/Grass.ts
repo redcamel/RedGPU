@@ -111,7 +111,7 @@ class Grass extends AScatterType<GrassTypeAllocation> {
     #mesh: Mesh;
     #geometry: Geometry | Primitive;
     #renderUnits: ScatterRenderUnit[] = [];
-    #baseColorTexture: BitmapTexture;
+    #baseColorTexture: BitmapTexture | null = null;
     #minScale: [number, number] = [0.7, 0.7];
     #maxScale: [number, number] = [1.3, 1.4];
     #minY: number = 0.0;
@@ -315,7 +315,7 @@ class Grass extends AScatterType<GrassTypeAllocation> {
      * [KO] `BitmapTexture` 인스턴스
      * [EN] `BitmapTexture` instance
      */
-    get baseColorTexture(): BitmapTexture {
+    get baseColorTexture(): BitmapTexture | null {
         return this.#baseColorTexture;
     }
 

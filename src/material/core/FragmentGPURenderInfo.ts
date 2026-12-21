@@ -63,6 +63,7 @@ class FragmentGPURenderInfo {
      * [EN] Fragment render state (GPUFragmentState) used for pipeline creation
      */
     fragmentState: GPUFragmentState;
+    #destroyed: boolean = false;
 
     /**
      * [KO] FragmentGPURenderInfo 인스턴스를 생성합니다.
@@ -99,18 +100,18 @@ class FragmentGPURenderInfo {
         fragmentShaderVariantConditionalBlocks: string[],
         fragmentUniformInfo: any,
         fragmentBindGroupLayout: GPUBindGroupLayout,
-        fragmentUniformBuffer: UniformBuffer,
-        fragmentUniformBindGroup?: GPUBindGroup,
-        fragmentState?: GPUFragmentState
+        fragmentUniformBuffer: UniformBuffer | null,
+        fragmentUniformBindGroup?: GPUBindGroup | null,
+        fragmentState?: GPUFragmentState | null
     ) {
         this.fragmentShaderModule = fragmentShaderModule;
         this.fragmentShaderSourceVariant = fragmentShaderSourceVariant;
         this.fragmentShaderVariantConditionalBlocks = fragmentShaderVariantConditionalBlocks;
         this.fragmentUniformInfo = fragmentUniformInfo;
         this.fragmentBindGroupLayout = fragmentBindGroupLayout;
-        this.fragmentUniformBuffer = fragmentUniformBuffer;
-        this.fragmentUniformBindGroup = fragmentUniformBindGroup;
-        this.fragmentState = fragmentState;
+        this.fragmentUniformBuffer = fragmentUniformBuffer as UniformBuffer;
+        this.fragmentUniformBindGroup = fragmentUniformBindGroup as GPUBindGroup;
+        this.fragmentState = fragmentState as GPUFragmentState;
     }
 
     /**
@@ -118,17 +119,12 @@ class FragmentGPURenderInfo {
      * [EN] Destroys the managed fragment uniform buffer and releases all references.
      */
     destroy() {
+        if (this.#destroyed) return;
+        this.#destroyed = true;
         if (this.fragmentUniformBuffer) {
             this.fragmentUniformBuffer.destroy();
-            this.fragmentUniformBuffer = null;
         }
-        this.fragmentShaderModule = null;
-        this.fragmentShaderSourceVariant = null;
-        this.fragmentShaderVariantConditionalBlocks = null;
         this.fragmentUniformInfo = null;
-        this.fragmentBindGroupLayout = null;
-        this.fragmentUniformBindGroup = null;
-        this.fragmentState = null;
     }
 }
 

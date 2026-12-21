@@ -45,13 +45,13 @@ function defineColorRGB_func(
     const symbol = Symbol(key);
 
     return {
-        get: function (): ColorRGB {
+        get: function (this: any): ColorRGB {
             if (this[symbol] === undefined) {
                 this[symbol] = createColorRGB(this, key, symbol, value);
             }
             return this[symbol];
         },
-        set: function (newValue: string | ColorRGB) {
+        set: function (this: any, newValue: string | ColorRGB) {
             if (typeof newValue === 'string' && isHexColor(newValue)) {
                 const {r, g, b} = convertHexToRgb(newValue);
                 if (this[symbol]) {

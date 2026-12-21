@@ -1,4 +1,5 @@
 import PBRMaterial from "../../../../../material/pbrMaterial/PBRMaterial";
+import GLTFLoader from "../../../GLTFLoader";
 import parseMaterialTexture, {getSRGBTextureFormat} from "../parseMaterialTexture";
 
 /**
@@ -16,7 +17,7 @@ import parseMaterialTexture, {getSRGBTextureFormat} from "../parseMaterialTextur
  * [EN] Target `GLTFLoader` instance
  * @category GLTF
  */
-const parse_KHR_materials_diffuse_transmission = (currentMaterial: PBRMaterial, KHR_materials_diffuse_transmission, gltfLoader) => {
+const parse_KHR_materials_diffuse_transmission = (currentMaterial: PBRMaterial, KHR_materials_diffuse_transmission: any, gltfLoader: GLTFLoader) => {
     currentMaterial.useKHR_materials_diffuse_transmission = true
     currentMaterial.KHR_diffuseTransmissionFactor = KHR_materials_diffuse_transmission.diffuseTransmissionFactor || 0.0
     currentMaterial.KHR_diffuseTransmissionColorFactor = KHR_materials_diffuse_transmission.diffuseTransmissionColorFactor || [1, 1, 1]

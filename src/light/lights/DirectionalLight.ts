@@ -20,15 +20,15 @@ import ABaseLight from "../core/ABaseLight";
  * @category Light
  */
 class DirectionalLight extends ABaseLight {
-    #directionX: number;
-    #directionY: number;
-    #directionZ: number;
+    #directionX: number = 0;
+    #directionY: number = 0;
+    #directionZ: number = 0;
 
-    #elevation: number;
-    #azimuth: number;
+    #elevation: number = 0;
+    #azimuth: number = 0;
 
     #lux: number;
-    #drawDebugger: DrawDebuggerDirectionalLight = null;
+    #drawDebugger: DrawDebuggerDirectionalLight | null = null;
 
     /**
      * [KO] 새로운 DirectionalLight 인스턴스를 생성합니다.
@@ -183,7 +183,7 @@ class DirectionalLight extends ABaseLight {
      * [KO] 디버거 인스턴스 (`DrawDebuggerDirectionalLight`)
      * [EN] Debugger instance (`DrawDebuggerDirectionalLight`)
      */
-    get drawDebugger(): DrawDebuggerDirectionalLight {
+    get drawDebugger(): DrawDebuggerDirectionalLight | null {
         return this.#drawDebugger;
     }
 

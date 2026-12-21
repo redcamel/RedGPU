@@ -182,7 +182,7 @@ const parseGLTF = async (
                     targetSamplerKey,
                     samplerList
                 } = textureLoaderData.srcInfo;
-                textureLoaderData.srcInfo.materialList.forEach((material: TextureLoaderData, index: number) => {
+                textureLoaderData.srcInfo.materialList.forEach((material: Record<string, any>, index: number) => {
                     material[targetTextureKey] = textureLoaderData.texture;
                     if (samplerList[index]) {
                         material[targetSamplerKey] = samplerList[index];

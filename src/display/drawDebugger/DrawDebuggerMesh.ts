@@ -46,13 +46,13 @@ const EDGES = [
  * @category Debugger
  */
 class DrawDebuggerMesh extends RedGPUObject {
-    #target: Mesh;
-    #vertexBuffer: VertexBuffer;
-    #material: DebuggerColorMaterial;
-    #debugMesh: Mesh;
+    #target: Mesh | null;
+    #vertexBuffer: VertexBuffer | null;
+    #material: DebuggerColorMaterial | null;
+    #debugMesh: Mesh | null;
     #debugMode: DebugMode = 'AABB';
-    #aabbMaterial: DebuggerColorMaterial;
-    #aabbDebugMesh: Mesh;
+    #aabbMaterial: DebuggerColorMaterial | null;
+    #aabbDebugMesh: Mesh | null;
     #cachedOBB: OBB | null = null;
     #cachedAABB: AABB | null = null;
 
@@ -106,12 +106,12 @@ class DrawDebuggerMesh extends RedGPUObject {
     set debugMode(value: DebugMode) {
         this.#debugMode = value;
         if (value === 'OBB') {
-            this.#material.color.setColorByRGB(255, 0, 0);
+            this.#material?.color.setColorByRGB(255, 0, 0);
         } else if (value === 'AABB' || value === 'COMBINED_AABB') {
-            this.#material.color.setColorByRGB(0, 255, 0);
+            this.#material?.color.setColorByRGB(0, 255, 0);
         } else if (value === 'BOTH') {
-            this.#material.color.setColorByRGB(255, 0, 0);
-            this.#aabbMaterial.color.setColorByRGB(0, 255, 0);
+            this.#material?.color.setColorByRGB(255, 0, 0);
+            this.#aabbMaterial?.color.setColorByRGB(0, 255, 0);
         }
         this.#cachedOBB = null;
         this.#cachedAABB = null;
@@ -126,28 +126,32 @@ class DrawDebuggerMesh extends RedGPUObject {
      * [EN] Render state data of the current view
      */
     render(renderViewStateData: RenderViewStateData) {
-        if (!this.#target.enableDebugger) return;
+        const target = this.#target;
+        const vertexBuffer = this.#vertexBuffer;
+        const debugMesh = this.#debugMesh;
+        const aabbDebugMesh = this.#aabbDebugMesh;
+        if (!target || !target.enableDebugger || !vertexBuffer || !debugMesh || !aabbDebugMesh) return;
         if (this.#debugMode === 'OBB') {
-            const targetOBB = this.#target.boundingOBB;
+            const targetOBB = target.boundingOBB;
             if (this.#hasOBBChanged(targetOBB)) {
-                this.#updateVertexDataFromOBB(targetOBB, this.#vertexBuffer);
+                this.#updateVertexDataFromOBB(targetOBB, vertexBuffer);
                 this.#cacheOBB(targetOBB);
             }
         } else if (this.#debugMode === 'AABB' || this.#debugMode === 'COMBINED_AABB') {
-            const targetAABB = this.#debugMode === 'COMBINED_AABB' ? this.#target.combinedBoundingAABB : this.#target.boundingAABB;
+            const targetAABB = this.#debugMode === 'COMBINED_AABB' ? target.combinedBoundingAABB : target.boundingAABB;
             if (this.#hasAABBChanged(targetAABB)) {
-                this.#updateVertexDataFromAABB(targetAABB, this.#vertexBuffer);
+                this.#updateVertexDataFromAABB(targetAABB, vertexBuffer);
                 this.#cacheAABB(targetAABB);
             }
         } else if (this.#debugMode === 'BOTH') {
-            const targetOBB = this.#target.boundingOBB;
-            const targetAABB = this.#target.boundingAABB;
+            const targetOBB = target.boundingOBB;
+            const targetAABB = target.boundingAABB;
             if (this.#hasOBBChanged(targetOBB)) {
-                this.#updateVertexDataFromOBB(targetOBB, this.#vertexBuffer);
+                this.#updateVertexDataFromOBB(targetOBB, vertexBuffer);
                 this.#cacheOBB(targetOBB);
             }
-            if (this.#hasAABBChanged(targetAABB)) {
-                this.#updateVertexDataFromAABB(targetAABB, this.#aabbDebugMesh.geometry.vertexBuffer);
+            if (this.#hasAABBChanged(targetAABB) && aabbDebugMesh.geometry) {
+                this.#updateVertexDataFromAABB(targetAABB, aabbDebugMesh.geometry.vertexBuffer);
                 this.#cacheAABB(targetAABB);
             }
         }
@@ -155,46 +159,48 @@ class DrawDebuggerMesh extends RedGPUObject {
         let passFrustumOBBCulling = true
         {
             const {frustumPlanes} = renderViewStateData
-            const frustumPlanes0 = frustumPlanes[0];
-            const frustumPlanes1 = frustumPlanes[1];
-            const frustumPlanes2 = frustumPlanes[2];
-            const frustumPlanes3 = frustumPlanes[3];
-            const frustumPlanes4 = frustumPlanes[4];
-            const frustumPlanes5 = frustumPlanes[5];
-            {
-                const boundBox = this.#target.boundingAABB;
-                const centerX = boundBox.centerX;
-                const centerY = boundBox.centerY;
-                const centerZ = boundBox.centerZ;
-                const radius = boundBox.geometryRadius;
-                frustumPlanes0[0] * centerX + frustumPlanes0[1] * centerY + frustumPlanes0[2] * centerZ + frustumPlanes0[3] <= -radius ? passFrustumAABBCulling = false
-                    : frustumPlanes1[0] * centerX + frustumPlanes1[1] * centerY + frustumPlanes1[2] * centerZ + frustumPlanes1[3] <= -radius ? passFrustumAABBCulling = false
-                        : frustumPlanes2[0] * centerX + frustumPlanes2[1] * centerY + frustumPlanes2[2] * centerZ + frustumPlanes2[3] <= -radius ? passFrustumAABBCulling = false
-                            : frustumPlanes3[0] * centerX + frustumPlanes3[1] * centerY + frustumPlanes3[2] * centerZ + frustumPlanes3[3] <= -radius ? passFrustumAABBCulling = false
-                                : frustumPlanes4[0] * centerX + frustumPlanes4[1] * centerY + frustumPlanes4[2] * centerZ + frustumPlanes4[3] <= -radius ? passFrustumAABBCulling = false
-                                    : frustumPlanes5[0] * centerX + frustumPlanes5[1] * centerY + frustumPlanes5[2] * centerZ + frustumPlanes5[3] <= -radius ? passFrustumAABBCulling = false : 0;
-            }
-            {
-                const boundBox = this.#target.boundingOBB;
-                const centerX = boundBox.centerX;
-                const centerY = boundBox.centerY;
-                const centerZ = boundBox.centerZ;
-                const radius = boundBox.geometryRadius;
-                frustumPlanes0[0] * centerX + frustumPlanes0[1] * centerY + frustumPlanes0[2] * centerZ + frustumPlanes0[3] <= -radius ? passFrustumOBBCulling = false
-                    : frustumPlanes1[0] * centerX + frustumPlanes1[1] * centerY + frustumPlanes1[2] * centerZ + frustumPlanes1[3] <= -radius ? passFrustumOBBCulling = false
-                        : frustumPlanes2[0] * centerX + frustumPlanes2[1] * centerY + frustumPlanes2[2] * centerZ + frustumPlanes2[3] <= -radius ? passFrustumOBBCulling = false
-                            : frustumPlanes3[0] * centerX + frustumPlanes3[1] * centerY + frustumPlanes3[2] * centerZ + frustumPlanes3[3] <= -radius ? passFrustumOBBCulling = false
-                                : frustumPlanes4[0] * centerX + frustumPlanes4[1] * centerY + frustumPlanes4[2] * centerZ + frustumPlanes4[3] <= -radius ? passFrustumOBBCulling = false
-                                    : frustumPlanes5[0] * centerX + frustumPlanes5[1] * centerY + frustumPlanes5[2] * centerZ + frustumPlanes5[3] <= -radius ? passFrustumOBBCulling = false : 0;
+            if (frustumPlanes) {
+                const frustumPlanes0 = frustumPlanes[0];
+                const frustumPlanes1 = frustumPlanes[1];
+                const frustumPlanes2 = frustumPlanes[2];
+                const frustumPlanes3 = frustumPlanes[3];
+                const frustumPlanes4 = frustumPlanes[4];
+                const frustumPlanes5 = frustumPlanes[5];
+                {
+                    const boundBox = target.boundingAABB;
+                    const centerX = boundBox.centerX;
+                    const centerY = boundBox.centerY;
+                    const centerZ = boundBox.centerZ;
+                    const radius = boundBox.geometryRadius;
+                    frustumPlanes0[0] * centerX + frustumPlanes0[1] * centerY + frustumPlanes0[2] * centerZ + frustumPlanes0[3] <= -radius ? passFrustumAABBCulling = false
+                        : frustumPlanes1[0] * centerX + frustumPlanes1[1] * centerY + frustumPlanes1[2] * centerZ + frustumPlanes1[3] <= -radius ? passFrustumAABBCulling = false
+                            : frustumPlanes2[0] * centerX + frustumPlanes2[1] * centerY + frustumPlanes2[2] * centerZ + frustumPlanes2[3] <= -radius ? passFrustumAABBCulling = false
+                                : frustumPlanes3[0] * centerX + frustumPlanes3[1] * centerY + frustumPlanes3[2] * centerZ + frustumPlanes3[3] <= -radius ? passFrustumAABBCulling = false
+                                    : frustumPlanes4[0] * centerX + frustumPlanes4[1] * centerY + frustumPlanes4[2] * centerZ + frustumPlanes4[3] <= -radius ? passFrustumAABBCulling = false
+                                        : frustumPlanes5[0] * centerX + frustumPlanes5[1] * centerY + frustumPlanes5[2] * centerZ + frustumPlanes5[3] <= -radius ? passFrustumAABBCulling = false : 0;
+                }
+                {
+                    const boundBox = target.boundingOBB;
+                    const centerX = boundBox.centerX;
+                    const centerY = boundBox.centerY;
+                    const centerZ = boundBox.centerZ;
+                    const radius = boundBox.geometryRadius;
+                    frustumPlanes0[0] * centerX + frustumPlanes0[1] * centerY + frustumPlanes0[2] * centerZ + frustumPlanes0[3] <= -radius ? passFrustumOBBCulling = false
+                        : frustumPlanes1[0] * centerX + frustumPlanes1[1] * centerY + frustumPlanes1[2] * centerZ + frustumPlanes1[3] <= -radius ? passFrustumOBBCulling = false
+                            : frustumPlanes2[0] * centerX + frustumPlanes2[1] * centerY + frustumPlanes2[2] * centerZ + frustumPlanes2[3] <= -radius ? passFrustumOBBCulling = false
+                                : frustumPlanes3[0] * centerX + frustumPlanes3[1] * centerY + frustumPlanes3[2] * centerZ + frustumPlanes3[3] <= -radius ? passFrustumOBBCulling = false
+                                    : frustumPlanes4[0] * centerX + frustumPlanes4[1] * centerY + frustumPlanes4[2] * centerZ + frustumPlanes4[3] <= -radius ? passFrustumOBBCulling = false
+                                        : frustumPlanes5[0] * centerX + frustumPlanes5[1] * centerY + frustumPlanes5[2] * centerZ + frustumPlanes5[3] <= -radius ? passFrustumOBBCulling = false : 0;
+                }
             }
         }
         if (this.#debugMode === 'OBB') {
-            if (passFrustumOBBCulling) this.#debugMesh.render(renderViewStateData);
+            if (passFrustumOBBCulling) debugMesh.render(renderViewStateData);
         } else if (this.#debugMode === 'AABB' || this.#debugMode === 'COMBINED_AABB') {
-            if (passFrustumAABBCulling) this.#debugMesh.render(renderViewStateData);
+            if (passFrustumAABBCulling) debugMesh.render(renderViewStateData);
         } else if (this.#debugMode === 'BOTH') {
-            if (passFrustumOBBCulling) this.#debugMesh.render(renderViewStateData);
-            if (passFrustumAABBCulling) this.#aabbDebugMesh.render(renderViewStateData);
+            if (passFrustumOBBCulling) debugMesh.render(renderViewStateData);
+            if (passFrustumAABBCulling) aabbDebugMesh.render(renderViewStateData);
         }
     }
 

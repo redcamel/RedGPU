@@ -27,7 +27,7 @@ export class MorphInfoData_GLTF {
      * [KO] GPU 업로드용 모프 인터리브 데이터
      * [EN] Interleaved morph data for GPU upload
      */
-    interleaveData: Float32Array;
+    interleaveData: Float32Array = EMPTY_FLOAT32_ARRAY;
 }
 
 /**
@@ -56,7 +56,7 @@ class MorphInfo_GLTF {
      * [KO] 원본 인터리브 정점 데이터
      * [EN] Original interleaved vertex data
      */
-    origin
+    origin: Float32Array<ArrayBuffer> | null
 
     /**
      * [KO] `MorphInfo_GLTF` 인스턴스를 생성합니다.

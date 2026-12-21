@@ -41,7 +41,7 @@ class LightManager {
     #directionalLights: DirectionalLight[] = []
     #pointLights: PointLight[] = []
     #spotLights: SpotLight[] = []
-    #ambientLight: AmbientLight
+    #ambientLight: AmbientLight | null = null
 
     /**
      * [KO] 등록된 스포트 조명(`SpotLight`) 목록을 반환합니다.
@@ -154,7 +154,7 @@ class LightManager {
      * [KO] `AmbientLight` 인스턴스
      * [EN] `AmbientLight` instance
      */
-    get ambientLight(): AmbientLight {
+    get ambientLight(): AmbientLight | null {
         return this.#ambientLight;
     }
 

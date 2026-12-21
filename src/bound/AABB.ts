@@ -20,67 +20,67 @@ class AABB {
      * [KO] X축 최소 좌표입니다.
      * [EN] Minimum X coordinate.
      */
-    readonly minX: number;
+    readonly minX: number = 0;
     /**
      * [KO] X축 최대 좌표입니다.
      * [EN] Maximum X coordinate.
      */
-    readonly maxX: number;
+    readonly maxX: number = 0;
     /**
      * [KO] Y축 최소 좌표입니다.
      * [EN] Minimum Y coordinate.
      */
-    readonly minY: number;
+    readonly minY: number = 0;
     /**
      * [KO] Y축 최대 좌표입니다.
      * [EN] Maximum Y coordinate.
      */
-    readonly maxY: number;
+    readonly maxY: number = 0;
     /**
      * [KO] Z축 최소 좌표입니다.
      * [EN] Minimum Z coordinate.
      */
-    readonly minZ: number;
+    readonly minZ: number = 0;
     /**
      * [KO] Z축 최대 좌표입니다.
      * [EN] Maximum Z coordinate.
      */
-    readonly maxZ: number;
+    readonly maxZ: number = 0;
     /**
      * [KO] X축 중심 좌표입니다.
      * [EN] Center X coordinate.
      */
-    readonly centerX: number;
+    readonly centerX: number = 0;
     /**
      * [KO] Y축 중심 좌표입니다.
      * [EN] Center Y coordinate.
      */
-    readonly centerY: number;
+    readonly centerY: number = 0;
     /**
      * [KO] Z축 중심 좌표입니다.
      * [EN] Center Z coordinate.
      */
-    readonly centerZ: number;
+    readonly centerZ: number = 0;
     /**
      * [KO] X축 방향 전체 크기(`maxX - minX`)입니다.
      * [EN] Total size along the X-axis (`maxX - minX`).
      */
-    readonly xSize: number;
+    readonly xSize: number = 0;
     /**
      * [KO] Y축 방향 전체 크기(`maxY - minY`)입니다.
      * [EN] Total size along the Y-axis (`maxY - minY`).
      */
-    readonly ySize: number;
+    readonly ySize: number = 0;
     /**
      * [KO] Z축 방향 전체 크기(`maxZ - minZ`)입니다.
      * [EN] Total size along the Z-axis (`maxZ - minZ`).
      */
-    readonly zSize: number;
+    readonly zSize: number = 0;
     /**
      * [KO] 경계 상자의 중심에서 꼭짓점까지의 유클리드 거리(외접 구 반지름)입니다.
      * [EN] Euclidean distance from the center of the bounding box to a corner vertex (bounding sphere radius).
      */
-    readonly geometryRadius: number;
+    readonly geometryRadius: number = 0;
 
     /**
      * [KO] `AABB` 인스턴스를 생성합니다.

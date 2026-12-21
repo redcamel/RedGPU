@@ -60,8 +60,8 @@ class AutoExposure extends RedGPUObject {
     #debugOverlayPipeline: GPURenderPipeline | null = null;
     #debugOverlayBindGroupLayout0: GPUBindGroupLayout | null = null;
     #debugOverlayBindGroup0: GPUBindGroup | null = null;
-    #debugColorAttachment: GPURenderPassColorAttachment;
-    #debugRenderPassDescriptor: GPURenderPassDescriptor;
+    #debugColorAttachment: GPURenderPassColorAttachment | null = null;
+    #debugRenderPassDescriptor: GPURenderPassDescriptor | null = null;
 
     #readBuffer: GPUBuffer | null = null;
     #isReading: boolean = false;
@@ -128,15 +128,6 @@ class AutoExposure extends RedGPUObject {
     constructor(view: View3D) {
         super(view.redGPUContext);
         this.#view = view;
-        this.#debugColorAttachment = {
-            view: null as unknown as GPUTextureView,
-            loadOp: GPU_LOAD_OP.LOAD,
-            storeOp: GPU_STORE_OP.STORE
-        };
-        this.#debugRenderPassDescriptor = {
-            label: 'AutoExposure_DebugOverlay_RenderPass',
-            colorAttachments: [this.#debugColorAttachment]
-        };
         this.#initResources();
         this.#initPipelines();
     }
@@ -617,7 +608,19 @@ class AutoExposure extends RedGPUObject {
         if (!this.#debugOverlayPipeline) {
             this.#initDebugOverlayPipeline();
         }
-        this.#debugColorAttachment.view = targetTextureView;
+        if (!this.#debugColorAttachment || !this.#debugRenderPassDescriptor) {
+            this.#debugColorAttachment = {
+                view: targetTextureView,
+                loadOp: GPU_LOAD_OP.LOAD,
+                storeOp: GPU_STORE_OP.STORE
+            };
+            this.#debugRenderPassDescriptor = {
+                label: 'AutoExposure_DebugOverlay_RenderPass',
+                colorAttachments: [this.#debugColorAttachment]
+            };
+        } else {
+            this.#debugColorAttachment.view = targetTextureView;
+        }
         this.commandEncoderManager.addPostProcessRenderPass(
             this.#debugRenderPassDescriptor,
             this.#executeDebugOverlayPass

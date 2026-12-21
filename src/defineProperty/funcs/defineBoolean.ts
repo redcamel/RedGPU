@@ -25,7 +25,7 @@ function createSetter(
     propertyKey: string,
     symbol: symbol
 ) {
-    return function (newValue: boolean) {
+    return function (this: any, newValue: boolean) {
         if (typeof newValue !== 'boolean') {
             console.warn(`Value for ${propertyKey} should be a boolean. Received: ${typeof newValue}.`);
         }
@@ -44,7 +44,7 @@ function defineBoolean_func(
     const {key, value = false} = propertyInfo;
     const symbol = Symbol(key);
     return {
-        get: function (): boolean {
+        get: function (this: any): boolean {
             if (this[symbol] === undefined) this[symbol] = value;
             return this[symbol];
         },

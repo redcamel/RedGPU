@@ -1,4 +1,5 @@
 import PBRMaterial from "../../../../../material/pbrMaterial/PBRMaterial";
+import GLTFLoader from "../../../GLTFLoader";
 import parseMaterialTexture from "../parseMaterialTexture";
 
 /**
@@ -16,7 +17,7 @@ import parseMaterialTexture from "../parseMaterialTexture";
  * [EN] GLTFLoader instance for loading textures
  * @category GLTF
  */
-const parse_KHR_materials_transmission = (currentMaterial: PBRMaterial, KHR_materials_transmission, gltfLoader) => {
+const parse_KHR_materials_transmission = (currentMaterial: PBRMaterial, KHR_materials_transmission: any, gltfLoader: GLTFLoader) => {
     currentMaterial.useKHR_materials_transmission = true
     currentMaterial.KHR_transmissionFactor = KHR_materials_transmission.transmissionFactor || 0.0
     currentMaterial.use2PathRender = true

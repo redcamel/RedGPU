@@ -31,20 +31,15 @@ import VertexGPURenderInfo from "./VertexGPURenderInfo";
  */
 class MeshBase extends Object3DContainer {
     /**
-     * [KO] GPU 버텍스 렌더링 정보 객체입니다.
-     * [EN] GPU vertex render information object.
-     */
-    gpuRenderInfo: VertexGPURenderInfo
-    /**
      * [KO] GLTF 모프, 스킨 및 클립 애니메이션 정보입니다.
      * [EN] GLTF morph, skin, and clip animation information.
      */
     animationInfo: {
-        morphInfo: MorphInfo_GLTF
-        skinInfo: ParsedSkinInfo_GLTF,
-        weightBuffer: VertexBuffer,
-        jointBuffer: IndexBuffer,
-        animationsList: ClipAnimState[]
+        morphInfo: MorphInfo_GLTF | null
+        skinInfo: ParsedSkinInfo_GLTF | null,
+        weightBuffer: VertexBuffer | null,
+        jointBuffer: IndexBuffer | null,
+        animationsList: ClipAnimState[] | null
     } = {
         skinInfo: null,
         morphInfo: null,
@@ -56,7 +51,17 @@ class MeshBase extends Object3DContainer {
      * [KO] 이 객체를 로드한 GLTFLoader 인스턴스 정보입니다.
      * [EN] GLTFLoader instance information that loaded this object.
      */
-    gltfLoaderInfo: GLTFLoader
+    gltfLoaderInfo: GLTFLoader | null = null
+    #gpuRenderInfo: VertexGPURenderInfo | null = null
+    #currentShaderModuleName: string = ''
+
+    /**
+     * [KO] GPU 버텍스 렌더링 정보 객체입니다.
+     * [EN] GPU vertex render information object.
+     */
+    get gpuRenderInfo(): VertexGPURenderInfo {
+        return this.#gpuRenderInfo as VertexGPURenderInfo;
+    }
     /**
      * [KO] 렌더 파이프라인 갱신이 필요한지 여부입니다.
      * [EN] Whether the render pipeline needs to be updated.
@@ -91,7 +96,10 @@ class MeshBase extends Object3DContainer {
     readonly #gpuDevice: GPUDevice
     readonly #primitiveState: PrimitiveState
     readonly #depthStencilState: DepthStencilState
-    #currentShaderModuleName: string
+
+    set gpuRenderInfo(value: VertexGPURenderInfo | null) {
+        this.#gpuRenderInfo = value;
+    }
 
     /**
      * [KO] MeshBase 인스턴스를 생성합니다.

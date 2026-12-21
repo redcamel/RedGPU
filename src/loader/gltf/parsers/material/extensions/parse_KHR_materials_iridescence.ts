@@ -1,4 +1,5 @@
 import PBRMaterial from "../../../../../material/pbrMaterial/PBRMaterial";
+import GLTFLoader from "../../../GLTFLoader";
 import parseMaterialTexture from "../parseMaterialTexture";
 
 /**
@@ -16,7 +17,7 @@ import parseMaterialTexture from "../parseMaterialTexture";
  * [EN] `GLTFLoader` instance
  * @category GLTF
  */
-const parse_KHR_materials_iridescence = (currentMaterial: PBRMaterial, KHR_materials_iridescence, gltfLoader) => {
+const parse_KHR_materials_iridescence = (currentMaterial: PBRMaterial, KHR_materials_iridescence: any, gltfLoader: GLTFLoader) => {
     currentMaterial.useKHR_materials_iridescence = true
     currentMaterial.KHR_iridescenceFactor = KHR_materials_iridescence.iridescenceFactor || 0
     currentMaterial.KHR_iridescenceIor = KHR_materials_iridescence.iridescenceIor || 1.3

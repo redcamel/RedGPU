@@ -18,7 +18,7 @@ import {vec2} from "gl-matrix";
  * [EN] Squared shortest distance between the point and the line segment
  * @category Line
  */
-const lineVec2DistanceToSegmentSq = function (p, iP, oP) {
+const lineVec2DistanceToSegmentSq = function (p: number[], iP: number[], oP: number[]) {
     p = [p[0], p[1]]
     iP = [iP[0], iP[1]]
     oP = [oP[0], oP[1]]

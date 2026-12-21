@@ -21,7 +21,7 @@ class DebuggerRenderer {
     #colorAttachment: GPURenderPassColorAttachment;
     #depthStencilAttachment: GPURenderPassDepthStencilAttachment;
     #renderPassDescriptor: GPURenderPassDescriptor;
-    #currentView: View3D = null;
+    #currentView: View3D | null = null;
 
     /**
      * [KO] `DebuggerRenderer` 인스턴스를 생성합니다.
@@ -102,6 +102,7 @@ class DebuggerRenderer {
 
     #executeRenderPass = (passEncoder: GPURenderPassEncoder): void => {
         const view = this.#currentView;
+        if (!view) return;
         updateViewportAndScissor(view, passEncoder, 'DEFAULT');
         passEncoder.executeBundles(view.renderViewStateData.renderBundleResults.bundleListDebuggerLayer);
     };

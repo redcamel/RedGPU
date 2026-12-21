@@ -67,7 +67,7 @@ export interface CanvasTextureOptions {
  * @category Texture
  */
 class CanvasTexture extends ADirectTexture {
-    #source: CanvasTextureSource;
+    #source: CanvasTextureSource | null;
     #width: number = 1;
     #height: number = 1;
     #targetFormat: GPUTextureFormat;
@@ -78,14 +78,9 @@ class CanvasTexture extends ADirectTexture {
     #updateCount: number = 0;
     #destroyed: boolean = false;
 
-    // Zero-GC 사전 할당 copyExternalImageToTexture 디스크립터
-    #copySource: GPUCopyExternalImageSourceInfo = {
-        source: null as unknown as HTMLCanvasElement,
-        flipY: false,
-    };
-    #copyDest: GPUCopyExternalImageDestInfo = {
-        texture: null as unknown as GPUTexture,
-    };
+    // Zero-GC 재사용 copyExternalImageToTexture 디스크립터
+    #copySource: GPUCopyExternalImageSourceInfo | null = null;
+    #copyDest: GPUCopyExternalImageDestInfo | null = null;
     #copySize: [number, number, number] = [1, 1, 1];
 
     /**
@@ -118,8 +113,7 @@ class CanvasTexture extends ADirectTexture {
         this.#useMipmap = Boolean(options.useMipmap);
         this.#flipY = Boolean(options.flipY);
 
-        this.#copySource.source = source;
-        this.#copySource.flipY = this.#flipY;
+        this.#copySource = {source, flipY: this.#flipY};
 
         this.registerResource();
 
@@ -137,6 +131,9 @@ class CanvasTexture extends ADirectTexture {
      * [EN] Returns the underlying canvas (`HTMLCanvasElement` or `OffscreenCanvas`).
      */
     get source(): CanvasTextureSource {
+        if (!this.#source) {
+            throw new Error('CanvasTexture has been destroyed.');
+        }
         return this.#source;
     }
 
@@ -241,15 +238,18 @@ class CanvasTexture extends ADirectTexture {
         const gpuDevice = this.redGPUContext.gpuDevice;
         if (!gpuTexture || !gpuDevice) return false;
 
-        this.#copySource.source = src;
-        this.#copyDest.texture = gpuTexture;
+        const copySource = this.#copySource ?? (this.#copySource = {source: src, flipY: this.#flipY});
+        copySource.source = src;
+        copySource.flipY = this.#flipY;
+        const copyDest = this.#copyDest ?? (this.#copyDest = {texture: gpuTexture});
+        copyDest.texture = gpuTexture;
         this.#copySize[0] = cw;
         this.#copySize[1] = ch;
         this.#copySize[2] = 1;
 
         gpuDevice.queue.copyExternalImageToTexture(
-            this.#copySource,
-            this.#copyDest,
+            copySource,
+            copyDest,
             this.#copySize
         );
 
@@ -273,10 +273,10 @@ class CanvasTexture extends ADirectTexture {
     destroy(): void {
         if (this.#destroyed) return;
         this.#destroyed = true;
-        this.#source = null as unknown as CanvasTextureSource;
+        this.#source = null;
         this.#textureDescriptor = null;
-        this.#copySource.source = null as unknown as HTMLCanvasElement;
-        this.#copyDest.texture = null as unknown as GPUTexture;
+        this.#copySource = null;
+        this.#copyDest = null;
 
         super.destroy();
     }

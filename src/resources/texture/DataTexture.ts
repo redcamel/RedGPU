@@ -101,13 +101,9 @@ class DataTexture extends ADirectTexture {
     #updateCount: number = 0;
     #destroyed: boolean = false;
 
-    // Zero-GC 사전 할당 writeTexture 디스크립터
+    // Zero-GC 재사용 writeTexture 디스크립터
     #copyOrigin: [number, number, number] = [0, 0, 0];
-    #copyDestination: GPUTexelCopyTextureInfo = {
-        texture: null as unknown as GPUTexture,
-        mipLevel: 0,
-        origin: this.#copyOrigin,
-    };
+    #copyDestination: GPUTexelCopyTextureInfo | null = null;
     #copyDataLayout: GPUTexelCopyBufferLayout = {
         offset: 0,
         bytesPerRow: 0,
@@ -282,8 +278,13 @@ class DataTexture extends ADirectTexture {
         this.#copyOrigin[0] = x;
         this.#copyOrigin[1] = y;
         this.#copyOrigin[2] = 0;
-        this.#copyDestination.texture = gpuTexture;
-        this.#copyDestination.mipLevel = 0;
+        const copyDestination = this.#copyDestination ?? (this.#copyDestination = {
+            texture: gpuTexture,
+            mipLevel: 0,
+            origin: this.#copyOrigin,
+        });
+        copyDestination.texture = gpuTexture;
+        copyDestination.mipLevel = 0;
 
         this.#copyDataLayout.offset = data.byteOffset;
         this.#copyDataLayout.bytesPerRow = width * this.#bytesPerTexel;
@@ -294,7 +295,7 @@ class DataTexture extends ADirectTexture {
         this.#copySize[2] = 1;
 
         gpuDevice.queue.writeTexture(
-            this.#copyDestination,
+            copyDestination,
             data.buffer,
             this.#copyDataLayout,
             this.#copySize
@@ -356,7 +357,7 @@ class DataTexture extends ADirectTexture {
         if (this.#destroyed) return;
         this.#destroyed = true;
         this.#textureDescriptor = null;
-        this.#copyDestination.texture = null as unknown as GPUTexture;
+        this.#copyDestination = null;
 
         super.destroy();
     }

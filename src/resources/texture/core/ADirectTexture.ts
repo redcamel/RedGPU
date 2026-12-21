@@ -14,10 +14,10 @@ import ManagementResourceBase from "../../core/ManagementResourceBase";
  * @category Texture
  */
 abstract class ADirectTexture extends ManagementResourceBase {
-    #gpuTexture: GPUTexture;
-    #gpuTextureView: GPUTextureView;
+    #gpuTexture: GPUTexture | null = null;
+    #gpuTextureView: GPUTextureView | null = null;
     #videoMemorySize: number = 0;
-    #format: GPUTextureFormat;
+    #format: GPUTextureFormat | null = null;
     #mipLevelCount: number = 1;
 
     /**
@@ -50,7 +50,7 @@ abstract class ADirectTexture extends ManagementResourceBase {
      * [EN] Gets or sets the internal WebGPU texture instance.
      */
     get gpuTexture(): GPUTexture {
-        return this.#gpuTexture;
+        return this.#gpuTexture as GPUTexture;
     }
 
     set gpuTexture(value: GPUTexture) {
@@ -62,7 +62,7 @@ abstract class ADirectTexture extends ManagementResourceBase {
      * [EN] Returns the internal WebGPU texture view.
      */
     get gpuTextureView(): GPUTextureView {
-        return this.#gpuTextureView;
+        return this.#gpuTextureView as GPUTextureView;
     }
 
     /**
@@ -78,7 +78,7 @@ abstract class ADirectTexture extends ManagementResourceBase {
      * [EN] Returns the GPU texture format.
      */
     get format(): GPUTextureFormat {
-        return this.#format;
+        return this.#format as GPUTextureFormat;
     }
 
     /**
@@ -98,7 +98,7 @@ abstract class ADirectTexture extends ManagementResourceBase {
         this.setGpuTexture(null);
         this.notifyUpdate(true);
         this.unregisterResource();
-        this.cacheKey = null;
+        this.cacheKey = '';
         if (temp) {
             this.redGPUContext.commandEncoderManager.addDeferredDestroy(temp);
         }
@@ -113,15 +113,16 @@ abstract class ADirectTexture extends ManagementResourceBase {
      * [EN] GPUTexture object to set
      * @internal
      */
-    setGpuTexture(value: GPUTexture) {
+    setGpuTexture(value: GPUTexture | null) {
         this.targetResourceManagedState.videoMemory -= this.#videoMemorySize;
-        this.#gpuTexture = value;
         if (value) {
+            this.#gpuTexture = value;
             this.#format = value.format;
             this.#mipLevelCount = value.mipLevelCount;
             this.#videoMemorySize = calculateTextureByteSize(value);
             this.#gpuTextureView = value.createView(this.viewDescriptor);
         } else {
+            this.#gpuTexture = null;
             this.#gpuTextureView = null;
             this.#format = null;
             this.#mipLevelCount = 0;

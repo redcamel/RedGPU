@@ -88,7 +88,7 @@ class PrimitiveUtils {
      * [KO] 인덱스 와인딩 순서 반전 여부 (기본값: `false`)
      * [EN] Whether to reverse index winding order (default: `false`)
      */
-    static generateGrid(interleaveData: number[], indexData: number[], resolutionX: number, resolutionY: number, vertexCallback: (u: number, v: number, ix: number, iy: number) => void, skipIndices: boolean = false, reverseIndices: boolean = false) {
+    static generateGrid(interleaveData: number[], indexData: number[] | null, resolutionX: number, resolutionY: number, vertexCallback: (u: number, v: number, ix: number, iy: number) => void, skipIndices: boolean = false, reverseIndices: boolean = false) {
         const vertexOffset = interleaveData.length / this.#STRIDE_FLOATS;
         for (let iy = 0; iy <= resolutionY; iy++) {
             const v = iy / resolutionY;
@@ -114,7 +114,7 @@ class PrimitiveUtils {
      * [EN] Empty `Geometry` instance
      */
     static getEmptyGeometry(redGPUContext: RedGPUContext, uniqueKey: string): Geometry {
-        const interleaveData = [];
+        const interleaveData: number[] = [];
         this.interleavePacker(interleaveData, 0, 0, 0, 0, 1, 0, 0, 0);
         return createPrimitiveGeometry(redGPUContext, interleaveData, [], uniqueKey);
     }
@@ -194,7 +194,7 @@ class PrimitiveUtils {
      * [EN] Created `Geometry` instance
      */
     static generateRoundedBoxData(redGPUContext: RedGPUContext, width: number, height: number, depth: number, widthSegments: number, heightSegments: number, depthSegments: number, radius: number, radiusSegments: number, uniqueKey: string): Geometry {
-        const interleaveData = [], indexData = [], w2 = width / 2, h2 = height / 2, d2 = depth / 2;
+        const interleaveData: number[] = [], indexData: number[] = [], w2 = width / 2, h2 = height / 2, d2 = depth / 2;
         const r = Math.min(radius, w2, h2, d2);
         const boxDim = r > 0 ? {w: width, h: height, d: depth, r} : null;
 
@@ -390,7 +390,7 @@ class PrimitiveUtils {
      * [EN] Created `Geometry` instance
      */
     static generateSphereData(redGPUContext: RedGPUContext, radius: number, widthSegments: number, heightSegments: number, phiStart: number, phiLength: number, thetaStart: number, thetaLength: number, uniqueKey: string): Geometry {
-        const interleaveData = [], indexData = [];
+        const interleaveData: number[] = [], indexData: number[] = [];
         if (radius <= 0 || Math.abs(phiLength) < 1e-6 || Math.abs(thetaLength) < 1e-6) return this.getEmptyGeometry(redGPUContext, uniqueKey);
         this.generateSphericalData(interleaveData, indexData, radius, widthSegments, heightSegments, phiStart, phiLength, thetaStart, thetaLength);
         return this.finalize(redGPUContext, interleaveData, indexData, uniqueKey);
@@ -444,7 +444,7 @@ class PrimitiveUtils {
      * [EN] Created `Geometry` instance
      */
     static generateCylinderData(redGPUContext: RedGPUContext, radiusTop: number, radiusBottom: number, height: number, radialSegments: number, heightSegments: number, capTop: boolean, capBottom: boolean, thetaStart: number, thetaLength: number, isRadialTop: boolean, isRadialBottom: boolean, uniqueKey: string): Geometry {
-        const interleaveData = [], indexData = [], halfH = height / 2;
+        const interleaveData: number[] = [], indexData: number[] = [], halfH = height / 2;
         if ((radiusTop <= 0 && radiusBottom <= 0) || height <= 0 || Math.abs(thetaLength) < 1e-6) return this.getEmptyGeometry(redGPUContext, uniqueKey);
         this.generateCylinderTorsoData(interleaveData, indexData, radiusTop, radiusBottom, height, radialSegments, heightSegments, thetaStart, thetaLength, this.#ZERO_VECTOR, this.#BASIS_U, this.#BASIS_V);
         if (capTop && radiusTop > 0) this.generateRingData(interleaveData, indexData, 0, radiusTop, radialSegments, 1, thetaStart, thetaLength, {
@@ -529,7 +529,7 @@ class PrimitiveUtils {
      * [EN] Created `Geometry` instance
      */
     static generatePlaneEntryData(redGPUContext: RedGPUContext, width: number, height: number, widthSegments: number, heightSegments: number, flipY: boolean, uniqueKey: string): Geometry {
-        const interleaveData = [], indexData = [];
+        const interleaveData: number[] = [], indexData: number[] = [];
         if (width <= 0 || height <= 0) return this.getEmptyGeometry(redGPUContext, uniqueKey);
         this.generatePlaneData(interleaveData, indexData, width, height, widthSegments, heightSegments, this.#ZERO_VECTOR, this.#BASIS_U, {
             x: 0,
@@ -569,7 +569,7 @@ class PrimitiveUtils {
      * [EN] Created `Geometry` instance
      */
     static generateGroundData(redGPUContext: RedGPUContext, width: number, height: number, widthSegments: number, heightSegments: number, flipY: boolean, uniqueKey: string): Geometry {
-        const interleaveData = [], indexData = [];
+        const interleaveData: number[] = [], indexData: number[] = [];
         if (width <= 0 || height <= 0) return this.getEmptyGeometry(redGPUContext, uniqueKey);
         this.generatePlaneData(interleaveData, indexData, width, height, widthSegments, heightSegments, this.#ZERO_VECTOR, this.#BASIS_U, {
             x: 0,
@@ -609,7 +609,7 @@ class PrimitiveUtils {
      * [EN] Created `Geometry` instance
      */
     static generateCircleEntryData(redGPUContext: RedGPUContext, radius: number, radialSegments: number, thetaStart: number, thetaLength: number, isRadial: boolean, uniqueKey: string): Geometry {
-        const interleaveData = [], indexData = [];
+        const interleaveData: number[] = [], indexData: number[] = [];
         if (radius <= 0 || Math.abs(thetaLength) < 1e-6) return this.getEmptyGeometry(redGPUContext, uniqueKey);
         this.generateRingData(interleaveData, indexData, 0, radius, radialSegments, 1, thetaStart, thetaLength, this.#ZERO_VECTOR, this.#BASIS_U, this.#BASIS_V, this.#AXIS_UP, true, isRadial);
         return this.finalize(redGPUContext, interleaveData, indexData, uniqueKey);
@@ -651,7 +651,7 @@ class PrimitiveUtils {
      * [EN] Created `Geometry` instance
      */
     static generateRingEntryData(redGPUContext: RedGPUContext, innerRadius: number, outerRadius: number, thetaSegments: number, phiSegments: number, thetaStart: number, thetaLength: number, isRadial: boolean, uniqueKey: string): Geometry {
-        const interleaveData = [], indexData = [];
+        const interleaveData: number[] = [], indexData: number[] = [];
         if (outerRadius <= 0 || Math.abs(thetaLength) < 1e-6) return this.getEmptyGeometry(redGPUContext, uniqueKey);
         this.generateRingData(interleaveData, indexData, innerRadius, outerRadius, thetaSegments, phiSegments, thetaStart, thetaLength, this.#ZERO_VECTOR, this.#BASIS_U, this.#BASIS_V, this.#AXIS_UP, true, isRadial);
         return this.finalize(redGPUContext, interleaveData, indexData, uniqueKey);
@@ -702,7 +702,7 @@ class PrimitiveUtils {
      * [EN] Created `Geometry` instance
      */
     static generateTorusData(redGPUContext: RedGPUContext, radius: number, thickness: number, radialSegments: number, tubularSegments: number, thetaStart: number, thetaLength: number, capStart: boolean, capEnd: boolean, isRadialCapStart: boolean, isRadialCapEnd: boolean, uniqueKey: string): Geometry {
-        const interleaveData = [], indexData = [], isPartial = Math.abs(thetaLength) < Math.PI * 2;
+        const interleaveData: number[] = [], indexData: number[] = [], isPartial = Math.abs(thetaLength) < Math.PI * 2;
         this.generateGrid(interleaveData, indexData, radialSegments, tubularSegments, (u, v) => {
             const theta = thetaStart + u * thetaLength, phi = v * Math.PI * 2;
             const mR = this.#SCRATCH_V1, cT = this.#SCRATCH_V2, uT = this.#SCRATCH_V3, pos = this.#SCRATCH_V4,
@@ -767,7 +767,7 @@ class PrimitiveUtils {
      * [EN] Created `Geometry` instance
      */
     static generateTorusKnotData(redGPUContext: RedGPUContext, radius: number, tubeRadius: number, tubularSegments: number, radialSegments: number, windingsAroundAxis: number, windingsAroundCircle: number, uniqueKey: string): Geometry {
-        const interleaveData = [], indexData = [];
+        const interleaveData: number[] = [], indexData: number[] = [];
         this.generateGrid(interleaveData, indexData, radialSegments, tubularSegments, (u, v) => {
             const knotU = v * windingsAroundAxis * Math.PI * 2;
             const P1 = this.#SCRATCH_V1, P2 = this.#SCRATCH_V2, T = this.#SCRATCH_V3, N = this.#SCRATCH_V4,
@@ -909,7 +909,7 @@ class PrimitiveUtils {
      * [KO] V 텍스처 좌표 종료값 (기본값: 1)
      * [EN] V texture coordinate end value (default: 1)
      */
-    static generateSphericalData(interleaveData: number[], indexData: number[], radius: number, widthSegments: number, heightSegments: number, phiStart: number, phiLength: number, thetaStart: number, thetaLength: number, yOffset: number = 0, uvVStart: number = 0, uvVEnd: number = 1) {
+    static generateSphericalData(interleaveData: number[], indexData: number[] | null, radius: number, widthSegments: number, heightSegments: number, phiStart: number, phiLength: number, thetaStart: number, thetaLength: number, yOffset: number = 0, uvVStart: number = 0, uvVEnd: number = 1) {
         this.generateGrid(interleaveData, indexData, widthSegments, heightSegments, (u, v) => {
             const theta = thetaStart + v * thetaLength, phi = phiStart + u * phiLength, sinT = Math.sin(theta),
                 cosT = Math.cos(theta), sinP = Math.sin(phi), cosP = Math.cos(phi),
@@ -972,7 +972,7 @@ class PrimitiveUtils {
      * [KO] V 텍스처 좌표 종료값 (기본값: 1)
      * [EN] V texture coordinate end value (default: 1)
      */
-    static generateCylinderTorsoData(interleaveData: number[], indexData: number[], radiusTop: number, radiusBottom: number, height: number, radialSegments: number, heightSegments: number, thetaStart: number, thetaLength: number, center: {
+    static generateCylinderTorsoData(interleaveData: number[], indexData: number[] | null, radiusTop: number, radiusBottom: number, height: number, radialSegments: number, heightSegments: number, thetaStart: number, thetaLength: number, center: {
         x: number,
         y: number,
         z: number
@@ -1158,7 +1158,11 @@ class PrimitiveUtils {
         interleaveData.push(px, py, pz, nx, ny, nz, u, v, tx, ty, tz, tw);
     }
 
-    static #calculateTorusKnotPosition(u, p, q, radius, out) {
+    static #calculateTorusKnotPosition(u: number, p: number, q: number, radius: number, out: {
+        x: number;
+        y: number;
+        z: number
+    }) {
         const cu = Math.cos(u), su = Math.sin(u), quOverP = q / p * u, cs = Math.cos(quOverP);
         out.x = radius * (2 + cs) * 0.5 * cu;
         out.y = radius * (2 + cs) * su * 0.5;
@@ -1172,20 +1176,24 @@ class PrimitiveUtils {
         out.z = center.z + radius * (cos * v.z - sin * u.z);
     }
 
-    static #set(out, x, y, z) {
+    static #set(out: { x: number; y: number; z: number }, x: number, y: number, z: number) {
         out.x = x;
         out.y = y;
         out.z = z;
     }
 
-    static #normalize(v) {
+    static #normalize(v: { x: number; y: number; z: number }) {
         const len = Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z) || 1;
         v.x /= len;
         v.y /= len;
         v.z /= len;
     }
 
-    static #cross(a, b, out) {
+    static #cross(a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }, out: {
+        x: number;
+        y: number;
+        z: number
+    }) {
         out.x = a.y * b.z - a.z * b.y;
         out.y = a.z * b.x - a.x * b.z;
         out.z = a.x * b.y - a.y * b.x;

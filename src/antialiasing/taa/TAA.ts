@@ -32,9 +32,9 @@ import calculateTextureByteSize from "../../utils/texture/calculateTextureByteSi
  * @category Antialiasing
  */
 class TAA extends ASingleComputePassPostEffect {
-    #historyTextures: [GPUTexture, GPUTexture] = [null, null];
-    #historyTextureViews: [GPUTextureView, GPUTextureView] = [null, null];
-    #historyResults: [IPostEffectResult, IPostEffectResult] = [null, null];
+    #historyTextures: [GPUTexture | null, GPUTexture | null] = [null, null];
+    #historyTextureViews: [GPUTextureView | null, GPUTextureView | null] = [null, null];
+    #historyResults: [IPostEffectResult | null, IPostEffectResult | null] = [null, null];
     #historyIndex: number = 0;
     #frameIndex: number = 0;
     #sharpness: number = 0.5;
@@ -125,8 +125,8 @@ class TAA extends ASingleComputePassPostEffect {
         const readIndex = this.#historyIndex;
         const writeIndex = 1 - this.#historyIndex;
 
-        const historyInfo = this.#historyResults[readIndex];
-        const targetOutputResult = this.#historyResults[writeIndex];
+        const historyInfo = this.#historyResults[readIndex] as IPostEffectResult;
+        const targetOutputResult = this.#historyResults[writeIndex] as IPostEffectResult;
 
         const result = this.executePass(view, width, height, targetOutputResult, sourceTextureInfo, historyInfo);
 
@@ -194,8 +194,9 @@ class TAA extends ASingleComputePassPostEffect {
         super.clear();
         const {commandEncoderManager} = this.redGPUContext;
         for (let i = 0; i < 2; i++) {
-            if (this.#historyTextures[i]) {
-                commandEncoderManager.addDeferredDestroy(this.#historyTextures[i]);
+            const histTex = this.#historyTextures[i];
+            if (histTex) {
+                commandEncoderManager.addDeferredDestroy(histTex);
                 this.#historyTextures[i] = null;
                 this.#historyTextureViews[i] = null;
                 this.#historyResults[i] = null;
@@ -231,7 +232,7 @@ class TAA extends ASingleComputePassPostEffect {
                     dimension: '2d',
                     format: 'rgba16float',
                     label: `TAA_HistoryTextureView_${i}`
-                });
+                }) as GPUTextureView;
                 this.#historyTextures[i] = texture;
                 this.#historyTextureViews[i] = textureView;
                 this.#historyResults[i] = {texture, textureView};

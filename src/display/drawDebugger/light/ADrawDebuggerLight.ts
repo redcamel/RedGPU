@@ -30,12 +30,12 @@ const VERTEX_STRIDE = 12;
  * @category Debugger
  */
 abstract class ADrawDebuggerLight<T extends ABaseLight> extends RedGPUObject {
-    #lightMaterial: DebuggerColorMaterial;
-    #lightDebugMesh: Mesh;
-    #target: T;
-    #label: TextField3D;
-    #vertexBuffer: VertexBuffer;
-    #vertexData: Float32Array;
+    #lightMaterial: DebuggerColorMaterial | null;
+    #lightDebugMesh: Mesh | null;
+    #target: T | null;
+    #label: TextField3D | null;
+    #vertexBuffer: VertexBuffer | null;
+    #vertexData: Float32Array | null;
     #maxVertices: number;
     #lineCursor: number = 0;
 
@@ -63,7 +63,13 @@ abstract class ADrawDebuggerLight<T extends ABaseLight> extends RedGPUObject {
         super(redGPUContext);
         this.#target = target;
         this.#maxVertices = maxLines * 2;
-        const lightGeometry = this.#createLightDebugGeometry(redGPUContext, maxLines);
+        const {
+            geometry: lightGeometry,
+            vertexBuffer,
+            vertexData
+        } = this.#createLightDebugGeometry(redGPUContext, maxLines);
+        this.#vertexBuffer = vertexBuffer;
+        this.#vertexData = vertexData;
         this.#lightMaterial = new DebuggerColorMaterial(redGPUContext, convertRgbToHex(color[0], color[1], color[2]));
         this.#lightDebugMesh = new Mesh(redGPUContext, lightGeometry, this.#lightMaterial);
         const {primitiveState, depthStencilState} = this.#lightDebugMesh;
@@ -96,6 +102,7 @@ abstract class ADrawDebuggerLight<T extends ABaseLight> extends RedGPUObject {
      * [EN] Target light object
      */
     get target(): T {
+        if (!this.#target) throw new Error('ADrawDebuggerLight has been destroyed.');
         return this.#target;
     }
 
@@ -108,6 +115,7 @@ abstract class ADrawDebuggerLight<T extends ABaseLight> extends RedGPUObject {
      * [EN] 3D text label object
      */
     get label(): TextField3D {
+        if (!this.#label) throw new Error('ADrawDebuggerLight has been destroyed.');
         return this.#label;
     }
 
@@ -120,6 +128,7 @@ abstract class ADrawDebuggerLight<T extends ABaseLight> extends RedGPUObject {
      * [EN] Light debug mesh object
      */
     get lightDebugMesh(): Mesh {
+        if (!this.#lightDebugMesh) throw new Error('ADrawDebuggerLight has been destroyed.');
         return this.#lightDebugMesh;
     }
 
@@ -143,8 +152,8 @@ abstract class ADrawDebuggerLight<T extends ABaseLight> extends RedGPUObject {
      * @param z1 - [KO] 끝점 Z 좌표 / [EN] End Z coordinate
      */
     pushSegment(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): void {
-        if (this.#lineCursor + 2 > this.#maxVertices) return;
         const data = this.#vertexData;
+        if (!data || this.#lineCursor + 2 > this.#maxVertices) return;
         const o0 = this.#lineCursor * VERTEX_STRIDE;
         data[o0] = x0;
         data[o0 + 1] = y0;
@@ -223,6 +232,7 @@ abstract class ADrawDebuggerLight<T extends ABaseLight> extends RedGPUObject {
      * [EN] Uploads the recorded line segments to the GPU vertex buffer and zero-pads unused tail vertices to degenerate segments.
      */
     flushLines(): void {
+        if (!this.#vertexData || !this.#vertexBuffer) return;
         const usedFloats = this.#lineCursor * VERTEX_STRIDE;
         if (usedFloats < this.#vertexData.length) {
             this.#vertexData.fill(0, usedFloats);
@@ -259,7 +269,11 @@ abstract class ADrawDebuggerLight<T extends ABaseLight> extends RedGPUObject {
         this.#target = null;
     }
 
-    #createLightDebugGeometry(redGPUContext: RedGPUContext, maxLines: number): Geometry {
+    #createLightDebugGeometry(redGPUContext: RedGPUContext, maxLines: number): {
+        geometry: Geometry;
+        vertexBuffer: VertexBuffer;
+        vertexData: Float32Array
+    } {
         const vertices = new Float32Array(maxLines * 2 * VERTEX_STRIDE);
         const interleavedStruct = new VertexInterleavedStruct(
             {
@@ -275,9 +289,11 @@ abstract class ADrawDebuggerLight<T extends ABaseLight> extends RedGPUObject {
             vertices,
             interleavedStruct
         );
-        this.#vertexBuffer = vertexBuffer;
-        this.#vertexData = vertices;
-        return new Geometry(redGPUContext, vertexBuffer);
+        return {
+            geometry: new Geometry(redGPUContext, vertexBuffer),
+            vertexBuffer,
+            vertexData: vertices,
+        };
     }
 }
 

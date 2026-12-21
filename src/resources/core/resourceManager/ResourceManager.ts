@@ -1,3 +1,4 @@
+import consoleAndThrowError from "../../../utils/consoleAndThrowError";
 import RedGPUContext from "../../../context/RedGPUContext";
 
 import Sampler from "../../sampler/Sampler";
@@ -127,26 +128,26 @@ class ResourceManager extends RedGPUObject {
     #managedIndexBufferState: ResourceStatusInfo = new ResourceStatusInfo()
     #managedStorageBufferState: ResourceStatusInfo = new ResourceStatusInfo()
     #cachedBufferState: any = {}
-    #emptyBitmapTextureView: GPUTextureView
-    #emptyTexture2DArrayView: GPUTextureView
-    #emptyCubeTextureView: GPUTextureView
-    #emptyTexture3DView: GPUTextureView
-    #emptyDepthTextureView: GPUTextureView
-    #emptyR32FloatTextureView: GPUTextureView
+    #emptyBitmapTextureView: GPUTextureView | null = null
+    #emptyTexture2DArrayView: GPUTextureView | null = null
+    #emptyCubeTextureView: GPUTextureView | null = null
+    #emptyTexture3DView: GPUTextureView | null = null
+    #emptyDepthTextureView: GPUTextureView | null = null
+    #emptyR32FloatTextureView: GPUTextureView | null = null
     #emptyBindGroupLayout: GPUBindGroupLayout | null = null;
     #emptyBindGroup: GPUBindGroup | null = null;
-    #mipmapGenerator: MipmapGenerator
-    #downSampleCubeMapGenerator: DownSampleCubeMapGenerator
-    #brdfGenerator: BRDFGenerator
-    #irradianceGenerator: IrradianceGenerator
-    #prefilterGenerator: PrefilterGenerator
-    #equirectangularToCubeGenerator: EquirectangularToCubeGenerator
-    #packedTextureManager: PackedTextureManager
-    #wgslParser: WGSLParser
-    #gltfCacheManager: GLTFCacheManager
+    #mipmapGenerator: MipmapGenerator | null = null
+    #downSampleCubeMapGenerator: DownSampleCubeMapGenerator | null = null
+    #brdfGenerator: BRDFGenerator | null = null
+    #irradianceGenerator: IrradianceGenerator | null = null
+    #prefilterGenerator: PrefilterGenerator | null = null
+    #equirectangularToCubeGenerator: EquirectangularToCubeGenerator | null = null
+    #packedTextureManager: PackedTextureManager | null = null
+    #wgslParser: WGSLParser | null = null
+    #gltfCacheManager: GLTFCacheManager | null = null
     readonly #samplerCache: Map<string, GPUSampler> = new Map();
-    #basicSampler: Sampler
-    #basicDisplacementSampler: Sampler
+    #basicSampler: Sampler | null = null
+    #basicDisplacementSampler: Sampler | null = null
     #bitmapTextureViewCache: WeakMap<GPUTexture, Map<string, GPUTextureView>> = new WeakMap();
     #cubeTextureViewCache: WeakMap<GPUTexture, Map<string, GPUTextureView>> = new WeakMap();
 
@@ -303,7 +304,7 @@ class ResourceManager extends RedGPUObject {
      * [EN] WGSLParser instance
      */
     get wgslParser(): WGSLParser {
-        return this.#wgslParser;
+        return this.#requireInitialized(this.#wgslParser, 'wgslParser');
     }
 
     /**
@@ -315,7 +316,7 @@ class ResourceManager extends RedGPUObject {
      * [EN] Basic Sampler instance
      */
     get basicSampler(): Sampler {
-        return this.#basicSampler;
+        return this.#requireInitialized(this.#basicSampler, 'basicSampler');
     }
 
     /**
@@ -327,7 +328,7 @@ class ResourceManager extends RedGPUObject {
      * [EN] Displacement Sampler instance
      */
     get basicDisplacementSampler(): Sampler {
-        return this.#basicDisplacementSampler
+        return this.#requireInitialized(this.#basicDisplacementSampler, 'basicDisplacementSampler');
     }
 
     /**
@@ -339,7 +340,7 @@ class ResourceManager extends RedGPUObject {
      * [EN] BRDFGenerator instance
      */
     get brdfGenerator(): BRDFGenerator {
-        return this.#brdfGenerator;
+        return this.#requireInitialized(this.#brdfGenerator, 'brdfGenerator');
     }
 
     /**
@@ -351,7 +352,7 @@ class ResourceManager extends RedGPUObject {
      * [EN] IrradianceGenerator instance
      */
     get irradianceGenerator(): IrradianceGenerator {
-        return this.#irradianceGenerator;
+        return this.#requireInitialized(this.#irradianceGenerator, 'irradianceGenerator');
     }
 
     /**
@@ -363,7 +364,7 @@ class ResourceManager extends RedGPUObject {
      * [EN] PrefilterGenerator instance
      */
     get prefilterGenerator(): PrefilterGenerator {
-        return this.#prefilterGenerator;
+        return this.#requireInitialized(this.#prefilterGenerator, 'prefilterGenerator');
     }
 
     /**
@@ -375,7 +376,7 @@ class ResourceManager extends RedGPUObject {
      * [EN] EquirectangularToCubeGenerator instance
      */
     get equirectangularToCubeGenerator(): EquirectangularToCubeGenerator {
-        return this.#equirectangularToCubeGenerator;
+        return this.#requireInitialized(this.#equirectangularToCubeGenerator, 'equirectangularToCubeGenerator');
     }
 
     /**
@@ -387,7 +388,7 @@ class ResourceManager extends RedGPUObject {
      * [EN] PackedTextureManager instance
      */
     get packedTextureManager(): PackedTextureManager {
-        return this.#packedTextureManager;
+        return this.#requireInitialized(this.#packedTextureManager, 'packedTextureManager');
     }
 
     /**
@@ -399,7 +400,7 @@ class ResourceManager extends RedGPUObject {
      * [EN] GLTFCacheManager instance
      */
     get gltfCacheManager(): GLTFCacheManager {
-        return this.#gltfCacheManager;
+        return this.#requireInitialized(this.#gltfCacheManager, 'gltfCacheManager');
     }
 
     /**
@@ -411,7 +412,7 @@ class ResourceManager extends RedGPUObject {
      * [EN] MipmapGenerator instance
      */
     get mipmapGenerator(): MipmapGenerator {
-        return this.#mipmapGenerator;
+        return this.#requireInitialized(this.#mipmapGenerator, 'mipmapGenerator');
     }
 
     /**
@@ -423,7 +424,19 @@ class ResourceManager extends RedGPUObject {
      * [EN] DownSampleCubeMapGenerator instance
      */
     get downSampleCubeMapGenerator(): DownSampleCubeMapGenerator {
-        return this.#downSampleCubeMapGenerator
+        return this.#requireInitialized(this.#downSampleCubeMapGenerator, 'downSampleCubeMapGenerator');
+    }
+
+    /**
+     * [KO] 빈 비트맵 텍스처 뷰를 반환합니다.
+     * [EN] Returns the empty bitmap texture view.
+     *
+     * @returns
+     * [KO] 빈 비트맵 GPUTextureView
+     * [EN] Empty bitmap GPUTextureView
+     */
+    get emptyBitmapTextureView(): GPUTextureView {
+        return this.#requireInitialized(this.#emptyBitmapTextureView, 'emptyBitmapTextureView');
     }
 
     /**
@@ -439,18 +452,6 @@ class ResourceManager extends RedGPUObject {
     }
 
     /**
-     * [KO] 빈 비트맵 텍스처 뷰를 반환합니다.
-     * [EN] Returns the empty bitmap texture view.
-     *
-     * @returns
-     * [KO] 빈 비트맵 GPUTextureView
-     * [EN] Empty bitmap GPUTextureView
-     */
-    get emptyBitmapTextureView(): GPUTextureView {
-        return this.#emptyBitmapTextureView;
-    }
-
-    /**
      * [KO] 빈 2D 텍스처 배열 뷰를 반환합니다.
      * [EN] Returns the empty 2D texture array view.
      *
@@ -459,7 +460,7 @@ class ResourceManager extends RedGPUObject {
      * [EN] Empty 2D array GPUTextureView
      */
     get emptyTexture2DArrayView(): GPUTextureView {
-        return this.#emptyTexture2DArrayView;
+        return this.#requireInitialized(this.#emptyTexture2DArrayView, 'emptyTexture2DArrayView');
     }
 
     /**
@@ -471,7 +472,7 @@ class ResourceManager extends RedGPUObject {
      * [EN] Empty cube GPUTextureView
      */
     get emptyCubeTextureView(): GPUTextureView {
-        return this.#emptyCubeTextureView;
+        return this.#requireInitialized(this.#emptyCubeTextureView, 'emptyCubeTextureView');
     }
 
     /**
@@ -483,7 +484,7 @@ class ResourceManager extends RedGPUObject {
      * [EN] Empty 3D GPUTextureView
      */
     get emptyTexture3DView(): GPUTextureView {
-        return this.#emptyTexture3DView;
+        return this.#requireInitialized(this.#emptyTexture3DView, 'emptyTexture3DView');
     }
 
     /**
@@ -495,7 +496,7 @@ class ResourceManager extends RedGPUObject {
      * [EN] Empty depth GPUTextureView
      */
     get emptyDepthTextureView(): GPUTextureView {
-        return this.#emptyDepthTextureView;
+        return this.#requireInitialized(this.#emptyDepthTextureView, 'emptyDepthTextureView');
     }
 
     /**
@@ -507,7 +508,136 @@ class ResourceManager extends RedGPUObject {
      * [EN] Empty R32Float GPUTextureView
      */
     get emptyR32FloatTextureView(): GPUTextureView {
-        return this.#emptyR32FloatTextureView;
+        return this.#requireInitialized(this.#emptyR32FloatTextureView, 'emptyR32FloatTextureView');
+    }
+
+    /**
+     * [KO] ResourceManager 인스턴스를 파기하고 캐싱된 모든 WebGPU 자원들을 해제합니다.
+     * [EN] Destroys the ResourceManager instance and releases all cached WebGPU resources.
+     */
+    destroy(): void {
+        const bufferMap = this.#resources.get(ResourceType.GPUBuffer);
+        if (bufferMap) {
+            for (const buffer of bufferMap.values()) {
+                try {
+                    buffer.destroy();
+                } catch (e) {
+                }
+            }
+            bufferMap.clear();
+        }
+
+        this.#resources.get(ResourceType.GPUShaderModule)?.clear();
+        this.#resources.get(ResourceType.GPUBindGroupLayout)?.clear();
+        this.#resources.get(ResourceType.GPUPipelineLayout)?.clear();
+
+        for (const state of this.#managedBitmapTextureState.table.values()) {
+            try {
+                state.texture.destroy();
+            } catch (e) {
+            }
+        }
+        this.#managedBitmapTextureState.table.clear();
+
+        for (const state of this.#managedTextureArrayState.table.values()) {
+            try {
+                state.texture.destroy();
+            } catch (e) {
+            }
+        }
+        this.#managedTextureArrayState.table.clear();
+
+        for (const state of this.#managedCubeTextureState.table.values()) {
+            try {
+                state.texture.destroy();
+            } catch (e) {
+            }
+        }
+        this.#managedCubeTextureState.table.clear();
+
+        for (const state of this.#managedHDRTextureState.table.values()) {
+            try {
+                state.texture.destroy();
+            } catch (e) {
+            }
+        }
+        this.#managedHDRTextureState.table.clear();
+
+        for (const state of this.#managedUniformBufferState.table.values()) {
+            try {
+                state.buffer.destroy();
+            } catch (e) {
+            }
+        }
+        this.#managedUniformBufferState.table.clear();
+
+        for (const state of this.#managedVertexBufferState.table.values()) {
+            try {
+                state.buffer.destroy();
+            } catch (e) {
+            }
+        }
+        this.#managedVertexBufferState.table.clear();
+
+        for (const state of this.#managedIndexBufferState.table.values()) {
+            try {
+                state.buffer.destroy();
+            } catch (e) {
+            }
+        }
+        this.#managedIndexBufferState.table.clear();
+
+        for (const state of this.#managedStorageBufferState.table.values()) {
+            try {
+                state.buffer.destroy();
+            } catch (e) {
+            }
+        }
+        this.#managedStorageBufferState.table.clear();
+
+        if (this.#mipmapGenerator) {
+            this.#mipmapGenerator.destroy();
+            this.#mipmapGenerator = null;
+        }
+        if (this.#downSampleCubeMapGenerator) {
+            this.#downSampleCubeMapGenerator.destroy();
+            this.#downSampleCubeMapGenerator = null;
+        }
+        if (this.#brdfGenerator) {
+            this.#brdfGenerator.destroy();
+            this.#brdfGenerator = null;
+        }
+        if (this.#irradianceGenerator) {
+            this.#irradianceGenerator.destroy();
+            this.#irradianceGenerator = null;
+        }
+        if (this.#prefilterGenerator) {
+            this.#prefilterGenerator.destroy();
+            this.#prefilterGenerator = null;
+        }
+        if (this.#equirectangularToCubeGenerator) {
+            this.#equirectangularToCubeGenerator.destroy();
+            this.#equirectangularToCubeGenerator = null;
+        }
+        this.#packedTextureManager?.destroy();
+        this.#gltfCacheManager?.destroy();
+        this.#samplerCache.clear();
+        this.#packedTextureManager = null;
+        this.#gltfCacheManager = null;
+        this.#basicSampler = null;
+        this.#basicDisplacementSampler = null;
+        this.#emptyBitmapTextureView = null;
+        this.#emptyTexture2DArrayView = null;
+        this.#emptyCubeTextureView = null;
+        this.#emptyTexture3DView = null;
+        this.#emptyDepthTextureView = null;
+        this.#emptyR32FloatTextureView = null;
+        this.#emptyBindGroupLayout = null;
+        this.#emptyBindGroup = null;
+        this.#wgslParser?.destroy();
+        this.#wgslParser = null;
+
+
     }
 
     /**
@@ -720,156 +850,6 @@ class ResourceManager extends RedGPUObject {
     }
 
     /**
-     * [KO] ResourceManager 인스턴스를 파기하고 캐싱된 모든 WebGPU 자원들을 해제합니다.
-     * [EN] Destroys the ResourceManager instance and releases all cached WebGPU resources.
-     */
-    destroy(): void {
-        const bufferMap = this.#resources.get(ResourceType.GPUBuffer);
-        if (bufferMap) {
-            for (const buffer of bufferMap.values()) {
-                try {
-                    buffer.destroy();
-                } catch (e) {
-                }
-            }
-            bufferMap.clear();
-        }
-
-        this.#resources.get(ResourceType.GPUShaderModule)?.clear();
-        this.#resources.get(ResourceType.GPUBindGroupLayout)?.clear();
-        this.#resources.get(ResourceType.GPUPipelineLayout)?.clear();
-
-        for (const state of this.#managedBitmapTextureState.table.values()) {
-            try {
-                state.texture.destroy();
-            } catch (e) {
-            }
-        }
-        this.#managedBitmapTextureState.table.clear();
-
-        for (const state of this.#managedTextureArrayState.table.values()) {
-            try {
-                state.texture.destroy();
-            } catch (e) {
-            }
-        }
-        this.#managedTextureArrayState.table.clear();
-
-        for (const state of this.#managedCubeTextureState.table.values()) {
-            try {
-                state.texture.destroy();
-            } catch (e) {
-            }
-        }
-        this.#managedCubeTextureState.table.clear();
-
-        for (const state of this.#managedHDRTextureState.table.values()) {
-            try {
-                state.texture.destroy();
-            } catch (e) {
-            }
-        }
-        this.#managedHDRTextureState.table.clear();
-
-        for (const state of this.#managedUniformBufferState.table.values()) {
-            try {
-                state.buffer.destroy();
-            } catch (e) {
-            }
-        }
-        this.#managedUniformBufferState.table.clear();
-
-        for (const state of this.#managedVertexBufferState.table.values()) {
-            try {
-                state.buffer.destroy();
-            } catch (e) {
-            }
-        }
-        this.#managedVertexBufferState.table.clear();
-
-        for (const state of this.#managedIndexBufferState.table.values()) {
-            try {
-                state.buffer.destroy();
-            } catch (e) {
-            }
-        }
-        this.#managedIndexBufferState.table.clear();
-
-        for (const state of this.#managedStorageBufferState.table.values()) {
-            try {
-                state.buffer.destroy();
-            } catch (e) {
-            }
-        }
-        this.#managedStorageBufferState.table.clear();
-
-        if (this.#mipmapGenerator) {
-            this.#mipmapGenerator.destroy();
-            this.#mipmapGenerator = null;
-        }
-        if (this.#downSampleCubeMapGenerator) {
-            this.#downSampleCubeMapGenerator.destroy();
-            this.#downSampleCubeMapGenerator = null;
-        }
-        if (this.#brdfGenerator) {
-            this.#brdfGenerator.destroy();
-            this.#brdfGenerator = null;
-        }
-        if (this.#irradianceGenerator) {
-            this.#irradianceGenerator.destroy();
-            this.#irradianceGenerator = null;
-        }
-        if (this.#prefilterGenerator) {
-            this.#prefilterGenerator.destroy();
-            this.#prefilterGenerator = null;
-        }
-        if (this.#equirectangularToCubeGenerator) {
-            this.#equirectangularToCubeGenerator.destroy();
-            this.#equirectangularToCubeGenerator = null;
-        }
-        this.#packedTextureManager.destroy();
-        this.#gltfCacheManager.destroy();
-        this.#samplerCache.clear();
-        this.#packedTextureManager = null;
-        this.#gltfCacheManager = null;
-        this.#basicSampler = null;
-        this.#basicDisplacementSampler = null;
-        this.#emptyBitmapTextureView = null;
-        this.#emptyTexture2DArrayView = null;
-        this.#emptyCubeTextureView = null;
-        this.#emptyTexture3DView = null;
-        this.#emptyDepthTextureView = null;
-        this.#emptyR32FloatTextureView = null;
-        this.#emptyBindGroupLayout = null;
-        this.#emptyBindGroup = null;
-        this.#wgslParser.destroy()
-        this.#wgslParser = null
-
-
-    }
-
-    /**
-     * [KO] 관리형 GPU 텍스처를 생성합니다.
-     * [EN] Creates a managed GPU texture.
-     *
-     * @param desc -
-     * [KO] 텍스처 디스크립터
-     * [EN] Texture descriptor
-     * @returns
-     * [KO] 생성된 GPUTexture 인스턴스
-     * [EN] Created GPUTexture instance
-     */
-    createManagedTexture(desc: GPUTextureDescriptor): GPUTexture {
-        const texture = this.gpuDevice.createTexture(desc);
-        const originalDestroy = texture.destroy.bind(texture);
-        texture.destroy = (): undefined => {
-            this.#clearTextureCache(texture, desc);
-            originalDestroy();
-        };
-        return texture;
-    }
-
-    /**
      * [KO] 비트맵 텍스처의 뷰를 캐시에서 가져오거나 새로 생성하여 반환합니다.
      * [EN] Retrieves or creates a view for a bitmap texture from cache.
      *
@@ -922,11 +902,32 @@ class ResourceManager extends RedGPUObject {
                 label: targetGPUTexture.label
             };
             cachedView = targetGPUTexture.createView(targetDescriptor);
-            textureViewMap.set(cacheKey, cachedView);
+            if (cachedView) textureViewMap.set(cacheKey, cachedView);
 
 
         }
-        return cachedView;
+        return cachedView ?? null;
+    }
+
+    /**
+     * [KO] 관리형 GPU 텍스처를 생성합니다.
+     * [EN] Creates a managed GPU texture.
+     *
+     * @param desc -
+     * [KO] 텍스처 디스크립터
+     * [EN] Texture descriptor
+     * @returns
+     * [KO] 생성된 GPUTexture 인스턴스
+     * [EN] Created GPUTexture instance
+     */
+    createManagedTexture(desc: GPUTextureDescriptor): GPUTexture {
+        const texture = this.gpuDevice.createTexture(desc);
+        const originalDestroy = texture.destroy.bind(texture);
+        texture.destroy = (): undefined => {
+            this.#clearTextureCache(texture, desc);
+            originalDestroy();
+        };
+        return texture;
     }
 
     /**
@@ -965,9 +966,16 @@ class ResourceManager extends RedGPUObject {
                 label: targetGPUTexture.label
             };
             cachedView = targetGPUTexture.createView(targetDescriptor);
-            textureViewMap.set(cacheKey, cachedView);
+            if (cachedView) textureViewMap.set(cacheKey, cachedView);
         }
-        return cachedView;
+        return cachedView ?? null;
+    }
+
+    #requireInitialized<T>(value: T | null, name: string): T {
+        if (value === null) {
+            consoleAndThrowError(`ResourceManager.${name} is not initialized or already destroyed.`);
+        }
+        return value;
     }
 
     /**
@@ -1341,7 +1349,7 @@ class ResourceManager extends RedGPUObject {
 
     #createAndCacheModule(name: string, gpuShaderModuleDescriptor: GPUShaderModuleDescriptor) {
         const {code} = gpuShaderModuleDescriptor
-        const newCode = this.#wgslParser.parse(name, code).defaultSource
+        const newCode = this.wgslParser.parse(name, code).defaultSource
         const newModule: GPUShaderModule = this.redGPUContext.gpuDevice.createShaderModule({
             ...gpuShaderModuleDescriptor,
             code: newCode,
@@ -1484,15 +1492,17 @@ class MemoryTrackingMap<K, V> extends Map<K, V> {
             (value && 'videoMemorySize' in (value as any)) ? 'videoMemorySize'
                 : (value && 'size' in (value as any)) ? 'size'
                     : undefined;
-        if (this.has(key)) {
-            const existingValue = this.get(key) as any;
-            if (existingValue && existingValue[videoMemoryKey]) {
-                this.#videoMemory -= existingValue[videoMemoryKey];
+        if (videoMemoryKey) {
+            if (this.has(key)) {
+                const existingValue = this.get(key) as any;
+                if (existingValue && existingValue[videoMemoryKey]) {
+                    this.#videoMemory -= existingValue[videoMemoryKey];
+                }
             }
-        }
-        if (value && (value as any)) {
-            const size = (value as any)[videoMemoryKey];
-            if (typeof size === 'number') this.#videoMemory += size;
+            if (value) {
+                const size = (value as any)[videoMemoryKey];
+                if (typeof size === 'number') this.#videoMemory += size;
+            }
         }
         return super.set(key, value);
     }
@@ -1515,7 +1525,7 @@ class MemoryTrackingMap<K, V> extends Map<K, V> {
                 (value && 'videoMemorySize' in (value as any)) ? 'videoMemorySize'
                     : (value && 'size' in (value as any)) ? 'size'
                         : undefined;
-            if (value && typeof value[videoMemoryKey] === 'number') {
+            if (value && videoMemoryKey && typeof value[videoMemoryKey] === 'number') {
                 this.#videoMemory -= value[videoMemoryKey];
             }
         }

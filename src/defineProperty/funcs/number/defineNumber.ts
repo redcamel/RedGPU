@@ -38,7 +38,7 @@ function createSetter(
     min?: number,
     max?: number
 ) {
-    return function (newValue: number) {
+    return function (this: any, newValue: number) {
         validateNumber(newValue);
         if (min !== undefined && newValue < min) {
             console.warn(`Value for ${propertyKey} is below the minimum (${min}). Received: ${newValue}. Adjusted to ${min}.`);
@@ -60,7 +60,7 @@ function defineNumber_func(
     const {key, value = 0, min: minVal, max: maxVal} = propertyInfo;
     const symbol = Symbol(key);
     return {
-        get: function (): number {
+        get: function (this: any): number {
             if (this[symbol] === undefined) this[symbol] = value;
             return this[symbol];
         },

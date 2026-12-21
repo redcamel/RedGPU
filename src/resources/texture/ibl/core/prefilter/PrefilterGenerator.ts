@@ -1,3 +1,4 @@
+import consoleAndThrowError from "../../../../../utils/consoleAndThrowError";
 import RedGPUContext from "../../../../../context/RedGPUContext";
 import GPU_ADDRESS_MODE from "../../../../../gpuConst/GPU_ADDRESS_MODE";
 import GPU_FILTER_MODE from "../../../../../gpuConst/GPU_FILTER_MODE";
@@ -29,9 +30,9 @@ import RedGPUObject from "../../../../../base/RedGPUObject";
  * @category IBL
  */
 class PrefilterGenerator extends RedGPUObject {
-    #sampler: Sampler;
-    #pipeline: GPUComputePipeline;
-    #shaderModule: GPUShaderModule;
+    #sampler: Sampler | null;
+    #pipeline: GPUComputePipeline | null = null;
+    #shaderModule: GPUShaderModule | null = null;
     #uniformBuffers: GPUBuffer[] = [];
 
     /**
@@ -115,22 +116,27 @@ class PrefilterGenerator extends RedGPUObject {
             });
         }
 
-        if (!this.#shaderModule) {
-            this.#shaderModule = resourceManager.createGPUShaderModule(
+        let shaderModule = this.#shaderModule;
+        if (!shaderModule) {
+            shaderModule = resourceManager.createGPUShaderModule(
                 'PREFILTER_GENERATOR_SHADER_MODULE',
                 {code: prefilterShaderCode}
             );
+            if (!shaderModule) consoleAndThrowError('Failed to create PrefilterGenerator shader module.');
+            this.#shaderModule = shaderModule;
         }
 
-        if (!this.#pipeline) {
-            this.#pipeline = gpuDevice.createComputePipeline({
+        let pipeline = this.#pipeline;
+        if (!pipeline) {
+            pipeline = gpuDevice.createComputePipeline({
                 label: 'PREFILTER_GENERATOR_PIPELINE',
                 layout: 'auto',
                 compute: {
-                    module: this.#shaderModule,
+                    module: shaderModule,
                     entryPoint: 'cs_main'
                 },
             });
+            this.#pipeline = pipeline;
         }
 
         const faceMatrices = this.#getCubeMapFaceMatrices();
@@ -152,8 +158,11 @@ class PrefilterGenerator extends RedGPUObject {
             }
             gpuDevice.queue.writeBuffer(this.#uniformBuffers[mip], 0, uniformData);
 
+            if (!this.#sampler) {
+                throw new Error('PrefilterGenerator has been destroyed.');
+            }
             const bindGroup = gpuDevice.createBindGroup({
-                layout: this.#pipeline.getBindGroupLayout(0),
+                layout: pipeline.getBindGroupLayout(0),
                 entries: [
                     {binding: 0, resource: sourceCubeTexture.createView({dimension: 'cube'})},
                     {binding: 1, resource: this.#sampler.gpuSampler},
@@ -171,7 +180,7 @@ class PrefilterGenerator extends RedGPUObject {
 
             const computePassLabel = `Prefilter_mip_${mip}_compute_pass`;
             const computePassExecutor = (computePass: GPUComputePassEncoder) => {
-                computePass.setPipeline(this.#pipeline);
+                computePass.setPipeline(pipeline);
                 computePass.setBindGroup(0, bindGroup);
                 computePass.dispatchWorkgroups(Math.ceil(mipSize / 8), Math.ceil(mipSize / 8), 6);
             };

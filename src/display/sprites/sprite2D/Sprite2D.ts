@@ -50,7 +50,7 @@ class Sprite2D extends BaseSprite2D {
      * [KO] 스프라이트에 적용할 머티리얼 (선택)
      * [EN] Material to apply to the sprite (optional)
      */
-    constructor(redGPUContext: RedGPUContext, material?) {
+    constructor(redGPUContext: RedGPUContext, material?: any) {
         super(redGPUContext, new Plane(redGPUContext, 1, 1, 1, 1, true), material);
         this.primitiveState.cullMode = GPU_CULL_MODE.FRONT
     }

@@ -70,7 +70,7 @@ export interface VideoTextureOptions {
  * @category Texture
  */
 class VideoTexture extends ADirectTexture {
-    #video: HTMLVideoElement;
+    #video: HTMLVideoElement | null;
     #ownsVideo: boolean = false;
     #width: number = 1;
     #height: number = 1;
@@ -85,14 +85,9 @@ class VideoTexture extends ADirectTexture {
     #frameCount: number = 0;
     #destroyed: boolean = false;
 
-    // Zero-GC 사전 할당 copyExternalImageToTexture 디스크립터
-    #copySource: GPUCopyExternalImageSourceInfo = {
-        source: null as unknown as HTMLVideoElement,
-        flipY: false,
-    };
-    #copyDest: GPUCopyExternalImageDestInfo = {
-        texture: null as unknown as GPUTexture,
-    };
+    // Zero-GC 재사용 copyExternalImageToTexture 디스크립터
+    #copySource: GPUCopyExternalImageSourceInfo | null = null;
+    #copyDest: GPUCopyExternalImageDestInfo | null = null;
     #copySize: [number, number, number] = [1, 1, 1];
 
     /**
@@ -125,8 +120,7 @@ class VideoTexture extends ADirectTexture {
         this.#flipY = Boolean(options.flipY);
 
         this.#video = this.#resolveVideoElement(source);
-        this.#copySource.source = this.#video;
-        this.#copySource.flipY = this.#flipY;
+        this.#copySource = {source: this.#video, flipY: this.#flipY};
 
         this.registerResource();
 
@@ -148,6 +142,9 @@ class VideoTexture extends ADirectTexture {
      * [EN] Returns the underlying `HTMLVideoElement`.
      */
     get video(): HTMLVideoElement {
+        if (!this.#video) {
+            throw new Error('VideoTexture has been destroyed.');
+        }
         return this.#video;
     }
 
@@ -271,15 +268,18 @@ class VideoTexture extends ADirectTexture {
         const gpuDevice = this.redGPUContext.gpuDevice;
         if (!gpuTexture || !gpuDevice) return false;
 
-        this.#copySource.source = video;
-        this.#copyDest.texture = gpuTexture;
+        const copySource = this.#copySource ?? (this.#copySource = {source: video, flipY: this.#flipY});
+        copySource.source = video;
+        copySource.flipY = this.#flipY;
+        const copyDest = this.#copyDest ?? (this.#copyDest = {texture: gpuTexture});
+        copyDest.texture = gpuTexture;
         this.#copySize[0] = vw;
         this.#copySize[1] = vh;
         this.#copySize[2] = 1;
 
         gpuDevice.queue.copyExternalImageToTexture(
-            this.#copySource,
-            this.#copyDest,
+            copySource,
+            copyDest,
             this.#copySize
         );
 
@@ -314,8 +314,8 @@ class VideoTexture extends ADirectTexture {
         }
         this.#video = null;
         this.#textureDescriptor = null;
-        this.#copySource.source = null as unknown as HTMLVideoElement;
-        this.#copyDest.texture = null as unknown as GPUTexture;
+        this.#copySource = null;
+        this.#copyDest = null;
 
         super.destroy();
     }
@@ -367,7 +367,6 @@ class VideoTexture extends ADirectTexture {
         }
 
         consoleAndThrowError('VideoTexture: source must be an HTMLVideoElement, MediaStream, or URL string.');
-        return null as unknown as HTMLVideoElement;
     }
 
     #createTexture(width: number, height: number): void {

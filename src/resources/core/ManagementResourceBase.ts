@@ -33,7 +33,7 @@ abstract class ManagementResourceBase extends ResourceBase {
         if (!resourceManagerKey) {
             consoleAndThrowError('need managedStateKey', this.constructor.name)
         }
-        this.#targetResourceManagedState = redGPUContext.resourceManager[resourceManagerKey]
+        this.#targetResourceManagedState = (redGPUContext.resourceManager as Record<string, any>)[resourceManagerKey]
         if (!this.#targetResourceManagedState) {
             consoleAndThrowError(resourceManagerKey, 'is not exist in RedGPUContext.resourceManager', this.constructor.name)
         }

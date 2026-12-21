@@ -40,12 +40,13 @@ const createMeshVertexShaderModulePBRSkin = (
             createMeshVertexUniformBuffers(mesh, true)
             mesh.animationInfo.skinInfo.vertexStorageInfo = resourceManager.wgslParser.parse(`MESH_VERTEX_PBR_SKIN_JOINT`, vModuleDescriptor.code).storage.vertexStorages
 
+            const vertexCount = mesh.geometry?.vertexBuffer.vertexCount ?? 0;
             mesh.animationInfo.skinInfo.vertexStorageBuffer = gpuDevice.createBuffer({
-                size: mesh.geometry.vertexBuffer.vertexCount * 64,
+                size: vertexCount * 64,
                 usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
             });
             mesh.animationInfo.skinInfo.prevVertexStorageBuffer = gpuDevice.createBuffer({
-                size: mesh.geometry.vertexBuffer.vertexCount * 16,
+                size: vertexCount * 16,
                 usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
             });
             gpuRenderInfo.vertexUniformBindGroup = redGPUContext.gpuDevice.createBindGroup(getBasicMeshVertexBindGroupDescriptor(mesh, true));

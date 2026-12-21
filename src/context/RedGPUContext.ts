@@ -40,7 +40,7 @@ class RedGPUContext extends RedGPUContextViewContainer {
      * [KO] 현재 실행 중인 `requestAnimationFrame` 루프 ID
      * [EN] Currently active `requestAnimationFrame` loop ID
      */
-    currentRequestAnimationFrame: number
+    currentRequestAnimationFrame: number = 0
     /**
      * [KO] 캔버스 크기 변경 시 호출되는 리사이즈 이벤트 콜백 (`RedResizeEvent<RedGPUContext>`)
      * [EN] Resize event callback invoked when the canvas size changes (`RedResizeEvent<RedGPUContext>`)
@@ -50,48 +50,40 @@ class RedGPUContext extends RedGPUContextViewContainer {
      * [KO] 현재 프레임의 타임스탬프 (ms)
      * [EN] Timestamp of the current frame (ms)
      */
-    currentTime: number
+    currentTime: number = 0
     /**
      * [KO] 현재 컨텍스트를 렌더링 중인 대상 `Renderer` 인스턴스
      * [EN] Target `Renderer` instance currently rendering this context
      */
-    targetRenderer: Renderer
-    #configurationDescription: GPUCanvasConfiguration
-    #gpuAdapter: GPUAdapter
+    targetRenderer: Renderer | null = null
+    #configurationDescription: GPUCanvasConfiguration | null = null
+    #gpuAdapter: GPUAdapter | null
     #alphaMode: GPUCanvasAlphaMode
-    #gpuContext: GPUCanvasContext
-    #gpuDevice: GPUDevice
-    #htmlCanvas: HTMLCanvasElement
-    #sizeManager: RedGPUContextSizeManager
-    #detector: RedGPUContextDetector
-    #resourceManager: ResourceManager
-    #commandEncoderManager: CommandEncoderManager
+    #gpuContext: GPUCanvasContext | null
+    #gpuDevice: GPUDevice | null
+    #htmlCanvas: HTMLCanvasElement | null
+    #sizeManager: RedGPUContextSizeManager | null
+    #detector: RedGPUContextDetector | null
+    #resourceManager: ResourceManager | null
+    #commandEncoderManager: CommandEncoderManager | null
     readonly #antialiasingManager: AntialiasingManager
     #backgroundColor: ColorRGBA = new ColorRGBA(0, 0, 0, 1)
     #keyboardKeyBuffer: { [key: string]: boolean } = {}
-    #globalVertexSSBO: GlobalStorageBufferManager
-    #globalFragmentSSBO_PBR: GlobalStorageBufferManager
-    #globalFragmentSSBO_BuiltIn: GlobalStorageBufferManager
+    #globalVertexSSBO: GlobalStorageBufferManager | null
+    #globalFragmentSSBO_PBR: GlobalStorageBufferManager | null
+    #globalFragmentSSBO_BuiltIn: GlobalStorageBufferManager | null
     #destroyed: boolean = false
     #deviceEventController = new AbortController()
     #pageShowEventController = new AbortController()
     #pageHideEventController = new AbortController()
     #onDestroy: ((info: GPUDeviceLostInfo) => void) | null = null
-    #drawBufferManager: DrawBufferManager
+    #drawBufferManager: DrawBufferManager | null
     #boundingClientRect: DOMRect
     #onKeyDown: ((e: KeyboardEvent) => void) | null = null
     #onKeyUp: ((e: KeyboardEvent) => void) | null = null
     #onBlur: (() => void) | null = null
     #canvasListeners: { eventName: string, listener: (e: any) => void }[] = []
-    #observer: RedGPUContextObserver
-
-    /**
-     * [KO] `RedGPUContext` 인스턴스 식별자입니다. 번들러 난독화 환경에서도 안전하게 타입을 판별합니다.
-     * [EN] Type guard flag for `RedGPUContext` instances, safe under bundler class-name minification.
-     */
-    get isRedGPUContext(): boolean {
-        return true;
-    }
+    #observer: RedGPUContextObserver | null = null
 
     /**
      * [KO] RedGPUContext 인스턴스를 생성합니다.
@@ -142,7 +134,30 @@ class RedGPUContext extends RedGPUContextViewContainer {
         this.#globalFragmentSSBO_PBR = new GlobalStorageBufferManager(this, this.#resourceManager.GLOBAL_FRAGMENT_STRUCT_PBR.size, 1024, "GLOBAL_FRAGMENT_BUFFER")
         this.#globalFragmentSSBO_BuiltIn = new GlobalStorageBufferManager(this, this.#resourceManager.GLOBAL_FRAGMENT_STRUCT_BUILT_IN.size, 1024, "GLOBAL_FRAGMENT_BUILT_IN_BUFFER")
         this.#initializeLifecycleEvents()
-        this.#initialize()
+        const {observer, configurationDescription, boundingClientRect} = this.#initialize()
+        this.#observer = observer
+        this.#configurationDescription = configurationDescription
+        this.#boundingClientRect = boundingClientRect
+    }
+
+    /**
+     * [KO] `RedGPUContext` 인스턴스 식별자입니다. 번들러 난독화 환경에서도 안전하게 타입을 판별합니다.
+     * [EN] Type guard flag for `RedGPUContext` instances, safe under bundler class-name minification.
+     */
+    get isRedGPUContext(): boolean {
+        return true;
+    }
+
+    /**
+     * [KO] 드로우 버퍼 매니저(`DrawBufferManager`)를 반환합니다.
+     * [EN] Returns the draw buffer manager (`DrawBufferManager`).
+     *
+     * @returns
+     * [KO] `DrawBufferManager` 인스턴스
+     * [EN] `DrawBufferManager` instance
+     */
+    get drawBufferManager(): DrawBufferManager {
+        return this.#require(this.#drawBufferManager, 'drawBufferManager');
     }
 
     /**
@@ -158,18 +173,6 @@ class RedGPUContext extends RedGPUContextViewContainer {
     }
 
     /**
-     * [KO] 드로우 버퍼 매니저(`DrawBufferManager`)를 반환합니다.
-     * [EN] Returns the draw buffer manager (`DrawBufferManager`).
-     *
-     * @returns
-     * [KO] `DrawBufferManager` 인스턴스
-     * [EN] `DrawBufferManager` instance
-     */
-    get drawBufferManager(): DrawBufferManager {
-        return this.#drawBufferManager;
-    }
-
-    /**
      * [KO] 커맨드 인코더 매니저(`CommandEncoderManager`)를 반환합니다.
      * [EN] Returns the command encoder manager (`CommandEncoderManager`).
      *
@@ -178,7 +181,19 @@ class RedGPUContext extends RedGPUContextViewContainer {
      * [EN] `CommandEncoderManager` instance
      */
     get commandEncoderManager(): CommandEncoderManager {
-        return this.#commandEncoderManager;
+        return this.#require(this.#commandEncoderManager, 'commandEncoderManager');
+    }
+
+    /**
+     * [KO] 글로벌 버텍스 스토리지 버퍼 매니저(`GlobalStorageBufferManager`)를 반환합니다.
+     * [EN] Returns the global vertex storage buffer manager (`GlobalStorageBufferManager`).
+     *
+     * @returns
+     * [KO] 글로벌 버텍스 `GlobalStorageBufferManager` 인스턴스
+     * [EN] Global vertex `GlobalStorageBufferManager` instance
+     */
+    get globalVertexSSBO(): GlobalStorageBufferManager {
+        return this.#require(this.#globalVertexSSBO, 'globalVertexSSBO');
     }
 
     /**
@@ -206,18 +221,6 @@ class RedGPUContext extends RedGPUContextViewContainer {
     }
 
     /**
-     * [KO] 글로벌 버텍스 스토리지 버퍼 매니저(`GlobalStorageBufferManager`)를 반환합니다.
-     * [EN] Returns the global vertex storage buffer manager (`GlobalStorageBufferManager`).
-     *
-     * @returns
-     * [KO] 글로벌 버텍스 `GlobalStorageBufferManager` 인스턴스
-     * [EN] Global vertex `GlobalStorageBufferManager` instance
-     */
-    get globalVertexSSBO(): GlobalStorageBufferManager {
-        return this.#globalVertexSSBO;
-    }
-
-    /**
      * [KO] PBR 머티리얼용 글로벌 프래그먼트 스토리지 버퍼 매니저(`GlobalStorageBufferManager`)를 반환합니다.
      * [EN] Returns the global fragment storage buffer manager (`GlobalStorageBufferManager`) for PBR materials.
      *
@@ -226,7 +229,7 @@ class RedGPUContext extends RedGPUContextViewContainer {
      * [EN] Global fragment `GlobalStorageBufferManager` instance for PBR
      */
     get globalFragmentSSBO_PBR(): GlobalStorageBufferManager {
-        return this.#globalFragmentSSBO_PBR;
+        return this.#require(this.#globalFragmentSSBO_PBR, 'globalFragmentSSBO_PBR');
     }
 
     /**
@@ -238,7 +241,19 @@ class RedGPUContext extends RedGPUContextViewContainer {
      * [EN] Global fragment `GlobalStorageBufferManager` instance for built-in materials
      */
     get globalFragmentSSBO_BuiltIn(): GlobalStorageBufferManager {
-        return this.#globalFragmentSSBO_BuiltIn;
+        return this.#require(this.#globalFragmentSSBO_BuiltIn, 'globalFragmentSSBO_BuiltIn');
+    }
+
+    /**
+     * [KO] 하드웨어 및 브라우저 환경 감지 매니저(`RedGPUContextDetector`)를 반환합니다.
+     * [EN] Returns the hardware and browser environment detector (`RedGPUContextDetector`).
+     *
+     * @returns
+     * [KO] `RedGPUContextDetector` 인스턴스
+     * [EN] `RedGPUContextDetector` instance
+     */
+    get detector(): RedGPUContextDetector {
+        return this.#require(this.#detector, 'detector');
     }
 
     /**
@@ -262,18 +277,6 @@ class RedGPUContext extends RedGPUContextViewContainer {
     }
 
     /**
-     * [KO] 하드웨어 및 브라우저 환경 감지 매니저(`RedGPUContextDetector`)를 반환합니다.
-     * [EN] Returns the hardware and browser environment detector (`RedGPUContextDetector`).
-     *
-     * @returns
-     * [KO] `RedGPUContextDetector` 인스턴스
-     * [EN] `RedGPUContextDetector` instance
-     */
-    get detector(): RedGPUContextDetector {
-        return this.#detector;
-    }
-
-    /**
      * [KO] WebGPU 캔버스 구성 정보(`GPUCanvasConfiguration`)를 반환합니다.
      * [EN] Returns the WebGPU canvas configuration (`GPUCanvasConfiguration`).
      *
@@ -282,7 +285,7 @@ class RedGPUContext extends RedGPUContextViewContainer {
      * [EN] `GPUCanvasConfiguration` object
      */
     get configurationDescription(): GPUCanvasConfiguration {
-        return this.#configurationDescription;
+        return this.#require(this.#configurationDescription, 'configurationDescription');
     }
 
     /**
@@ -294,7 +297,19 @@ class RedGPUContext extends RedGPUContextViewContainer {
      * [EN] `GPUAdapter` instance
      */
     get gpuAdapter(): GPUAdapter {
-        return this.#gpuAdapter;
+        return this.#require(this.#gpuAdapter, 'gpuAdapter');
+    }
+
+    /**
+     * [KO] WebGPU 캔버스 컨텍스트(`GPUCanvasContext`)를 반환합니다.
+     * [EN] Returns the WebGPU canvas context (`GPUCanvasContext`).
+     *
+     * @returns
+     * [KO] `GPUCanvasContext` 인스턴스
+     * [EN] `GPUCanvasContext` instance
+     */
+    get gpuContext(): GPUCanvasContext {
+        return this.#require(this.#gpuContext, 'gpuContext');
     }
 
     /**
@@ -315,18 +330,6 @@ class RedGPUContext extends RedGPUContextViewContainer {
     }
 
     /**
-     * [KO] WebGPU 캔버스 컨텍스트(`GPUCanvasContext`)를 반환합니다.
-     * [EN] Returns the WebGPU canvas context (`GPUCanvasContext`).
-     *
-     * @returns
-     * [KO] `GPUCanvasContext` 인스턴스
-     * [EN] `GPUCanvasContext` instance
-     */
-    get gpuContext(): GPUCanvasContext {
-        return this.#gpuContext;
-    }
-
-    /**
      * [KO] WebGPU 논리 디바이스(`GPUDevice`)를 반환합니다.
      * [EN] Returns the WebGPU logical device (`GPUDevice`).
      *
@@ -335,7 +338,7 @@ class RedGPUContext extends RedGPUContextViewContainer {
      * [EN] `GPUDevice` instance
      */
     get gpuDevice(): GPUDevice {
-        return this.#gpuDevice;
+        return this.#require(this.#gpuDevice, 'gpuDevice');
     }
 
     /**
@@ -347,7 +350,19 @@ class RedGPUContext extends RedGPUContextViewContainer {
      * [EN] `HTMLCanvasElement` instance
      */
     get htmlCanvas(): HTMLCanvasElement {
-        return this.#htmlCanvas;
+        return this.#require(this.#htmlCanvas, 'htmlCanvas');
+    }
+
+    /**
+     * [KO] GPU 리소스 매니저(`ResourceManager`)를 반환합니다.
+     * [EN] Returns the GPU resource manager (`ResourceManager`).
+     *
+     * @returns
+     * [KO] `ResourceManager` 인스턴스
+     * [EN] `ResourceManager` instance
+     */
+    get resourceManager(): ResourceManager {
+        return this.#require(this.#resourceManager, 'resourceManager');
     }
 
     /**
@@ -367,18 +382,6 @@ class RedGPUContext extends RedGPUContextViewContainer {
     }
 
     /**
-     * [KO] GPU 리소스 매니저(`ResourceManager`)를 반환합니다.
-     * [EN] Returns the GPU resource manager (`ResourceManager`).
-     *
-     * @returns
-     * [KO] `ResourceManager` 인스턴스
-     * [EN] `ResourceManager` instance
-     */
-    get resourceManager(): ResourceManager {
-        return this.#resourceManager;
-    }
-
-    /**
      * [KO] 캔버스 크기 및 해상도 관리 매니저(`RedGPUContextSizeManager`)를 반환합니다.
      * [EN] Returns the canvas size and resolution manager (`RedGPUContextSizeManager`).
      *
@@ -387,7 +390,7 @@ class RedGPUContext extends RedGPUContextViewContainer {
      * [EN] `RedGPUContextSizeManager` instance
      */
     get sizeManager(): RedGPUContextSizeManager {
-        return this.#sizeManager;
+        return this.#require(this.#sizeManager, 'sizeManager');
     }
 
     /**
@@ -399,11 +402,11 @@ class RedGPUContext extends RedGPUContextViewContainer {
      * [EN] Configured width value
      */
     get width(): number | string {
-        return this.#sizeManager.width;
+        return this.sizeManager.width;
     }
 
     set width(value: number | string) {
-        this.#sizeManager.width = value;
+        this.sizeManager.width = value;
     }
 
     /**
@@ -415,11 +418,11 @@ class RedGPUContext extends RedGPUContextViewContainer {
      * [EN] Configured height value
      */
     get height(): number | string {
-        return this.#sizeManager.height;
+        return this.sizeManager.height;
     }
 
     set height(value: number | string) {
-        this.#sizeManager.height = value;
+        this.sizeManager.height = value;
     }
 
     /**
@@ -431,7 +434,7 @@ class RedGPUContext extends RedGPUContextViewContainer {
      * [EN] CSS pixel rect object (`IRedGPURectObject`)
      */
     get screenRectObject(): IRedGPURectObject {
-        return this.#sizeManager.screenRectObject
+        return this.sizeManager.screenRectObject
     }
 
     /**
@@ -443,7 +446,7 @@ class RedGPUContext extends RedGPUContextViewContainer {
      * [EN] Physical pixel rect object (`IRedGPURectObject`)
      */
     get pixelRectObject(): IRedGPURectObject {
-        return this.#sizeManager.pixelRectObject
+        return this.sizeManager.pixelRectObject
     }
 
     /**
@@ -455,15 +458,22 @@ class RedGPUContext extends RedGPUContextViewContainer {
      * [EN] Current rendering scale factor
      */
     get renderScale(): number {
-        return this.#sizeManager.renderScale;
+        return this.sizeManager.renderScale;
     }
 
     set renderScale(value: number) {
-        this.#sizeManager.renderScale = value;
+        this.sizeManager.renderScale = value;
         this.viewList.forEach((view: View3D) => {
             view.setPosition()
             view.setSize()
         })
+    }
+
+    #require<T>(value: T | null, name: string): T {
+        if (value === null) {
+            throw new Error(`RedGPUContext.${name} is not available (context has been destroyed).`);
+        }
+        return value;
     }
 
     /**
@@ -484,7 +494,7 @@ class RedGPUContext extends RedGPUContextViewContainer {
         this.targetRenderer?.destroy(this);
         if (this.#gpuContext) {
             try {
-                this.gpuContext.unconfigure();
+                this.#gpuContext.unconfigure();
             } catch (e) {
                 console.warn('⚠️ Canvas Context unconfigure 실패:', e);
             }
@@ -543,7 +553,7 @@ class RedGPUContext extends RedGPUContextViewContainer {
             this.#pageShowEventController.abort();
         }
 
-        this.detector?.destroy();
+        this.#detector?.destroy();
         this.#detector = null;
         if (this.#gpuDevice) {
             this.#gpuDevice.destroy();
@@ -580,9 +590,10 @@ class RedGPUContext extends RedGPUContextViewContainer {
         this.#onKeyDown = null
         this.#onBlur = null
 
-        if (this.#htmlCanvas) {
+        const htmlCanvas = this.#htmlCanvas;
+        if (htmlCanvas) {
             this.#canvasListeners.forEach(({eventName, listener}) => {
-                this.#htmlCanvas.removeEventListener(eventName, listener);
+                htmlCanvas.removeEventListener(eventName, listener);
             });
         }
         this.#canvasListeners = [];
@@ -592,7 +603,7 @@ class RedGPUContext extends RedGPUContextViewContainer {
     }
 
     #initializeLifecycleEvents() {
-        const device = this.#gpuDevice;
+        const device = this.gpuDevice;
         const uncapturedErrorHandler = (event: GPUUncapturedErrorEvent) => {
             console.warn('TODO A WebGPU error was not captured:', event);
             console.warn(event.error?.message);
@@ -634,10 +645,12 @@ class RedGPUContext extends RedGPUContextViewContainer {
     }
 
     #initialize() {
-        this.#configure()
-        this.#updateBoundingClientRect();
+        const htmlCanvas = this.htmlCanvas;
+        const configurationDescription = this.#configure()
+        const boundingClientRect = htmlCanvas.getBoundingClientRect();
+        this.#boundingClientRect = boundingClientRect;
         this.sizeManager.setSize('100%', '100%')
-        this.#observer = new RedGPUContextObserver(this, () => this.#updateBoundingClientRect())
+        const observer = new RedGPUContextObserver(this, () => this.#updateBoundingClientRect())
         const eventList = this.detector.isMobile ?
             [
                 'click',
@@ -653,7 +666,7 @@ class RedGPUContext extends RedGPUContextViewContainer {
                 'mouseup'
             ]
         eventList.forEach((eventName) => {
-            const eventMap = (
+            const eventMap: Record<string, string> = (
                 this.detector.isMobile
                     ?
                     {
@@ -677,7 +690,7 @@ class RedGPUContext extends RedGPUContextViewContainer {
                 const isMouseEvent = e instanceof MouseEvent;
                 let touchCanvasX = 0;
                 let touchCanvasY = 0;
-                if (isTouchEvent) {
+                if (isTouchEvent && this.#htmlCanvas) {
                     const rect = this.#htmlCanvas.getBoundingClientRect();
                     touchCanvasX = e.touches[0].clientX - rect.left;
                     touchCanvasY = e.touches[0].clientY - rect.top;
@@ -717,7 +730,7 @@ class RedGPUContext extends RedGPUContextViewContainer {
                     }
                 }
             }
-            this.#htmlCanvas.addEventListener(eventName, listener)
+            htmlCanvas.addEventListener(eventName, listener)
             this.#canvasListeners.push({eventName, listener})
         })
         {
@@ -742,21 +755,25 @@ class RedGPUContext extends RedGPUContextViewContainer {
             window?.addEventListener('keydown', this.#onKeyDown);
             window?.addEventListener('blur', this.#onBlur);
         }
+        return {observer, configurationDescription, boundingClientRect};
     }
 
     #configure() {
+        const gpuDevice = this.gpuDevice;
+        const gpuContext = this.gpuContext;
         const presentationFormat: GPUTextureFormat = navigator.gpu.getPreferredCanvasFormat();
         const srgbFormat: GPUTextureFormat = presentationFormat.endsWith('-srgb')
             ? presentationFormat
             : `${presentationFormat}-srgb` as GPUTextureFormat;
         const viewFormats: GPUTextureFormat[] = srgbFormat !== presentationFormat ? [srgbFormat] : [];
         this.#configurationDescription = {
-            device: this.#gpuDevice,
+            device: gpuDevice,
             format: presentationFormat,
             viewFormats,
             alphaMode: this.#alphaMode,
         };
-        this.#gpuContext.configure(this.#configurationDescription);
+        gpuContext.configure(this.#configurationDescription);
+        return this.#configurationDescription;
     }
 
 }

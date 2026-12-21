@@ -73,7 +73,7 @@ class BitmapMaterial extends AUVTransformBaseMaterial {
             2
         )
         if (name) this.name = name
-        this.diffuseTexture = diffuseTexture
+        this.diffuseTexture = diffuseTexture ?? null
         this.diffuseTextureSampler = new Sampler(this.redGPUContext)
         this.initGPURenderInfos()
     }

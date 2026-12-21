@@ -209,7 +209,7 @@ abstract class AScatterInstanceBaker extends RedGPUObject {
             this.#bakeBindGroupCache.set(typeId, cacheEntry);
         }
 
-        return cacheEntry.bindGroup;
+        return cacheEntry ? cacheEntry.bindGroup : null;
     }
 
     /**
@@ -306,7 +306,7 @@ abstract class AScatterInstanceBaker extends RedGPUObject {
             if (matchedLayer) {
                 const {weightTexture, weightChannelIndex = 0} = matchedLayer;
                 if (weightTexture?.gpuTexture) {
-                    info.weightView = resourceManager.getGPUResourceBitmapTextureView(weightTexture);
+                    info.weightView = resourceManager.getGPUResourceBitmapTextureView(weightTexture) ?? info.weightView;
                     info.hasWeightMap = 1;
                     info.weightChannelIndex = weightChannelIndex;
                 }

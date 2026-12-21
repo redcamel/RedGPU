@@ -19,14 +19,10 @@ import calculateGeometryAABB from "../bound/math/calculateGeometryAABB";
  * @category Geometry
  */
 class Geometry extends ResourceBase {
-    /**
-     * [KO] GPU 파이프라인 구성에 필요한 정점 버퍼 레이아웃 정보
-     * [EN] Vertex buffer layout information required for GPU pipeline configuration
-     */
-    gpuRenderInfo: GeometryGPURenderInfo
-    #vertexBuffer: VertexBuffer
-    #indexBuffer: IndexBuffer
-    #volume: AABB;
+    #gpuRenderInfo: GeometryGPURenderInfo | null = null
+    #vertexBuffer: VertexBuffer | null
+    #indexBuffer: IndexBuffer | null = null
+    #volume: AABB | null = null;
 
     /**
      * [KO] Geometry 인스턴스를 생성합니다.
@@ -44,9 +40,10 @@ class Geometry extends ResourceBase {
      */
     constructor(redGPUContext: RedGPUContext, vertexBuffer: VertexBuffer, indexBuffer?: IndexBuffer) {
         super(redGPUContext)
-        this.#updateVertexBuffer(vertexBuffer)
+        this.#vertexBuffer = vertexBuffer
+        if (vertexBuffer) vertexBuffer.__addDirtyPipelineListener(this.#updateVertexBufferState)
         this.#updateIndexBuffer(indexBuffer)
-        const {interleavedStruct} = this.#vertexBuffer
+        const {interleavedStruct} = vertexBuffer
         this.gpuRenderInfo = new GeometryGPURenderInfo(
             [
                 {
@@ -58,6 +55,18 @@ class Geometry extends ResourceBase {
     }
 
     /**
+     * [KO] GPU 파이프라인 구성에 필요한 정점 버퍼 레이아웃 정보
+     * [EN] Vertex buffer layout information required for GPU pipeline configuration
+     */
+    get gpuRenderInfo(): GeometryGPURenderInfo {
+        return this.#gpuRenderInfo as GeometryGPURenderInfo;
+    }
+
+    set gpuRenderInfo(value: GeometryGPURenderInfo | null) {
+        this.#gpuRenderInfo = value;
+    }
+
+    /**
      * [KO] 정점 버퍼를 반환합니다.
      * [EN] Returns the vertex buffer.
      *
@@ -66,6 +75,9 @@ class Geometry extends ResourceBase {
      * [EN] VertexBuffer instance
      */
     get vertexBuffer(): VertexBuffer {
+        if (!this.#vertexBuffer) {
+            throw new Error('Geometry has been destroyed.');
+        }
         return this.#vertexBuffer;
     }
 
@@ -77,7 +89,7 @@ class Geometry extends ResourceBase {
      * [KO] 인덱스 버퍼 인스턴스
      * [EN] IndexBuffer instance
      */
-    get indexBuffer(): IndexBuffer {
+    get indexBuffer(): IndexBuffer | null {
         return this.#indexBuffer;
     }
 
@@ -91,7 +103,7 @@ class Geometry extends ResourceBase {
      */
     get volume(): AABB {
         if (!this.#volume) {
-            this.#volume = calculateGeometryAABB(this.#vertexBuffer);
+            this.#volume = calculateGeometryAABB(this.vertexBuffer);
         }
         return this.#volume;
     }
@@ -109,22 +121,14 @@ class Geometry extends ResourceBase {
             this.#indexBuffer.destroy();
             this.#indexBuffer = null;
         }
-        this.gpuRenderInfo = null;
+        this.#gpuRenderInfo = null;
         this.#volume = null;
 
     }
 
-    #updateVertexBuffer(vertexBuffer: VertexBuffer) {
-        const prevBuffer = this.#vertexBuffer
-        this.#vertexBuffer = vertexBuffer
-        if (prevBuffer) prevBuffer.__removeDirtyPipelineListener(this.#updateVertexBufferState);
-        if (vertexBuffer) vertexBuffer.__addDirtyPipelineListener(this.#updateVertexBufferState);
-        this.#volume = null
-    }
-
-    #updateIndexBuffer(indexBuffer: IndexBuffer) {
+    #updateIndexBuffer(indexBuffer?: IndexBuffer | null) {
         const prevBuffer = this.#indexBuffer
-        this.#indexBuffer = indexBuffer
+        this.#indexBuffer = indexBuffer ?? null
         if (prevBuffer) prevBuffer.__removeDirtyPipelineListener(this.#updateIndexBufferState);
         if (indexBuffer) indexBuffer.__addDirtyPipelineListener(this.#updateIndexBufferState);
     }

@@ -103,7 +103,7 @@ class PickingEvent {
      * [KO] 교차 검사에 사용된 월드 광선(`Ray`)
      * [EN] World `Ray` used for the intersection test
      */
-    ray: Ray;
+    ray: Ray | null = null;
     /**
      * [KO] 교차된 삼각형 면의 인덱스 (기본값: `-1`)
      * [EN] Index of the intersected triangle face (default: `-1`)
@@ -172,8 +172,8 @@ class PickingEvent {
             this.localY = hit.localPoint[1];
             this.localZ = hit.localPoint[2];
             this.distance = hit.distance;
-            this.faceIndex = hit.faceIndex;
-            this.uv = hit.uv;
+            this.faceIndex = hit.faceIndex ?? -1;
+            this.uv = hit.uv ?? vec2.create();
             this.ray = hit.ray;
         }
     }

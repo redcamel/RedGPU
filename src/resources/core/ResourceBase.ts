@@ -16,7 +16,7 @@ import RedGPUObject from "../../base/RedGPUObject";
 abstract class ResourceBase extends RedGPUObject {
 
     readonly #gpuDevice: GPUDevice
-    #cacheKey: string
+    #cacheKey: string = ''
     #dirtyListeners: any[] = [];
     #resourceManagerKey: string
     #revision: number = 0
@@ -34,7 +34,7 @@ abstract class ResourceBase extends RedGPUObject {
      */
     constructor(redGPUContext: RedGPUContext, resourceManagerKey?: string) {
         super(redGPUContext)
-        this.#resourceManagerKey = resourceManagerKey
+        this.#resourceManagerKey = resourceManagerKey ?? ''
         this.#gpuDevice = redGPUContext.gpuDevice
     }
 
@@ -140,7 +140,7 @@ abstract class ResourceBase extends RedGPUObject {
         }
         const {resourceManager} = this;
         if (resourceManager) {
-            const targetResourceManagedState = resourceManager[this.#resourceManagerKey];
+            const targetResourceManagedState = (resourceManager as Record<string, any>)[this.#resourceManagerKey];
             if (!targetResourceManagedState) {
                 consoleAndThrowError('need managedStateKey', this.#resourceManagerKey);
             }

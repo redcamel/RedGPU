@@ -31,7 +31,7 @@ const MAX_UINT = 4503599627370496
  * [EN] Throws Error if value/min/max is not a Uint, min is not less than max, or the value is out of range
  * @category Validation
  */
-const validateUintRange = (value: number, min: number = 0, max: number = MAX_UINT): boolean => {
+const validateUintRange = (value: unknown, min: number = 0, max: number = MAX_UINT): value is number => {
     const passUint = isUint(value)
     const passUintMin = isUint(min)
     const passUintMax = isUint(max)

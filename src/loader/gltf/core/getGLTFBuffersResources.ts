@@ -19,7 +19,7 @@ import {createAbortError} from "./gltfAsyncUtils";
  * [EN] Number of buffers loaded so far
  */
 const checkProgress = (gltfLoader: GLTFLoader, gltfData: GLTF, loadedBuffers: number) => {
-    const buffers = gltfData.buffers
+    const buffers = gltfData.buffers ?? []
     const totalBuffers = buffers.length;
 
     gltfLoader.loadingProgressInfo.buffers = {
@@ -66,7 +66,7 @@ const getGLTFBuffersResources = (
     outBuffers?: DataView[]
 ) => {
     const resultContainer: DataView[] = outBuffers ?? [];
-    const buffers = gltfData.buffers || []
+    const buffers = gltfData.buffers ?? []
     const totalBuffers = buffers.length;
     let loadedBuffers = 0;
     let settled = false;
@@ -126,7 +126,7 @@ const getGLTFBuffersResources = (
             arrayBufferLoader(
                 gltfLoader,
                 tSrc,
-                function (request) {
+                function (request: ArrayBuffer) {
                     if (settled) return;
                     if (signal?.aborted) {
                         fail(createAbortError());
@@ -136,7 +136,7 @@ const getGLTFBuffersResources = (
                     resultContainer[bufferIndex] = new DataView(request);
                     checkLoadingStatus()
                 },
-                function (error) {
+                function (error: unknown) {
                     fail(error);
                 }
             );
@@ -185,7 +185,7 @@ export default getGLTFBuffersResources
  * [KO] 로드 실패 시 호출될 콜백 함수
  * [EN] Callback function invoked on load failure
  */
-const arrayBufferLoader = (gltfLoader: GLTFLoader, url: string, onSuccess, onError) => {
+const arrayBufferLoader = (gltfLoader: GLTFLoader, url: string, onSuccess: (data: ArrayBuffer) => void, onError: (error: unknown) => void) => {
     const {cache, pending} = gltfLoader.redGPUContext.resourceManager.gltfCacheManager.bufferCache;
 
     url = getAbsoluteURL(window.location.href, url)

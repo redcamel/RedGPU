@@ -55,7 +55,7 @@ class Sprite3D extends Mesh {
      * [KO] 지오메트리 또는 프리미티브 인스턴스 (생략 시 기본 `Plane` 사용)
      * [EN] Geometry or Primitive instance (defaults to `Plane` if omitted)
      */
-    constructor(redGPUContext: RedGPUContext, material?, geometry?: Geometry | Primitive,) {
+    constructor(redGPUContext: RedGPUContext, material?: any, geometry?: Geometry | Primitive,) {
         super(redGPUContext);
         this.#billboard = new Billboard3DController(this);
         this._geometry = geometry || new Plane(redGPUContext);

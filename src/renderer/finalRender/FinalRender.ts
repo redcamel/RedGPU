@@ -1,5 +1,6 @@
 import OrthographicCamera from "../../camera/camera/OrthographicCamera";
 import PerspectiveCamera from "../../camera/camera/PerspectiveCamera";
+import consoleAndThrowError from "../../utils/consoleAndThrowError";
 import RedGPUContext from "../../context/RedGPUContext";
 import View3D from "../../display/view/View3D";
 import GPU_BLEND_FACTOR from "../../gpuConst/GPU_BLEND_FACTOR";
@@ -72,43 +73,33 @@ export interface FinalRenderPassColorAttachment extends GPURenderPassColorAttach
  * @category Renderer
  */
 class FinalRender {
-    #vertexShader: GPUShaderModule = null
-    #vertexState: GPUVertexState = null
-    #fragmentShader: GPUShaderModule = null
-    #bindGroupLayout: GPUBindGroupLayout = null
+    #vertexState: GPUVertexState | null = null
+    #fragmentShader: GPUShaderModule | null = null
+    #bindGroupLayout: GPUBindGroupLayout | null = null
     #bindGroupCache: WeakMap<GPUTextureView, GPUBindGroup>[] = []
     #pipelines: Map<GPUTextureFormat, GPURenderPipeline[]> = new Map()
-    #sampler: Sampler = null
+    #sampler: Sampler | null = null
     #uniformBuffers: GPUBuffer[] = []
     #uniformDataList: Float32Array[] = []
     #prevUniformDataList: Float64Array[] = []
-    #offscreenUniformBuffer: GPUBuffer = null
-    #offscreenUniformData: Float32Array = null
-    #offscreenPrevUniformData: Float64Array = null
+    #offscreenUniformBuffer: GPUBuffer | null = null
+    #offscreenUniformData: Float32Array | null = null
+    #offscreenPrevUniformData: Float64Array | null = null
     #offscreenBindGroupCache: WeakMap<GPUTextureView, GPUBindGroup> = new WeakMap()
-    #lastUpdateMSAAID: string = null
+    #lastUpdateMSAAID: string | null = null
     #VERTEX_SHADER_INFO: any = null
     #FRAGMENT_SHADER_INFO: any = null
-    #colorAttachment: GPURenderPassColorAttachment = {
-        view: null,
-        clearValue: CLEAR_COLOR_TRANSPARENT,
-        loadOp: GPU_LOAD_OP.CLEAR,
-        storeOp: GPU_STORE_OP.STORE
-    }
-    #renderPassDescriptor: GPURenderPassDescriptor = {
-        colorAttachments: [
-            this.#colorAttachment
-        ],
-    }
-    #currentRedGPUContext: RedGPUContext = null
-    #currentRenderPassDescriptorList: GPURenderPassDescriptor[] = null
-    #currentTargetViewList: View3D[] = null
+    #colorAttachment: GPURenderPassColorAttachment | null = null
+    #renderPassDescriptor: GPURenderPassDescriptor | null = null
+    #currentRedGPUContext: RedGPUContext | null = null
+    #currentRenderPassDescriptorList: (GPURenderPassDescriptor | null)[] | null = null
+    #currentTargetViewList: View3D[] | null = null
     #currentCanvasW: number = 0
     #currentCanvasH: number = 0
     #currentDirtyMSAA: boolean = false
-    #currentTargetFormat: GPUTextureFormat = null
-    #currentOffscreenView: View3D = null
-    #currentOffscreenRenderPassDesc: GPURenderPassDescriptor = null
+    #currentTargetFormat: GPUTextureFormat = 'bgra8unorm'
+    #currentOffscreenView: View3D | null = null
+    #currentOffscreenRenderPassDesc: GPURenderPassDescriptor | null = null
     #currentRangeStart: number = 0
     #currentRangeEnd: number = 0
     #direct2DClearColor: GPUColorDict = {r: 0, g: 0, b: 0, a: 0}
@@ -146,7 +137,6 @@ class FinalRender {
         this.#offscreenPrevUniformData = null;
         this.#offscreenBindGroupCache = new WeakMap();
 
-        this.#vertexShader = null;
         this.#fragmentShader = null;
         this.#pipelines.clear();
         this.#vertexState = null;
@@ -156,7 +146,8 @@ class FinalRender {
         this.#lastUpdateMSAAID = null;
 
         this.#bindGroupCache = [];
-        this.#colorAttachment.view = null;
+        this.#colorAttachment = null;
+        this.#renderPassDescriptor = null;
         this.#currentRedGPUContext = null;
         this.#currentRenderPassDescriptorList = null;
         this.#currentTargetViewList = null;
@@ -179,7 +170,7 @@ class FinalRender {
      */
     render(
         redGPUContext: RedGPUContext,
-        viewList_renderPassDescriptorList: GPURenderPassDescriptor[],
+        viewList_renderPassDescriptorList: (GPURenderPassDescriptor | null)[],
         targetViewList?: View3D[]
     ): void {
         const {sizeManager, antialiasingManager, commandEncoderManager} = redGPUContext
@@ -229,8 +220,8 @@ class FinalRender {
 
                 if (isDirect) {
                     this.#srgbTextureViewDescriptor.format = srgbFormat
-                    this.#colorAttachment.view = swapchainTexture.createView(this.#srgbTextureViewDescriptor)
-                    this.#colorAttachment.loadOp = isFirstPass ? GPU_LOAD_OP.CLEAR : GPU_LOAD_OP.LOAD
+                    const colorAttachment = this.#ensureColorAttachment(swapchainTexture.createView(this.#srgbTextureViewDescriptor))
+                    colorAttachment.loadOp = isFirstPass ? GPU_LOAD_OP.CLEAR : GPU_LOAD_OP.LOAD
                     if (isFirstPass) {
                         const bgLinear = redGPUContext.backgroundColor.rgbNormalLinear
                         const bgA = redGPUContext.backgroundColor.rgbaNormal[3]
@@ -238,12 +229,14 @@ class FinalRender {
                         this.#direct2DClearColor.g = bgLinear[1] * bgA
                         this.#direct2DClearColor.b = bgLinear[2] * bgA
                         this.#direct2DClearColor.a = bgA
-                        this.#colorAttachment.clearValue = this.#direct2DClearColor
+                        colorAttachment.clearValue = this.#direct2DClearColor
                     }
-                    commandEncoderManager.addMainRenderPass(this.#renderPassDescriptor, this.#executeDirect2DOverlayPass)
+                    if (this.#renderPassDescriptor) {
+                        commandEncoderManager.addMainRenderPass(this.#renderPassDescriptor, this.#executeDirect2DOverlayPass)
+                    }
                 } else {
-                    this.#colorAttachment.view = swapchainTexture.createView(FINAL_RENDER_TEXTURE_VIEW_DESCRIPTOR)
-                    this.#colorAttachment.loadOp = isFirstPass ? GPU_LOAD_OP.CLEAR : GPU_LOAD_OP.LOAD
+                    const colorAttachment = this.#ensureColorAttachment(swapchainTexture.createView(FINAL_RENDER_TEXTURE_VIEW_DESCRIPTOR))
+                    colorAttachment.loadOp = isFirstPass ? GPU_LOAD_OP.CLEAR : GPU_LOAD_OP.LOAD
                     if (isFirstPass) {
                         const bgRGBA = redGPUContext.backgroundColor.rgbaNormal
                         const bgA = bgRGBA[3]
@@ -251,18 +244,22 @@ class FinalRender {
                         this.#direct2DClearColor.g = bgRGBA[1] * bgA
                         this.#direct2DClearColor.b = bgRGBA[2] * bgA
                         this.#direct2DClearColor.a = bgA
-                        this.#colorAttachment.clearValue = this.#direct2DClearColor
+                        colorAttachment.clearValue = this.#direct2DClearColor
                     } else {
-                        this.#colorAttachment.clearValue = CLEAR_COLOR_TRANSPARENT
+                        colorAttachment.clearValue = CLEAR_COLOR_TRANSPARENT
                     }
-                    commandEncoderManager.addMainRenderPass(this.#renderPassDescriptor, this.#executeRenderPass)
+                    if (this.#renderPassDescriptor) {
+                        commandEncoderManager.addMainRenderPass(this.#renderPassDescriptor, this.#executeRenderPass)
+                    }
                 }
                 isFirstPass = false
             }
         } finally {
-            this.#colorAttachment.view = null
-            this.#colorAttachment.loadOp = GPU_LOAD_OP.CLEAR
-            this.#colorAttachment.clearValue = CLEAR_COLOR_TRANSPARENT
+            if (this.#colorAttachment) {
+                this.#colorAttachment.view = redGPUContext.resourceManager.emptyBitmapTextureView
+                this.#colorAttachment.loadOp = GPU_LOAD_OP.CLEAR
+                this.#colorAttachment.clearValue = CLEAR_COLOR_TRANSPARENT
+            }
             this.#currentRedGPUContext = null
             this.#currentRenderPassDescriptorList = null
             this.#currentTargetViewList = null
@@ -290,9 +287,9 @@ class FinalRender {
         if (targetW === 0 || targetH === 0) return;
 
         const dirtyMSAA = this.#lastUpdateMSAAID !== msaaID;
-        this.#colorAttachment.view = renderTarget.renderAttachmentView;
-        this.#colorAttachment.loadOp = GPU_LOAD_OP.CLEAR;
-        this.#colorAttachment.clearValue = CLEAR_COLOR_TRANSPARENT;
+        const colorAttachment = this.#ensureColorAttachment(renderTarget.renderAttachmentView);
+        colorAttachment.loadOp = GPU_LOAD_OP.CLEAR;
+        colorAttachment.clearValue = CLEAR_COLOR_TRANSPARENT;
         this.#currentRedGPUContext = redGPUContext;
         this.#currentOffscreenView = view;
         this.#currentOffscreenRenderPassDesc = renderPassDescriptor;
@@ -301,9 +298,13 @@ class FinalRender {
         this.#currentDirtyMSAA = dirtyMSAA;
         this.#currentTargetFormat = renderTarget.format;
         try {
-            commandEncoderManager.addMainRenderPass(this.#renderPassDescriptor, this.#executeOffscreenRenderPass);
+            if (this.#renderPassDescriptor) {
+                commandEncoderManager.addMainRenderPass(this.#renderPassDescriptor, this.#executeOffscreenRenderPass);
+            }
         } finally {
-            this.#colorAttachment.view = null;
+            if (this.#colorAttachment) {
+                this.#colorAttachment.view = resourceManager.emptyBitmapTextureView;
+            }
             this.#currentRedGPUContext = null;
             this.#currentOffscreenView = null;
             this.#currentOffscreenRenderPassDesc = null;
@@ -323,6 +324,8 @@ class FinalRender {
     #executeRenderPass = (finalRenderPassEnc: GPURenderPassEncoder): void => {
         const redGPUContext = this.#currentRedGPUContext
         const viewList_renderPassDescriptorList = this.#currentRenderPassDescriptorList
+        const targetViewList = this.#currentTargetViewList
+        if (!redGPUContext || !viewList_renderPassDescriptorList || !targetViewList) return
         const canvasW = this.#currentCanvasW
         const canvasH = this.#currentCanvasH
         const dirtyMSAA = this.#currentDirtyMSAA
@@ -339,7 +342,7 @@ class FinalRender {
             redGPUContext,
             finalRenderPassEnc,
             viewList_renderPassDescriptorList,
-            this.#currentTargetViewList,
+            targetViewList,
             canvasW,
             canvasH,
             this.#currentTargetFormat,
@@ -350,6 +353,7 @@ class FinalRender {
 
     #executeDirect2DOverlayPass = (direct2DPassEnc: GPURenderPassEncoder): void => {
         const targetViews = this.#currentTargetViewList
+        if (!targetViews) return
         const canvasW = this.#currentCanvasW
         const canvasH = this.#currentCanvasH
         const start = this.#currentRangeStart
@@ -387,6 +391,7 @@ class FinalRender {
         const redGPUContext = this.#currentRedGPUContext;
         const targetView = this.#currentOffscreenView;
         const renderPassDesc = this.#currentOffscreenRenderPassDesc;
+        if (!redGPUContext || !targetView || !renderPassDesc) return;
         const targetW = this.#currentCanvasW;
         const targetH = this.#currentCanvasH;
         const dirtyMSAA = this.#currentDirtyMSAA;
@@ -401,7 +406,7 @@ class FinalRender {
             this.#pipelines.clear();
         }
 
-        const attachment = renderPassDesc.colorAttachments[0] as FinalRenderPassColorAttachment;
+        const attachment = (renderPassDesc.colorAttachments as FinalRenderPassColorAttachment[])[0];
         const gpuTextureView = (attachment?.postEffectView || attachment?.pickingView || attachment?.resolveTarget || attachment?.view) as GPUTextureView;
         if (!gpuTextureView) return;
         const hasPostEffectView = Boolean(attachment?.postEffectView) && !attachment?.pickingView;
@@ -413,18 +418,22 @@ class FinalRender {
 
         let bindGroup = this.#offscreenBindGroupCache.get(gpuTextureView);
         if (!bindGroup) {
+            const layout = this.#bindGroupLayout;
+            const sampler = this.#sampler;
+            const offscreenUniformBuffer = this.#offscreenUniformBuffer;
+            if (!layout || !sampler || !offscreenUniformBuffer) return;
             bindGroup = redGPUContext.gpuDevice.createBindGroup({
-                layout: this.#bindGroupLayout,
+                layout,
                 label: 'FINAL_RENDER_OFFSCREEN_BIND_GROUP_DESCRIPTOR',
                 entries: [
-                    {binding: 0, resource: this.#sampler.gpuSampler},
+                    {binding: 0, resource: sampler.gpuSampler},
                     {binding: 1, resource: gpuTextureView},
                     {
                         binding: 2,
                         resource: {
-                            buffer: this.#offscreenUniformBuffer,
+                            buffer: offscreenUniformBuffer,
                             offset: 0,
-                            size: this.#offscreenUniformBuffer.size,
+                            size: offscreenUniformBuffer.size,
                         },
                     },
                 ],
@@ -435,10 +444,27 @@ class FinalRender {
         finalRenderPassEnc.draw(6, 1, 0, 0);
     }
 
+    #ensureColorAttachment(view: GPUTextureView): GPURenderPassColorAttachment {
+        if (!this.#colorAttachment) {
+            this.#colorAttachment = {
+                view,
+                clearValue: CLEAR_COLOR_TRANSPARENT,
+                loadOp: GPU_LOAD_OP.CLEAR,
+                storeOp: GPU_STORE_OP.STORE
+            };
+            this.#renderPassDescriptor = {
+                colorAttachments: [this.#colorAttachment]
+            };
+        } else {
+            this.#colorAttachment.view = view;
+        }
+        return this.#colorAttachment;
+    }
+
     #renderViewList(
         redGPUContext: RedGPUContext,
         finalRenderPassEnc: GPURenderPassEncoder,
-        viewList_renderPassDescriptorList: GPURenderPassDescriptor[],
+        viewList_renderPassDescriptorList: (GPURenderPassDescriptor | null)[],
         viewList: View3D[],
         canvasW: number,
         canvasH: number,
@@ -448,11 +474,12 @@ class FinalRender {
     ) {
         if (rangeEnd <= rangeStart) return
 
-        let currentPipeline: GPURenderPipeline = null
+        let currentPipeline: GPURenderPipeline | null = null
 
         for (let index = rangeStart; index < rangeEnd; index++) {
             const renderPassDesc = viewList_renderPassDescriptorList[index]
-            const attachment = renderPassDesc.colorAttachments[0] as FinalRenderPassColorAttachment
+            if (!renderPassDesc) continue
+            const attachment = (renderPassDesc.colorAttachments as FinalRenderPassColorAttachment[])[0]
             const gpuTextureView = (attachment?.postEffectView || attachment?.pickingView || attachment?.resolveTarget || attachment?.view) as GPUTextureView
             const hasPostEffectView = Boolean(attachment?.postEffectView) && !attachment?.pickingView
             const targetView = viewList[index]
@@ -599,12 +626,15 @@ class FinalRender {
         }
         let bindGroup = cache.get(gpuTextureView)
         if (!bindGroup) {
+            const layout = this.#bindGroupLayout
+            const sampler = this.#sampler
+            if (!layout || !sampler) consoleAndThrowError('FinalRender GPU details are not initialized.')
             const uniformBuffer = this.#uniformBuffers[index]
             bindGroup = redGPUContext.gpuDevice.createBindGroup({
-                layout: this.#bindGroupLayout,
+                layout,
                 label: 'FINAL_RENDER_BIND_GROUP_DESCRIPTOR',
                 entries: [
-                    {binding: 0, resource: this.#sampler.gpuSampler},
+                    {binding: 0, resource: sampler.gpuSampler},
                     {binding: 1, resource: gpuTextureView},
                     {
                         binding: 2,
@@ -625,8 +655,9 @@ class FinalRender {
         const {resourceManager} = redGPUContext
         this.#VERTEX_SHADER_INFO = resourceManager.wgslParser.parse('FINAL_RENDER_VERTEX', vertexModuleSource)
         this.#FRAGMENT_SHADER_INFO = resourceManager.wgslParser.parse('FINAL_RENDER_FRAGMENT', fragmentModuleSource)
-        this.#vertexShader = resourceManager.createGPUShaderModule('VERTEX_MODULE_FINAL_RENDER', {code: vertexModuleSource})
-        this.#vertexState = {module: this.#vertexShader, entryPoint: 'main'}
+        const vertexShader = resourceManager.createGPUShaderModule('VERTEX_MODULE_FINAL_RENDER', {code: vertexModuleSource})
+        if (!vertexShader) consoleAndThrowError('Failed to create FinalRender vertex shader module.')
+        this.#vertexState = {module: vertexShader, entryPoint: 'main'}
         this.#fragmentShader = resourceManager.createGPUShaderModule('FRAGMENT_MODULE_FINAL_RENDER', {code: fragmentModuleSource})
         this.#bindGroupLayout = resourceManager.createBindGroupLayout(
             'FINAL_RENDER_BIND_GROUP_LAYOUT',
@@ -735,6 +766,9 @@ class FinalRender {
         const pipelineKey = isOpaque ? aaMode : aaMode + AA_MODE_COUNT;
 
         const prev = this.#offscreenPrevUniformData;
+        const f32 = this.#offscreenUniformData;
+        const offscreenUniformBuffer = this.#offscreenUniformBuffer;
+        if (!prev || !f32 || !offscreenUniformBuffer) return pipelineKey;
         if (
             prev[0] === ndcScaleX && prev[1] === ndcScaleY && prev[2] === ndcOffsetX && prev[3] === ndcOffsetY &&
             prev[4] === outR && prev[5] === outG && prev[6] === outB && prev[7] === outA &&
@@ -756,7 +790,6 @@ class FinalRender {
         prev[10] = edgeThreshold;
         prev[11] = edgeThresholdMin;
 
-        const f32 = this.#offscreenUniformData;
         f32[0] = ndcScaleX;
         f32[1] = ndcScaleY;
         f32[2] = ndcOffsetX;
@@ -770,7 +803,7 @@ class FinalRender {
         f32[10] = edgeThreshold;
         f32[11] = edgeThresholdMin;
 
-        gpuDevice.queue.writeBuffer(this.#offscreenUniformBuffer, 0, f32 as BufferSource);
+        gpuDevice.queue.writeBuffer(offscreenUniformBuffer, 0, f32 as BufferSource);
         return pipelineKey;
     }
 
@@ -811,12 +844,15 @@ class FinalRender {
                         }
                     }
                 }
+            const vertexState = this.#vertexState
+            const fragmentShader = this.#fragmentShader
+            if (!vertexState || !fragmentShader) consoleAndThrowError('FinalRender shaders are not initialized.')
             const pipelineDesc: GPURenderPipelineDescriptor = {
                 label: `PIPELINE_DESCRIPTOR_FINAL_RENDER_${entryPoint}_${isOpaque ? 'OPAQUE' : 'BLEND'}_${targetFormat}`,
                 layout: pipelineLayout,
-                vertex: this.#vertexState,
+                vertex: vertexState,
                 fragment: {
-                    module: this.#fragmentShader,
+                    module: fragmentShader,
                     entryPoint,
                     targets: [targetState]
                 }

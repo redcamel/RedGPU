@@ -423,9 +423,8 @@ class SimpleCharacterController extends RedGPUObject {
         const hasCamera = !!(actualCamera && actualCamera.viewMatrix);
 
         let cameraYawDeg = 0;
-        let viewMatrix: mat4 | null = null;
-        if (hasCamera) {
-            viewMatrix = actualCamera.viewMatrix;
+        const viewMatrix: mat4 | null = hasCamera ? actualCamera.viewMatrix : null;
+        if (viewMatrix) {
 
             let camForwardX = -viewMatrix[2];
             let camForwardZ = -viewMatrix[10];

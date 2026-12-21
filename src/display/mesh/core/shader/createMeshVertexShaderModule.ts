@@ -26,7 +26,7 @@ const determineShaderConfig = (mesh: Mesh) => {
         };
     }
 
-    const vertexIsPBR = geometry.vertexBuffer.interleavedStruct.label === 'PBR';
+    const vertexIsPBR = geometry?.vertexBuffer.interleavedStruct.label === 'PBR';
     const materialIsPBR = material instanceof PBRMaterial;
 
     const isPBR = vertexIsPBR && materialIsPBR;
@@ -99,33 +99,21 @@ const determineShaderConfig = (mesh: Mesh) => {
 const createMeshVertexShaderModule = (mesh: Mesh): GPUShaderModule => {
     const {material} = mesh;
     let shaderModule: GPUShaderModule;
-    let type = 'basic'
     if (material instanceof PBRMaterial && mesh.animationInfo?.skinInfo) {
-        type = 'skin'
+        shaderModule = createMeshVertexShaderModulePBRSkin(
+            NAME_SHADER_PBR_SKIN,
+            mesh
+        );
     } else if (mesh.createCustomMeshVertexShaderModule) {
-        type = 'custom'
-
-    }
-    switch (type) {
-        case 'basic': {
-            const config = determineShaderConfig(mesh);
-            shaderModule = mesh.createMeshVertexShaderModuleBASIC(
-                config.name,
-                config.shaderInfo,
-                config.uniformStruct,
-                config.source
-            );
-            break
-        }
-        case 'skin':
-            shaderModule = createMeshVertexShaderModulePBRSkin(
-                NAME_SHADER_PBR_SKIN,
-                mesh
-            );
-            break;
-        case 'custom':
-            shaderModule = mesh.createCustomMeshVertexShaderModule();
-            break
+        shaderModule = mesh.createCustomMeshVertexShaderModule();
+    } else {
+        const config = determineShaderConfig(mesh);
+        shaderModule = mesh.createMeshVertexShaderModuleBASIC(
+            config.name,
+            config.shaderInfo,
+            config.uniformStruct,
+            config.source
+        );
     }
 
     mesh.currentShaderModuleName = shaderModule.label;

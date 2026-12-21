@@ -15,10 +15,11 @@ import PBRMaterial from "../../../../../material/pbrMaterial/PBRMaterial";
  * [EN] `KHR_texture_transform` extension data object
  * @category GLTF
  */
-const parse_KHR_texture_transform = (currentMaterial: PBRMaterial, targetTextureKey, KHR_texture_transform) => {
-    currentMaterial[`${targetTextureKey}_KHR_texture_transform_offset`] = KHR_texture_transform.offset || [0, 0]
-    currentMaterial[`${targetTextureKey}_KHR_texture_transform_scale`] = KHR_texture_transform.scale || [1, 1]
-    currentMaterial[`${targetTextureKey}_KHR_texture_transform_rotation`] = KHR_texture_transform.rotation || 0
-    currentMaterial[`use_${targetTextureKey}_KHR_texture_transform`] = true
+const parse_KHR_texture_transform = (currentMaterial: PBRMaterial, targetTextureKey: string, KHR_texture_transform: any) => {
+    const materialRecord = currentMaterial as Record<string, any>;
+    materialRecord[`${targetTextureKey}_KHR_texture_transform_offset`] = KHR_texture_transform.offset || [0, 0]
+    materialRecord[`${targetTextureKey}_KHR_texture_transform_scale`] = KHR_texture_transform.scale || [1, 1]
+    materialRecord[`${targetTextureKey}_KHR_texture_transform_rotation`] = KHR_texture_transform.rotation || 0
+    materialRecord[`use_${targetTextureKey}_KHR_texture_transform`] = true
 }
 export default parse_KHR_texture_transform

@@ -1,4 +1,5 @@
 import PBRMaterial from "../../../../../material/pbrMaterial/PBRMaterial";
+import GLTFLoader from "../../../GLTFLoader";
 import parseMaterialTexture from "../parseMaterialTexture";
 
 /**
@@ -16,7 +17,7 @@ import parseMaterialTexture from "../parseMaterialTexture";
  * [EN] GLTFLoader instance for loading textures
  * @category GLTF
  */
-const parse_KHR_materials_volume = (currentMaterial: PBRMaterial, KHR_materials_volume, gltfLoader) => {
+const parse_KHR_materials_volume = (currentMaterial: PBRMaterial, KHR_materials_volume: any, gltfLoader: GLTFLoader) => {
     currentMaterial.useKHR_materials_volume = true
     currentMaterial.KHR_thicknessFactor = KHR_materials_volume.thicknessFactor || 1.0
     currentMaterial.KHR_attenuationDistance = KHR_materials_volume.attenuationDistance || 1.0

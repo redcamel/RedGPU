@@ -72,6 +72,7 @@ const parseSkin_GLTF = (
         parsedSkinInfo.skeletonMesh = parseContext.nodeObjectMap.get(skeleton) ?? null;
     }
     const accessorGlTfId = skin.inverseBindMatrices;
+    if (accessorGlTfId === undefined) return;
     const accessorInfo = new AccessorInfo_GLTF(gltfLoader, scenesData, accessorGlTfId);
     const {
         accessor,
@@ -91,7 +92,7 @@ const parseSkin_GLTF = (
         const packedByteStride = 16 * componentType_BYTES_PER_ELEMENT;
         const byteStride = bufferViewByteStride || packedByteStride;
 
-        if (!tryCopyAlignedFloat32(bufferURIDataView, baseByteOffset, byteStride, packedByteStride, componentType, count * 16, flatMatrices)) {
+        if (bufferURIDataView && !tryCopyAlignedFloat32(bufferURIDataView, baseByteOffset, byteStride, packedByteStride, componentType, count * 16, flatMatrices)) {
             let byteOffset = baseByteOffset;
             let outIdx = 0;
             for (let m = 0; m < count; m++) {

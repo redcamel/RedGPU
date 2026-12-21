@@ -45,14 +45,14 @@ class GlobalStorageBufferManager extends RedGPUObject {
     #label: string;
 
     #gpuBuffer: GPUBuffer;
-    #cpuData: ArrayBuffer;
-    #floatView: Float32Array;
-    #uintView: Uint32Array;
+    #cpuData: ArrayBuffer | null;
+    #floatView: Float32Array | null;
+    #uintView: Uint32Array | null;
 
     #freeIndices: number[] = [];
     #nextIndex = 0;
     #totalSlotCount: number;
-    #safeMaxBufferSize: number;
+    #safeMaxBufferSize: number = 0;
 
     #dirtyMin = Infinity;
     #dirtyMax = -Infinity;
@@ -90,7 +90,11 @@ class GlobalStorageBufferManager extends RedGPUObject {
         this.#totalSlotCount = initialSlotCount;
         this.#label = label;
 
-        this.#initializeManager();
+        const {gpuBuffer, cpuData, floatView, uintView} = this.#initializeManager();
+        this.#gpuBuffer = gpuBuffer;
+        this.#cpuData = cpuData;
+        this.#floatView = floatView;
+        this.#uintView = uintView;
     }
 
     /**
@@ -150,6 +154,9 @@ class GlobalStorageBufferManager extends RedGPUObject {
      * [EN] CPU mirror `ArrayBuffer`
      */
     get cpuData(): ArrayBuffer {
+        if (!this.#cpuData) {
+            throw new Error(`[GlobalStorageBufferManager - ${this.#label}] has been destroyed.`);
+        }
         return this.#cpuData;
     }
 
@@ -222,7 +229,7 @@ class GlobalStorageBufferManager extends RedGPUObject {
         this.#cpuData = null;
         this.#floatView = null;
         this.#uintView = null;
-        this.#freeIndices = null;
+        this.#freeIndices.length = 0;
     }
 
     /**
@@ -317,6 +324,7 @@ class GlobalStorageBufferManager extends RedGPUObject {
             throw new Error(`[GlobalStorageBufferManager - ${this.#label}] 입력 데이터의 크기(${data.length} floats, offset: ${floatOffsetInsideElement})가 할당된 단일 슬롯 수용량(${maxFloatCount} floats)을 초과했습니다.`);
         }
 
+        if (!this.#floatView) return;
         const baseFloatOffset = (index * this.#elementSize) / 4 + floatOffsetInsideElement;
         this.#floatView.set(data, baseFloatOffset);
 
@@ -347,6 +355,7 @@ class GlobalStorageBufferManager extends RedGPUObject {
             throw new Error(`[GlobalStorageBufferManager - ${this.#label}] 입력 데이터의 크기(${data.length} uints, offset: ${uintOffsetInsideElement})가 할당된 단일 슬롯 수용량(${maxUintCount} uints)을 초과했습니다.`);
         }
 
+        if (!this.#uintView) return;
         const baseUintOffset = (index * this.#elementSize) / 4 + uintOffsetInsideElement;
         this.#uintView.set(data, baseUintOffset);
 
@@ -359,7 +368,7 @@ class GlobalStorageBufferManager extends RedGPUObject {
      * [EN] Uploads only the dirty slot range to the GPU buffer and resets the dirty state.
      */
     flush(): void {
-        if (this.#dirtyMax >= this.#dirtyMin) {
+        if (this.#dirtyMax >= this.#dirtyMin && this.#cpuData) {
             const startByte = this.#dirtyMin * this.#elementSize;
             const endByte = (this.#dirtyMax + 1) * this.#elementSize;
             const uploadSize = endByte - startByte;
@@ -377,29 +386,30 @@ class GlobalStorageBufferManager extends RedGPUObject {
         }
     }
 
-    #initializeManager(): void {
+    #initializeManager() {
         const limits = this.redGPUContext.detector.activeLimits;
         this.#safeMaxBufferSize = Math.min(limits.maxStorageBufferBindingSize, 134217728);
 
-        this.#allocateBuffer();
+        return this.#allocateBuffer();
     }
 
-    #allocateBuffer(): void {
+    #allocateBuffer() {
         const byteSize = this.#totalSlotCount * this.#elementSize;
 
         if (byteSize > this.#safeMaxBufferSize) {
             throw new Error(`[GlobalStorageBufferManager - ${this.#label}] Buffer 용량이 초과되었습니다. RedGPU는 안전을 위해 최대 128MB까지만 허용합니다.`);
         }
 
-        this.#gpuBuffer = this.gpuDevice.createBuffer({
+        const gpuBuffer = this.gpuDevice.createBuffer({
             label: this.#label,
             size: byteSize,
             usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC
         });
 
-        this.#cpuData = new ArrayBuffer(byteSize);
-        this.#floatView = new Float32Array(this.#cpuData);
-        this.#uintView = new Uint32Array(this.#cpuData);
+        const cpuData = new ArrayBuffer(byteSize);
+        const floatView = new Float32Array(cpuData);
+        const uintView = new Uint32Array(cpuData);
+        return {gpuBuffer, cpuData, floatView, uintView};
     }
 
     #resizeBuffer(newSlotCount: number): void {
@@ -422,7 +432,9 @@ class GlobalStorageBufferManager extends RedGPUObject {
         const newCpuData = new ArrayBuffer(newByteSize);
         const newFloatView = new Float32Array(newCpuData);
 
-        newFloatView.set(this.#floatView);
+        if (this.#floatView) {
+            newFloatView.set(this.#floatView);
+        }
 
         this.commandEncoderManager.submitImmediateSync(
             `GlobalStorageBufferManager_ResizeCopy_${this.#label}`,

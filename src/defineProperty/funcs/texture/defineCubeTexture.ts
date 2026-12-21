@@ -20,7 +20,7 @@ export interface DefineCubeTextureInfo {
 
 function createSetter(propertyKey: string, symbol: symbol) {
     const useKey = `use${propertyKey.charAt(0).toUpperCase()}${propertyKey.substring(1)}`;
-    return function (texture: CubeTexture | DirectCubeTexture) {
+    return function (this: any, texture: CubeTexture | DirectCubeTexture) {
         const prevTexture: CubeTexture | DirectCubeTexture = this[symbol];
         this[symbol] = texture;
         this.updateTexture(prevTexture, texture);
@@ -37,7 +37,7 @@ function defineCubeTexture_func(propertyInfo: DefineCubeTextureInfo) {
     const {key} = propertyInfo;
     const symbol = Symbol(key);
     return {
-        get: function (): CubeTexture | DirectCubeTexture {
+        get: function (this: any): CubeTexture | DirectCubeTexture {
             return this[symbol];
         },
         set: createSetter(key, symbol),

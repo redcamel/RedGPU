@@ -63,12 +63,12 @@ class VertexGPURenderInfo {
      * [KO] 그림자 렌더 파이프라인
      * [EN] Shadow render pipeline
      */
-    shadowPipeline: GPURenderPipeline;
+    shadowPipeline: GPURenderPipeline | null;
     /**
      * [KO] 피킹 렌더 파이프라인
      * [EN] Picking render pipeline
      */
-    pickingPipeline: GPURenderPipeline;
+    pickingPipeline: GPURenderPipeline | null;
 
     /**
      * [KO] VertexGPURenderInfo 인스턴스를 생성합니다.
@@ -106,27 +106,27 @@ class VertexGPURenderInfo {
      * [EN] Picking render pipeline (optional)
      */
     constructor(
-        vertexShaderModule: GPUShaderModule,
-        vertexShaderSourceVariant: ShaderVariantGenerator,
-        vertexShaderVariantConditionalBlocks: string[],
+        vertexShaderModule: GPUShaderModule | null,
+        vertexShaderSourceVariant: ShaderVariantGenerator | null,
+        vertexShaderVariantConditionalBlocks: string[] | null,
         vertexUniformInfo: any,
-        vertexBindGroupLayout: GPUBindGroupLayout,
-        vertexUniformBuffer: UniformBuffer | StorageBuffer,
-        vertexUniformBindGroup: GPUBindGroup,
-        pipeline: GPURenderPipeline,
-        shadowPipeline?: GPURenderPipeline,
-        pickingPipeline?: GPURenderPipeline,
+        vertexBindGroupLayout: GPUBindGroupLayout | null,
+        vertexUniformBuffer: UniformBuffer | StorageBuffer | null,
+        vertexUniformBindGroup: GPUBindGroup | null,
+        pipeline: GPURenderPipeline | null,
+        shadowPipeline?: GPURenderPipeline | null,
+        pickingPipeline?: GPURenderPipeline | null,
     ) {
-        this.vertexShaderModule = vertexShaderModule;
-        this.vertexShaderSourceVariant = vertexShaderSourceVariant;
-        this.vertexShaderVariantConditionalBlocks = vertexShaderVariantConditionalBlocks;
+        this.vertexShaderModule = vertexShaderModule as GPUShaderModule;
+        this.vertexShaderSourceVariant = vertexShaderSourceVariant as ShaderVariantGenerator;
+        this.vertexShaderVariantConditionalBlocks = vertexShaderVariantConditionalBlocks as string[];
         this.vertexUniformInfo = vertexUniformInfo;
-        this.vertexBindGroupLayout = vertexBindGroupLayout;
-        this.vertexUniformBindGroup = vertexUniformBindGroup;
-        this.vertexUniformBuffer = vertexUniformBuffer;
-        this.pipeline = pipeline;
-        this.shadowPipeline = shadowPipeline;
-        this.pickingPipeline = pickingPipeline;
+        this.vertexBindGroupLayout = vertexBindGroupLayout as GPUBindGroupLayout;
+        this.vertexUniformBindGroup = vertexUniformBindGroup as GPUBindGroup;
+        this.vertexUniformBuffer = vertexUniformBuffer as UniformBuffer | StorageBuffer;
+        this.pipeline = pipeline as GPURenderPipeline;
+        this.shadowPipeline = shadowPipeline ?? null;
+        this.pickingPipeline = pickingPipeline ?? null;
     }
 }
 

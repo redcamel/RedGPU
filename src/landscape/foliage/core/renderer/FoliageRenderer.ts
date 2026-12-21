@@ -438,6 +438,7 @@ class FoliageRenderer extends AScatterRenderer<FoliageMainBundleCacheEntry> {
         this.#resetBoundState();
 
         const {megaBuffer} = this.#validTypesShadow[0].type;
+        if (!megaBuffer) return null;
         const {maxRenderUnits, instanceCapacity} = megaBuffer;
 
         const cascadeIndirectOffset = currentCascade * maxRenderUnits * 20;

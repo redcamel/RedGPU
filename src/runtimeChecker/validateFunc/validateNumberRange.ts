@@ -26,7 +26,7 @@ import consoleAndThrowError from "../../utils/consoleAndThrowError";
  * [EN] Throws Error if any argument is not a number or NaN, or the value is out of range
  * @category Validation
  */
-const validateNumberRange = (value: number, minRange: number = -Number.MAX_VALUE, maxRange: number = Number.MAX_VALUE): boolean => {
+const validateNumberRange = (value: unknown, minRange: number = -Number.MAX_VALUE, maxRange: number = Number.MAX_VALUE): value is number => {
     if (typeof value !== 'number' || Number.isNaN(value)) consoleAndThrowError('Only numbers allowed.');
     if (typeof minRange !== 'number' || Number.isNaN(minRange)) consoleAndThrowError('Only numbers allowed.');
     if (typeof maxRange !== 'number' || Number.isNaN(maxRange)) consoleAndThrowError('Only numbers allowed.');

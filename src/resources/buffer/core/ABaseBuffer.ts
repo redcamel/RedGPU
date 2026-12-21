@@ -19,8 +19,9 @@ export const GPU_BUFFER_CACHE_KEY = Symbol('gpuBufferCacheKey');
  * @category Buffer
  */
 abstract class ABaseBuffer extends ManagementResourceBase {
-    [GPU_BUFFER_SYMBOL]: GPUBuffer
-    [GPU_BUFFER_CACHE_KEY]: string
+    [GPU_BUFFER_SYMBOL]: GPUBuffer | null = null;
+    [GPU_BUFFER_DATA_SYMBOL]: { byteLength: number } | null = null;
+    [GPU_BUFFER_CACHE_KEY]: string = ''
     readonly #usage: GPUBufferUsageFlags
 
     /**
@@ -67,7 +68,7 @@ abstract class ABaseBuffer extends ManagementResourceBase {
      * [EN] GPUBuffer object
      */
     get gpuBuffer(): GPUBuffer {
-        return this[GPU_BUFFER_SYMBOL];
+        return this[GPU_BUFFER_SYMBOL] as GPUBuffer;
     }
 
     /**

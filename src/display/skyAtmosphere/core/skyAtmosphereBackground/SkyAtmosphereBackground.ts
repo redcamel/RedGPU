@@ -19,14 +19,14 @@ import RedGPUObject from "../../../../base/RedGPUObject";
  * @category SkyAtmosphere
  */
 class SkyAtmosphereBackground extends RedGPUObject {
-    #backgroundBindGroupLayout: GPUBindGroupLayout;
+    #backgroundBindGroupLayout: GPUBindGroupLayout | null;
 
-    #backgroundBindGroup: GPUBindGroup;
-    #backgroundPipeline: GPURenderPipeline;
-    #singleBundleArray: [GPURenderBundle] = [null];
+    #backgroundBindGroup: GPUBindGroup | null = null;
+    #backgroundPipeline: GPURenderPipeline | null = null;
+    #singleBundleArray: GPURenderBundle[] = [];
 
-    #prevBackgroundSystemUniformBindGroup: GPUBindGroup;
-    #lastUpdateMSAAID: string;
+    #prevBackgroundSystemUniformBindGroup: GPUBindGroup | null = null;
+    #lastUpdateMSAAID: string = '';
 
     /**
      * [KO] SkyAtmosphereBackground 인스턴스를 생성합니다.
@@ -81,6 +81,7 @@ class SkyAtmosphereBackground extends RedGPUObject {
         const {gpuDevice, antialiasingManager} = this;
         const {useMSAA, msaaID} = antialiasingManager;
 
+        if (!this.#backgroundBindGroupLayout) return;
         const isDirtyMSAA = this.#lastUpdateMSAAID !== msaaID;
         if (!this.#backgroundPipeline || isDirtyMSAA || this.#prevBackgroundSystemUniformBindGroup !== view.systemUniform_Vertex_UniformBindGroup) {
             if (!this.#backgroundPipeline || isDirtyMSAA) {
@@ -107,6 +108,7 @@ class SkyAtmosphereBackground extends RedGPUObject {
                 label: 'SKY_ATMOSPHERE_BACKGROUND_BUNDLE_ENCODER'
             });
 
+            if (!this.#backgroundPipeline) return;
             bundleEncoder.setPipeline(this.#backgroundPipeline);
             bundleEncoder.setBindGroup(0, view.systemUniform_Vertex_UniformBindGroup);
             bundleEncoder.setBindGroup(1, this.#backgroundBindGroup);
@@ -115,7 +117,9 @@ class SkyAtmosphereBackground extends RedGPUObject {
             this.#singleBundleArray[0] = bundleEncoder.finish({label: 'SKY_ATMOSPHERE_BACKGROUND_BUNDLE'});
         }
 
-        currentRenderPassEncoder.executeBundles(this.#singleBundleArray);
+        if (currentRenderPassEncoder && this.#singleBundleArray.length > 0) {
+            currentRenderPassEncoder.executeBundles(this.#singleBundleArray);
+        }
     }
 
     /**
@@ -123,7 +127,7 @@ class SkyAtmosphereBackground extends RedGPUObject {
      * [EN] Releases the background renderer and internal pipeline resource references.
      */
     destroy(): void {
-        this.#singleBundleArray[0] = null;
+        this.#singleBundleArray.length = 0;
         this.#backgroundBindGroup = null;
         this.#backgroundPipeline = null;
         this.#prevBackgroundSystemUniformBindGroup = null;
@@ -131,6 +135,7 @@ class SkyAtmosphereBackground extends RedGPUObject {
     }
 
     #updateBackgroundPipeline(useMSAA: boolean) {
+        if (!this.#backgroundBindGroupLayout) return;
         const {gpuDevice, resourceManager} = this;
         const vertexModule = resourceManager.createGPUShaderModule('SkyAtmosphere_Background_Vertex_ShaderModule', {code: backgroundVertexShaderCode_wgsl});
         const fragmentModule = resourceManager.createGPUShaderModule('SkyAtmosphere_Background_Fragment_ShaderModule', {code: backgroundFragmentShaderCode_wgsl});

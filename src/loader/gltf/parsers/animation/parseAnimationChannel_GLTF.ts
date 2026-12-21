@@ -61,9 +61,9 @@ const parseAnimationChannel_GLTF = (
     parseContext?: GLTFParseContext
 ) => {
     let tMesh: Mesh;
-    let aniTrack: AniTrack_GLTF;
+    let aniTrack: AniTrack_GLTF | null = null;
     const {nodes: NODES} = gltfData
-    const targetMeshes = [];
+    const targetMeshes: Mesh[] = [];
     const {sampler: channelSamplerGlTfId, target: channelTarget} = animationChannel
     const tSampler = animationSamplers[channelSamplerGlTfId];
     let {node: channelTargetDataNodeGlTfId, path: channelTargetDataPath} = channelTarget
@@ -86,7 +86,7 @@ const parseAnimationChannel_GLTF = (
                 'pointer',
                 getOrCreateAnimationData(gltfLoader, gltfData, tSampler.input, animationDataCache),
                 getOrCreateAnimationData(gltfLoader, gltfData, tSampler.output, animationDataCache),
-                tSampler.interpolation,
+                tSampler.interpolation ?? 'LINEAR',
                 gltfLoader.resultMesh,
                 targetMeshes,
                 binding
@@ -98,12 +98,13 @@ const parseAnimationChannel_GLTF = (
             return;
         }
     }
-    if (channelTargetDataNodeGlTfId === undefined) return;
+    if (channelTargetDataNodeGlTfId === undefined || !NODES) return;
     const tNode = NODES[channelTargetDataNodeGlTfId];
     if (!tNode) return;
     if ('mesh' in tNode) {
-        tMesh = parseContext?.nodeObjectMap.get(channelTargetDataNodeGlTfId);
-        if (!tMesh) return;
+        const foundMesh = parseContext?.nodeObjectMap.get(channelTargetDataNodeGlTfId);
+        if (!foundMesh) return;
+        tMesh = foundMesh;
         const nodeMeshes = parseContext?.nodeMeshesMap.get(channelTargetDataNodeGlTfId);
         if (nodeMeshes) {
             let i = nodeMeshes.length;
@@ -127,7 +128,7 @@ const parseAnimationChannel_GLTF = (
             channelTargetDataPath,
             getOrCreateAnimationData(gltfLoader, gltfData, tSampler.input, animationDataCache),
             getOrCreateAnimationData(gltfLoader, gltfData, tSampler.output, animationDataCache),
-            tSampler.interpolation,
+            tSampler.interpolation ?? 'LINEAR',
             tMesh,
             targetMeshes
         )

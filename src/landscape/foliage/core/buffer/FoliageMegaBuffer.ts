@@ -346,6 +346,7 @@ class FoliageMegaBuffer extends AScatterMegaBuffer {
         const {gpuDevice} = this;
         const {buffer, byteOffset} = gf32;
         const globalUniformBytes = this.#globalUniformBytes;
+        if (!this.#unifiedGlobalUniformGPUBuffer) return;
         gpuDevice.queue.writeBuffer(
             this.#unifiedGlobalUniformGPUBuffer,
             0,
@@ -644,8 +645,8 @@ class FoliageMegaBuffer extends AScatterMegaBuffer {
             );
         }
 
-        this.culledGPUBuffer.destroy();
-        this.#shadowCulledGPUBuffer.destroy();
+        this.culledGPUBuffer?.destroy();
+        this.#shadowCulledGPUBuffer?.destroy();
 
         this.culledGPUBuffer = gpuDevice.createBuffer({
             label: 'FoliageMegaBuffer_Culled_Main',
@@ -668,10 +669,10 @@ class FoliageMegaBuffer extends AScatterMegaBuffer {
      */
     onDestroy(): void {
         this.invalidateUnifiedCullingBindGroup();
-        this.#shadowCulledGPUBuffer.destroy();
-        this.#shadowIndirectGPUBuffer.destroy();
-        this.#unifiedGlobalUniformGPUBuffer.destroy();
-        this.#shadowIndirectResetTemplateGPUBuffer.destroy();
+        this.#shadowCulledGPUBuffer?.destroy();
+        this.#shadowIndirectGPUBuffer?.destroy();
+        this.#unifiedGlobalUniformGPUBuffer?.destroy();
+        this.#shadowIndirectResetTemplateGPUBuffer?.destroy();
 
         this.#shadowCulledGPUBuffer = null;
         this.#shadowIndirectGPUBuffer = null;
@@ -693,6 +694,7 @@ class FoliageMegaBuffer extends AScatterMegaBuffer {
     override onResetMultiIndirectCommands(commandEncoder: GPUCommandEncoder | null): void {
         const targetGPUBuffer = this.#shadowIndirectGPUBuffer;
         const templateGPUBuffer = this.#shadowIndirectResetTemplateGPUBuffer;
+        if (!targetGPUBuffer || !templateGPUBuffer) return;
 
         const indirectStrideBytes = DRAW_INDEXED_INDIRECT_ARGS_COUNT * Uint32Array.BYTES_PER_ELEMENT;
         const byteSize = Math.min(

@@ -53,16 +53,16 @@ interface CachedUniformMember {
  */
 class SkyAtmosphere extends RedGPUObject {
 
-    #transmittanceGenerator: TransmittanceGenerator;
-    #multiScatteringGenerator: MultiScatteringGenerator;
-    #skyViewGenerator: SkyViewGenerator;
-    #aerialPerspectiveGenerator: AerialPerspectiveGenerator;
-    #sampler: Sampler;
-    #sharedUniformBuffer: UniformBuffer;
-    #skyLight: SkyLight;
+    #transmittanceGenerator: TransmittanceGenerator | null;
+    #multiScatteringGenerator: MultiScatteringGenerator | null;
+    #skyViewGenerator: SkyViewGenerator | null;
+    #aerialPerspectiveGenerator: AerialPerspectiveGenerator | null;
+    #sampler: Sampler | null;
+    #sharedUniformBuffer: UniformBuffer | null;
+    #skyLight: SkyLight | null;
 
-    #backgroundRenderer: SkyAtmosphereBackground;
-    #postEffect: SkyAtmospherePostEffect;
+    #backgroundRenderer: SkyAtmosphereBackground | null;
+    #postEffect: SkyAtmospherePostEffect | null;
 
     #cachedUniformMembers: CachedUniformMember[] = [];
 
@@ -95,7 +95,7 @@ class SkyAtmosphere extends RedGPUObject {
         cloudHeight: 5.0
     };
 
-    #prevSunSource: DirectionalLight = null;
+    #prevSunSource: DirectionalLight | null = null;
     #isDirtyOpticalLUT: boolean = true;
     #isDirtySkyView: boolean = true;
     #isDirtyAerialPerspective: boolean = true;
@@ -599,6 +599,7 @@ class SkyAtmosphere extends RedGPUObject {
      * [EN] Transmittance LUT texture
      */
     get transmittanceLUT(): DirectTexture {
+        if (!this.#transmittanceGenerator) throw new Error('SkyAtmosphere has been destroyed.');
         return this.#transmittanceGenerator.lutTexture;
     }
 
@@ -611,6 +612,7 @@ class SkyAtmosphere extends RedGPUObject {
      * [EN] Multi-Scattering LUT texture
      */
     get multiScatteringLUT(): DirectTexture {
+        if (!this.#multiScatteringGenerator) throw new Error('SkyAtmosphere has been destroyed.');
         return this.#multiScatteringGenerator.lutTexture;
     }
 
@@ -623,6 +625,7 @@ class SkyAtmosphere extends RedGPUObject {
      * [EN] Sky View LUT texture
      */
     get skyViewLUT(): DirectTexture {
+        if (!this.#skyViewGenerator) throw new Error('SkyAtmosphere has been destroyed.');
         return this.#skyViewGenerator.lutTexture;
     }
 
@@ -635,6 +638,7 @@ class SkyAtmosphere extends RedGPUObject {
      * [EN] Aerial Perspective LUT texture
      */
     get aerialPerspectiveLUT(): DirectCubeTexture {
+        if (!this.#aerialPerspectiveGenerator) throw new Error('SkyAtmosphere has been destroyed.');
         return this.#aerialPerspectiveGenerator.lutTexture;
     }
 
@@ -647,6 +651,7 @@ class SkyAtmosphere extends RedGPUObject {
      * [EN] Integrated sky light cubemap array texture
      */
     get skyLightLUTTextureArray(): DirectCubeTexture {
+        if (!this.#skyLight) throw new Error('SkyAtmosphere has been destroyed.');
         return this.#skyLight.lutTexture;
     }
 
@@ -658,7 +663,8 @@ class SkyAtmosphere extends RedGPUObject {
      * [KO] Sampler 인스턴스
      * [EN] Sampler instance
      */
-    get atmosphereSampler() {
+    get atmosphereSampler(): Sampler {
+        if (!this.#sampler) throw new Error('SkyAtmosphere has been destroyed.');
         return this.#sampler;
     }
 
@@ -671,6 +677,13 @@ class SkyAtmosphere extends RedGPUObject {
      * [EN] Render state data of the current view
      */
     renderBackground(renderViewStateData: RenderViewStateData) {
+        if (
+            !this.#backgroundRenderer ||
+            !this.#transmittanceGenerator ||
+            !this.#multiScatteringGenerator ||
+            !this.#skyViewGenerator ||
+            !this.#sampler
+        ) return;
         this.#backgroundRenderer.render(
             renderViewStateData,
             this.#transmittanceGenerator.lutTexture,
@@ -701,6 +714,7 @@ class SkyAtmosphere extends RedGPUObject {
      * [EN] Post-effect result with atmospheric effects applied
      */
     render(view: View3D, width: number, height: number, sourceTextureInfo: IPostEffectResult): IPostEffectResult {
+        if (!this.#postEffect) return sourceTextureInfo;
         this.update(view);
         return this.#postEffect.render(view, width, height, sourceTextureInfo);
     }
@@ -891,6 +905,14 @@ class SkyAtmosphere extends RedGPUObject {
             this.#isDirtyUniformBuffer = false;
         }
 
+        if (
+            !this.#transmittanceGenerator ||
+            !this.#multiScatteringGenerator ||
+            !this.#skyViewGenerator ||
+            !this.#aerialPerspectiveGenerator ||
+            !this.#skyLight
+        ) return;
+
         const transmittanceLUT = this.#transmittanceGenerator.lutTexture;
         const multiScatteringLUT = this.#multiScatteringGenerator.lutTexture;
 
@@ -960,6 +982,7 @@ class SkyAtmosphere extends RedGPUObject {
     }
 
     #updateSharedUniformBuffer(): void {
+        if (!this.#sharedUniformBuffer) return;
         const dataViewF32 = this.#sharedUniformBuffer.dataViewF32;
         const members = this.#cachedUniformMembers;
         const params = this.#params as any;

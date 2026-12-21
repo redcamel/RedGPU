@@ -3,6 +3,7 @@ import Geometry from "../../../../geometry/Geometry";
 import GPU_ADDRESS_MODE from "../../../../gpuConst/GPU_ADDRESS_MODE";
 import BitmapMaterial from "../../../../material/bitmapMaterial/BitmapMaterial";
 import Primitive from "../../../../primitive/core/Primitive";
+import BitmapTexture from "../../../../resources/texture/BitmapTexture";
 import Sampler from "../../../../resources/sampler/Sampler";
 import consoleAndThrowError from "../../../../utils/consoleAndThrowError";
 import Mesh from "../../../mesh/Mesh";
@@ -60,7 +61,7 @@ class ASpriteSheet extends Mesh {
     #startIndex: number = 0
     #endIndex: number = 0
     #spriteSheetInfo: SpriteSheetInfo
-    #setRenderSize: (texture: unknown, segmentW: number, segmentH: number) => void
+    #setRenderSize: (texture: BitmapTexture, segmentW: number, segmentH: number) => void
     #state: string = 'play'
 
     /**
@@ -77,13 +78,14 @@ class ASpriteSheet extends Mesh {
      * [KO] 세그먼트 크기 갱신 콜백 함수
      * [EN] Callback function to update segment render size
      */
-    constructor(redGPUContext: RedGPUContext, spriteSheetInfo: SpriteSheetInfo, setRenderSize: (texture: unknown, segmentW: number, segmentH: number) => void) {
+    constructor(redGPUContext: RedGPUContext, spriteSheetInfo: SpriteSheetInfo, setRenderSize: (texture: BitmapTexture, segmentW: number, segmentH: number) => void) {
         super(redGPUContext);
         this.#setRenderSize = setRenderSize
         this._material = new BitmapMaterial(redGPUContext)
         this._material.transparent = true
         this.dirtyPipeline = true
         this.dirtyTransform = true
+        this.#spriteSheetInfo = spriteSheetInfo;
         this.spriteSheetInfo = spriteSheetInfo;
         this._material.diffuseTextureSampler = new Sampler(redGPUContext)
         this._material.diffuseTextureSampler.addressModeU = GPU_ADDRESS_MODE.REPEAT
@@ -195,7 +197,7 @@ class ASpriteSheet extends Mesh {
      * [KO] 지오메트리 인스턴스
      * [EN] Geometry instance
      */
-    get geometry(): Geometry | Primitive {
+    get geometry(): Geometry | Primitive | null {
         return this._geometry;
     }
 

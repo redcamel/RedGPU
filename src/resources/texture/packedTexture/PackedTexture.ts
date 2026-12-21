@@ -44,9 +44,9 @@ export type ComponentMapping = {
  */
 class PackedTexture extends RedGPUObject {
     #sampler: GPUSampler;
-    #gpuTexture: GPUTexture;
+    #gpuTexture: GPUTexture | null = null;
 
-    #bindGroup: GPUBindGroup;
+    #bindGroup: GPUBindGroup | null = null;
     #tempBindGroupCache: Map<string, GPUBindGroup> = new Map();
 
     /**
@@ -76,7 +76,7 @@ class PackedTexture extends RedGPUObject {
      * [EN] GPUTexture instance
      */
     get gpuTexture(): GPUTexture {
-        return this.#gpuTexture;
+        return this.#gpuTexture as GPUTexture;
     }
 
     /**
@@ -202,7 +202,7 @@ class PackedTexture extends RedGPUObject {
             bindGroup = gpuDevice.createBindGroup({
                 label: `PACK_TEXTURE_BIND_GROUP_${textureKey}`,
                 layout: globalBindGroupLayout,
-                entries: bindGroupEntries,
+                entries: bindGroupEntries as GPUBindGroupEntry[],
             });
             this.#tempBindGroupCache.set(textureKey, bindGroup);
         }
@@ -261,10 +261,10 @@ class PackedTexture extends RedGPUObject {
             ['r', 'g', 'b', 'a'].indexOf(mapping.a),
         ]);
         const {mappingBuffer} = manager.getOrCreateResources(computeShaderCode);
-        gpuDevice.queue.writeBuffer(mappingBuffer, 0, mappingData);
+        if (mappingBuffer) gpuDevice.queue.writeBuffer(mappingBuffer, 0, mappingData);
         this.#updateBindGroup(textures, manager);
         this.#executeRenderPass(packedTexture, manager, commandEncoder);
-        if (textureDescriptor.mipLevelCount > 1) {
+        if ((textureDescriptor.mipLevelCount ?? 1) > 1) {
             this.#gpuTexture = resourceManager.mipmapGenerator.generateMipmap(packedTexture, textureDescriptor, true,);
         } else {
             this.#gpuTexture = packedTexture;
@@ -282,15 +282,17 @@ class PackedTexture extends RedGPUObject {
         const {resourceManager, commandEncoderManager} = this;
         const {globalPipeline} = manager.getOrCreateResources(computeShaderCode);
         const recordPass = (targetEncoder: GPUCommandEncoder) => {
+            const targetView = resourceManager.getGPUResourceBitmapTextureView(packedTexture, {
+                baseMipLevel: 0,
+                mipLevelCount: 1,
+                dimension: '2d',
+                label: `${packedTexture.label}_RENDER_TARGET`
+            });
+            if (!targetView) return;
             const passEncoder = targetEncoder.beginRenderPass({
                 colorAttachments: [
                     {
-                        view: resourceManager.getGPUResourceBitmapTextureView(packedTexture, {
-                            baseMipLevel: 0,
-                            mipLevelCount: 1,
-                            dimension: '2d',
-                            label: `${packedTexture.label}_RENDER_TARGET`
-                        }),
+                        view: targetView,
                         loadOp: GPU_LOAD_OP.CLEAR,
                         storeOp: GPU_STORE_OP.STORE,
                         clearValue: [0, 0, 0, 0],
@@ -298,7 +300,7 @@ class PackedTexture extends RedGPUObject {
                 ],
             });
             passEncoder.setPipeline(globalPipeline);
-            passEncoder.setBindGroup(0, this.#bindGroup);
+            if (this.#bindGroup) passEncoder.setBindGroup(0, this.#bindGroup);
             passEncoder.draw(6, 1, 0, 0);
             passEncoder.end();
         };

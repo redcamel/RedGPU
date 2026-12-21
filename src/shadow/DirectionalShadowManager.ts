@@ -50,13 +50,13 @@ class DirectionalShadowManager {
     #maxShadowDistance: number = 200;
     #cascadeCount: number = 4;
 
-    #shadowDepthTexture: GPUTexture;
-    #shadowDepthTextureView: GPUTextureView;
+    #shadowDepthTexture: GPUTexture | null = null;
+    #shadowDepthTextureView: GPUTextureView | null = null;
     #cascadeLayerViews: GPUTextureView[] = [];
-    #shadowDepthTextureEmpty: GPUTexture;
-    #shadowDepthTextureViewEmpty: GPUTextureView;
+    #shadowDepthTextureEmpty: GPUTexture | null = null;
+    #shadowDepthTextureViewEmpty: GPUTextureView | null = null;
 
-    #redGPUContext: RedGPUContext;
+    #redGPUContext: RedGPUContext | null = null;
     #castingList: (Mesh | InstancingMesh)[] = [];
     #videoMemorySize: number = 0;
 
@@ -135,7 +135,7 @@ class DirectionalShadowManager {
      * [KO] 2D Array 섀도우 뎁스 GPUTextureView
      * [EN] 2D Array Shadow depth GPUTextureView
      */
-    get shadowDepthTextureView(): GPUTextureView {
+    get shadowDepthTextureView(): GPUTextureView | null {
         return this.#shadowDepthTextureView;
     }
 
@@ -147,7 +147,7 @@ class DirectionalShadowManager {
      * [KO] 빈 뎁스 GPUTextureView
      * [EN] Empty depth GPUTextureView
      */
-    get shadowDepthTextureViewEmpty(): GPUTextureView {
+    get shadowDepthTextureViewEmpty(): GPUTextureView | null {
         return this.#shadowDepthTextureViewEmpty;
     }
 
@@ -633,6 +633,7 @@ class DirectionalShadowManager {
     }
 
     #createDepthTexture() {
+        if (!this.#redGPUContext) return;
         const {gpuDevice, resourceManager} = this.#redGPUContext;
         this.#shadowDepthTexture = resourceManager.createManagedTexture({
             size: [this.#shadowDepthTextureSize, this.#shadowDepthTextureSize, 4],

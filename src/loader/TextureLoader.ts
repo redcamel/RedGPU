@@ -143,7 +143,7 @@ export default class TextureLoader extends RedGPUObject {
      */
     constructor(
         redGPUContext: RedGPUContext,
-        srcInfoList = [],
+        srcInfoList: any[] = [],
         callback: (result: TextureLoader) => void,
         progressCallback?: (info: any) => void,
         maxConcurrency: number = DEFAULT_MAX_CONCURRENCY
@@ -227,7 +227,7 @@ export default class TextureLoader extends RedGPUObject {
         }
     }
 
-    #loadTexture(srcInfo, index: number): void {
+    #loadTexture(srcInfo: any, index: number): void {
         const {redGPUContext} = this;
         let targetTexture, srcTarget;
         let targetClass: any = BitmapTexture;
@@ -313,7 +313,7 @@ export default class TextureLoader extends RedGPUObject {
     #reportCompletion() {
         requestAnimationFrame(() => {
             if (this.redGPUContext?.destroyed) return;
-            if (this.#callback) this.#callback.call(this, this);
+            if (typeof this.#callback === 'function') this.#callback.call(this, this);
         });
     }
 }

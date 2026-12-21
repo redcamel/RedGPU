@@ -89,6 +89,10 @@ class AnimationData_GLTF {
             return;
         }
 
+        if (!bufferURIDataView) {
+            this.dataList = dataList;
+            return;
+        }
         let byteOffset = baseByteOffset;
         let outIdx = 0;
         for (let i = 0; i < count; i++) {

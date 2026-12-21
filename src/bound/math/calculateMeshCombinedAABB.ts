@@ -19,7 +19,7 @@ import AABB from "../AABB";
  * @category Bound
  */
 const calculateMeshCombinedAABB = (mesh: Mesh): AABB => {
-    const allAABBs = []
+    const allAABBs: AABB[] = []
     collectRecursive(mesh, allAABBs);
     if (allAABBs.length === 0) return new AABB(0, 0, 0, 0, 0, 0);
     return calculateCombinedAABBFromAABBs(allAABBs);

@@ -38,7 +38,7 @@ function createSetter(
     min: number = 0,
     max?: number
 ) {
-    return function (newValue: number) {
+    return function (this: any, newValue: number) {
         validateUintRange(newValue);
         if (min !== undefined && newValue < min) {
             console.warn(`Value for ${propertyKey} is below the minimum (${min}). Adjusted to ${min}.`);
@@ -60,7 +60,7 @@ function defineUintRange_func(
     const {key, value = 0, min: minVal = 0, max: maxVal} = propertyInfo;
     const symbol = Symbol(key);
     return {
-        get: function (): number {
+        get: function (this: any): number {
             if (this[symbol] === undefined) this[symbol] = value;
             return this[symbol];
         },

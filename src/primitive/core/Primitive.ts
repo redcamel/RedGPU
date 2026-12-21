@@ -1,3 +1,4 @@
+import consoleAndThrowError from "../../utils/consoleAndThrowError";
 import RedGPUContext from "../../context/RedGPUContext";
 import Geometry from "../../geometry/Geometry";
 import IndexBuffer from "../../resources/buffer/indexBuffer/IndexBuffer";
@@ -34,7 +35,7 @@ class Primitive extends RedGPUObject {
     #gpuRenderInfo: GeometryGPURenderInfo;
     #vertexBuffer: VertexBuffer;
     #indexBuffer: IndexBuffer;
-    #volume: AABB;
+    #volume: AABB | null = null;
 
     /**
      * [KO] Primitive 인스턴스를 생성합니다.
@@ -57,7 +58,18 @@ class Primitive extends RedGPUObject {
         if (!geometry) {
             geometry = cachedBufferState[uniqueKey] = makeData()
         }
-        this.#setData(geometry)
+        this.#vertexBuffer = geometry.vertexBuffer
+        if (!geometry.indexBuffer) consoleAndThrowError('Primitive requires a geometry with an indexBuffer.')
+        this.#indexBuffer = geometry.indexBuffer
+        const {interleavedStruct} = this.#vertexBuffer
+        this.#gpuRenderInfo = new GeometryGPURenderInfo(
+            [
+                {
+                    arrayStride: interleavedStruct.arrayStride,
+                    attributes: interleavedStruct.attributes
+                }
+            ]
+        )
     }
 
     /**
@@ -144,22 +156,6 @@ class Primitive extends RedGPUObject {
             }
         }
         return uniqueKey;
-    }
-
-    #setData(geometry: Geometry) {
-        this.#vertexBuffer = geometry.vertexBuffer
-        this.#indexBuffer = geometry.indexBuffer
-        if (this.#vertexBuffer) {
-            const {interleavedStruct} = this.#vertexBuffer
-            this.#gpuRenderInfo = new GeometryGPURenderInfo(
-                [
-                    {
-                        arrayStride: interleavedStruct.arrayStride,
-                        attributes: interleavedStruct.attributes
-                    }
-                ]
-            )
-        }
     }
 }
 

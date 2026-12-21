@@ -34,7 +34,9 @@ class LandscapeGPUCuller extends RedGPUObject {
      */
     constructor(redGPUContext: RedGPUContext) {
         super(redGPUContext);
-        this.#initGPUResources();
+        const {uniformData, uniformUintData} = this.#initGPUResources();
+        this.#uniformData = uniformData;
+        this.#uniformUintData = uniformUintData;
     }
 
     /**
@@ -226,9 +228,12 @@ class LandscapeGPUCuller extends RedGPUObject {
         computePass.dispatchWorkgroups(workgroupCount);
     }
 
-    #initGPUResources(): void {
+    #initGPUResources(): { uniformData: Float32Array; uniformUintData: Uint32Array } {
         const {gpuDevice, resourceManager} = this;
-        if (!gpuDevice) return;
+        if (!gpuDevice) {
+            const uniformData = new Float32Array(0);
+            return {uniformData, uniformUintData: new Uint32Array(uniformData.buffer)};
+        }
         const shaderInfo = resourceManager.wgslParser.parse('Landscape_Cull_ShaderModule', landscapeCullSource);
 
         let shaderModule = resourceManager.getGPUShaderModule('Landscape_Cull_ShaderModule');
@@ -239,8 +244,8 @@ class LandscapeGPUCuller extends RedGPUObject {
         }
 
         this.#uniformByteLength = shaderInfo.uniforms?.uniforms?.arrayBufferByteLength || 256;
-        this.#uniformData = new Float32Array(this.#uniformByteLength / Float32Array.BYTES_PER_ELEMENT);
-        this.#uniformUintData = new Uint32Array(this.#uniformData.buffer);
+        const uniformData = new Float32Array(this.#uniformByteLength / Float32Array.BYTES_PER_ELEMENT);
+        const uniformUintData = new Uint32Array(uniformData.buffer);
 
         this.#uniformBuffer = gpuDevice.createBuffer({
             label: `Landscape_Cull_UniformBuffer_${this.instanceId}`,
@@ -265,6 +270,7 @@ class LandscapeGPUCuller extends RedGPUObject {
                 entryPoint: 'main'
             }
         });
+        return {uniformData, uniformUintData};
     }
 
     /**

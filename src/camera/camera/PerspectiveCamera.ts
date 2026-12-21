@@ -260,12 +260,11 @@ class PerspectiveCamera extends ACamera {
             this.#y = x[1];
             this.#z = x[2];
         } else {
-            validateNumber(x);
-            validateNumber(y);
-            validateNumber(z);
-            this.#x = x;
-            this.#y = y;
-            this.#z = z;
+            if (validateNumber(x) && validateNumber(y) && validateNumber(z)) {
+                this.#x = x;
+                this.#y = y;
+                this.#z = z;
+            }
         }
         this.#viewMatrix[12] = this.#x;
         this.#viewMatrix[13] = this.#y;

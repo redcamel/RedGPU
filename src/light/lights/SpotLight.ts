@@ -36,7 +36,7 @@ class SpotLight extends ABaseLight {
     #innerCutoff: number = 0.0;
     #outerCutoff: number = 44.0;
     #lumen: number;
-    #drawDebugger: DrawDebuggerSpotLight = null;
+    #drawDebugger: DrawDebuggerSpotLight | null = null;
 
     /**
      * [KO] SpotLight 인스턴스를 생성합니다.
@@ -333,7 +333,7 @@ class SpotLight extends ABaseLight {
      * [KO] 디버거 인스턴스 (`DrawDebuggerSpotLight`)
      * [EN] Debugger instance (`DrawDebuggerSpotLight`)
      */
-    get drawDebugger(): DrawDebuggerSpotLight {
+    get drawDebugger(): DrawDebuggerSpotLight | null {
         return this.#drawDebugger;
     }
 

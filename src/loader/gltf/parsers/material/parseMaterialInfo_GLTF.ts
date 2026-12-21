@@ -80,7 +80,7 @@ const parseMaterialInfo_GLTF = (
     let doubleSided = false;
     let alphaMode = 'OPAQUE'
     let alphaCutoff = 0.5;
-    if (materialGlTfId !== undefined) {
+    if (materialGlTfId !== undefined && gltfData.materials) {
         currentMaterial = new PBRMaterial(redGPUContext);
         currentMaterial.metallicFactor = 1;
         currentMaterial.roughnessFactor = 1;
@@ -159,9 +159,9 @@ const parseMaterialInfo_GLTF = (
                 null,
                 false
             )
-            currentMaterial.occlusionStrength = materialInfo.occlusionTexture.strength || 1;
+            currentMaterial.occlusionStrength = occlusionTextureInfo.strength || 1;
         }
-        if ('extensions' in materialInfo) {
+        if (materialInfo.extensions) {
             const {extensions} = materialInfo
             const {
                 KHR_materials_clearcoat,

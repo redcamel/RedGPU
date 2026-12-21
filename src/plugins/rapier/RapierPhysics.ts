@@ -34,10 +34,10 @@ export class RapierPhysics implements IPhysicsEngine {
      * [KO] 두 번째 콜라이더 핸들
      * [EN] Handle of the second collider
      */
-    onCollisionStarted: (handle1: number, handle2: number) => void;
-    #world: RAPIER.World;
+    onCollisionStarted: ((handle1: number, handle2: number) => void) | null = null;
+    #world: RAPIER.World | null = null;
     #bodies: Map<number, RapierBody> = new Map();
-    #eventQueue: RAPIER.EventQueue;
+    #eventQueue: RAPIER.EventQueue | null = null;
     #destroyed: boolean = false;
 
     /**
@@ -49,7 +49,26 @@ export class RapierPhysics implements IPhysicsEngine {
      * [EN] Native Rapier World object
      */
     get nativeWorld(): RAPIER.World {
-        return this.#world;
+        return this.#requireWorld();
+    }
+
+    /**
+     * [KO] 물리 월드의 중력 가속도를 가져오거나 설정합니다.
+     * [EN] Gets or sets the gravity acceleration of the physics world.
+     *
+     * ### Example
+     * ```typescript
+     * // [KO] 중력 설정
+     * // [EN] Set gravity
+     * physicsEngine.gravity = { x: 0, y: -9.81, z: 0 };
+     * ```
+     *
+     * @returns
+     * [KO] X, Y, Z 축 중력 가속도 벡터
+     * [EN] Gravity acceleration vector for X, Y, and Z axes
+     */
+    get gravity(): { x: number, y: number, z: number } {
+        return this.#requireWorld().gravity;
     }
 
     /**
@@ -76,27 +95,8 @@ export class RapierPhysics implements IPhysicsEngine {
         return Array.from(this.#bodies.values());
     }
 
-    /**
-     * [KO] 물리 월드의 중력 가속도를 가져오거나 설정합니다.
-     * [EN] Gets or sets the gravity acceleration of the physics world.
-     *
-     * ### Example
-     * ```typescript
-     * // [KO] 중력 설정
-     * // [EN] Set gravity
-     * physicsEngine.gravity = { x: 0, y: -9.81, z: 0 };
-     * ```
-     *
-     * @returns
-     * [KO] X, Y, Z 축 중력 가속도 벡터
-     * [EN] Gravity acceleration vector for X, Y, and Z axes
-     */
-    get gravity(): { x: number, y: number, z: number } {
-        return this.#world.gravity;
-    }
-
     set gravity(value: { x: number, y: number, z: number }) {
-        this.#world.gravity = value;
+        this.#requireWorld().gravity = value;
     }
 
     /**
@@ -115,8 +115,36 @@ export class RapierPhysics implements IPhysicsEngine {
      * [KO] 조회된 `RapierBody` 인스턴스 (존재하지 않으면 `undefined`)
      * [EN] Found `RapierBody` instance (`undefined` if not found)
      */
-    getBodyByColliderHandle(handle: number): RapierBody {
+    getBodyByColliderHandle(handle: number): RapierBody | undefined {
         return this.#bodies.get(handle);
+    }
+
+    /**
+     * [KO] 물리 시뮬레이션을 한 스텝 진행하고 충돌 이벤트 처리 및 메쉬 트랜스폼 동기화를 수행합니다.
+     * [EN] Advances the physics simulation by one step, processes collision events, and synchronizes mesh transforms.
+     *
+     * ### Example
+     * ```typescript
+     * // [KO] 렌더링 루프에서 물리 시뮬레이션 진행
+     * // [EN] Step physics simulation in rendering loop
+     * renderer.start(redGPUContext, (time, deltaTime) => {
+     *     physicsEngine.step(deltaTime / 1000);
+     * });
+     * ```
+     *
+     * @param deltaTime -
+     * [KO] 프레임 간 시간 간격 (초 단위)
+     * [EN] Time interval between frames (in seconds)
+     */
+    step(deltaTime: number): void {
+        if (!this.#world || !this.#eventQueue) return;
+        this.#world.step(this.#eventQueue);
+
+        this.#eventQueue.drainCollisionEvents((h1, h2, started) => {
+            if (started && this.onCollisionStarted) this.onCollisionStarted(h1, h2);
+        });
+
+        this.#bodies.forEach(body => body.syncToMesh());
     }
 
     /**
@@ -138,34 +166,6 @@ export class RapierPhysics implements IPhysicsEngine {
         if (this.#destroyed) return;
         this.#world = new RAPIER.World({x: 0, y: -9.81, z: 0});
         this.#eventQueue = new RAPIER.EventQueue(true);
-    }
-
-    /**
-     * [KO] 물리 시뮬레이션을 한 스텝 진행하고 충돌 이벤트 처리 및 메쉬 트랜스폼 동기화를 수행합니다.
-     * [EN] Advances the physics simulation by one step, processes collision events, and synchronizes mesh transforms.
-     *
-     * ### Example
-     * ```typescript
-     * // [KO] 렌더링 루프에서 물리 시뮬레이션 진행
-     * // [EN] Step physics simulation in rendering loop
-     * renderer.start(redGPUContext, (time, deltaTime) => {
-     *     physicsEngine.step(deltaTime / 1000);
-     * });
-     * ```
-     *
-     * @param deltaTime -
-     * [KO] 프레임 간 시간 간격 (초 단위)
-     * [EN] Time interval between frames (in seconds)
-     */
-    step(deltaTime: number): void {
-        if (!this.#world) return;
-        this.#world.step(this.#eventQueue);
-
-        this.#eventQueue.drainCollisionEvents((h1, h2, started) => {
-            if (started && this.onCollisionStarted) this.onCollisionStarted(h1, h2);
-        });
-
-        this.#bodies.forEach(body => body.syncToMesh());
     }
 
     /**
@@ -193,7 +193,7 @@ export class RapierPhysics implements IPhysicsEngine {
      */
     createBody(mesh: Mesh, params: BodyParams): RapierBody {
         const rigidBodyDesc = this.#createRigidBodyDesc(params, mesh);
-        const rigidBody = this.#world.createRigidBody(rigidBodyDesc);
+        const rigidBody = this.#requireWorld().createRigidBody(rigidBodyDesc);
 
         const colliders: RAPIER.Collider[] = [];
         this.#createCollidersRecursively(mesh, rigidBody, params, colliders, mesh);
@@ -203,6 +203,29 @@ export class RapierPhysics implements IPhysicsEngine {
 
         body.syncToMesh();
         return body;
+    }
+
+    /**
+     * [KO] 경사로 및 계단 오르기와 지면 밀착이 활성화된 캐릭터 컨트롤러를 생성하여 반환합니다.
+     * [EN] Creates and returns a character controller with autostep and snap-to-ground enabled.
+     *
+     * ### Example
+     * ```typescript
+     * const controller = physicsEngine.createCharacterController(0.1);
+     * ```
+     *
+     * @param offset -
+     * [KO] 캐릭터와 주변 장애물 사이의 여유 간격
+     * [EN] Clearance offset between the character and surrounding obstacles
+     * @returns
+     * [KO] 생성된 `RAPIER.KinematicCharacterController` 인스턴스
+     * [EN] Created `RAPIER.KinematicCharacterController` instance
+     */
+    createCharacterController(offset: number): RAPIER.KinematicCharacterController {
+        const controller = this.#requireWorld().createCharacterController(offset);
+        controller.enableAutostep(0.5, 0.2, true);
+        controller.enableSnapToGround(0.5);
+        return controller;
     }
 
     /**
@@ -251,27 +274,11 @@ export class RapierPhysics implements IPhysicsEngine {
         }
     }
 
-    /**
-     * [KO] 경사로 및 계단 오르기와 지면 밀착이 활성화된 캐릭터 컨트롤러를 생성하여 반환합니다.
-     * [EN] Creates and returns a character controller with autostep and snap-to-ground enabled.
-     *
-     * ### Example
-     * ```typescript
-     * const controller = physicsEngine.createCharacterController(0.1);
-     * ```
-     *
-     * @param offset -
-     * [KO] 캐릭터와 주변 장애물 사이의 여유 간격
-     * [EN] Clearance offset between the character and surrounding obstacles
-     * @returns
-     * [KO] 생성된 `RAPIER.KinematicCharacterController` 인스턴스
-     * [EN] Created `RAPIER.KinematicCharacterController` instance
-     */
-    createCharacterController(offset: number): RAPIER.KinematicCharacterController {
-        const controller = this.#world.createCharacterController(offset);
-        controller.enableAutostep(0.5, 0.2, true);
-        controller.enableSnapToGround(0.5);
-        return controller;
+    #requireWorld(): RAPIER.World {
+        if (!this.#world) {
+            throw new Error('RapierPhysics is not initialized or has been destroyed. Call await init() first.');
+        }
+        return this.#world;
     }
 
     #createCollidersRecursively(
@@ -317,7 +324,7 @@ export class RapierPhysics implements IPhysicsEngine {
                 w: currentRelQuat[3]
             });
 
-            const collider = this.#world.createCollider(colliderDesc, rigidBody);
+            const collider = this.#requireWorld().createCollider(colliderDesc, rigidBody);
             outColliders.push(collider);
         }
 
@@ -387,8 +394,13 @@ export class RapierPhysics implements IPhysicsEngine {
     #createColliderDesc(params: BodyParams, mesh: Mesh, worldScale: vec3): RAPIER.ColliderDesc {
         const shapeType = params.shape || PHYSICS_SHAPE.BOX;
 
+        const geometry = mesh.geometry;
+        if (!geometry) {
+            throw new Error('RapierPhysics: mesh.geometry is required to create a collider.');
+        }
+
         if (shapeType === PHYSICS_SHAPE.MESH) {
-            const {vertexBuffer, indexBuffer} = mesh.geometry;
+            const {vertexBuffer, indexBuffer} = geometry;
             const {data, interleavedStruct} = vertexBuffer;
             const stride = interleavedStruct.arrayStride / 4;
             const numVertices = vertexBuffer.vertexCount;
@@ -405,11 +417,15 @@ export class RapierPhysics implements IPhysicsEngine {
                 const indices = new Uint32Array(indexBuffer.data);
                 return RAPIER.ColliderDesc.trimesh(positions, indices);
             } else {
-                return RAPIER.ColliderDesc.convexHull(positions);
+                const hull = RAPIER.ColliderDesc.convexHull(positions);
+                if (!hull) {
+                    throw new Error('RapierPhysics: Failed to create convexHull collider from mesh geometry.');
+                }
+                return hull;
             }
         }
 
-        const volume = mesh.geometry.volume;
+        const volume = geometry.volume;
         const hx = Math.max(0.01, (volume.xSize / 2) * worldScale[0]);
         const hy = Math.max(0.01, (volume.ySize / 2) * worldScale[1]);
         const hz = Math.max(0.01, (volume.zSize / 2) * worldScale[2]);

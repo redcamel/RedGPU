@@ -93,7 +93,7 @@ class DepthStencilState {
      * [KO] 현재 설정된 `GPUCompareFunction` 값
      * [EN] Currently configured `GPUCompareFunction` value
      */
-    get depthCompare(): GPUCompareFunction {
+    get depthCompare(): GPUCompareFunction | undefined {
         return this.#depthCompare;
     }
 
@@ -112,7 +112,7 @@ class DepthStencilState {
      * [KO] 전면 `GPUStencilFaceState` 객체
      * [EN] Front `GPUStencilFaceState` object
      */
-    get stencilFront(): GPUStencilFaceState {
+    get stencilFront(): GPUStencilFaceState | undefined {
         return this.#stencilFront;
     }
 
@@ -129,7 +129,7 @@ class DepthStencilState {
      * [KO] 후면 `GPUStencilFaceState` 객체
      * [EN] Back `GPUStencilFaceState` object
      */
-    get stencilBack(): GPUStencilFaceState {
+    get stencilBack(): GPUStencilFaceState | undefined {
         return this.#stencilBack;
     }
 
@@ -146,7 +146,7 @@ class DepthStencilState {
      * [KO] 스텐실 읽기 마스크 값
      * [EN] Stencil read mask value
      */
-    get stencilReadMask(): number {
+    get stencilReadMask(): number | undefined {
         return this.#stencilReadMask;
     }
 
@@ -163,7 +163,7 @@ class DepthStencilState {
      * [KO] 스텐실 쓰기 마스크 값
      * [EN] Stencil write mask value
      */
-    get stencilWriteMask(): number {
+    get stencilWriteMask(): number | undefined {
         return this.#stencilWriteMask;
     }
 
@@ -180,7 +180,7 @@ class DepthStencilState {
      * [KO] 현재 설정된 `GPUDepthBias` 값
      * [EN] Currently configured `GPUDepthBias` value
      */
-    get depthBias(): GPUDepthBias {
+    get depthBias(): GPUDepthBias | undefined {
         return this.#depthBias;
     }
 
@@ -197,7 +197,7 @@ class DepthStencilState {
      * [KO] 깊이 바이어스 기울기 스케일 값
      * [EN] Depth bias slope scale value
      */
-    get depthBiasSlopeScale(): number {
+    get depthBiasSlopeScale(): number | undefined {
         return this.#depthBiasSlopeScale;
     }
 
@@ -214,7 +214,7 @@ class DepthStencilState {
      * [KO] 깊이 바이어스 클램프 값
      * [EN] Depth bias clamp value
      */
-    get depthBiasClamp(): number {
+    get depthBiasClamp(): number | undefined {
         return this.#depthBiasClamp;
     }
 

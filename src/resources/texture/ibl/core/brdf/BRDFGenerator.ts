@@ -1,3 +1,4 @@
+import consoleAndThrowError from "../../../../../utils/consoleAndThrowError";
 import RedGPUContext from "../../../../../context/RedGPUContext";
 import GPU_LOAD_OP from "../../../../../gpuConst/GPU_LOAD_OP";
 import GPU_STORE_OP from "../../../../../gpuConst/GPU_STORE_OP";
@@ -27,9 +28,9 @@ import RedGPUObject from "../../../../../base/RedGPUObject";
  * @category IBL
  */
 class BRDFGenerator extends RedGPUObject {
-    #brdfShaderModule: GPUShaderModule;
-    #pipeline: GPURenderPipeline;
-    #brdfLUTTexture: GPUTexture;
+    #brdfShaderModule: GPUShaderModule | null = null;
+    #pipeline: GPURenderPipeline | null = null;
+    #brdfLUTTexture: GPUTexture | null = null;
 
     /**
      * [KO] BRDFGenerator 인스턴스를 생성합니다. (내부 시스템 전용)
@@ -58,40 +59,45 @@ class BRDFGenerator extends RedGPUObject {
      */
     get brdfLUTTexture(): GPUTexture {
         if (!this.#brdfLUTTexture) {
-            this.#generateBRDFLUT();
+            this.#brdfLUTTexture = this.#generateBRDFLUT();
         }
         return this.#brdfLUTTexture;
     }
 
-    #generateBRDFLUT() {
+    #generateBRDFLUT(): GPUTexture {
         const {gpuDevice, resourceManager, commandEncoderManager} = this;
         const size = 128;
         const format: GPUTextureFormat = 'rg16float';
 
-        this.#brdfLUTTexture = resourceManager.createManagedTexture({
+        const brdfLUTTexture = resourceManager.createManagedTexture({
             size: [size, size],
             format: format,
             usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
             label: 'BRDF_LUT_Texture'
         });
+        this.#brdfLUTTexture = brdfLUTTexture;
 
-        if (!this.#brdfShaderModule) {
-            this.#brdfShaderModule = resourceManager.createGPUShaderModule(
+        let brdfShaderModule = this.#brdfShaderModule;
+        if (!brdfShaderModule) {
+            brdfShaderModule = resourceManager.createGPUShaderModule(
                 'BRDF_GENERATOR_SHADER_MODULE',
                 {code: brdfShaderCode}
             );
+            if (!brdfShaderModule) consoleAndThrowError('Failed to create BRDFGenerator shader module.');
+            this.#brdfShaderModule = brdfShaderModule;
         }
 
-        if (!this.#pipeline) {
-            this.#pipeline = gpuDevice.createRenderPipeline({
+        let pipeline = this.#pipeline;
+        if (!pipeline) {
+            pipeline = gpuDevice.createRenderPipeline({
                 label: 'BRDF_GENERATOR_PIPELINE',
                 layout: 'auto',
                 vertex: {
-                    module: this.#brdfShaderModule,
+                    module: brdfShaderModule,
                     entryPoint: 'vs_main',
                 },
                 fragment: {
-                    module: this.#brdfShaderModule,
+                    module: brdfShaderModule,
                     entryPoint: 'fs_main',
                     targets: [{format}]
                 },
@@ -99,6 +105,7 @@ class BRDFGenerator extends RedGPUObject {
                     topology: 'triangle-list',
                 }
             });
+            this.#pipeline = pipeline;
         }
 
         commandEncoderManager.addResourceRenderPass(
@@ -106,7 +113,7 @@ class BRDFGenerator extends RedGPUObject {
                 label: 'BRDF_GENERATOR_RENDER_PASS',
                 colorAttachments: [
                     {
-                        view: this.#brdfLUTTexture.createView(),
+                        view: brdfLUTTexture.createView(),
                         loadOp: GPU_LOAD_OP.CLEAR,
                         clearValue: {r: 0, g: 0, b: 0, a: 1},
                         storeOp: GPU_STORE_OP.STORE
@@ -114,10 +121,11 @@ class BRDFGenerator extends RedGPUObject {
                 ]
             },
             (passEncoder) => {
-                passEncoder.setPipeline(this.#pipeline);
+                passEncoder.setPipeline(pipeline);
                 passEncoder.draw(3);
             }
         );
+        return brdfLUTTexture;
     }
 
     /**

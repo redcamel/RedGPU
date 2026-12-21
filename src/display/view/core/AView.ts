@@ -28,15 +28,15 @@ import ViewTransform from "./ViewTransform";
  * @category Core
  */
 abstract class AView extends ViewTransform {
-    #scene: Scene
-    #pickingManager: PickingManager
+    #scene: Scene | null
+    #pickingManager: PickingManager | null
     #useFrustumCulling: boolean = true
     #useDistanceCulling: boolean = false
     #distanceCulling: number = 50
-    #grid: DrawDebuggerGrid
-    #axis: DrawDebuggerAxis
-    #taa: TAA
-    #fxaa: FXAA
+    #grid: DrawDebuggerGrid | null = null
+    #axis: DrawDebuggerAxis | null = null
+    #taa: TAA | null = null
+    #fxaa: FXAA | null = null
     #destroyed: boolean = false
 
     /**
@@ -63,6 +63,7 @@ abstract class AView extends ViewTransform {
         name?: string
     ) {
         super(redGPUContext)
+        this.#scene = scene
         this.scene = scene
         this.camera = camera
         this.#pickingManager = new PickingManager(this)
@@ -81,6 +82,9 @@ abstract class AView extends ViewTransform {
      * [EN] Throws an error if the value is not a `Scene` instance
      */
     get scene(): Scene {
+        if (!this.#scene) {
+            throw new Error('View has been destroyed (scene is null).');
+        }
         return this.#scene;
     }
 
@@ -98,6 +102,9 @@ abstract class AView extends ViewTransform {
      * [EN] `PickingManager` instance
      */
     get pickingManager(): PickingManager {
+        if (!this.#pickingManager) {
+            throw new Error('View has been destroyed (pickingManager is null).');
+        }
         return this.#pickingManager;
     }
 
@@ -157,11 +164,11 @@ abstract class AView extends ViewTransform {
      * [KO] `DrawDebuggerGrid` 인스턴스
      * [EN] `DrawDebuggerGrid` instance
      */
-    get grid(): DrawDebuggerGrid {
+    get grid(): DrawDebuggerGrid | null {
         return this.#grid;
     }
 
-    set grid(value: DrawDebuggerGrid | boolean) {
+    set grid(value: DrawDebuggerGrid | boolean | null) {
         if (typeof value === 'boolean') {
             if (value === true) {
                 value = new DrawDebuggerGrid(this.redGPUContext);
@@ -182,11 +189,11 @@ abstract class AView extends ViewTransform {
      * [KO] `DrawDebuggerAxis` 인스턴스
      * [EN] `DrawDebuggerAxis` instance
      */
-    get axis(): DrawDebuggerAxis {
+    get axis(): DrawDebuggerAxis | null {
         return this.#axis;
     }
 
-    set axis(value: DrawDebuggerAxis | boolean) {
+    set axis(value: DrawDebuggerAxis | boolean | null) {
         if (typeof value === 'boolean') {
             if (value === true) {
                 value = new DrawDebuggerAxis(this.redGPUContext);
@@ -279,7 +286,7 @@ abstract class AView extends ViewTransform {
             this.camera = null;
         }
 
-        this.#scene.destroy();
+        this.#scene?.destroy();
 
         if (this.#taa) {
             this.#taa.destroy();

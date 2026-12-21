@@ -20,10 +20,10 @@ function defineSampler_func(propertyInfo: DefineSamplerInfo) {
     const {key} = propertyInfo;
     const symbol = Symbol(key);
     return {
-        get: function (): Sampler {
+        get: function (this: any): Sampler {
             return this[symbol];
         },
-        set: function (sampler: Sampler) {
+        set: function (this: any, sampler: Sampler) {
             const prevSampler: Sampler = this[symbol];
             this[symbol] = sampler;
             this.updateSampler(prevSampler, sampler);

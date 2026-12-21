@@ -13,7 +13,7 @@ const SAMPLER_WRAP_TABLE = Object.freeze({
     10497: GPU_ADDRESS_MODE.REPEAT
 });
 
-const SAMPLER_FILTER_TABLE = Object.freeze({
+const SAMPLER_FILTER_TABLE: Readonly<Record<number, GPUFilterMode>> = Object.freeze({
     9728: GPU_MIPMAP_FILTER_MODE.NEAREST,
     9729: GPU_MIPMAP_FILTER_MODE.LINEAR
 });
@@ -94,20 +94,21 @@ const parseMaterialTexture = (
     tMaterial: PBRMaterial,
     textureInfo: TextureInfo | MaterialNormalTextureInfo | MaterialOcclusionTextureInfo | undefined,
     targetTextureKey: string,
-    format?: string,
+    format?: string | null,
     useMipmap: boolean = true
 ) => {
     if (!textureInfo) return;
     const {redGPUContext, gltfData} = gltfLoader;
     const textureRawList = getActiveParseContext(gltfLoader)?.textureRawList;
-    if (!textureRawList) return;
+    if (!textureRawList || !gltfData?.textures) return;
     const targetTextureInfoGlTfId = textureInfo.index;
     const targetTextureInfo = gltfData.textures[targetTextureInfoGlTfId];
+    if (!targetTextureInfo) return;
     const targetSourceGlTfId = resolveTextureSourceId(targetTextureInfo);
     const tURL = targetSourceGlTfId !== undefined ? getURL(gltfLoader, gltfData, targetSourceGlTfId) : null;
     if (tURL) {
         const samplerGlTfId = targetTextureInfo.sampler;
-        const option = getSamplerInfo(gltfData, samplerGlTfId);
+        const option = samplerGlTfId !== undefined ? getSamplerInfo(gltfData, samplerGlTfId) : getSamplerInfo(gltfData, -1);
         const {parsedURI, cacheKey, mimeType} = tURL
         const key = `${targetTextureKey}SourceGlTfId_${targetSourceGlTfId}`;
         const existing = textureRawList.get(key);
@@ -127,8 +128,8 @@ const parseMaterialTexture = (
             existing.materialList.push(tMaterial);
             existing.samplerList.push(new Sampler(redGPUContext, option));
         }
-        tMaterial[`${targetTextureKey}_texCoord_index`] = textureInfo.texCoord || 0;
-        if ('extensions' in textureInfo) {
+        (tMaterial as Record<string, any>)[`${targetTextureKey}_texCoord_index`] = textureInfo.texCoord || 0;
+        if (textureInfo.extensions) {
             const {extensions} = textureInfo
             const {KHR_texture_transform} = extensions
             if (KHR_texture_transform) {
@@ -202,10 +203,10 @@ const getSamplerInfo = function (scenesData: GLTF, samplerGlTfId: GlTfId): GPUSa
     if (scenesData.samplers) {
         const t0 = scenesData.samplers[samplerGlTfId];
         if (t0) {
-            if ('magFilter' in t0) result.magFilter = SAMPLER_FILTER_TABLE[t0.magFilter] || GPU_MIPMAP_FILTER_MODE.LINEAR;
-            if ('minFilter' in t0) result.minFilter = SAMPLER_FILTER_TABLE[t0.minFilter] || GPU_MIPMAP_FILTER_MODE.LINEAR;
-            if ('wrapS' in t0) result.addressModeU = SAMPLER_WRAP_TABLE[t0.wrapS];
-            if ('wrapT' in t0) result.addressModeV = SAMPLER_WRAP_TABLE[t0.wrapT];
+            if (t0.magFilter !== undefined) result.magFilter = SAMPLER_FILTER_TABLE[t0.magFilter] || GPU_MIPMAP_FILTER_MODE.LINEAR;
+            if (t0.minFilter !== undefined) result.minFilter = SAMPLER_FILTER_TABLE[t0.minFilter] || GPU_MIPMAP_FILTER_MODE.LINEAR;
+            if (t0.wrapS !== undefined) result.addressModeU = SAMPLER_WRAP_TABLE[t0.wrapS];
+            if (t0.wrapT !== undefined) result.addressModeV = SAMPLER_WRAP_TABLE[t0.wrapT];
         }
     }
     return result;

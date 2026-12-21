@@ -29,7 +29,7 @@ class LandscapeVNTGenerator extends ALandscapeAtlasGenerator {
      */
     constructor(redGPUContext: RedGPUContext) {
         super(redGPUContext, 'VNT');
-        this.#initComputeResources();
+        this.#uniformArray = this.#initComputeResources();
     }
 
     /**
@@ -131,12 +131,12 @@ class LandscapeVNTGenerator extends ALandscapeAtlasGenerator {
         this.dispatchBakePass(bindGroup, bakeW, bakeH, pixelX, pixelZ);
     }
 
-    #initComputeResources(): void {
+    #initComputeResources(): Float32Array {
         const {resourceManager} = this.redGPUContext;
         const shaderInfo = resourceManager.wgslParser.parse('Landscape_VNT_Bake_ShaderModule', vntBakeShaderCode);
         const uniformByteLength = shaderInfo?.uniforms?.uniforms?.arrayBufferByteLength || 48;
         this.#uniformByteLength = uniformByteLength;
-        this.#uniformArray = new Float32Array(uniformByteLength / Float32Array.BYTES_PER_ELEMENT);
+        const uniformArray = new Float32Array(uniformByteLength / Float32Array.BYTES_PER_ELEMENT);
 
         const descriptor = getComputeBindGroupLayoutDescriptorFromShaderInfo(shaderInfo, 0, {
             1: {
@@ -153,6 +153,7 @@ class LandscapeVNTGenerator extends ALandscapeAtlasGenerator {
             descriptor.entries as GPUBindGroupLayoutEntry[],
             uniformByteLength
         );
+        return uniformArray;
     }
 }
 

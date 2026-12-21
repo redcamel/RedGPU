@@ -18,7 +18,7 @@ import {TypeInterleave} from "./VertexInterleaveType";
 export default class VertexInterleavedStruct {
     #define: Record<string, VertexInterleavedStructElement>;
     readonly #name: string = ''
-    #attributes = []
+    #attributes: any[] = []
     #arrayStride: number = 0
 
     /**
@@ -34,7 +34,7 @@ export default class VertexInterleavedStruct {
      */
     constructor(attributes: Record<string, TypeInterleave>, name: string = '') {
         this.#name = name;
-        this.#initializeDefine(attributes);
+        this.#define = this.#initializeDefine(attributes);
         this.#initializeAttributes();
     }
 
@@ -106,7 +106,7 @@ export default class VertexInterleavedStruct {
     }
 
     #initializeDefine(attributes: Record<string, TypeInterleave>) {
-        let temp = {};
+        let temp: Record<string, VertexInterleavedStructElement> = {};
         for (const attributeName in attributes) {
             const gpuVertexFormat = attributes[attributeName];
             const attributeStride = gpuVertexFormat.stride;
@@ -115,7 +115,7 @@ export default class VertexInterleavedStruct {
                 consoleAndThrowError(`Invalid attribute stride: ${attributeStride}`);
             }
         }
-        this.#define = temp;
+        return temp;
     }
 
     #initializeAttributes() {

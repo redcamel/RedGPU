@@ -18,9 +18,9 @@ import fragmentCode from "./wgsl/fragmentCode.wgsl";
  * @category SkyAtmosphere
  */
 class SkyAtmospherePostEffect extends ASingleRenderPassPostEffect {
-    #transmittanceTextureInfo: IPostEffectResult;
-    #skyViewTextureInfo: IPostEffectResult;
-    #aerialPerspectiveTextureInfo: IPostEffectResult;
+    #transmittanceTextureInfo: IPostEffectResult | null;
+    #skyViewTextureInfo: IPostEffectResult | null;
+    #aerialPerspectiveTextureInfo: IPostEffectResult | null;
 
     /**
      * [KO] SkyAtmospherePostEffect 인스턴스를 생성합니다.
@@ -110,6 +110,9 @@ class SkyAtmospherePostEffect extends ASingleRenderPassPostEffect {
      * [EN] Post-effect render result
      */
     render(view: View3D, width: number, height: number, sourceTextureInfo: IPostEffectResult): IPostEffectResult {
+        if (!this.#transmittanceTextureInfo || !this.#skyViewTextureInfo || !this.#aerialPerspectiveTextureInfo) {
+            return sourceTextureInfo;
+        }
         return super.render(
             view, width, height,
             sourceTextureInfo,
@@ -125,12 +128,9 @@ class SkyAtmospherePostEffect extends ASingleRenderPassPostEffect {
      */
     destroy() {
         super.destroy();
-        this.#transmittanceTextureInfo.texture = null;
-        this.#transmittanceTextureInfo.textureView = null;
-        this.#skyViewTextureInfo.texture = null;
-        this.#skyViewTextureInfo.textureView = null;
-        this.#aerialPerspectiveTextureInfo.texture = null;
-        this.#aerialPerspectiveTextureInfo.textureView = null;
+        this.#transmittanceTextureInfo = null;
+        this.#skyViewTextureInfo = null;
+        this.#aerialPerspectiveTextureInfo = null;
     }
 }
 

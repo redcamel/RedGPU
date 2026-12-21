@@ -27,7 +27,7 @@ interface SkyBoxMaterial {
      * [KO] 전환 효과 진행 시 목표가 되는 대상 큐브 텍스처
      * [EN] Target cube texture during a transition effect
      */
-    transitionTexture: CubeTexture | DirectCubeTexture;
+    transitionTexture: CubeTexture | DirectCubeTexture | null;
     /**
      * [KO] 전환 애니메이션에 적용할 노이즈 또는 비트맵 마스크 텍스처
      * [EN] Noise or bitmap mask texture applied to the transition animation

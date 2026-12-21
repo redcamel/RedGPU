@@ -1,3 +1,4 @@
+import consoleAndThrowError from "../../../../../utils/consoleAndThrowError";
 import RedGPUContext from "../../../../../context/RedGPUContext";
 import GPU_ADDRESS_MODE from "../../../../../gpuConst/GPU_ADDRESS_MODE";
 import GPU_FILTER_MODE from "../../../../../gpuConst/GPU_FILTER_MODE";
@@ -29,10 +30,10 @@ import RedGPUObject from "../../../../../base/RedGPUObject";
  */
 class EquirectangularToCubeGenerator extends RedGPUObject {
 
-    #shaderModule: GPUShaderModule;
-    #pipeline: GPUComputePipeline;
-    #sampler: Sampler;
-    #uniformBuffer: GPUBuffer;
+    #shaderModule: GPUShaderModule | null = null;
+    #pipeline: GPUComputePipeline | null = null;
+    #sampler: Sampler | null;
+    #uniformBuffer: GPUBuffer | null = null;
 
     /**
      * [KO] EquirectangularToCubeGenerator 인스턴스를 생성합니다.
@@ -88,39 +89,49 @@ class EquirectangularToCubeGenerator extends RedGPUObject {
         };
         const cubeGPUTexture = resourceManager.createManagedTexture(textureDesc);
 
-        if (!this.#shaderModule) {
-            this.#shaderModule = resourceManager.createGPUShaderModule(
+        let shaderModule = this.#shaderModule;
+        if (!shaderModule) {
+            shaderModule = resourceManager.createGPUShaderModule(
                 'EQUIRECTANGULAR_TO_CUBE_GENERATOR_SHADER_MODULE',
                 {code: equirectangularToCubeShaderCode}
             );
+            if (!shaderModule) consoleAndThrowError('Failed to create EquirectangularToCubeGenerator shader module.');
+            this.#shaderModule = shaderModule;
         }
 
-        if (!this.#pipeline) {
-            this.#pipeline = gpuDevice.createComputePipeline({
+        let pipeline = this.#pipeline;
+        if (!pipeline) {
+            pipeline = gpuDevice.createComputePipeline({
                 label: 'EQUIRECTANGULAR_TO_CUBE_GENERATOR_PIPELINE',
                 layout: 'auto',
                 compute: {
-                    module: this.#shaderModule,
+                    module: shaderModule,
                     entryPoint: 'cs_main'
                 },
             });
+            this.#pipeline = pipeline;
         }
 
         const faceMatrices = this.#getCubeMapFaceMatrices();
 
-        if (!this.#uniformBuffer) {
-            this.#uniformBuffer = gpuDevice.createBuffer({
+        let uniformBuffer = this.#uniformBuffer;
+        if (!uniformBuffer) {
+            uniformBuffer = gpuDevice.createBuffer({
                 size: 64 * 6,
                 usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
                 label: `EquirectangularToCube_face_matrices_uniform`
             });
+            this.#uniformBuffer = uniformBuffer;
         }
         const combinedMatrices = new Float32Array(16 * 6);
         faceMatrices.forEach((m, i) => combinedMatrices.set(m, i * 16));
-        gpuDevice.queue.writeBuffer(this.#uniformBuffer, 0, combinedMatrices);
+        gpuDevice.queue.writeBuffer(uniformBuffer, 0, combinedMatrices);
 
+        if (!this.#sampler) {
+            throw new Error('EquirectangularToCubeGenerator has been destroyed.');
+        }
         const bindGroup = gpuDevice.createBindGroup({
-            layout: this.#pipeline.getBindGroupLayout(0),
+            layout: pipeline.getBindGroupLayout(0),
             entries: [
                 {binding: 0, resource: sourceTexture.createView()},
                 {binding: 1, resource: this.#sampler.gpuSampler},
@@ -132,14 +143,14 @@ class EquirectangularToCubeGenerator extends RedGPUObject {
                         mipLevelCount: 1
                     })
                 },
-                {binding: 3, resource: {buffer: this.#uniformBuffer}}
+                {binding: 3, resource: {buffer: uniformBuffer}}
             ]
         });
 
         commandEncoderManager.addResourceComputePass({
             label: 'EquirectangularToCube_Generator_Compute_Pass'
         }, (computePass) => {
-            computePass.setPipeline(this.#pipeline);
+            computePass.setPipeline(pipeline);
             computePass.setBindGroup(0, bindGroup);
             computePass.dispatchWorkgroups(Math.ceil(size / 8), Math.ceil(size / 8), 6);
         });

@@ -45,13 +45,13 @@ export interface HDRTextureOptions {
  * @category Texture
  */
 class HDRTexture extends ManagementResourceBase {
-    #gpuTexture: GPUTexture
-    #src: string
+    #gpuTexture: GPUTexture | null = null
+    #src: string = ''
     #videoMemorySize: number = 0
     #hdrLoader: HDRLoader = new HDRLoader()
     #format: GPUTextureFormat = 'rgba16float'
-    #onLoad: (textureInstance: HDRTexture) => void;
-    #onError: (error: Error) => void;
+    #onLoad?: (textureInstance?: HDRTexture) => void;
+    #onError?: (error: Error) => void;
     #width: number = 0;
     #height: number = 0;
 
@@ -151,7 +151,7 @@ class HDRTexture extends ManagementResourceBase {
      * [EN] GPUTexture instance
      */
     get gpuTexture(): GPUTexture {
-        return this.#gpuTexture;
+        return this.#gpuTexture as GPUTexture;
     }
 
     /**
@@ -191,8 +191,8 @@ class HDRTexture extends ManagementResourceBase {
         this.#setGpuTexture(null);
         this.notifyUpdate(true);
         this.#unregisterResource();
-        this.#src = null;
-        this.cacheKey = null;
+        this.#src = '';
+        this.cacheKey = '';
         if (temp) {
             this.redGPUContext.commandEncoderManager.addDeferredDestroy(temp);
         }
@@ -200,8 +200,9 @@ class HDRTexture extends ManagementResourceBase {
 
     #getCacheKey(srcInfo?: HDRSrcInfo): string {
         let result;
-        if (!srcInfo) result = this.uuid;
-        if (typeof srcInfo === 'string') {
+        if (!srcInfo) {
+            result = this.uuid;
+        } else if (typeof srcInfo === 'string') {
             result = getAbsoluteURL(window.location.href, srcInfo);
         } else {
             result = srcInfo.cacheKey || getAbsoluteURL(window.location.href, srcInfo.src);
@@ -210,7 +211,7 @@ class HDRTexture extends ManagementResourceBase {
     }
 
     #getParsedSrc(srcInfo?: HDRSrcInfo): string {
-        return typeof srcInfo === 'string' ? srcInfo : srcInfo.src;
+        return typeof srcInfo === 'string' ? srcInfo : (srcInfo?.src ?? '');
     }
 
     #validateHDRFormat(src: string): void {
@@ -233,7 +234,7 @@ class HDRTexture extends ManagementResourceBase {
         } catch (error) {
             if (this.redGPUContext?.destroyed) return;
             console.error('HDR loading error:', error);
-            this.#onError?.(error);
+            this.#onError?.(error instanceof Error ? error : new Error(String(error)));
         }
     }
 
@@ -276,7 +277,7 @@ class HDRTexture extends ManagementResourceBase {
         }
     }
 
-    #setGpuTexture(value: GPUTexture) {
+    #setGpuTexture(value: GPUTexture | null) {
         this.targetResourceManagedState.videoMemory -= this.#videoMemorySize;
         this.#gpuTexture = value;
         this.#videoMemorySize = value ? calculateTextureByteSize(value) : 0;

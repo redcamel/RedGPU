@@ -148,7 +148,9 @@ class Landscape extends RedGPUObject {
             this.#grassManager?.rebakeAll();
         });
 
-        this.#initSystems(redGPUContext);
+        const {vertexShaderModule, instanceBuffer} = this.#initSystems(redGPUContext);
+        this.#vertexShaderModule = vertexShaderModule;
+        this.#instanceBuffer = instanceBuffer;
         this.#foliageManager = new FoliageManager(this);
         this.#grassManager = new GrassManager(this);
         this.#tileStreamer.setOnTileLoaded((tileComponent) => {
@@ -1077,10 +1079,11 @@ class Landscape extends RedGPUObject {
         this.#vertexShaderModule = vModule;
 
         this.#rebuildLODStructures();
-        this.#rebuildTiles();
+        const instanceBuffer = this.#rebuildTiles();
+        return {vertexShaderModule: vModule, instanceBuffer};
     }
 
-    #rebuildTiles(): void {
+    #rebuildTiles(): LandscapeInstanceBuffer {
         const {tileCountX, tileCountZ, tileSizeX, tileSizeZ} = this.#spatialGrid;
         const componentCountX = tileCountX;
         const componentCountZ = tileCountZ;
@@ -1154,6 +1157,7 @@ class Landscape extends RedGPUObject {
         }
 
         this.#material?.requestVBTRebake(true);
+        return this.#instanceBuffer;
     }
 
     #rebuildLODStructures(): void {

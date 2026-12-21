@@ -40,7 +40,7 @@ class AccessorInfo_GLTF {
      * [KO] `DataView`에서 데이터를 읽을 메서드 이름
      * [EN] Method name to read data from `DataView`
      */
-    getMethod: string;
+    getMethod: 'getInt8' | 'getUint8' | 'getInt16' | 'getUint16' | 'getUint32' | 'getFloat32';
     /**
      * [KO] 엑세서 바이트 오프셋
      * [EN] Accessor byte offset
@@ -77,9 +77,9 @@ class AccessorInfo_GLTF {
      * [EN] GLTF ID of the accessor
      */
     constructor(gltfLoader: GLTFLoader, gltfData: GLTF, accessorGlTfId: GlTfId) {
-        this.accessor = gltfData.accessors[accessorGlTfId];
+        this.accessor = gltfData.accessors?.[accessorGlTfId] as Accessor;
         const bufferView = this.accessor.bufferView !== undefined
-            ? gltfData.bufferViews[this.accessor.bufferView]
+            ? gltfData.bufferViews?.[this.accessor.bufferView]
             : undefined;
         this.bufferURIDataView = null;
         if (bufferView) {

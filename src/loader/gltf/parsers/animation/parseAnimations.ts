@@ -38,7 +38,7 @@ const parseAnimations = async (
     for (let i = 0; i < animLen; i++) {
         const singleAnimationData = allAnimations[i];
         const {samplers, channels} = singleAnimationData;
-        const parsedSingleClip = new GLTFParsedSingleClip(singleAnimationData['name']);
+        const parsedSingleClip = new GLTFParsedSingleClip(singleAnimationData['name'] ?? '');
         const clipState = new ClipAnimState(parsedSingleClip.name, parsedSingleClip);
         parsedAnimations.push(clipState);
         for (let c = 0, chLen = channels.length; c < chLen; c++) {

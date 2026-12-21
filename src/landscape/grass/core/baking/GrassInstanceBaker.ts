@@ -182,6 +182,7 @@ class GrassInstanceBaker extends AScatterInstanceBaker {
         uu[20] = weightChannelIndex;
         uu[21] = densityScaleByWeight ? 1 : 0;
 
+        if (!uniformGPUBuffer || !computePipeline) return;
         gpuDevice.queue.writeBuffer(uniformGPUBuffer, 0, this.#uniformArrayBuffer, 0, 88);
 
         const bindGroup = this.getOrCreateBindGroup(

@@ -1523,7 +1523,7 @@ class Foliage extends AScatterType<FoliageTypeAllocation> {
         const targetSlot = rawBaseOffset + currentActive;
         const landscape = this.#landscape;
 
-        if (landscape?.hasValidScatterAtlas) {
+        if (landscape?.hasValidScatterAtlas && this.#baker) {
             this.#baker.dispatchBakeSubCell(
                 megaBuffer,
                 landscape,
@@ -1570,7 +1570,7 @@ class Foliage extends AScatterType<FoliageTypeAllocation> {
             allocation.instanceCount = Math.max(0, currentActive - instanceCount);
 
             const landscape = this.#landscape;
-            if (landscape?.hasValidScatterAtlas && lastCount > 0) {
+            if (landscape?.hasValidScatterAtlas && lastCount > 0 && this.#baker) {
                 this.#baker.dispatchBakeSubCell(
                     megaBuffer,
                     landscape,

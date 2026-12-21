@@ -60,7 +60,7 @@ class TextFieldMaterial extends ABitmapBaseMaterial {
             2
         )
         if (name) this.name = name
-        this.diffuseTexture = diffuseTexture
+        if (diffuseTexture) this.diffuseTexture = diffuseTexture
         this.diffuseTextureSampler = new Sampler(this.redGPUContext)
         this.initGPURenderInfos()
     }

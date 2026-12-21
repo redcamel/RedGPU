@@ -133,10 +133,10 @@ class VoronoiTexture extends ANoiseTexture {
     jitter: f32,
     cellIdColorIntensity: f32,
     `,
-                define?.uniformStruct
+                define?.uniformStruct ?? ''
             ),
             uniformDefaults: mergerNoiseUniformDefault(BASIC_OPTIONS, define?.uniformDefaults),
-            helperFunctions: mergerNoiseHelperFunctions(voronoiComputeFunctions, define?.helperFunctions),
+            helperFunctions: mergerNoiseHelperFunctions(voronoiComputeFunctions, define?.helperFunctions ?? ''),
         }, useMipmap);
     }
 
