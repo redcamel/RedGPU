@@ -13,13 +13,15 @@ describe('Util.uuid', () => {
         expect(uuid1).not.toBe(uuid2);
     });
 
-    // InstanceIdGenerator 클래스별 독립 순차 ID 발급 검증
-    it('generates independent sequential IDs per class in InstanceIdGenerator', () => {
+    // InstanceIdGenerator 클래스별 독립 순차 ID 발급 및 #idMaps 비공개 캡슐화 검증
+    it('generates independent sequential IDs per class and encapsulates #idMaps in InstanceIdGenerator', () => {
         class TestClassA {
         }
 
         class TestClassB {
         }
+
+        expect('idMaps' in InstanceIdGenerator).toBe(false);
 
         const idA1 = InstanceIdGenerator.getNextId(TestClassA);
         const idA2 = InstanceIdGenerator.getNextId(TestClassA);
