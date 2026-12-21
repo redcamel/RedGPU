@@ -7,18 +7,13 @@ import UniformBuffer from "../../resources/buffer/uniformBuffer/UniformBuffer";
 import ResourceBase from "../../resources/core/ResourceBase";
 import Sampler from "../../resources/sampler/Sampler";
 import PackedTexture from "../../resources/texture/packedTexture/PackedTexture";
-import TINT_BLEND_MODE from "../TINT_BLEND_MODE";
+import TINT_BLEND_MODE, {TINT_BLEND_MODE_NAMES} from "../TINT_BLEND_MODE";
 import FragmentGPURenderInfo from "./FragmentGPURenderInfo";
 import {getFragmentBindGroupLayoutDescriptorFromShaderInfo} from "./getBindGroupLayoutDescriptorFromShaderInfo";
 import definePositiveNumber from "../../defineProperty/funcs/number/definePositiveNumber";
 import defineBoolean from "../../defineProperty/funcs/defineBoolean";
 import defineColorRGBA from "../../defineProperty/funcs/color/defineColorRGBA";
 import updateTargetUniform from "../../defineProperty/core/updateTargetUniform";
-
-const TINT_BLEND_MODE_NAMES: Record<number, string> = Object.create(null);
-for (const key in TINT_BLEND_MODE) {
-    TINT_BLEND_MODE_NAMES[TINT_BLEND_MODE[key as keyof typeof TINT_BLEND_MODE]] = key;
-}
 
 /**
  * [KO] ABaseMaterial의 동적 공통 속성 인터페이스입니다.

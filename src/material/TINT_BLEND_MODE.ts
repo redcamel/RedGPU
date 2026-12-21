@@ -136,4 +136,19 @@ export const TINT_BLEND_MODE = {
  * @category Material
  */
 export type TINT_BLEND_MODE = typeof TINT_BLEND_MODE[keyof typeof TINT_BLEND_MODE];
+
+/**
+ * [KO] `TINT_BLEND_MODE` 숫자 값을 키 이름으로 O(1) 역조회하기 위한 불변 매핑 테이블입니다.
+ * [EN] Immutable lookup table for O(1) reverse mapping from numeric `TINT_BLEND_MODE` values to key names.
+ * @category Material
+ */
+export const TINT_BLEND_MODE_NAMES: Record<number, keyof typeof TINT_BLEND_MODE> = (() => {
+    const map: Record<number, keyof typeof TINT_BLEND_MODE> = Object.create(null);
+    for (const key in TINT_BLEND_MODE) {
+        const typedKey = key as keyof typeof TINT_BLEND_MODE;
+        map[TINT_BLEND_MODE[typedKey]] = typedKey;
+    }
+    return Object.freeze(map);
+})();
+
 export default TINT_BLEND_MODE;

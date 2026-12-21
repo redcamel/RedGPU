@@ -1,14 +1,9 @@
 import GPU_BLEND_FACTOR from "../../../gpuConst/GPU_BLEND_FACTOR";
 import GPU_BLEND_OPERATION from "../../../gpuConst/GPU_BLEND_OPERATION";
 import GPU_COMPARE_FUNCTION from "../../../gpuConst/GPU_COMPARE_FUNCTION";
-import BLEND_MODE from "../../../material/BLEND_MODE";
+import BLEND_MODE, {BLEND_MODE_NAMES} from "../../../material/BLEND_MODE";
 import BlendState from "../../../renderState/BlendState";
 import DepthStencilState from "../../../renderState/DepthStencilState";
-
-const BLEND_MODE_NAMES: Record<number, string> = Object.create(null);
-for (const key in BLEND_MODE) {
-    BLEND_MODE_NAMES[BLEND_MODE[key as keyof typeof BLEND_MODE]] = key;
-}
 
 /**
  * [KO] 2D 메쉬 믹스인이 적용될 기본 클래스의 인터페이스입니다.
