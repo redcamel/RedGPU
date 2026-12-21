@@ -431,10 +431,11 @@ abstract class ASingleComputePassPostEffect extends RedGPUObject {
                 this.#outputBindGroupLayout
             ];
 
+        const pipelineLayoutKey = `${this.#name}_COMPUTE_PIPELINE_LAYOUT_${this.#useGroup2 ? 'G2' : 'NO_G2'}`;
         this.#computePipeline = gpuDevice.createComputePipeline({
             label: `${this.#name}_COMPUTE_PIPELINE`,
-            layout: gpuDevice.createPipelineLayout({
-                label: `${this.#name}_PIPELINE_LAYOUT`,
+            layout: resourceManager.createGPUPipelineLayout(pipelineLayoutKey, {
+                label: pipelineLayoutKey,
                 bindGroupLayouts
             }),
             compute: {module: this.#computeShader, entryPoint: 'main'}

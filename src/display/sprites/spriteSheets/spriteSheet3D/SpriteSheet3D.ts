@@ -135,12 +135,8 @@ class SpriteSheet3D extends ASpriteSheet {
 
     set pixelSize(value: number) {
         if (this.gpuRenderInfo) {
-            const {vertexUniformBuffer, vertexUniformInfo} = this.gpuRenderInfo
-            this.redGPUContext.gpuDevice.queue.writeBuffer(
-                vertexUniformBuffer.gpuBuffer,
-                vertexUniformInfo.members.pixelSize.uniformOffset,
-                new Float32Array([value * window.devicePixelRatio])
-            )
+            const {vertexUniformBuffer, vertexUniformInfo} = this.gpuRenderInfo;
+            vertexUniformBuffer.writeOnlyBuffer(vertexUniformInfo.members.pixelSize, value * window.devicePixelRatio);
         }
         this.#pixelSize = value;
     }
@@ -159,12 +155,8 @@ class SpriteSheet3D extends ASpriteSheet {
 
     set usePixelSize(value: boolean) {
         if (this.gpuRenderInfo) {
-            const {vertexUniformBuffer, vertexUniformInfo} = this.gpuRenderInfo
-            this.redGPUContext.gpuDevice.queue.writeBuffer(
-                vertexUniformBuffer.gpuBuffer,
-                vertexUniformInfo.members.usePixelSize.uniformOffset,
-                new Uint32Array([value ? 1 : 0])
-            )
+            const {vertexUniformBuffer, vertexUniformInfo} = this.gpuRenderInfo;
+            vertexUniformBuffer.writeOnlyBuffer(vertexUniformInfo.members.usePixelSize, value ? 1 : 0);
         }
         if (this.#usePixelSize === value) return;
         this.#usePixelSize = value;

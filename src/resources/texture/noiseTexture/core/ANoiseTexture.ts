@@ -430,7 +430,7 @@ abstract class ANoiseTexture extends ManagementResourceBase {
 
     #createTextureComputePipeline(gpuDevice: GPUDevice, shaderModule: GPUShaderModule, bindGroupLayout: GPUBindGroupLayout) {
         return gpuDevice.createComputePipeline({
-            layout: gpuDevice.createPipelineLayout({
+            layout: this.redGPUContext.resourceManager.createGPUPipelineLayout('NoiseTexturePipelineLayout', {
                 bindGroupLayouts: [bindGroupLayout]
             }),
             compute: {

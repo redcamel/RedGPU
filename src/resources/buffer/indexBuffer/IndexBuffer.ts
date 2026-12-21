@@ -142,27 +142,41 @@ class IndexBuffer extends ABaseBuffer {
         if (Array.isArray(data)) {
             data = new Uint32Array(data);
         }
+        const prevByteLength = this[GPU_BUFFER_DATA_SYMBOL]?.byteLength || 0;
+        const newByteLength = data.byteLength;
         const isRegistered = this.targetResourceManagedState.table.has(this.cacheKey);
+
+        this[GPU_BUFFER_DATA_SYMBOL] = data;
+        this.#indexCount = data.length;
+        this.#triangleCount = this.#indexCount / 3;
+
+        if (this[GPU_BUFFER_SYMBOL] && newByteLength === prevByteLength && newByteLength > 0) {
+            gpuDevice.queue.writeBuffer(this[GPU_BUFFER_SYMBOL], 0, data as BufferSource);
+            this.notifyUpdate();
+            return;
+        }
+
+        const hadPrevBuffer = Boolean(this[GPU_BUFFER_SYMBOL]);
         if (this[GPU_BUFFER_SYMBOL]) {
             if (isRegistered) {
-                this.targetResourceManagedState.videoMemory -= this[GPU_BUFFER_DATA_SYMBOL].byteLength || 0;
+                this.targetResourceManagedState.videoMemory -= prevByteLength;
             }
             this.redGPUContext.commandEncoderManager.addDeferredDestroy(this[GPU_BUFFER_SYMBOL]);
             this[GPU_BUFFER_SYMBOL] = null;
         }
-        this[GPU_BUFFER_DATA_SYMBOL] = data;
-        this.#indexCount = data.length;
         const bufferDescriptor: GPUBufferDescriptor = {
-            size: this[GPU_BUFFER_DATA_SYMBOL].byteLength,
+            size: newByteLength,
             usage: this.usage,
             label: this.name
         }
         this[GPU_BUFFER_SYMBOL] = gpuDevice.createBuffer(bufferDescriptor);
         if (isRegistered) {
-            this.targetResourceManagedState.videoMemory += this[GPU_BUFFER_DATA_SYMBOL].byteLength || 0;
+            this.targetResourceManagedState.videoMemory += newByteLength || 0;
         }
-        this.#triangleCount = this.#indexCount / 3;
-        gpuDevice.queue.writeBuffer(this[GPU_BUFFER_SYMBOL], 0, this[GPU_BUFFER_DATA_SYMBOL] as BufferSource);
+        gpuDevice.queue.writeBuffer(this[GPU_BUFFER_SYMBOL], 0, data as BufferSource);
+        if (hadPrevBuffer) {
+            this.notifyUpdate();
+        }
     }
 }
 

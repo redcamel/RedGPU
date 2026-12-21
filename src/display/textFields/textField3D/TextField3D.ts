@@ -65,11 +65,8 @@ class TextField3D extends ATextField {
                     this.#nativeHeight = height
 
                     if (this.gpuRenderInfo) {
-                        this.redGPUContext.gpuDevice.queue.writeBuffer(
-                            this.gpuRenderInfo.vertexUniformBuffer.gpuBuffer,
-                            this.gpuRenderInfo.vertexUniformInfo.members.pixelSize.uniformOffset,
-                            new Float32Array([height * window.devicePixelRatio])
-                        )
+                        const {vertexUniformBuffer, vertexUniformInfo} = this.gpuRenderInfo;
+                        vertexUniformBuffer.writeOnlyBuffer(vertexUniformInfo.members.pixelSize, height * window.devicePixelRatio);
                     }
                     this.#updateRatios();
                 }
@@ -132,17 +129,9 @@ class TextField3D extends ATextField {
 
     set usePixelSize(value: boolean) {
         if (this.gpuRenderInfo) {
-            const {vertexUniformBuffer, vertexUniformInfo} = this.gpuRenderInfo
-            this.redGPUContext.gpuDevice.queue.writeBuffer(
-                vertexUniformBuffer.gpuBuffer,
-                vertexUniformInfo.members.usePixelSize.uniformOffset,
-                new Uint32Array([value ? 1 : 0])
-            )
-            this.redGPUContext.gpuDevice.queue.writeBuffer(
-                vertexUniformBuffer.gpuBuffer,
-                vertexUniformInfo.members.pixelSize.uniformOffset,
-                new Float32Array([this.#nativeHeight * window.devicePixelRatio])
-            )
+            const {vertexUniformBuffer, vertexUniformInfo} = this.gpuRenderInfo;
+            vertexUniformBuffer.writeOnlyBuffer(vertexUniformInfo.members.usePixelSize, value ? 1 : 0);
+            vertexUniformBuffer.writeOnlyBuffer(vertexUniformInfo.members.pixelSize, this.#nativeHeight * window.devicePixelRatio);
         }
         if (this.#usePixelSize === value) return;
         this.#usePixelSize = value;

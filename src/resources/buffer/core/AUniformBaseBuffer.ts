@@ -6,6 +6,34 @@ import ABaseBuffer, {
     GPU_BUFFER_SYMBOL
 } from "./ABaseBuffer";
 
+const createScratchViews = <T extends Float32Array | Uint32Array | Int32Array>(
+    Ctor: { new(length: number): T }
+): Record<number, T> => {
+    const base = new Ctor(16);
+    return {
+        1: base.subarray(0, 1) as T,
+        2: base.subarray(0, 2) as T,
+        3: base.subarray(0, 3) as T,
+        4: base.subarray(0, 4) as T,
+        6: base.subarray(0, 6) as T,
+        8: base.subarray(0, 8) as T,
+        9: base.subarray(0, 9) as T,
+        12: base.subarray(0, 12) as T,
+        16: base,
+    };
+};
+
+const SCRATCH_F32_VIEWS = createScratchViews(Float32Array);
+const SCRATCH_U32_VIEWS = createScratchViews(Uint32Array);
+const SCRATCH_I32_VIEWS = createScratchViews(Int32Array);
+
+const getScratchViews = (ViewCtor: any) => {
+    if (ViewCtor === Float32Array) return SCRATCH_F32_VIEWS;
+    if (ViewCtor === Uint32Array) return SCRATCH_U32_VIEWS;
+    if (ViewCtor === Int32Array) return SCRATCH_I32_VIEWS;
+    return null;
+};
+
 /**
  * [KO] 유니폼 버퍼 리소스의 기본 추상 클래스입니다.
  * [EN] Abstract base class for uniform buffer resources.
@@ -179,16 +207,35 @@ abstract class AUniformBaseBuffer extends ABaseBuffer {
     writeOnlyBuffer(target: any, value: any) {
         if (this.#destroyed || !this.gpuBuffer || this.redGPUContext?.destroyed) return;
         if (typeof value === "boolean") {
-            value = value ? 1 : 0
+            value = value ? 1 : 0;
         }
-        const view = value instanceof target.View
-            ? value
-            : new target.View(typeof value === "number" ? [value] : value);
+        const ViewCtor = target.View;
+        let view: ArrayBufferView;
+        if (value instanceof ViewCtor) {
+            view = value;
+        } else {
+            const scratchTable = getScratchViews(ViewCtor);
+            if (typeof value === "number") {
+                if (scratchTable) {
+                    const scratch = scratchTable[1];
+                    scratch[0] = value;
+                    view = scratch;
+                } else {
+                    view = new ViewCtor([value]);
+                }
+            } else if (scratchTable && value && typeof value.length === "number" && scratchTable[value.length]) {
+                const scratch = scratchTable[value.length];
+                scratch.set(value);
+                view = scratch;
+            } else {
+                view = new ViewCtor(value);
+            }
+        }
         this.redGPUContext.gpuDevice.queue.writeBuffer(
             this.gpuBuffer,
             target.uniformOffset,
-            view,
-        )
+            view as BufferSource,
+        );
     }
 }
 

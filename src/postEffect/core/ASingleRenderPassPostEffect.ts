@@ -406,10 +406,11 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
                 this.#fragmentBindGroupLayout1
             ];
 
+        const pipelineLayoutKey = `${this.#name}_RENDER_PIPELINE_LAYOUT_${this.#useGroup2 ? 'G2' : 'NO_G2'}`;
         this.#renderPipeline = gpuDevice.createRenderPipeline({
             label: `${this.#name}_RENDER_PIPELINE_${targetFormat}`,
-            layout: gpuDevice.createPipelineLayout({
-                label: `${this.#name}_PIPELINE_LAYOUT`,
+            layout: resourceManager.createGPUPipelineLayout(pipelineLayoutKey, {
+                label: pipelineLayoutKey,
                 bindGroupLayouts
             }),
             vertex: {

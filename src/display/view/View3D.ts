@@ -26,7 +26,11 @@ import SystemUniformUpdater from "../../renderer/helperFunc/SystemUniformUpdater
 import ClusterLightManager from "../../light/core/clusterLight/ClusterLightManager";
 import HierarchicalZBuffer from "./hzb/HierarchicalZBuffer";
 
-import updateSystemUniformData from "../../renderer/helperFunc/updateSystemUniformData";
+import {
+    writeSystemUniformArray,
+    writeSystemUniformScalar,
+    writeSystemUniformVec2
+} from "../../renderer/helperFunc/updateSystemUniformData";
 
 
 let temp = mat4.create()
@@ -90,6 +94,23 @@ class View3D extends AView {
     #cascadeUniformDataF32: Float32Array
     #cascadeUniformDataU8: Uint8Array
     #hierarchicalZBuffer: HierarchicalZBuffer
+    #projectionInfo: {
+        projectionMatrix: mat4;
+        projectionViewMatrix: mat4;
+        noneJitterProjectionMatrix: mat4;
+        noneJitterProjectionViewMatrix: mat4;
+        inverseProjectionMatrix: mat4;
+        inverseProjectionViewMatrix: mat4;
+        prevNoneJitterProjectionViewMatrix: mat4;
+    } = {
+        projectionMatrix: null,
+        projectionViewMatrix: null,
+        noneJitterProjectionMatrix: null,
+        noneJitterProjectionViewMatrix: null,
+        inverseProjectionMatrix: null,
+        inverseProjectionViewMatrix: null,
+        prevNoneJitterProjectionViewMatrix: null
+    };
 
     /**
      * [KO] `View3D` 인스턴스 식별자입니다. 번들러 난독화 환경에서도 안전하게 타입을 판별합니다.
@@ -564,16 +585,17 @@ class View3D extends AView {
             SystemUniformUpdater.updateAmbientLight(lightManager.ambientLight, members.ambientLight.members, this.#uniformDataF32, this.#uniformDataU32)
             SystemUniformUpdater.updateWind(this.scene?.windManager, members.wind, this.#uniformDataF32, this.#uniformDataU32)
             SystemUniformUpdater.updateTime(this.renderViewStateData, members.time.members, this.#uniformDataF32, this.#uniformDataU32)
+            const projectionInfo = this.#projectionInfo;
+            projectionInfo.projectionMatrix = projectionMatrix;
+            projectionInfo.projectionViewMatrix = projectionViewMatrix;
+            projectionInfo.noneJitterProjectionMatrix = noneJitterProjectionMatrix;
+            projectionInfo.noneJitterProjectionViewMatrix = this.#noneJitterProjectionViewMatrix;
+            projectionInfo.inverseProjectionMatrix = inverseProjectionMatrix;
+            projectionInfo.inverseProjectionViewMatrix = mat4.invert(temp3, projectionViewMatrix);
+            projectionInfo.prevNoneJitterProjectionViewMatrix = redGPUContext.antialiasingManager.useTAA ? this.taa.prevNoneJitterProjectionViewMatrix : this.#noneJitterProjectionViewMatrix;
+
             SystemUniformUpdater.updateProjection(
-                {
-                    projectionMatrix,
-                    projectionViewMatrix,
-                    noneJitterProjectionMatrix,
-                    noneJitterProjectionViewMatrix: this.#noneJitterProjectionViewMatrix,
-                    inverseProjectionMatrix,
-                    inverseProjectionViewMatrix: mat4.invert(temp3, projectionViewMatrix),
-                    prevNoneJitterProjectionViewMatrix: redGPUContext.antialiasingManager.useTAA ? this.taa.prevNoneJitterProjectionViewMatrix : this.#noneJitterProjectionViewMatrix,
-                },
+                projectionInfo,
                 members.projection.members,
                 this.#uniformDataF32,
                 this.#uniformDataU32
@@ -588,25 +610,14 @@ class View3D extends AView {
             const pickingOffsetX = width > 0 ? ((physicalX + 0.5) / width) * 2.0 - 1.0 : 0.0;
             const pickingOffsetY = height > 0 ? 1.0 - ((physicalY + 0.5) / height) * 2.0 : 0.0;
 
-            updateSystemUniformData(members, this.#uniformDataF32, this.#uniformDataU32, [
-                {key: 'resolution', value: [width, height]},
-                {key: 'pickingOffset', value: [pickingOffsetX, pickingOffsetY]},
-                {key: 'usePrefilterTexture', value: this.ibl?.prefilterTexture?.gpuTexture ? 1 : 0},
-                {key: 'isView3D', value: this.constructor === View3D ? 1 : 0},
-                {key: 'directionalLightCount', value: lightManager.directionalLightCount},
-                {
-                    key: 'iblIntensity',
-                    value: this.ibl ? this.ibl.luminance * this.ibl.intensityMultiplier : 1.0
-                },
-                {
-                    key: 'directionalLightProjectionViewMatrix',
-                    value: shadowManager.directionalShadowManager.cascadeProjectionViewMatrices[0]
-                },
-                {
-                    key: 'preExposure',
-                    value: this.#builtInEffectManager.getPreExposure()
-                },
-            ]);
+            writeSystemUniformVec2(members.resolution, this.#uniformDataF32, this.#uniformDataU32, width, height);
+            writeSystemUniformVec2(members.pickingOffset, this.#uniformDataF32, this.#uniformDataU32, pickingOffsetX, pickingOffsetY);
+            writeSystemUniformScalar(members.usePrefilterTexture, this.#uniformDataF32, this.#uniformDataU32, this.ibl?.prefilterTexture?.gpuTexture ? 1 : 0);
+            writeSystemUniformScalar(members.isView3D, this.#uniformDataF32, this.#uniformDataU32, this.constructor === View3D ? 1 : 0);
+            writeSystemUniformScalar(members.directionalLightCount, this.#uniformDataF32, this.#uniformDataU32, lightManager.directionalLightCount);
+            writeSystemUniformScalar(members.iblIntensity, this.#uniformDataF32, this.#uniformDataU32, this.ibl ? this.ibl.luminance * this.ibl.intensityMultiplier : 1.0);
+            writeSystemUniformArray(members.directionalLightProjectionViewMatrix, this.#uniformDataF32, this.#uniformDataU32, shadowManager.directionalShadowManager.cascadeProjectionViewMatrices[0]);
+            writeSystemUniformScalar(members.preExposure, this.#uniformDataF32, this.#uniformDataU32, this.#builtInEffectManager.getPreExposure());
         }
         gpuDevice.queue.writeBuffer(systemUniform_Vertex_UniformBuffer.gpuBuffer, 0, this.#uniformData);
 
@@ -780,11 +791,16 @@ class View3D extends AView {
     }
 
     #updateIBLResourceStates(resourceManager: ResourceManager, ibl_prefilterTexture: any, ibl_irradianceTexture: any) {
-        const textureUpdates = [[this.#prevIBL_prefilterTexture, ibl_prefilterTexture], [this.#prevIBL_irradianceTexture, ibl_irradianceTexture]];
-        textureUpdates.forEach(([prevTexture, newTexture]) => {
-            if (prevTexture && prevTexture !== newTexture) this.#manageIBLResourceState(resourceManager, prevTexture.cacheKey, false);
-            if (newTexture && prevTexture !== newTexture) this.#manageIBLResourceState(resourceManager, newTexture.cacheKey, true);
-        });
+        const prevPrefilter = this.#prevIBL_prefilterTexture;
+        if (prevPrefilter !== ibl_prefilterTexture) {
+            if (prevPrefilter) this.#manageIBLResourceState(resourceManager, prevPrefilter.cacheKey, false);
+            if (ibl_prefilterTexture) this.#manageIBLResourceState(resourceManager, ibl_prefilterTexture.cacheKey, true);
+        }
+        const prevIrradiance = this.#prevIBL_irradianceTexture;
+        if (prevIrradiance !== ibl_irradianceTexture) {
+            if (prevIrradiance) this.#manageIBLResourceState(resourceManager, prevIrradiance.cacheKey, false);
+            if (ibl_irradianceTexture) this.#manageIBLResourceState(resourceManager, ibl_irradianceTexture.cacheKey, true);
+        }
         this.#prevIBL_prefilterTexture = ibl_prefilterTexture;
         this.#prevIBL_irradianceTexture = ibl_irradianceTexture;
     }

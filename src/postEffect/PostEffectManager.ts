@@ -9,7 +9,7 @@ import ASingleComputePassPostEffect from "./core/ASingleComputePassPostEffect";
 import ASingleRenderPassPostEffect from "./core/ASingleRenderPassPostEffect";
 import ShaderLibrary from "../systemCodeManager/ShaderLibrary";
 import SystemUniformUpdater from "../renderer/helperFunc/SystemUniformUpdater";
-import updateSystemUniformData from "../renderer/helperFunc/updateSystemUniformData";
+import {writeSystemUniformScalar} from "../renderer/helperFunc/updateSystemUniformData";
 import GBUFFER_TYPE from "../display/view/core/GBUFFER_TYPE";
 import PostEffectTexturePool from "./core/PostEffectTexturePool";
 import {IPostEffectResult} from "./core/types";
@@ -65,10 +65,6 @@ class PostEffectManager extends RedGPUObject {
         inverseProjectionViewMatrix: null,
         prevNoneJitterProjectionViewMatrix: null
     };
-    #preExposureEntry = {key: 'preExposure', value: 1};
-    #preExposureRatioEntry = {key: 'preExposureRatio', value: 1};
-    #devicePixelRatioEntry = {key: 'devicePixelRatio', value: 1};
-    #systemExtraEntries = [this.#preExposureEntry, this.#preExposureRatioEntry, this.#devicePixelRatioEntry];
 
     #gbufferBindGroupLayout: GPUBindGroupLayout;
     #gbufferBindGroupSwap0: GPUBindGroup;
@@ -420,10 +416,10 @@ class PostEffectManager extends RedGPUObject {
     }
 
     #initGBufferLayouts() {
-        const {gpuDevice} = this.#view.redGPUContext;
+        const {resourceManager} = this.#view.redGPUContext;
         const sharedVisibility = GPUShaderStage.COMPUTE | GPUShaderStage.FRAGMENT;
 
-        this.#gbufferBindGroupLayout = gpuDevice.createBindGroupLayout({
+        this.#gbufferBindGroupLayout = resourceManager.createBindGroupLayout('POST_EFFECT_SHARED_GBUFFER_BGL', {
             label: 'PostEffect_Shared_GBuffer_BGL',
             entries: [
                 {
@@ -554,10 +550,9 @@ class PostEffectManager extends RedGPUObject {
 
         SystemUniformUpdater.updateSkyAtmosphere(skyAtmosphere, members, this.#uniformDataF32, this.#uniformDataU32);
 
-        this.#preExposureEntry.value = builtInEffectManager.getPreExposure();
-        this.#preExposureRatioEntry.value = 1.0;
-        this.#devicePixelRatioEntry.value = devicePixelRatio;
-        updateSystemUniformData(members, this.#uniformDataF32, this.#uniformDataU32, this.#systemExtraEntries);
+        writeSystemUniformScalar(members.preExposure, this.#uniformDataF32, this.#uniformDataU32, builtInEffectManager.getPreExposure());
+        writeSystemUniformScalar(members.preExposureRatio, this.#uniformDataF32, this.#uniformDataU32, 1.0);
+        writeSystemUniformScalar(members.devicePixelRatio, this.#uniformDataF32, this.#uniformDataU32, devicePixelRatio);
 
         gpuDevice.queue.writeBuffer(gpuBuffer, 0, this.#uniformData);
 

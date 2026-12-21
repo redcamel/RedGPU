@@ -331,10 +331,11 @@ abstract class AToneMappingEffect extends RedGPUObject {
         this.#fragmentBindGroupLayout1 = resourceManager.getGPUBindGroupLayout(layout1Name) ||
             resourceManager.createBindGroupLayout(layout1Name, getFragmentBindGroupLayoutDescriptorFromShaderInfo(this.#shaderInfo, 1));
 
+        const pipelineLayoutKey = `${this.#name}_PIPELINE_LAYOUT`;
         this.#renderPipeline = gpuDevice.createRenderPipeline({
             label: `${this.#name}_RENDER_PIPELINE`,
-            layout: gpuDevice.createPipelineLayout({
-                label: `${this.#name}_PIPELINE_LAYOUT`,
+            layout: resourceManager.createGPUPipelineLayout(pipelineLayoutKey, {
+                label: pipelineLayoutKey,
                 bindGroupLayouts: [
                     this.#fragmentBindGroupLayout0,
                     this.#fragmentBindGroupLayout1

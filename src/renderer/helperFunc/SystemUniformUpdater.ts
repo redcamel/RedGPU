@@ -2,15 +2,18 @@ import {mat4} from "gl-matrix";
 import Camera2D from "../../camera/camera/Camera2D";
 import PerspectiveCamera from "../../camera/camera/PerspectiveCamera";
 import OrthographicCamera from "../../camera/camera/OrthographicCamera";
-import updateSystemUniformData from "./updateSystemUniformData";
+import {writeSystemUniformArray, writeSystemUniformScalar} from "./updateSystemUniformData";
 import DirectionalLight from "../../light/lights/DirectionalLight";
 import AmbientLight from "../../light/lights/AmbientLight";
 import RenderViewStateData from "../../display/view/core/RenderViewStateData";
 import SkyAtmosphere from "../../display/skyAtmosphere/SkyAtmosphere";
 import WindManager from "../../wind/WindManager";
 
-let temp3 = mat4.create()
+const temp3 = mat4.create();
 const tempCascadeTexelSizes = new Float32Array(4);
+const IDENTITY_MAT4 = mat4.create();
+const ZERO_VEC3 = new Float32Array([0, 0, 0]);
+const ONE_VEC3 = new Float32Array([1, 1, 1]);
 
 /**
  * [KO] 카메라, 조명, 그림자, 대기 산란, 바람 등 시스템 전역 WGSL 유니폼 구조체 데이터를 `Float32Array`/`Uint32Array` 버퍼에 업데이트하는 유틸리티 클래스입니다.
@@ -44,56 +47,21 @@ class SystemUniformUpdater {
     ) {
         const {viewMatrix, position} = camera
         const camera2DYn = camera instanceof Camera2D;
-        updateSystemUniformData(
-            cameraMembers, uniformDataF32, uniformDataU32,
-            [
-                {
-                    key: 'viewMatrix',
-                    value: viewMatrix,
-                },
-                {
-                    key: 'inverseViewMatrix',
-                    value: mat4.invert(temp3, viewMatrix),
-                },
-                {
-                    key: 'cameraPosition',
-                    value: position,
-                },
-                {
-                    key: 'nearClipping',
-                    value: camera2DYn ? 0 : camera.nearClipping,
-                },
-                {
-                    key: 'farClipping',
-                    value: camera2DYn ? 0 : camera.farClipping,
-                },
-                {
-                    key: 'fieldOfView',
-                    //@ts-ignore
-                    value: camera.fieldOfView * Math.PI / 180,
-                },
-                {
-                    key: 'ev100',
-                    //@ts-ignore
-                    value: camera.ev100,
-                },
-                {
-                    key: 'aperture',
-                    //@ts-ignore
-                    value: camera.aperture,
-                },
-                {
-                    key: 'shutterSpeed',
-                    //@ts-ignore
-                    value: camera.shutterSpeed,
-                },
-                {
-                    key: 'iso',
-                    //@ts-ignore
-                    value: camera.iso,
-                }
-            ]
-        )
+        writeSystemUniformArray(cameraMembers.viewMatrix, uniformDataF32, uniformDataU32, viewMatrix);
+        writeSystemUniformArray(cameraMembers.inverseViewMatrix, uniformDataF32, uniformDataU32, mat4.invert(temp3, viewMatrix) || IDENTITY_MAT4);
+        writeSystemUniformArray(cameraMembers.cameraPosition, uniformDataF32, uniformDataU32, position);
+        writeSystemUniformScalar(cameraMembers.nearClipping, uniformDataF32, uniformDataU32, camera2DYn ? 0 : camera.nearClipping);
+        writeSystemUniformScalar(cameraMembers.farClipping, uniformDataF32, uniformDataU32, camera2DYn ? 0 : camera.farClipping);
+        // @ts-ignore
+        writeSystemUniformScalar(cameraMembers.fieldOfView, uniformDataF32, uniformDataU32, camera.fieldOfView * Math.PI / 180);
+        // @ts-ignore
+        writeSystemUniformScalar(cameraMembers.ev100, uniformDataF32, uniformDataU32, camera.ev100);
+        // @ts-ignore
+        writeSystemUniformScalar(cameraMembers.aperture, uniformDataF32, uniformDataU32, camera.aperture);
+        // @ts-ignore
+        writeSystemUniformScalar(cameraMembers.shutterSpeed, uniformDataF32, uniformDataU32, camera.shutterSpeed);
+        // @ts-ignore
+        writeSystemUniformScalar(cameraMembers.iso, uniformDataF32, uniformDataU32, camera.iso);
     }
 
     /**
@@ -139,43 +107,14 @@ class SystemUniformUpdater {
             }
         }
 
-        updateSystemUniformData(
-            shadowMembers, uniformDataF32, uniformDataU32,
-            [
-                {
-                    key: 'directionalShadowDepthTextureSize',
-                    value: directionalShadowManager.shadowDepthTextureSize,
-                },
-                {
-                    key: 'directionalShadowBias',
-                    value: directionalShadowManager.bias,
-                },
-                {
-                    key: 'directionalShadowStrength',
-                    value: directionalShadowManager.strength,
-                },
-                {
-                    key: 'cascadeCount',
-                    value: directionalShadowManager.cascadeCount,
-                },
-                {
-                    key: 'cascadeSplitDepths',
-                    value: cascadeSplits,
-                },
-                {
-                    key: 'cascadeTexelSizes',
-                    value: tempCascadeTexelSizes,
-                },
-                {
-                    key: 'casterBoundingCenter',
-                    value: directionalShadowManager.casterBoundingCenter,
-                },
-                {
-                    key: 'casterBoundingRadiusSq',
-                    value: directionalShadowManager.casterBoundingRadiusSq,
-                }
-            ]
-        );
+        writeSystemUniformScalar(shadowMembers.directionalShadowDepthTextureSize, uniformDataF32, uniformDataU32, directionalShadowManager.shadowDepthTextureSize);
+        writeSystemUniformScalar(shadowMembers.directionalShadowBias, uniformDataF32, uniformDataU32, directionalShadowManager.bias);
+        writeSystemUniformScalar(shadowMembers.directionalShadowStrength, uniformDataF32, uniformDataU32, directionalShadowManager.strength);
+        writeSystemUniformScalar(shadowMembers.cascadeCount, uniformDataF32, uniformDataU32, directionalShadowManager.cascadeCount);
+        writeSystemUniformArray(shadowMembers.cascadeSplitDepths, uniformDataF32, uniformDataU32, cascadeSplits);
+        writeSystemUniformArray(shadowMembers.cascadeTexelSizes, uniformDataF32, uniformDataU32, tempCascadeTexelSizes);
+        writeSystemUniformArray(shadowMembers.casterBoundingCenter, uniformDataF32, uniformDataU32, directionalShadowManager.casterBoundingCenter);
+        writeSystemUniformScalar(shadowMembers.casterBoundingRadiusSq, uniformDataF32, uniformDataU32, directionalShadowManager.casterBoundingRadiusSq);
 
         const matricesInfo = shadowMembers.cascadeLightViewProjectionMatrices;
         if (matricesInfo) {
@@ -212,41 +151,33 @@ class SystemUniformUpdater {
         const params = skyAtmosphere?.params;
         const skyAtmosphereMembers = systemMembers.skyAtmosphere.members;
 
-        updateSystemUniformData(
-            systemMembers, uniformDataF32, uniformDataU32,
-            [{key: 'useSkyAtmosphere', value: skyAtmosphere ? 1 : 0}]
-        );
+        writeSystemUniformScalar(systemMembers.useSkyAtmosphere, uniformDataF32, uniformDataU32, skyAtmosphere ? 1 : 0);
 
-        updateSystemUniformData(
-            skyAtmosphereMembers, uniformDataF32, uniformDataU32,
-            [
-                {key: 'rayleighScattering', value: params?.rayleighScattering || [0, 0, 0]},
-                {key: 'rayleighExponentialDistribution', value: params?.rayleighExponentialDistribution || 0},
-                {key: 'mieScattering', value: params?.mieScattering || [0, 0, 0]},
-                {key: 'mieAnisotropy', value: params?.mieAnisotropy || 0},
-                {key: 'mieAbsorption', value: params?.mieAbsorption || [0, 0, 0]},
-                {key: 'mieExponentialDistribution', value: params?.mieExponentialDistribution || 0},
-                {key: 'absorptionCoefficient', value: params?.absorptionCoefficient || [0, 0, 0]},
-                {key: 'absorptionTipAltitude', value: params?.absorptionTipAltitude || 0},
-                {key: 'groundAlbedo', value: params?.groundAlbedo || [0, 0, 0]},
-                {key: 'absorptionTentWidth', value: params?.absorptionTentWidth || 0},
-                {key: 'skyLuminanceFactor', value: params?.skyLuminanceFactor || [1, 1, 1]},
-                {key: 'multiScatteringFactor', value: params?.multiScatteringFactor || 0},
-                {key: 'sunDirection', value: params?.sunDirection || [0, 0, 0]},
-                {key: 'groundRadius', value: params?.groundRadius || 0},
-                {key: 'atmosphereHeight', value: params?.atmosphereHeight || 0},
-                {key: 'aerialPerspectiveDistanceScale', value: params?.aerialPerspectiveDistanceScale || 100.0},
-                {key: 'aerialPerspectiveStartDepth', value: params?.aerialPerspectiveStartDepth || 0},
-                {key: 'sunIntensity', value: params?.sunIntensity || 0},
-                {key: 'sunSize', value: params?.sunSize || 0},
-                {key: 'sunLimbDarkening', value: params?.sunLimbDarkening || 0.0},
-                {key: 'cameraHeight', value: params?.cameraHeight || 0},
-                {key: 'cloudTime', value: params?.cloudTime || 0},
-                {key: 'cloudCoverage', value: params?.cloudCoverage || 0},
-                {key: 'cloudDensity', value: params?.cloudDensity || 0},
-                {key: 'cloudHeight', value: params?.cloudHeight || 0},
-            ]
-        )
+        writeSystemUniformArray(skyAtmosphereMembers.rayleighScattering, uniformDataF32, uniformDataU32, params?.rayleighScattering || ZERO_VEC3);
+        writeSystemUniformScalar(skyAtmosphereMembers.rayleighExponentialDistribution, uniformDataF32, uniformDataU32, params?.rayleighExponentialDistribution || 0);
+        writeSystemUniformArray(skyAtmosphereMembers.mieScattering, uniformDataF32, uniformDataU32, params?.mieScattering || ZERO_VEC3);
+        writeSystemUniformScalar(skyAtmosphereMembers.mieAnisotropy, uniformDataF32, uniformDataU32, params?.mieAnisotropy || 0);
+        writeSystemUniformArray(skyAtmosphereMembers.mieAbsorption, uniformDataF32, uniformDataU32, params?.mieAbsorption || ZERO_VEC3);
+        writeSystemUniformScalar(skyAtmosphereMembers.mieExponentialDistribution, uniformDataF32, uniformDataU32, params?.mieExponentialDistribution || 0);
+        writeSystemUniformArray(skyAtmosphereMembers.absorptionCoefficient, uniformDataF32, uniformDataU32, params?.absorptionCoefficient || ZERO_VEC3);
+        writeSystemUniformScalar(skyAtmosphereMembers.absorptionTipAltitude, uniformDataF32, uniformDataU32, params?.absorptionTipAltitude || 0);
+        writeSystemUniformArray(skyAtmosphereMembers.groundAlbedo, uniformDataF32, uniformDataU32, params?.groundAlbedo || ZERO_VEC3);
+        writeSystemUniformScalar(skyAtmosphereMembers.absorptionTentWidth, uniformDataF32, uniformDataU32, params?.absorptionTentWidth || 0);
+        writeSystemUniformArray(skyAtmosphereMembers.skyLuminanceFactor, uniformDataF32, uniformDataU32, params?.skyLuminanceFactor || ONE_VEC3);
+        writeSystemUniformScalar(skyAtmosphereMembers.multiScatteringFactor, uniformDataF32, uniformDataU32, params?.multiScatteringFactor || 0);
+        writeSystemUniformArray(skyAtmosphereMembers.sunDirection, uniformDataF32, uniformDataU32, params?.sunDirection || ZERO_VEC3);
+        writeSystemUniformScalar(skyAtmosphereMembers.groundRadius, uniformDataF32, uniformDataU32, params?.groundRadius || 0);
+        writeSystemUniformScalar(skyAtmosphereMembers.atmosphereHeight, uniformDataF32, uniformDataU32, params?.atmosphereHeight || 0);
+        writeSystemUniformScalar(skyAtmosphereMembers.aerialPerspectiveDistanceScale, uniformDataF32, uniformDataU32, params?.aerialPerspectiveDistanceScale || 100.0);
+        writeSystemUniformScalar(skyAtmosphereMembers.aerialPerspectiveStartDepth, uniformDataF32, uniformDataU32, params?.aerialPerspectiveStartDepth || 0);
+        writeSystemUniformScalar(skyAtmosphereMembers.sunIntensity, uniformDataF32, uniformDataU32, params?.sunIntensity || 0);
+        writeSystemUniformScalar(skyAtmosphereMembers.sunSize, uniformDataF32, uniformDataU32, params?.sunSize || 0);
+        writeSystemUniformScalar(skyAtmosphereMembers.sunLimbDarkening, uniformDataF32, uniformDataU32, params?.sunLimbDarkening || 0.0);
+        writeSystemUniformScalar(skyAtmosphereMembers.cameraHeight, uniformDataF32, uniformDataU32, params?.cameraHeight || 0);
+        writeSystemUniformScalar(skyAtmosphereMembers.cloudTime, uniformDataF32, uniformDataU32, params?.cloudTime || 0);
+        writeSystemUniformScalar(skyAtmosphereMembers.cloudCoverage, uniformDataF32, uniformDataU32, params?.cloudCoverage || 0);
+        writeSystemUniformScalar(skyAtmosphereMembers.cloudDensity, uniformDataF32, uniformDataU32, params?.cloudDensity || 0);
+        writeSystemUniformScalar(skyAtmosphereMembers.cloudHeight, uniformDataF32, uniformDataU32, params?.cloudHeight || 0);
     }
 
     /**
@@ -277,27 +208,10 @@ class SystemUniformUpdater {
         uniformDataF32: Float32Array,
         uniformDataU32: Uint32Array
     ) {
-        updateSystemUniformData(
-            timeMembers, uniformDataF32, uniformDataU32,
-            [
-                {
-                    key: 'time',
-                    value: timeInfo.time,
-                },
-                {
-                    key: 'deltaTime',
-                    value: timeInfo.deltaTime,
-                },
-                {
-                    key: 'frameIndex',
-                    value: timeInfo.frameIndex,
-                },
-                {
-                    key: 'sinTime',
-                    value: timeInfo.sinTime,
-                }
-            ]
-        )
+        writeSystemUniformScalar(timeMembers.time, uniformDataF32, uniformDataU32, timeInfo.time);
+        writeSystemUniformScalar(timeMembers.deltaTime, uniformDataF32, uniformDataU32, timeInfo.deltaTime);
+        writeSystemUniformScalar(timeMembers.frameIndex, uniformDataF32, uniformDataU32, timeInfo.frameIndex);
+        writeSystemUniformScalar(timeMembers.sinTime, uniformDataF32, uniformDataU32, timeInfo.sinTime);
     }
 
     /**
@@ -331,39 +245,13 @@ class SystemUniformUpdater {
         uniformDataF32: Float32Array,
         uniformDataU32: Uint32Array
     ) {
-        updateSystemUniformData(
-            projectionMembers, uniformDataF32, uniformDataU32,
-            [
-                {
-                    key: 'projectionMatrix',
-                    value: projectionInfo.projectionMatrix,
-                },
-                {
-                    key: 'projectionViewMatrix',
-                    value: projectionInfo.projectionViewMatrix,
-                },
-                {
-                    key: 'noneJitterProjectionMatrix',
-                    value: projectionInfo.noneJitterProjectionMatrix,
-                },
-                {
-                    key: 'noneJitterProjectionViewMatrix',
-                    value: projectionInfo.noneJitterProjectionViewMatrix,
-                },
-                {
-                    key: 'inverseProjectionMatrix',
-                    value: projectionInfo.inverseProjectionMatrix,
-                },
-                {
-                    key: 'inverseProjectionViewMatrix',
-                    value: projectionInfo.inverseProjectionViewMatrix || mat4.create(),
-                },
-                {
-                    key: 'prevNoneJitterProjectionViewMatrix',
-                    value: projectionInfo.prevNoneJitterProjectionViewMatrix,
-                }
-            ]
-        )
+        writeSystemUniformArray(projectionMembers.projectionMatrix, uniformDataF32, uniformDataU32, projectionInfo.projectionMatrix);
+        writeSystemUniformArray(projectionMembers.projectionViewMatrix, uniformDataF32, uniformDataU32, projectionInfo.projectionViewMatrix);
+        writeSystemUniformArray(projectionMembers.noneJitterProjectionMatrix, uniformDataF32, uniformDataU32, projectionInfo.noneJitterProjectionMatrix);
+        writeSystemUniformArray(projectionMembers.noneJitterProjectionViewMatrix, uniformDataF32, uniformDataU32, projectionInfo.noneJitterProjectionViewMatrix);
+        writeSystemUniformArray(projectionMembers.inverseProjectionMatrix, uniformDataF32, uniformDataU32, projectionInfo.inverseProjectionMatrix);
+        writeSystemUniformArray(projectionMembers.inverseProjectionViewMatrix, uniformDataF32, uniformDataU32, projectionInfo.inverseProjectionViewMatrix || IDENTITY_MAT4);
+        writeSystemUniformArray(projectionMembers.prevNoneJitterProjectionViewMatrix, uniformDataF32, uniformDataU32, projectionInfo.prevNoneJitterProjectionViewMatrix);
     }
 
     /**
@@ -389,26 +277,13 @@ class SystemUniformUpdater {
         uniformDataF32: Float32Array,
         uniformDataU32: Uint32Array,
     ) {
-        directionalLights.forEach((light: DirectionalLight, index: number) => {
-            const targetMembers = directionalLightsMemberList[index]
-            updateSystemUniformData(
-                targetMembers, uniformDataF32, uniformDataU32,
-                [
-                    {
-                        key: 'direction',
-                        value: light.direction,
-                    },
-                    {
-                        key: 'color',
-                        value: light.color.rgbNormalLinear,
-                    },
-                    {
-                        key: 'intensity',
-                        value: light.intensityMultiplier * light.lux,
-                    }
-                ]
-            )
-        })
+        for (let index = 0, len = directionalLights.length; index < len; index++) {
+            const light = directionalLights[index];
+            const targetMembers = directionalLightsMemberList[index];
+            writeSystemUniformArray(targetMembers.direction, uniformDataF32, uniformDataU32, light.direction);
+            writeSystemUniformArray(targetMembers.color, uniformDataF32, uniformDataU32, light.color.rgbNormalLinear);
+            writeSystemUniformScalar(targetMembers.intensity, uniformDataF32, uniformDataU32, light.intensityMultiplier * light.lux);
+        }
     }
 
     /**
@@ -434,19 +309,8 @@ class SystemUniformUpdater {
         uniformDataF32: Float32Array,
         uniformDataU32: Uint32Array
     ) {
-        updateSystemUniformData(
-            ambientLightMembers, uniformDataF32, uniformDataU32,
-            [
-                {
-                    key: 'color',
-                    value: ambientLight ? ambientLight.color.rgbNormalLinear : [0, 0, 0],
-                },
-                {
-                    key: 'intensity',
-                    value: ambientLight ? ambientLight.intensityMultiplier * ambientLight.lux : 0,
-                },
-            ]
-        )
+        writeSystemUniformArray(ambientLightMembers.color, uniformDataF32, uniformDataU32, ambientLight ? ambientLight.color.rgbNormalLinear : ZERO_VEC3);
+        writeSystemUniformScalar(ambientLightMembers.intensity, uniformDataF32, uniformDataU32, ambientLight ? ambientLight.intensityMultiplier * ambientLight.lux : 0);
     }
 
     /**

@@ -16,20 +16,61 @@
  * [EN] List of key-value pairs (`{ key: string, value: any }[]`) to update
  * @category Renderer
  */
+export const writeSystemUniformScalar = (
+    info: any,
+    uniformDataF32: Float32Array,
+    uniformDataU32: Uint32Array,
+    value: number
+) => {
+    if (!info || !info.View) return;
+    const dataView = info.View === Float32Array ? uniformDataF32 : uniformDataU32;
+    dataView[info.uniformOffset / info.View.BYTES_PER_ELEMENT] = value;
+};
+
+export const writeSystemUniformVec2 = (
+    info: any,
+    uniformDataF32: Float32Array,
+    uniformDataU32: Uint32Array,
+    x: number,
+    y: number
+) => {
+    if (!info || !info.View) return;
+    const dataView = info.View === Float32Array ? uniformDataF32 : uniformDataU32;
+    const offset = info.uniformOffset / info.View.BYTES_PER_ELEMENT;
+    dataView[offset] = x;
+    dataView[offset + 1] = y;
+};
+
+export const writeSystemUniformArray = (
+    info: any,
+    uniformDataF32: Float32Array,
+    uniformDataU32: Uint32Array,
+    value: ArrayLike<number>
+) => {
+    if (!info || !info.View) return;
+    const dataView = info.View === Float32Array ? uniformDataF32 : uniformDataU32;
+    dataView.set(value, info.uniformOffset / info.View.BYTES_PER_ELEMENT);
+};
+
 const updateSystemUniformData = (
     targetMembers: any,
     uniformDataF32: Float32Array,
     uniformDataU32: Uint32Array,
     valueList: { key: string, value: any }[]
 ) => {
-    valueList.forEach(({key, value}) => {
-        const info = targetMembers[key]
-        if (!info) return;
+    for (let i = 0, len = valueList.length; i < len; i++) {
+        const entry = valueList[i];
+        const info = targetMembers[entry.key];
+        if (!info || !info.View) continue;
         const dataView = info.View === Float32Array ? uniformDataF32 : uniformDataU32;
-        if (info.View) {
-            dataView.set(typeof value === 'number' ? [value] : value, info.uniformOffset / info.View.BYTES_PER_ELEMENT)
+        const offset = info.uniformOffset / info.View.BYTES_PER_ELEMENT;
+        const val = entry.value;
+        if (typeof val === 'number') {
+            dataView[offset] = val;
+        } else {
+            dataView.set(val, offset);
         }
-    })
+    }
 }
 
 export default updateSystemUniformData;
