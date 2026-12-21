@@ -1,4 +1,13 @@
-import Mesh from "../../Mesh";
+import RedGPUContext from "../../../../context/RedGPUContext";
+import type Mesh from "../../Mesh";
+import type VertexGPURenderInfo from "../VertexGPURenderInfo";
+
+interface VertexBindGroupMeshTarget {
+    redGPUContext: RedGPUContext;
+    gpuRenderInfo: Pick<VertexGPURenderInfo, 'vertexUniformBuffer' | 'vertexBindGroupLayout'>;
+    material: any;
+    animationInfo?: Mesh['animationInfo'];
+}
 
 /**
  * [KO] 메시의 기본 버텍스 바인드 그룹 디스크립터를 생성하여 반환합니다.
@@ -20,7 +29,7 @@ import Mesh from "../../Mesh";
  * [EN] Created GPUBindGroupDescriptor object
  * @category Core
  */
-const getBasicMeshVertexBindGroupDescriptor = (mesh: Mesh, skin: boolean = false): GPUBindGroupDescriptor => {
+const getBasicMeshVertexBindGroupDescriptor = (mesh: VertexBindGroupMeshTarget, skin: boolean = false): GPUBindGroupDescriptor => {
     const {redGPUContext, gpuRenderInfo, material} = mesh
     const {resourceManager} = redGPUContext
     const {vertexUniformBuffer, vertexBindGroupLayout} = gpuRenderInfo

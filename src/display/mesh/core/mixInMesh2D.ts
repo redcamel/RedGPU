@@ -2,6 +2,8 @@ import GPU_BLEND_FACTOR from "../../../gpuConst/GPU_BLEND_FACTOR";
 import GPU_BLEND_OPERATION from "../../../gpuConst/GPU_BLEND_OPERATION";
 import GPU_COMPARE_FUNCTION from "../../../gpuConst/GPU_COMPARE_FUNCTION";
 import BLEND_MODE from "../../../material/BLEND_MODE";
+import BlendState from "../../../renderState/BlendState";
+import DepthStencilState from "../../../renderState/DepthStencilState";
 
 const BLEND_MODE_NAMES: Record<number, string> = Object.create(null);
 for (const key in BLEND_MODE) {
@@ -22,8 +24,23 @@ interface Mesh2DBase {
     rotationZ: number;
 
     /**
-     * [KO] X, Y 스케일을 설정합니다.
-     * [EN] Sets the X and Y scale.
+     * [KO] 깊이·스텐실 렌더 상태
+     * [EN] Depth-stencil render state
+     */
+    depthStencilState?: DepthStencilState;
+
+    /**
+     * [KO] 내부 머티리얼 참조 (블렌드 상태 제어용)
+     * [EN] Internal material reference (for blend state control)
+     */
+    _material?: {
+        blendColorState: BlendState;
+        blendAlphaState: BlendState;
+    } | null;
+
+    /**
+     * [KO] X, Y, Z 스케일을 설정합니다.
+     * [EN] Sets the X, Y, and Z scale.
      *
      * @param x -
      * [KO] X축 스케일
@@ -31,12 +48,15 @@ interface Mesh2DBase {
      * @param y -
      * [KO] Y축 스케일
      * [EN] Y-axis scale
+     * @param z -
+     * [KO] Z축 스케일
+     * [EN] Z-axis scale
      */
-    setScale(x: number, y: number): void;
+    setScale(x: number, y?: number, z?: number): void;
 
     /**
-     * [KO] X, Y 위치를 설정합니다.
-     * [EN] Sets the X and Y position.
+     * [KO] X, Y, Z 위치를 설정합니다.
+     * [EN] Sets the X, Y, and Z position.
      *
      * @param x -
      * [KO] X축 좌표
@@ -44,8 +64,11 @@ interface Mesh2DBase {
      * @param y -
      * [KO] Y축 좌표
      * [EN] Y-axis coordinate
+     * @param z -
+     * [KO] Z축 좌표
+     * [EN] Z-axis coordinate
      */
-    setPosition(x: number, y: number): void;
+    setPosition(x: number, y?: number, z?: number): void;
 }
 
 /**
@@ -70,11 +93,8 @@ function mixInMesh2D<TBase extends new (...args: any[]) => Mesh2DBase>(Base: TBa
 
         constructor(...args: any[]) {
             super(...args);
-            // @ts-ignore
             if (this.depthStencilState) {
-                // @ts-ignore
                 this.depthStencilState.depthWriteEnabled = false;
-                // @ts-ignore
                 this.depthStencilState.depthCompare = GPU_COMPARE_FUNCTION.ALWAYS;
             }
         }
@@ -119,7 +139,6 @@ function mixInMesh2D<TBase extends new (...args: any[]) => Mesh2DBase>(Base: TBa
          * [KO] 회전 각도 (도 단위)
          * [EN] Rotation angle (in degrees)
          */
-        // @ts-ignore
         get rotation(): number {
             return this.#rotation;
         }
@@ -142,7 +161,6 @@ function mixInMesh2D<TBase extends new (...args: any[]) => Mesh2DBase>(Base: TBa
          */
         setScale(x: number, y?: number) {
             y = y ?? x;
-            // @ts-ignore
             super.setScale(x, y, 1)
         }
 
@@ -159,7 +177,6 @@ function mixInMesh2D<TBase extends new (...args: any[]) => Mesh2DBase>(Base: TBa
          */
         setPosition(x: number, y?: number) {
             y = y ?? x;
-            // @ts-ignore
             super.setPosition(x, y, 0)
         }
 
@@ -176,9 +193,7 @@ function mixInMesh2D<TBase extends new (...args: any[]) => Mesh2DBase>(Base: TBa
         }
 
         #setBlendFactor(mode: number) {
-            // @ts-ignore
             if (!this._material) return;
-            // @ts-ignore
             const {blendColorState, blendAlphaState} = this._material
             blendAlphaState.operation = GPU_BLEND_OPERATION.ADD;
             blendAlphaState.srcFactor = GPU_BLEND_FACTOR.ONE;

@@ -1,7 +1,17 @@
+import RedGPUContext from "../../../../context/RedGPUContext";
 import GPU_COMPARE_FUNCTION from "../../../../gpuConst/GPU_COMPARE_FUNCTION";
+import DepthStencilState from "../../../../renderState/DepthStencilState";
+import PrimitiveState from "../../../../renderState/PrimitiveState";
 import ResourceManager from "../../../../resources/core/resourceManager/ResourceManager";
-import Mesh from "../../Mesh";
 import PIPELINE_TYPE from "./PIPELINE_TYPE";
+
+interface CreateBasePipelineTarget {
+    redGPUContext: RedGPUContext;
+    material: any;
+    vertexStateBuffers: GPUVertexBufferLayout[];
+    primitiveState: PrimitiveState;
+    depthStencilState: DepthStencilState;
+}
 
 /**
  * [KO] 메시 렌더링을 위한 기본 GPURenderPipeline을 생성합니다.
@@ -30,7 +40,7 @@ import PIPELINE_TYPE from "./PIPELINE_TYPE";
  * @category Core
  */
 const createBasePipeline = (
-    mesh: Mesh,
+    mesh: CreateBasePipelineTarget,
     module: GPUShaderModule,
     vertexBindGroupLayout: GPUBindGroupLayout,
     pipelineType?: string,
