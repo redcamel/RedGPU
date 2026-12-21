@@ -11,7 +11,7 @@ describe('DefineGPUProperty.defineTexture', () => {
             redGPUContext: Record<string, unknown> = {};
             gpuRenderInfo = {
                 fragmentUniformInfo: {members: {}},
-                fragmentUniformBuffer: null,
+                fragmentUniformBuffer: null as any,
             };
 
             updateTexture(prev: Texture2DSource | null | undefined, next: Texture2DSource | null) {

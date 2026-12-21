@@ -46,7 +46,7 @@ describe('KHR_texture_basisu — resolveTextureSourceId', () => {
 
     it('returns undefined for missing or empty texture definitions', () => {
         // 비어 있거나 누락된 텍스처 정의에 대한 방어 검증
-        expect(resolveTextureSourceId(null)).toBeUndefined();
+        expect(resolveTextureSourceId(null as any)).toBeUndefined();
         expect(resolveTextureSourceId(undefined)).toBeUndefined();
         expect(resolveTextureSourceId({})).toBeUndefined();
     });

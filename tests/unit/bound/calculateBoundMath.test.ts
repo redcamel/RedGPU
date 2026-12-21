@@ -74,21 +74,21 @@ describe('Bound math utilities (Geometry/Mesh/Combined AABB & Mesh OBB)', () => 
             isInstanceofMesh: true,
             _geometry: {},
             boundingAABB: new AABB(0, 2, 0, 2, 0, 2),
-            children: [],
+            children: [] as any[],
         };
         const hiddenChild = {
             visible: false,
             isInstanceofMesh: true,
             _geometry: {},
             boundingAABB: new AABB(100, 200, 100, 200, 100, 200),
-            children: [],
+            children: [] as any[],
         };
         const secondVisibleChild = {
             visible: true,
             isInstanceofMesh: true,
             _geometry: {},
             boundingAABB: new AABB(-5, -1, 1, 6, -3, 0),
-            children: [],
+            children: [] as any[],
         };
         const root = {
             visible: true,

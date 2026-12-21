@@ -121,7 +121,7 @@ describe('Display.Particle Modules (Stage 1~2)', () => {
                 stride: 3,
                 vertexCount: 9,
             },
-            indexBuffer: null,
+            indexBuffer: null as any,
         };
 
         shape.setSourceGeometry(mockGeometry as any);

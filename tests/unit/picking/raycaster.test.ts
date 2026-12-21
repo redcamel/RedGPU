@@ -55,7 +55,7 @@ describe('Raycaster3D', () => {
         expect(hits[0].object).toBe(nearMesh);
         expect(hits[0].distance).toBeCloseTo(8, 5);
         expect(hits[0].point[2]).toBeCloseTo(2, 5);
-        expect(hits[0].uv[0]).toBeCloseTo(0.5, 4);
+        expect(hits[0].uv?.[0]).toBeCloseTo(0.5, 4);
         expect(hits[1].object).toBe(farMesh);
         expect(hits[1].distance).toBeCloseTo(15, 5);
     });

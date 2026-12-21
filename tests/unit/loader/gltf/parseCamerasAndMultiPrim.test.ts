@@ -65,7 +65,7 @@ vi.mock('../../../../src/loader/gltf/parsers/parseMesh_GLTF', () => {
                     x: 0, y: 0, z: 0,
                     scaleX: 1, scaleY: 1, scaleZ: 1,
                     rotationX: 0, rotationY: 0, rotationZ: 0,
-                    children: [],
+                    children: [] as any[],
                     addChild(c: any) {
                         this.children.push(c);
                     }
