@@ -1,6 +1,9 @@
 import {vec3} from "gl-matrix";
 import LinePoint from "./LinePoint";
 
+const MAX_SUBDIVISION_DEPTH = 10;
+const MIN_TOLERANCE = 1e-4;
+
 const flatness = (points: LinePoint[], offset: number) => {
     let p1 = points[offset].position;
     let c1 = points[offset + 1].position;
@@ -18,10 +21,17 @@ const flatness = (points: LinePoint[], offset: number) => {
     if (uy < vy) uy = vy;
     return ux + uy;
 };
-const getPointsOnBezierCurveWithSplitting = (points: LinePoint[], offset: number, tolerance: number, newPoints: LinePoint[]): LinePoint[] => {
+const getPointsOnBezierCurveWithSplitting = (
+    points: LinePoint[],
+    offset: number,
+    tolerance: number,
+    newPoints: LinePoint[],
+    depth: number = 0
+): LinePoint[] => {
     let outPoints = newPoints || [];
-    if (flatness(points, offset) < tolerance) outPoints.push(points[offset], points[offset + 3]);
-    else {
+    if (depth >= MAX_SUBDIVISION_DEPTH || flatness(points, offset) <= tolerance) {
+        outPoints.push(points[offset], points[offset + 3]);
+    } else {
         let t = .5;
         let p1 = points[offset];
         let c1 = points[offset + 1];
@@ -53,8 +63,8 @@ const getPointsOnBezierCurveWithSplitting = (points: LinePoint[], offset: number
             r2[0], r2[1], r2[2],
             r2.colorRGBA
         )
-        getPointsOnBezierCurveWithSplitting([p1, q1, r1, red], 0, tolerance, outPoints);
-        getPointsOnBezierCurveWithSplitting([red, r2, q3, p2], 0, tolerance, outPoints);
+        getPointsOnBezierCurveWithSplitting([p1, q1, r1, red], 0, tolerance, outPoints, depth + 1);
+        getPointsOnBezierCurveWithSplitting([red, r2, q3, p2], 0, tolerance, outPoints, depth + 1);
     }
     return outPoints;
 };
@@ -76,13 +86,14 @@ const getPointsOnBezierCurveWithSplitting = (points: LinePoint[], offset: number
  */
 const lineGetPointsOnBezierCurves = (points: LinePoint[], tolerance: number) => {
     let newPoints = [];
+    const safeTolerance = Math.max(tolerance, MIN_TOLERANCE);
     let numSegments = (points.length - 1) / 3;
     numSegments = Math.floor(numSegments);
     let i = 0;
     let offset: number;
     for (i; i < numSegments; ++i) {
         offset = i * 3;
-        getPointsOnBezierCurveWithSplitting(points, offset, tolerance, newPoints);
+        getPointsOnBezierCurveWithSplitting(points, offset, safeTolerance, newPoints, 0);
     }
     return newPoints;
 };
