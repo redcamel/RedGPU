@@ -75,4 +75,5 @@ class Cone extends Primitive {
     }
 }
 
+Object.freeze(Cone);
 export default Cone;

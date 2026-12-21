@@ -166,4 +166,5 @@ class PrimitiveState {
     }
 }
 
+Object.freeze(PrimitiveState);
 export default PrimitiveState;

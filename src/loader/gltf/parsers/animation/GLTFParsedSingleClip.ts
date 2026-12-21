@@ -84,3 +84,5 @@ export class GLTFParsedSingleClip {
         return this.#trackLookup.get(mesh)?.[keyType];
     }
 }
+
+Object.freeze(GLTFParsedSingleClip);

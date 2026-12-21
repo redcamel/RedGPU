@@ -54,4 +54,5 @@ class ResourceStateStorageBuffer {
     }
 }
 
+Object.freeze(ResourceStateStorageBuffer);
 export default ResourceStateStorageBuffer;

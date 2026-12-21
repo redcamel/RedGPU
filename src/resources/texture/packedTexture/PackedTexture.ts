@@ -314,4 +314,5 @@ class PackedTexture extends RedGPUObject {
     }
 }
 
+Object.freeze(PackedTexture);
 export default PackedTexture;

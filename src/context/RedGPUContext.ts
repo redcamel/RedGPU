@@ -735,7 +735,7 @@ class RedGPUContext extends RedGPUContextViewContainer {
             };
             this.#onBlur = () => {
                 for (const key in this.#keyboardKeyBuffer) {
-                    delete this.#keyboardKeyBuffer[key];
+                    this.#keyboardKeyBuffer[key] = false;
                 }
             };
             window?.addEventListener('keyup', this.#onKeyUp);

@@ -66,4 +66,5 @@ class Circle extends Primitive {
     }
 }
 
+Object.freeze(Circle);
 export default Circle;

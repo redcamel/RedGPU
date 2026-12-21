@@ -20,6 +20,10 @@ import LINE_TYPE from "./LINE_TYPE";
 import vertexModuleSource from "./shader/lineVertex.wgsl";
 
 const VERTEX_SHADER_MODULE_NAME = 'VERTEX_MODULE_LINE_3D'
+const LINE_INTERLEAVED_STRUCT = new VertexInterleavedStruct({
+    vertexPosition: VertexInterleaveType.float32x3,
+    vertexColor: VertexInterleaveType.float32x4,
+});
 
 
 /**
@@ -57,6 +61,8 @@ class Line3D extends Mesh {
     #interleaveData: number[] = []
     #originalPoints: LinePointWithInOut[] = []
     #serializedLinePoints: LinePoint[]
+    #lineVertexBuffer: VertexBuffer | null = null
+    #lineGeometry: Geometry | null = null
 
     /**
      * [KO] `Line3D` 인스턴스를 생성합니다.
@@ -82,19 +88,7 @@ class Line3D extends Mesh {
         this.primitiveState.topology = GPU_PRIMITIVE_TOPOLOGY.LINE_STRIP
         this.baseColor = baseColor
         this.#type = type;
-        this._geometry = new Geometry(
-            redGPUContext,
-            new VertexBuffer(
-                redGPUContext,
-                this.#interleaveData,
-                new VertexInterleavedStruct(
-                    {
-                        vertexPosition: VertexInterleaveType.float32x3,
-                        vertexColor: VertexInterleaveType.float32x4,
-                    }
-                )
-            ),
-        );
+        this._geometry = null;
         this._material = new LineMaterial(redGPUContext)
     }
 
@@ -405,28 +399,38 @@ class Line3D extends Mesh {
         this.#parsePointsByType()
     };
 
-    #update() {
-        if (this._geometry) {
-            if ('destroy' in this._geometry && typeof this._geometry.destroy === 'function') {
-                this._geometry.destroy();
-            }
-            this._geometry = null;
+    /**
+     * [KO] Line3D 인스턴스를 파기하고 할당된 내부 지오메트리 및 정점 버퍼를 해제합니다.
+     * [EN] Destroys the Line3D instance and releases the allocated internal geometry and vertex buffer.
+     */
+    destroy() {
+        const lineGeo = this.#lineGeometry;
+        this.#lineGeometry = null;
+        this.#lineVertexBuffer = null;
+        if (lineGeo && lineGeo !== this._geometry) {
+            lineGeo.destroy();
         }
-        if (this.#originalPoints.length) {
-            const {redGPUContext} = this
-            this._geometry = new Geometry(
-                redGPUContext,
-                new VertexBuffer(
-                    redGPUContext,
+        super.destroy();
+    }
+
+    #update() {
+        if (this.#originalPoints.length && this.#interleaveData.length) {
+            if (!this.#lineVertexBuffer) {
+                this.#lineVertexBuffer = new VertexBuffer(
+                    this.redGPUContext,
                     this.#interleaveData,
-                    new VertexInterleavedStruct(
-                        {
-                            vertexPosition: VertexInterleaveType.float32x3,
-                            vertexColor: VertexInterleaveType.float32x4,
-                        }
-                    )
-                ),
-            );
+                    LINE_INTERLEAVED_STRUCT,
+                );
+                this.#lineGeometry = new Geometry(
+                    this.redGPUContext,
+                    this.#lineVertexBuffer,
+                );
+            } else {
+                this.#lineVertexBuffer.changeData(this.#interleaveData);
+            }
+            this._geometry = this.#lineGeometry;
+        } else {
+            this._geometry = null;
         }
         this.dirtyPipeline = true
     }

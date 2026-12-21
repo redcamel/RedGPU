@@ -24,6 +24,7 @@ class DownSampleCubeMapGenerator extends RedGPUObject {
     #tempViewCache: Map<string, GPUTextureView> = new Map();
     #tempBindGroupCache: Map<string, GPUBindGroup> = new Map();
     #cubemapUniformBuffers: GPUBuffer[] = [];
+    #uniformData: Float32Array = new Float32Array(4);
 
     /**
      * [KO] DownSampleCubeMapGenerator 인스턴스를 생성합니다.
@@ -254,8 +255,12 @@ class DownSampleCubeMapGenerator extends RedGPUObject {
     }
 
     #updateCubemapUniforms(uniformBuffer: GPUBuffer, sourceMipLevel: number, targetMipLevel: number, targetSize: number) {
-        const uniformData = new Float32Array([targetSize, sourceMipLevel, targetMipLevel, 0]);
-        this.gpuDevice.queue.writeBuffer(uniformBuffer, 0, uniformData);
+        const uniformData = this.#uniformData;
+        uniformData[0] = targetSize;
+        uniformData[1] = sourceMipLevel;
+        uniformData[2] = targetMipLevel;
+        uniformData[3] = 0;
+        this.gpuDevice.queue.writeBuffer(uniformBuffer, 0, uniformData as BufferSource);
     }
 
     #initCubemapDownsampler() {
@@ -288,7 +293,7 @@ class DownSampleCubeMapGenerator extends RedGPUObject {
             });
             pipeline = gpuDevice.createComputePipeline({
                 label: `DOWN_SAMPLE_CUBE_GENERATOR_PIPELINE_${format}`,
-                layout: gpuDevice.createPipelineLayout({bindGroupLayouts: [bindGroupLayout]}),
+                layout: resourceManager.createGPUPipelineLayout(`DOWN_SAMPLE_CUBE_GENERATOR_PL_${format}`, {bindGroupLayouts: [bindGroupLayout]}),
                 compute: {module: cubemapShaderModule, entryPoint: 'main'}
             });
             this.#cubemapBindGroupLayouts.set(format, bindGroupLayout);

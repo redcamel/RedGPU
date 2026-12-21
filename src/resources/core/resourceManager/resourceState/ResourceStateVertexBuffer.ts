@@ -60,4 +60,5 @@ class ResourceStateVertexBuffer {
     }
 }
 
+Object.freeze(ResourceStateVertexBuffer);
 export default ResourceStateVertexBuffer;

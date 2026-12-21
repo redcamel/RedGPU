@@ -37,7 +37,7 @@ abstract class ABaseBuffer extends ManagementResourceBase {
      * [KO] GPU 버퍼 사용 플래그
      * [EN] GPU buffer usage flags
      */
-    protected constructor(
+    constructor(
         redGPUContext: RedGPUContext,
         managedStateKey: string,
         usage: GPUBufferUsageFlags,

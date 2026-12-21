@@ -7,7 +7,9 @@ import ResourceManager from "../../../resources/core/resourceManager/ResourceMan
 const SKIN_LAYOUT_CACHE = new WeakMap<GPUDevice, {
     skinnerBindGroupLayout: GPUBindGroupLayout;
     pipelineLayout: GPUPipelineLayout;
+    computePipelines: Map<string, GPUComputePipeline>;
 }>();
+const TEMP_UINT32_1 = new Uint32Array(1);
 
 /**
  * [KO] glTF 스키닝 애니메이션을 위한 조인트, 역바인드 행렬 및 컴퓨트 파이프라인 리소스를 관리하는 내부 클래스입니다.
@@ -305,7 +307,10 @@ class ParsedSkinInfo_GLTF {
 			  skinnedVertexBuffer[idx] = skinnedOut;
 			}
     `;
-        this.computeShader = redGPUContext.resourceManager.createGPUShaderModule(`calcSkinMatrix_${this.usedJoints.length}`, {code: source})
+        const usedJointsLen = this.usedJoints.length;
+        const jointSlotVec4Count = Math.ceil(usedJointsLen / 4);
+        const skinCacheKey = `${this.joints.length}_${jointSlotVec4Count}_${this.WORK_SIZE}`;
+        this.computeShader = redGPUContext.resourceManager.createGPUShaderModule(`calcSkinMatrix_${skinCacheKey}`, {code: source})
 
         const systemLayout = redGPUContext.resourceManager.getGPUBindGroupLayout(ResourceManager.PRESET_GPUBindGroupLayout_System);
 
@@ -326,30 +331,40 @@ class ParsedSkinInfo_GLTF {
                 label: 'calcSkinMatrix_pipelineLayout',
                 bindGroupLayouts: [systemLayout, skinnerBindGroupLayout]
             });
-            cachedLayouts = {skinnerBindGroupLayout, pipelineLayout};
+            cachedLayouts = {
+                skinnerBindGroupLayout,
+                pipelineLayout,
+                computePipelines: new Map(),
+            };
             SKIN_LAYOUT_CACHE.set(device, cachedLayouts);
         }
         this.skinnerBindGroupLayout = cachedLayouts.skinnerBindGroupLayout;
 
-        this.computePipeline = device.createComputePipeline({
-            label: 'calcSkinMatrix',
-            layout: cachedLayouts.pipelineLayout,
-            compute: {
-                module: this.computeShader,
-                entryPoint: 'main',
-            },
-        });
+        let computePipeline = cachedLayouts.computePipelines.get(skinCacheKey);
+        if (!computePipeline) {
+            computePipeline = device.createComputePipeline({
+                label: `calcSkinMatrix_${skinCacheKey}`,
+                layout: cachedLayouts.pipelineLayout,
+                compute: {
+                    module: this.computeShader,
+                    entryPoint: 'main',
+                },
+            });
+            cachedLayouts.computePipelines.set(skinCacheKey, computePipeline);
+        }
+        this.computePipeline = computePipeline;
 
-        const jointSlotIndicesNum = Math.ceil(this.usedJoints.length / 4) * 4;
+        const jointSlotIndicesNum = jointSlotVec4Count * 4;
         this.uniformBuffer = device.createBuffer({
             size: 16 + (this.joints.length * 4 * 4) + (this.joints.length * 16 * 4) + 16 + (jointSlotIndicesNum * 4) + 64,
             usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
         })
 
+        TEMP_UINT32_1[0] = mesh.globalVertexSlotIndex;
         device.queue.writeBuffer(
             this.uniformBuffer,
             0,
-            new Uint32Array([mesh.globalVertexSlotIndex])
+            TEMP_UINT32_1
         )
 
         const searchJointIndexTableData = new Uint32Array(this.joints.length * 4);
@@ -471,4 +486,5 @@ class ParsedSkinInfo_GLTF {
     }
 }
 
+Object.freeze(ParsedSkinInfo_GLTF);
 export default ParsedSkinInfo_GLTF;

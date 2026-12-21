@@ -220,4 +220,5 @@ class GltfAnimationLooperManager {
     };
 }
 
+Object.freeze(GltfAnimationLooperManager);
 export default GltfAnimationLooperManager;

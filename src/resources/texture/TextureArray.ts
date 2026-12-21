@@ -273,4 +273,5 @@ class TextureArray extends ManagementResourceBase {
     }
 }
 
+Object.freeze(TextureArray);
 export default TextureArray;

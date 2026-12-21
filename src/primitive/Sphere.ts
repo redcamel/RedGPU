@@ -77,4 +77,5 @@ class Sphere extends Primitive {
     }
 }
 
+Object.freeze(Sphere);
 export default Sphere;

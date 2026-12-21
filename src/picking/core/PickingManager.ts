@@ -65,6 +65,7 @@ class PickingManager extends RedGPUObject {
     #readPixelBuffer: GPUBuffer;
     #isReading: boolean = false;
     #pickingPassDescriptor: GPURenderPassDescriptor
+    #pickingTable: Map<number, Mesh | InstancingMesh> = new Map();
 
     /**
      * [KO] PickingManager 인스턴스를 생성합니다.
@@ -255,6 +256,7 @@ class PickingManager extends RedGPUObject {
             this.#readPixelBuffer.destroy()
             this.#readPixelBuffer = null;
         }
+        this.#pickingTable.clear();
     }
 
     /**
@@ -392,11 +394,17 @@ class PickingManager extends RedGPUObject {
         });
     }
 
-    #createPickingTable = () =>
-        this.#castingList.reduce((prev, curr) => {
-            prev[curr.pickingId] = curr;
-            return prev;
-        }, {});
+    #createPickingTable(): Map<number, Mesh | InstancingMesh> {
+        const table = this.#pickingTable;
+        table.clear();
+        const list = this.#castingList;
+        const len = list.length;
+        for (let i = 0; i < len; i++) {
+            const curr = list[i];
+            table.set(curr.pickingId, curr);
+        }
+        return table;
+    }
 
     #createPickingEvent(uint32Color, mouseX, mouseY, tMesh, time, eventType, nativeEvent) {
         const isView2D = Boolean((this.#view.rawCamera as any)?.isCamera2D);
@@ -414,8 +422,8 @@ class PickingManager extends RedGPUObject {
         return pickingEvent;
     }
 
-    #processClickEvent = (uint32Color: number, mouseX: number, mouseY: number, time: number, pickingTable: {}, clickEvent: MouseEvent | null) => {
-        const rawMesh = pickingTable[uint32Color];
+    #processClickEvent = (uint32Color: number, mouseX: number, mouseY: number, time: number, pickingTable: Map<number, Mesh | InstancingMesh>, clickEvent: MouseEvent | null) => {
+        const rawMesh = pickingTable.get(uint32Color);
         const tMesh = rawMesh?.parent ? rawMesh : undefined;
         const eventType = clickEvent?.type;
         if (tMesh && eventType === PICKING_EVENT_TYPE.CLICK) {
@@ -423,8 +431,8 @@ class PickingManager extends RedGPUObject {
             this.#fireEvent(eventType, pickingEvent);
         }
     }
-    #processEvent = (uint32Color: number, mouseX: number, mouseY: number, time: number, pickingTable: {}, mouseEvent: MouseEvent | null) => {
-        const rawMesh = pickingTable[uint32Color];
+    #processEvent = (uint32Color: number, mouseX: number, mouseY: number, time: number, pickingTable: Map<number, Mesh | InstancingMesh>, mouseEvent: MouseEvent | null) => {
+        const rawMesh = pickingTable.get(uint32Color);
         const tMesh = rawMesh?.parent ? rawMesh : undefined;
         if (!tMesh) {
             if (this.#prevPickingEvent) {
@@ -478,11 +486,11 @@ class PickingManager extends RedGPUObject {
     async #getUint32Color(buffer: GPUBuffer) {
         await buffer.mapAsync(GPUMapMode.READ);
         const dataView = new DataView(buffer.getMappedRange());
-        const indices = this.#pickingGPUTexture.format == "rgba8unorm" ? [0, 1, 2, 3] : [2, 1, 0, 3];
-        const r = dataView.getUint8(indices[0]);
-        const g = dataView.getUint8(indices[1]);
-        const b = dataView.getUint8(indices[2]);
-        const a = dataView.getUint8(indices[3]);
+        const isRgba = this.#pickingGPUTexture.format === 'rgba8unorm';
+        const r = dataView.getUint8(isRgba ? 0 : 2);
+        const g = dataView.getUint8(1);
+        const b = dataView.getUint8(isRgba ? 2 : 0);
+        const a = dataView.getUint8(3);
         buffer.unmap();
         return ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
     }

@@ -76,7 +76,7 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
      * [KO] 초기화 옵션 (`isLdr`, `blendState`)
      * [EN] Initialization options (`isLdr`, `blendState`)
      */
-    protected constructor(
+    constructor(
         redGPUContext: RedGPUContext,
         options?: {
             isLdr?: boolean;

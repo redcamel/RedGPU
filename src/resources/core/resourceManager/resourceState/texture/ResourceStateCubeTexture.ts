@@ -56,4 +56,5 @@ class ResourceStateCubeTexture {
     }
 }
 
+Object.freeze(ResourceStateCubeTexture);
 export default ResourceStateCubeTexture;

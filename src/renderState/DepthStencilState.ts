@@ -253,4 +253,5 @@ class DepthStencilState {
     }
 }
 
+Object.freeze(DepthStencilState);
 export default DepthStencilState;

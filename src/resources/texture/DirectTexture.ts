@@ -77,7 +77,7 @@ class DirectTexture extends ADirectTexture {
      * [KO] 텍스처를 `ResourceManager`에 등록합니다.
      * [EN] Registers the texture with `ResourceManager`.
      */
-    protected registerResource() {
+    registerResource() {
         this.redGPUContext.resourceManager.registerManagementResource(this, new ResourceStateBitmapTexture(this));
     }
 
@@ -85,7 +85,7 @@ class DirectTexture extends ADirectTexture {
      * [KO] 텍스처를 `ResourceManager`에서 등록 해제합니다.
      * [EN] Unregisters the texture from `ResourceManager`.
      */
-    protected unregisterResource() {
+    unregisterResource() {
         this.redGPUContext.resourceManager.unregisterManagementResource(this);
     }
 }

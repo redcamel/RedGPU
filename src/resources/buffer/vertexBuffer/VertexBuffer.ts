@@ -160,7 +160,24 @@ class VertexBuffer extends ABaseBuffer {
             data = new Float32Array(data);
         }
         const prevByteLength = this[GPU_BUFFER_DATA_SYMBOL]?.byteLength || 0;
+        const newByteLength = data.byteLength;
         const isRegistered = this.targetResourceManagedState.table.has(this.cacheKey);
+
+        this[GPU_BUFFER_DATA_SYMBOL] = data;
+        if (interleavedStruct) {
+            this.#updateInterleavedStruct(interleavedStruct);
+        } else if (this.#stride > 0) {
+            this.#vertexCount = data.length / this.#stride;
+        }
+        this.#triangleCount = this.#stride > 0 ? this.#vertexCount / 3 : 0;
+
+        if (this[GPU_BUFFER_SYMBOL] && newByteLength === prevByteLength && newByteLength > 0) {
+            gpuDevice.queue.writeBuffer(this[GPU_BUFFER_SYMBOL], 0, data as BufferSource);
+            this.notifyUpdate();
+            return;
+        }
+
+        const hadPrevBuffer = Boolean(this[GPU_BUFFER_SYMBOL]);
         if (this[GPU_BUFFER_SYMBOL]) {
             if (isRegistered) {
                 this.targetResourceManagedState.videoMemory -= prevByteLength;
@@ -168,21 +185,19 @@ class VertexBuffer extends ABaseBuffer {
             this.redGPUContext.commandEncoderManager.addDeferredDestroy(this[GPU_BUFFER_SYMBOL]);
             this[GPU_BUFFER_SYMBOL] = null;
         }
-        this[GPU_BUFFER_DATA_SYMBOL] = data;
-        if (interleavedStruct) {
-            this.#updateInterleavedStruct(interleavedStruct);
-        }
         const bufferDescriptor: GPUBufferDescriptor = {
-            size: this[GPU_BUFFER_DATA_SYMBOL].byteLength,
+            size: newByteLength,
             usage: this.usage,
             label: this.name
         };
         this[GPU_BUFFER_SYMBOL] = gpuDevice.createBuffer(bufferDescriptor);
         if (isRegistered) {
-            this.targetResourceManagedState.videoMemory += this[GPU_BUFFER_DATA_SYMBOL].byteLength || 0;
+            this.targetResourceManagedState.videoMemory += newByteLength || 0;
         }
-        this.#triangleCount = (this[GPU_BUFFER_DATA_SYMBOL].length / this.#stride) / 3;
-        gpuDevice.queue.writeBuffer(this[GPU_BUFFER_SYMBOL], 0, this[GPU_BUFFER_DATA_SYMBOL] as BufferSource);
+        gpuDevice.queue.writeBuffer(this[GPU_BUFFER_SYMBOL], 0, data as BufferSource);
+        if (hadPrevBuffer) {
+            this.notifyUpdate();
+        }
     }
 
     /**
@@ -220,8 +235,17 @@ class VertexBuffer extends ABaseBuffer {
      * [KO] 새로운 정점 데이터 (`Array<number>` 또는 `Float32Array`)
      * [EN] New vertex data (`Array<number>` or `Float32Array`)
      */
-    updateAllData(data: Array<number> | Float32Array) {
+    updateAllData(data?: Array<number> | Float32Array) {
         const {gpuDevice} = this;
+        if (data && data !== this[GPU_BUFFER_DATA_SYMBOL]) {
+            const target = this[GPU_BUFFER_DATA_SYMBOL];
+            if (data.length === target.length) {
+                target.set(data);
+            } else {
+                this.changeData(data);
+                return;
+            }
+        }
         gpuDevice.queue.writeBuffer(this[GPU_BUFFER_SYMBOL], 0, this[GPU_BUFFER_DATA_SYMBOL] as BufferSource);
     }
 

@@ -581,4 +581,5 @@ class VoronoiTexture extends ANoiseTexture {
 
 export {VORONOI_DISTANCE_TYPE, VORONOI_OUTPUT_TYPE};
 export type {VoronoiSettings};
+Object.freeze(VoronoiTexture);
 export default VoronoiTexture;

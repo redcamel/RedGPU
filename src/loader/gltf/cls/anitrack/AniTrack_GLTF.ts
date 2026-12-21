@@ -360,4 +360,5 @@ class AniTrack_GLTF {
     }
 }
 
+Object.freeze(AniTrack_GLTF);
 export default AniTrack_GLTF

@@ -60,4 +60,5 @@ class Plane extends Primitive {
     }
 }
 
+Object.freeze(Plane);
 export default Plane;

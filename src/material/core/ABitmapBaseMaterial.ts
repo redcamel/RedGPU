@@ -41,7 +41,7 @@ abstract class ABitmapBaseMaterial extends ABaseMaterial {
      * [KO] 바인드 그룹 타겟 인덱스
      * [EN] Bind group target index
      */
-    protected constructor(
+    constructor(
         redGPUContext: RedGPUContext,
         moduleName: string,
         fragmentSource: string,

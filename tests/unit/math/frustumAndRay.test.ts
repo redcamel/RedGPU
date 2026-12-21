@@ -42,6 +42,35 @@ describe('Math Ray, FrustumPlanes, and sortTransparentObjects', () => {
         expect(vec3.length(transformed.direction)).toBeCloseTo(1, 5);
     });
 
+    // 연속 삼각형 교차 호출 시 반환 교점(vec3) 참조가 서로 덮어쓰이지 않는지 검증
+    it('Ray.intersectTriangle and intersectTriangleBarycentric return independent hit vectors across consecutive calls', () => {
+        const ray = new Ray(vec3.fromValues(0, 0, 10), vec3.fromValues(0, 0, -1));
+        const triNear = [
+            vec3.fromValues(-1, -1, 4),
+            vec3.fromValues(1, -1, 4),
+            vec3.fromValues(0, 1, 4),
+        ];
+        const triFar = [
+            vec3.fromValues(-1, -1, -2),
+            vec3.fromValues(1, -1, -2),
+            vec3.fromValues(0, 1, -2),
+        ];
+
+        const hit1 = ray.intersectTriangle(triNear[0], triNear[1], triNear[2], true);
+        const hit2 = ray.intersectTriangle(triFar[0], triFar[1], triFar[2], true);
+        expect(hit1).not.toBeNull();
+        expect(hit2).not.toBeNull();
+        expect(hit1).not.toBe(hit2);
+        expect(hit1?.[2]).toBeCloseTo(4, 5);
+        expect(hit2?.[2]).toBeCloseTo(-2, 5);
+
+        const bary1 = ray.intersectTriangleBarycentric(triNear[0], triNear[1], triNear[2], true);
+        const bary2 = ray.intersectTriangleBarycentric(triFar[0], triFar[1], triFar[2], true);
+        expect(bary1?.point).not.toBe(bary2?.point);
+        expect(bary1?.point[2]).toBeCloseTo(4, 5);
+        expect(bary2?.point[2]).toBeCloseTo(-2, 5);
+    });
+
     it('computeFrustumPlanes variants extract 6 normalized planes and classify interior vs exterior points', () => {
         const proj = mat4.create();
         mat4.perspectiveZO(proj, Math.PI / 3, 1, 0.1, 100);
@@ -77,6 +106,24 @@ describe('Math Ray, FrustumPlanes, and sortTransparentObjects', () => {
             {mesh: {uuid: 'near', x: 0, y: 0, z: 2}},
             {mesh: {uuid: 'far', x: 0, y: 0, z: 20}},
             {mesh: {uuid: 'mid', x: 0, y: 0, z: 8}},
+        ] as unknown as GPURenderBundle[];
+
+        const sorted = sortTransparentObjects({x: 0, y: 0, z: 0}, bundles) as unknown as Array<{
+            mesh: { uuid: string }
+        }>;
+        expect(sorted.map((b) => b.mesh.uuid)).toEqual(['far', 'mid', 'near']);
+    });
+
+    // 부모 변환이 누적된 modelMatrix 월드 좌표 기준으로 투명 객체가 원거리 우선 정렬되는지 검증
+    it('sortTransparentObjects uses modelMatrix world coordinates over local x/y/z for nested children', () => {
+        const nearWorld = mat4.fromTranslation(mat4.create(), [0, 0, 3]);
+        const farWorld = mat4.fromTranslation(mat4.create(), [0, 0, 25]);
+        const midWorld = mat4.fromTranslation(mat4.create(), [0, 0, 12]);
+
+        const bundles = [
+            {mesh: {uuid: 'near', x: 100, y: 0, z: 0, modelMatrix: nearWorld}},
+            {mesh: {uuid: 'far', x: 0, y: 0, z: 0, modelMatrix: farWorld}},
+            {mesh: {uuid: 'mid', x: 50, y: 0, z: 0, modelMatrix: midWorld}},
         ] as unknown as GPURenderBundle[];
 
         const sorted = sortTransparentObjects({x: 0, y: 0, z: 0}, bundles) as unknown as Array<{

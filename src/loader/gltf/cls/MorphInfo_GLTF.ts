@@ -101,4 +101,6 @@ class MorphInfo_GLTF {
     }
 }
 
+Object.freeze(MorphInfoData_GLTF);
+Object.freeze(MorphInfo_GLTF);
 export default MorphInfo_GLTF;

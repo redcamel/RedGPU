@@ -56,7 +56,7 @@ abstract class AView extends ViewTransform {
      * [KO] 뷰 이름 (선택)
      * [EN] View name (optional)
      */
-    protected constructor(
+    constructor(
         redGPUContext: RedGPUContext,
         scene: Scene,
         camera: PerspectiveCamera | OrthographicCamera | AController | Camera2D,

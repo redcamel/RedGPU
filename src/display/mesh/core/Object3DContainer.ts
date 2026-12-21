@@ -377,4 +377,5 @@ class Object3DContainer extends BaseObject {
     };
 }
 
+Object.freeze(Object3DContainer);
 export default Object3DContainer;

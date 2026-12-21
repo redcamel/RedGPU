@@ -271,4 +271,5 @@ class RedGPUContextViewContainer {
     }
 }
 
+Object.freeze(RedGPUContextViewContainer);
 export default RedGPUContextViewContainer

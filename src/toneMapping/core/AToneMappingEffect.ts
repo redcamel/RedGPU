@@ -70,7 +70,7 @@ abstract class AToneMappingEffect extends RedGPUObject {
      * [KO] RedGPUContext 인스턴스
      * [EN] RedGPUContext instance
      */
-    protected constructor(redGPUContext: RedGPUContext) {
+    constructor(redGPUContext: RedGPUContext) {
         super(redGPUContext);
         this.#colorAttachment = {
             view: null,

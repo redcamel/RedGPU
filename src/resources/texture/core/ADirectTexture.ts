@@ -34,7 +34,7 @@ abstract class ADirectTexture extends ManagementResourceBase {
      * [KO] 캐시 식별 키
      * [EN] Cache identifier key
      */
-    protected constructor(redGPUContext: RedGPUContext, managedStateKey: string, cacheKey: string) {
+    constructor(redGPUContext: RedGPUContext, managedStateKey: string, cacheKey: string) {
         super(redGPUContext, managedStateKey);
         this.cacheKey = cacheKey;
     }
@@ -111,8 +111,9 @@ abstract class ADirectTexture extends ManagementResourceBase {
      * @param value -
      * [KO] 설정할 GPUTexture 객체
      * [EN] GPUTexture object to set
+     * @internal
      */
-    protected setGpuTexture(value: GPUTexture) {
+    setGpuTexture(value: GPUTexture) {
         this.targetResourceManagedState.videoMemory -= this.#videoMemorySize;
         this.#gpuTexture = value;
         if (value) {
@@ -130,9 +131,11 @@ abstract class ADirectTexture extends ManagementResourceBase {
         this.notifyUpdate();
     }
 
-    protected abstract registerResource(): void;
+    /** @internal */
+    abstract registerResource(): void;
 
-    protected abstract unregisterResource(): void;
+    /** @internal */
+    abstract unregisterResource(): void;
 }
 
 Object.freeze(ADirectTexture);

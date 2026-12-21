@@ -223,4 +223,5 @@ class Scene extends Object3DContainer {
     }
 }
 
+Object.freeze(Scene);
 export default Scene;

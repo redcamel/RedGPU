@@ -74,4 +74,5 @@ class TorusKnot extends Primitive {
     }
 }
 
+Object.freeze(TorusKnot);
 export default TorusKnot;

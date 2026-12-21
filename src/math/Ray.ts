@@ -1,6 +1,12 @@
 import {mat4, vec3} from "gl-matrix";
 import AABB from "../bound/AABB";
 
+const TEMP_EDGE1 = vec3.create();
+const TEMP_EDGE2 = vec3.create();
+const TEMP_H = vec3.create();
+const TEMP_S = vec3.create();
+const TEMP_Q = vec3.create();
+
 /**
  * [KO] 3D 공간의 시작점(`origin`)과 방향 벡터(`direction`)를 가지며 AABB 및 삼각형과의 교차 판정을 수행하는 광선(Ray) 클래스입니다.
  * [EN] Ray class with a 3D `origin` and `direction` vector that performs intersection tests against AABBs and triangles.
@@ -168,11 +174,11 @@ class Ray {
      * [EN] Intersection point coordinates (`vec3`) or `null` if no intersection
      */
     intersectTriangle(v0: vec3, v1: vec3, v2: vec3, backfaceCulling: boolean = true): vec3 | null {
-        const edge1 = vec3.create();
-        const edge2 = vec3.create();
-        const h = vec3.create();
-        const s = vec3.create();
-        const q = vec3.create();
+        const edge1 = TEMP_EDGE1;
+        const edge2 = TEMP_EDGE2;
+        const h = TEMP_H;
+        const s = TEMP_S;
+        const q = TEMP_Q;
 
         vec3.subtract(edge1, v1, v0);
         vec3.subtract(edge2, v2, v0);
@@ -241,11 +247,11 @@ class Ray {
         u: number,
         v: number
     } | null {
-        const edge1 = vec3.create();
-        const edge2 = vec3.create();
-        const h = vec3.create();
-        const s = vec3.create();
-        const q = vec3.create();
+        const edge1 = TEMP_EDGE1;
+        const edge2 = TEMP_EDGE2;
+        const h = TEMP_H;
+        const s = TEMP_S;
+        const q = TEMP_Q;
 
         vec3.subtract(edge1, v1, v0);
         vec3.subtract(edge2, v2, v0);

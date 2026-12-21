@@ -181,3 +181,5 @@ export class RapierBody implements IPhysicsBody {
         this.#mesh.rotationZ = euler[2] * radToDeg;
     }
 }
+
+Object.freeze(RapierBody);

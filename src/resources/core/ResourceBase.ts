@@ -13,7 +13,7 @@ import RedGPUObject from "../../base/RedGPUObject";
  *
  * @category Resource
  */
-class ResourceBase extends RedGPUObject {
+abstract class ResourceBase extends RedGPUObject {
 
     readonly #gpuDevice: GPUDevice
     #cacheKey: string
@@ -32,7 +32,7 @@ class ResourceBase extends RedGPUObject {
      * [KO] 관리 상태 키 (선택)
      * [EN] Managed state key (optional)
      */
-    protected constructor(redGPUContext: RedGPUContext, resourceManagerKey?: string) {
+    constructor(redGPUContext: RedGPUContext, resourceManagerKey?: string) {
         super(redGPUContext)
         this.#resourceManagerKey = resourceManagerKey
         this.#gpuDevice = redGPUContext.gpuDevice

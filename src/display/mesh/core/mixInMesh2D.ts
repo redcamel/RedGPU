@@ -3,6 +3,11 @@ import GPU_BLEND_OPERATION from "../../../gpuConst/GPU_BLEND_OPERATION";
 import GPU_COMPARE_FUNCTION from "../../../gpuConst/GPU_COMPARE_FUNCTION";
 import BLEND_MODE from "../../../material/BLEND_MODE";
 
+const BLEND_MODE_NAMES: Record<number, string> = Object.create(null);
+for (const key in BLEND_MODE) {
+    BLEND_MODE_NAMES[BLEND_MODE[key as keyof typeof BLEND_MODE]] = key;
+}
+
 /**
  * [KO] 2D 메쉬 믹스인이 적용될 기본 클래스의 인터페이스입니다.
  * [EN] Interface for the base class to which the 2D mesh mixin is applied.
@@ -83,21 +88,21 @@ function mixInMesh2D<TBase extends new (...args: any[]) => Mesh2DBase>(Base: TBa
          * [EN] Currently applied blend mode key string
          */
         get blendMode(): string {
-            const entry = Object.entries(BLEND_MODE).find(([, value]) => value === this.#blendMode);
-            if (!entry) {
+            const name = BLEND_MODE_NAMES[this.#blendMode];
+            if (name === undefined) {
                 throw new Error(`Invalid blendMode value: ${this.#blendMode}`);
             }
-            return entry[0];
+            return name;
         }
 
         set blendMode(value: BLEND_MODE | keyof typeof BLEND_MODE) {
             let valueIdx: number;
             if (typeof value === "string") {
-                if (!(value in BLEND_MODE)) {
+                if (!Object.prototype.hasOwnProperty.call(BLEND_MODE, value)) {
                     throw new Error(`Invalid blendMode key: ${value}`);
                 }
                 valueIdx = BLEND_MODE[value];
-            } else if (typeof value === "number" && Object.values(BLEND_MODE).includes(value)) {
+            } else if (typeof value === "number" && BLEND_MODE_NAMES[value] !== undefined) {
                 valueIdx = value;
             } else {
                 throw new Error(`Invalid blendMode: ${value}`);

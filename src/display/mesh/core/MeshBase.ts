@@ -247,4 +247,5 @@ class MeshBase extends Object3DContainer {
     }
 }
 
+Object.freeze(MeshBase);
 export default MeshBase

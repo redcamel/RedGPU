@@ -41,6 +41,12 @@ class Renderer {
     #HD_render
     #screenViews: View3D[] = []
     #screenRenderPassDescriptors: GPURenderPassDescriptor[] = []
+    #pass2DescriptorCache: WeakMap<View3D, {
+        viewName: string;
+        descriptor: GPURenderPassDescriptor;
+        colorAttachments: GPURenderPassColorAttachment[];
+        depthStencilAttachment: GPURenderPassDepthStencilAttachment;
+    }> = new WeakMap()
 
     constructor() {
     }
@@ -470,18 +476,65 @@ class Renderer {
             });
             mipmapGenerator.generateMipmap(renderPath1ResultTexture, view.viewRenderTextureManager.renderPath1ResultTextureDescriptor, true, COMMAND_ENCODER_TYPE.MAIN, true)
 
-            commandEncoderManager.addMainRenderPass({
-                label: `${view.name} 2Path Render Pass`,
-                colorAttachments: [...renderPassDescriptor.colorAttachments].map(v => ({
-                    ...v,
-                    loadOp: v.storeOp === GPU_STORE_OP.DISCARD ? GPU_LOAD_OP.CLEAR : GPU_LOAD_OP.LOAD,
-                    storeOp: (useMSAA && !hasSoftParticlePass) ? GPU_STORE_OP.DISCARD : v.storeOp
-                })),
-                depthStencilAttachment: {
-                    ...depthStencilAttachment,
+            let cache = this.#pass2DescriptorCache.get(view);
+            if (!cache) {
+                const colorAttachments: GPURenderPassColorAttachment[] = [];
+                const cachedDepthStencil: GPURenderPassDepthStencilAttachment = {
+                    view: depthStencilAttachment.view,
+                    depthClearValue: depthStencilAttachment.depthClearValue,
                     depthLoadOp: GPU_LOAD_OP.LOAD,
-                },
-            }, (renderPassEncoder) => {
+                    depthStoreOp: depthStencilAttachment.depthStoreOp,
+                };
+                cache = {
+                    viewName: view.name,
+                    colorAttachments,
+                    depthStencilAttachment: cachedDepthStencil,
+                    descriptor: {
+                        label: `${view.name} 2Path Render Pass`,
+                        colorAttachments,
+                        depthStencilAttachment: cachedDepthStencil,
+                    },
+                };
+                this.#pass2DescriptorCache.set(view, cache);
+            } else if (cache.viewName !== view.name) {
+                cache.viewName = view.name;
+                cache.descriptor.label = `${view.name} 2Path Render Pass`;
+            }
+
+            const srcAttachments = renderPassDescriptor.colorAttachments as GPURenderPassColorAttachment[];
+            const dstAttachments = cache.colorAttachments;
+            const attachmentLen = srcAttachments.length;
+            for (let i = 0; i < attachmentLen; i++) {
+                const src = srcAttachments[i];
+                const loadOp = src.storeOp === GPU_STORE_OP.DISCARD ? GPU_LOAD_OP.CLEAR : GPU_LOAD_OP.LOAD;
+                const storeOp = (useMSAA && !hasSoftParticlePass) ? GPU_STORE_OP.DISCARD : src.storeOp;
+                let dst = dstAttachments[i];
+                if (!dst) {
+                    dst = {
+                        view: src.view,
+                        resolveTarget: src.resolveTarget,
+                        clearValue: src.clearValue,
+                        loadOp,
+                        storeOp,
+                    };
+                    dstAttachments[i] = dst;
+                } else {
+                    dst.view = src.view;
+                    dst.resolveTarget = src.resolveTarget;
+                    dst.clearValue = src.clearValue;
+                    dst.loadOp = loadOp;
+                    dst.storeOp = storeOp;
+                }
+            }
+            dstAttachments.length = attachmentLen;
+
+            const dstDepth = cache.depthStencilAttachment;
+            dstDepth.view = depthStencilAttachment.view;
+            dstDepth.depthClearValue = depthStencilAttachment.depthClearValue;
+            dstDepth.depthLoadOp = GPU_LOAD_OP.LOAD;
+            dstDepth.depthStoreOp = depthStencilAttachment.depthStoreOp;
+
+            commandEncoderManager.addMainRenderPass(cache.descriptor, (renderPassEncoder) => {
                 updateViewportAndScissor(view, renderPassEncoder)
                 const {
                     bundleListRender2PathLayer,

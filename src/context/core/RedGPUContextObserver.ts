@@ -111,3 +111,4 @@ export default class RedGPUContextObserver extends RedGPUObject {
         this.redGPUContext.sizeManager.setSize();
     }
 }
+Object.freeze(RedGPUContextObserver);

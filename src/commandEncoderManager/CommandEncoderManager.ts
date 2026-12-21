@@ -565,9 +565,9 @@ class CommandEncoderManager extends RedGPUObject {
         this.#encoderMap.clear();
         this.#stats.clear();
         this.#processDeferredDestroys();
-        Object.keys(this.#isPassActive).forEach(key => {
-            delete this.#isPassActive[key as CommandEncoderType];
-        });
+        for (const key in this.#isPassActive) {
+            this.#isPassActive[key as CommandEncoderType] = false;
+        }
     }
 
     /**
@@ -696,11 +696,12 @@ class CommandEncoderManager extends RedGPUObject {
         if (list && list.length > 0) {
             const buffers = list.map(encoder => encoder.finish());
             this.#encoderMap.set(type, []);
-            delete this.#isPassActive[type];
+            this.#isPassActive[type] = false;
             return buffers;
         }
         return [];
     }
 }
 
+Object.freeze(CommandEncoderManager);
 export default CommandEncoderManager;

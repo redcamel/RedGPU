@@ -96,4 +96,5 @@ class Torus extends Primitive {
     }
 }
 
+Object.freeze(Torus);
 export default Torus;

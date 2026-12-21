@@ -58,6 +58,7 @@ class SkyBox extends RedGPUObject {
 
     #dirtyPipeline: boolean = true
     #renderBundle: GPURenderBundle
+    #singleBundleArray: [GPURenderBundle] = [null]
     #geometry: Primitive
     #material: SkyBoxMaterial
     #primitiveState: PrimitiveState
@@ -281,7 +282,8 @@ class SkyBox extends RedGPUObject {
                 this.#renderBundle = bundleEncoder.finish({label: 'renderBundle skybox'})
             }
         }
-        currentRenderPassEncoder.executeBundles([this.#renderBundle])
+        this.#singleBundleArray[0] = this.#renderBundle;
+        currentRenderPassEncoder.executeBundles(this.#singleBundleArray);
 
         const {renderResults} = renderViewStateData;
         renderResults.num3DObjects++
@@ -315,6 +317,7 @@ class SkyBox extends RedGPUObject {
             this.#geometry = null;
         }
         this.#renderBundle = null;
+        this.#singleBundleArray[0] = null;
         this.#texture = null;
         this.#transitionTexture = null;
         this.#prevSystemUniform_Vertex_UniformBindGroup = null;

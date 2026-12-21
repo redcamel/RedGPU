@@ -453,3 +453,5 @@ export class RapierPhysics implements IPhysicsEngine {
         return desc;
     }
 }
+
+Object.freeze(RapierPhysics);

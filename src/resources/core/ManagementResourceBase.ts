@@ -14,7 +14,7 @@ import ResourceStatusInfo from "./resourceManager/resourceState/ResourceStatusIn
  *
  * @category Resource
  */
-class ManagementResourceBase extends ResourceBase {
+abstract class ManagementResourceBase extends ResourceBase {
     readonly #targetResourceManagedState: ResourceStatusInfo
 
     /**
@@ -28,7 +28,7 @@ class ManagementResourceBase extends ResourceBase {
      * [KO] 리소스 매니저 내 관리 상태 키
      * [EN] Managed state key in ResourceManager
      */
-    protected constructor(redGPUContext: RedGPUContext, resourceManagerKey: string,) {
+    constructor(redGPUContext: RedGPUContext, resourceManagerKey: string,) {
         super(redGPUContext, resourceManagerKey)
         if (!resourceManagerKey) {
             consoleAndThrowError('need managedStateKey', this.constructor.name)

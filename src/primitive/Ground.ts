@@ -60,4 +60,5 @@ class Ground extends Primitive {
     }
 }
 
+Object.freeze(Ground);
 export default Ground;

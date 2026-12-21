@@ -507,4 +507,5 @@ class RenderViewStateData {
     }
 }
 
+Object.freeze(RenderViewStateData);
 export default RenderViewStateData;

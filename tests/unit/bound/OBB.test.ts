@@ -38,6 +38,25 @@ describe('Bound.OBB', () => {
         expect(() => a.intersects(null as unknown as OBB)).toThrow();
     });
 
+    // 6개 면 법선 축에서는 모두 겹치지만 모서리 외적 축(A_i x B_j)으로 분리되는 15축 SAT 판정 검증
+    it('separates rotated OBBs along edge cross-product axes (15-axis SAT)', () => {
+        const identity = mat4.create();
+        const rotYX = mat4.create();
+        mat4.rotateY(rotYX, rotYX, Math.PI / 4);
+        mat4.rotateX(rotYX, rotYX, Math.PI / 4);
+
+        const a = new OBB([0, 0, 0], [1, 1, 1], identity);
+        // 중심 (2.05, 0, 2.05)는 6개 면 축에서는 모두 투영이 겹치나 A1 x B0 축에서 분리됨
+        const bEdgeSeparated = new OBB([2.05, 0, 2.05], [1, 1, 1], rotYX);
+        // 중심 (1.95, 0, 1.95)는 15개 축 모두 겹쳐 실제 교차함
+        const bEdgeTouching = new OBB([1.95, 0, 1.95], [1, 1, 1], rotYX);
+
+        expect(a.intersects(bEdgeSeparated)).toBe(false);
+        expect(bEdgeSeparated.intersects(a)).toBe(false);
+        expect(a.intersects(bEdgeTouching)).toBe(true);
+        expect(bEdgeTouching.intersects(a)).toBe(true);
+    });
+
     // 회전된 OBB 로컬 축 기준 점 포함(contains) 및 clone 독립성 검증
     it('evaluates rotated point containment and clones independently', () => {
         const rotZ45 = mat4.rotateZ(mat4.create(), mat4.create(), Math.PI / 4);

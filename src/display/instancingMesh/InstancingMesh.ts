@@ -47,6 +47,10 @@ const VERTEX_MODULE_SOURCE_ONLY_FRAGMENT_PBR = vertexModuleSourceBasic.replace(
 const VERTEX_BIND_GROUP_DESCRIPTOR_NAME = "VERTEX_BIND_GROUP_DESCRIPTOR_INSTANCING";
 const CULLING_COMPUTE_MODULE_NAME = "CULLING_COMPUTE_MODULE_INSTANCING";
 const INDIRECT_ARGS_SIZE = 20;
+const TEMP_LOD_SLOT_INDEXES = new Uint32Array(8);
+const TEMP_INDIRECT_DRAW_DATA = new Uint32Array(5);
+const TEMP_GROUP_NORMAL_MATRIX = new Float32Array(16);
+const TEMP_VEC3 = new Float32Array(3);
 
 /**
  * [KO] LOD별 GPU 렌더링 리소스 정보를 정의하는 인터페이스입니다.
@@ -311,9 +315,11 @@ class InstancingMesh extends Mesh {
             }
             if (dirtyPipeline) {
                 this.#updatePipelineState(renderViewStateData);
-                this.LODManager.LODList.forEach(lod => {
-                    if (lod.material) lod.material.dirtyPipeline = false;
-                });
+                const lodList = this.LODManager.LODList;
+                for (let i = 0, len = lodList.length; i < len; i++) {
+                    const lodMat = lodList[i].material;
+                    if (lodMat) lodMat.dirtyPipeline = false;
+                }
             }
             if (!shadowRender) {
                 this.#performGPUCulling(renderViewStateData);
@@ -388,11 +394,17 @@ class InstancingMesh extends Mesh {
     #updateTransformMatrix(): void {
         const toRad = Math.PI / 180;
         mat4.identity(this.localMatrix);
-        mat4.translate(this.localMatrix, this.localMatrix, [this.x, this.y, this.z]);
+        TEMP_VEC3[0] = this.x;
+        TEMP_VEC3[1] = this.y;
+        TEMP_VEC3[2] = this.z;
+        mat4.translate(this.localMatrix, this.localMatrix, TEMP_VEC3);
         mat4.rotateX(this.localMatrix, this.localMatrix, this.rotationX * toRad);
         mat4.rotateY(this.localMatrix, this.localMatrix, this.rotationY * toRad);
         mat4.rotateZ(this.localMatrix, this.localMatrix, this.rotationZ * toRad);
-        mat4.scale(this.localMatrix, this.localMatrix, [this.scaleX, this.scaleY, this.scaleZ]);
+        TEMP_VEC3[0] = this.scaleX;
+        TEMP_VEC3[1] = this.scaleY;
+        TEMP_VEC3[2] = this.scaleZ;
+        mat4.scale(this.localMatrix, this.localMatrix, TEMP_VEC3);
         const parent = this.parent;
         if (parent?.modelMatrix) {
             mat4.multiply(this.modelMatrix, parent.modelMatrix, this.localMatrix);
@@ -451,7 +463,9 @@ class InstancingMesh extends Mesh {
             indirectArgsSize,
         );
 
-        this.LODManager.LODList.forEach((lod, index) => {
+        const lodList = this.LODManager.LODList;
+        for (let index = 0, len = lodList.length; index < len; index++) {
+            const lod = lodList[index];
             const lodRenderInfo = this.#lodGPURenderInfoList[index];
             targetEncoder.setPipeline(lodRenderInfo.pipeline);
             this.#renderGeometryWithBuffer(
@@ -462,7 +476,7 @@ class InstancingMesh extends Mesh {
                 index + 1,
                 indirectArgsSize,
             );
-        });
+        }
 
         if (!renderPassEncoder) {
             const renderBundle = (targetEncoder as GPURenderBundleEncoder).finish({
@@ -509,17 +523,11 @@ class InstancingMesh extends Mesh {
         const {members} = vertexUniformInfo;
         if (members.displacementScale !== undefined && this.#displacementScale !== displacementScale) {
             this.#displacementScale = displacementScale;
-            vertexUniformBuffer.dataViewF32.set(
-                new members.displacementScale.View([displacementScale]),
-                members.displacementScale.uniformOffset / 4,
-            );
+            vertexUniformBuffer.dataViewF32[members.displacementScale.uniformOffset / 4] = displacementScale;
         }
         if (members.useDisplacementTexture !== undefined && this.#useDisplacementTexture !== !!displacementTexture) {
             this.#useDisplacementTexture = !!displacementTexture;
-            vertexUniformBuffer.dataViewF32.set(
-                new members.useDisplacementTexture.View([displacementTexture ? 1 : 0]),
-                members.useDisplacementTexture.uniformOffset / 4,
-            );
+            vertexUniformBuffer.dataViewF32[members.useDisplacementTexture.uniformOffset / 4] = displacementTexture ? 1 : 0;
         }
     }
 
@@ -529,32 +537,32 @@ class InstancingMesh extends Mesh {
         const {members} = vertexUniformInfo;
 
         if (members.lodGlobalFragmentBufferSlotIndex !== undefined) {
-            const lodSlotIndexes = new Uint32Array(8);
-            lodSlotIndexes[0] = Math.max(0, this.material.globalFragmentSlotIndex);
-            this.LODManager.LODList.forEach((lod, index) => {
-                if (index < 7) {
-                    const mat = lod.material || this.material;
-                    lodSlotIndexes[index + 1] = Math.max(0, mat.globalFragmentSlotIndex);
-                }
-            });
+            TEMP_LOD_SLOT_INDEXES.fill(0);
+            TEMP_LOD_SLOT_INDEXES[0] = Math.max(0, this.material.globalFragmentSlotIndex);
+            const lodList = this.LODManager.LODList;
+            const lodLen = lodList.length < 7 ? lodList.length : 7;
+            for (let index = 0; index < lodLen; index++) {
+                const mat = lodList[index].material || this.material;
+                TEMP_LOD_SLOT_INDEXES[index + 1] = Math.max(0, mat.globalFragmentSlotIndex);
+            }
 
             let changed = false;
             for (let i = 0; i < 8; i++) {
-                if (this.#lastLodSlotIndexes[i] !== lodSlotIndexes[i]) {
+                if (this.#lastLodSlotIndexes[i] !== TEMP_LOD_SLOT_INDEXES[i]) {
                     changed = true;
-                    this.#lastLodSlotIndexes[i] = lodSlotIndexes[i];
+                    this.#lastLodSlotIndexes[i] = TEMP_LOD_SLOT_INDEXES[i];
                 }
             }
 
             if (changed) {
                 vertexUniformBuffer.dataViewU32.set(
-                    lodSlotIndexes,
+                    TEMP_LOD_SLOT_INDEXES,
                     members.lodGlobalFragmentBufferSlotIndex.uniformOffset / 4,
                 );
                 gpuDevice.queue.writeBuffer(
                     vertexUniformBuffer.gpuBuffer,
                     members.lodGlobalFragmentBufferSlotIndex.uniformOffset,
-                    lodSlotIndexes,
+                    TEMP_LOD_SLOT_INDEXES,
                 );
             }
         }
@@ -565,23 +573,22 @@ class InstancingMesh extends Mesh {
                 members.instanceGroupModelMatrix.uniformOffset / 4,
             );
 
-            const groupNormalMatrix = mat4.create();
-            mat4.invert(groupNormalMatrix, this.modelMatrix);
-            mat4.transpose(groupNormalMatrix, groupNormalMatrix);
+            mat4.invert(TEMP_GROUP_NORMAL_MATRIX, this.modelMatrix);
+            mat4.transpose(TEMP_GROUP_NORMAL_MATRIX, TEMP_GROUP_NORMAL_MATRIX);
             vertexUniformBuffer.dataViewF32.set(
-                groupNormalMatrix,
+                TEMP_GROUP_NORMAL_MATRIX,
                 members.instanceGroupNormalModelMatrix.uniformOffset / 4,
             );
 
             gpuDevice.queue.writeBuffer(
                 vertexUniformBuffer.gpuBuffer,
                 members.instanceGroupModelMatrix.uniformOffset,
-                new members.instanceGroupModelMatrix.View(this.modelMatrix),
+                this.modelMatrix as unknown as BufferSource,
             );
             gpuDevice.queue.writeBuffer(
                 vertexUniformBuffer.gpuBuffer,
                 members.instanceGroupNormalModelMatrix.uniformOffset,
-                new members.instanceGroupNormalModelMatrix.View(groupNormalMatrix),
+                TEMP_GROUP_NORMAL_MATRIX,
             );
         }
         if (this.dirtyInstanceMeshObject3D || this.dirtyInstanceNum) {
@@ -645,7 +652,7 @@ class InstancingMesh extends Mesh {
             `${CULLING_COMPUTE_MODULE_NAME}_${this.#maxInstanceCount}_${this.uuid}`,
             computeModuleDescriptor,
         );
-        const computeBindGroupLayout = gpuDevice.createBindGroupLayout({
+        const computeBindGroupLayout = resourceManager.createBindGroupLayout('INSTANCING_CULLING_BGL', {
             entries: [
                 {
                     binding: 0,
@@ -669,8 +676,11 @@ class InstancingMesh extends Mesh {
                 },
             ],
         });
+        const computePipelineLayout = resourceManager.createGPUPipelineLayout('INSTANCING_CULLING_PL', {
+            bindGroupLayouts: [computeBindGroupLayout],
+        });
         this.#cullingComputePipeline = gpuDevice.createComputePipeline({
-            layout: gpuDevice.createPipelineLayout({bindGroupLayouts: [computeBindGroupLayout]}),
+            layout: computePipelineLayout,
             compute: {
                 module: computeShaderModule,
                 entryPoint: "main",
@@ -703,12 +713,16 @@ class InstancingMesh extends Mesh {
         const {view} = renderViewStateData;
         const {gpuDevice} = this.#redGPUContext;
         const {data, dataViewU32, dataViewF32} = this.#cullingUniformBuffer;
-        dataViewU32.set([this.#instanceCount], 0);
-        dataViewU32.set([this.#visibilityStrideU32], 1);
-        dataViewU32.set([this.LODManager.LODList.length], 2);
+        const lodList = this.LODManager.LODList;
+        const lodLen = lodList.length;
+        dataViewU32[0] = this.#instanceCount;
+        dataViewU32[1] = this.#visibilityStrideU32;
+        dataViewU32[2] = lodLen;
         dataViewF32.set(view.rawCamera.position, 4);
         dataViewF32.set(renderViewStateData.frustumPlanesFlat, 8);
-        dataViewF32.set([...this.LODManager.LODList.map(lod => lod.distance)], 32);
+        for (let i = 0; i < lodLen; i++) {
+            dataViewF32[32 + i] = lodList[i].distance;
+        }
         gpuDevice.queue.writeBuffer(
             this.#cullingUniformBuffer.gpuBuffer,
             0,
@@ -724,15 +738,20 @@ class InstancingMesh extends Mesh {
             ? indexBuffer.indexCount
             : vertexBuffer.vertexCount;
 
-        const indirectDrawData = new Uint32Array([indexCount, 0, 0, 0, 0]);
-        gpuDevice.queue.writeBuffer(this.#indirectDrawBuffer, 0, indirectDrawData);
+        TEMP_INDIRECT_DRAW_DATA[0] = indexCount;
+        TEMP_INDIRECT_DRAW_DATA[1] = 0;
+        TEMP_INDIRECT_DRAW_DATA[2] = 0;
+        TEMP_INDIRECT_DRAW_DATA[3] = 0;
+        TEMP_INDIRECT_DRAW_DATA[4] = 0;
+        gpuDevice.queue.writeBuffer(this.#indirectDrawBuffer, 0, TEMP_INDIRECT_DRAW_DATA);
 
-        this.LODManager.LODList.forEach((lod, index) => {
-            const lodIndexCount = lod.geometry.indexBuffer.indexCount;
-            const lodIndirectData = new Uint32Array([lodIndexCount, 0, 0, 0, 0]);
+        const lodList = this.LODManager.LODList;
+        for (let index = 0, len = lodList.length; index < len; index++) {
+            const lodGeo = lodList[index].geometry;
+            TEMP_INDIRECT_DRAW_DATA[0] = lodGeo.indexBuffer ? lodGeo.indexBuffer.indexCount : lodGeo.vertexBuffer.vertexCount;
             const offset = INDIRECT_ARGS_SIZE * (index + 1);
-            gpuDevice.queue.writeBuffer(this.#indirectDrawBuffer, offset, lodIndirectData);
-        });
+            gpuDevice.queue.writeBuffer(this.#indirectDrawBuffer, offset, TEMP_INDIRECT_DRAW_DATA);
+        }
 
         if (this.#instanceCount > 0) {
             commandEncoderManager.addPreProcessComputePass('InstancingMesh_GPUCulling_ComputePass', (computePass) => {
@@ -779,7 +798,9 @@ class InstancingMesh extends Mesh {
         );
 
         this.#lodGPURenderInfoList.length = 0;
-        this.LODManager.LODList.forEach((lod, index) => {
+        const lodList = this.LODManager.LODList;
+        for (let index = 0, len = lodList.length; index < len; index++) {
+            const lod = lodList[index];
             const vModuleDescriptor: GPUShaderModuleDescriptor = {
                 code: this.#getVertexModuleSource(lod.geometry, lod.material),
             };
@@ -808,7 +829,7 @@ class InstancingMesh extends Mesh {
                     this.#getVertexBindGroupDescriptor(index + 1),
                 )
             };
-        });
+        }
     }
 
     #getVertexBindGroupDescriptor(index: number = 0): GPUBindGroupDescriptor {

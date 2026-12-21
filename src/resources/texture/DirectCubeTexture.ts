@@ -82,7 +82,7 @@ class DirectCubeTexture extends ADirectTexture {
      * [KO] 설정할 `GPUTexture` 객체
      * [EN] `GPUTexture` object to set
      */
-    protected setGpuTexture(value: GPUTexture) {
+    setGpuTexture(value: GPUTexture) {
         if (value) this.#dimension = value.dimension;
         super.setGpuTexture(value);
     }
@@ -91,7 +91,7 @@ class DirectCubeTexture extends ADirectTexture {
      * [KO] 리소스 매니저에 큐브 텍스처 상태를 등록합니다.
      * [EN] Registers the cube texture state in the resource manager.
      */
-    protected registerResource() {
+    registerResource() {
         this.redGPUContext.resourceManager.registerManagementResource(this, new ResourceStateCubeTexture(this));
     }
 
@@ -99,7 +99,7 @@ class DirectCubeTexture extends ADirectTexture {
      * [KO] 리소스 매니저에서 큐브 텍스처 등록을 해제합니다.
      * [EN] Unregisters the cube texture from the resource manager.
      */
-    protected unregisterResource() {
+    unregisterResource() {
         this.redGPUContext.resourceManager.unregisterManagementResource(this);
     }
 }

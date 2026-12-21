@@ -21,7 +21,7 @@ class MipmapGenerator extends RedGPUObject {
 
     readonly #sampler: GPUSampler;
     #pipelineLayout: GPUPipelineLayout;
-    readonly #pipelines: { [key: string]: GPURenderPipeline };
+    readonly #pipelines: Map<string, GPURenderPipeline> = new Map();
     #bindGroupLayout: GPUBindGroupLayout;
     #mipmapShaderModule: GPUShaderModule;
     #tempViewCache: Map<string, GPUTextureView> = new Map();
@@ -40,7 +40,6 @@ class MipmapGenerator extends RedGPUObject {
     constructor(redGPUContext: RedGPUContext) {
         super(redGPUContext);
         this.#sampler = new Sampler(redGPUContext, {minFilter: 'linear'}).gpuSampler;
-        this.#pipelines = {};
     }
 
     /**
@@ -178,7 +177,7 @@ class MipmapGenerator extends RedGPUObject {
     getMipmapPipeline(format: GPUTextureFormat, useKawaseKaris: boolean = false): GPURenderPipeline {
         const {gpuDevice, resourceManager} = this;
         const pipelineKey = useKawaseKaris ? `${format}_kawase_karis` : format;
-        let pipeline = this.#pipelines[pipelineKey];
+        let pipeline = this.#pipelines.get(pipelineKey);
         if (!pipeline) {
             if (!this.#mipmapShaderModule) {
                 this.#mipmapShaderModule = resourceManager.createGPUShaderModule(
@@ -214,7 +213,7 @@ class MipmapGenerator extends RedGPUObject {
                     targets: [{format}],
                 }
             });
-            this.#pipelines[pipelineKey] = pipeline;
+            this.#pipelines.set(pipelineKey, pipeline);
         }
         return pipeline;
     }
@@ -383,9 +382,7 @@ class MipmapGenerator extends RedGPUObject {
      */
     destroy() {
         this.#clearTempCaches();
-        for (const key in this.#pipelines) {
-            delete this.#pipelines[key];
-        }
+        this.#pipelines.clear();
         this.#pipelineLayout = null;
         this.#bindGroupLayout = null;
         this.#mipmapShaderModule = null;

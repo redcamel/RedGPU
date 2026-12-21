@@ -57,4 +57,5 @@ class ResourceStateBitmapTexture {
     }
 }
 
+Object.freeze(ResourceStateBitmapTexture);
 export default ResourceStateBitmapTexture;

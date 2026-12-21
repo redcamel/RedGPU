@@ -67,3 +67,4 @@ export default class RoundedBox extends Primitive {
         );
     }
 }
+Object.freeze(RoundedBox);

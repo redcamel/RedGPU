@@ -1192,4 +1192,5 @@ class PrimitiveUtils {
     }
 }
 
+Object.freeze(PrimitiveUtils);
 export default PrimitiveUtils;

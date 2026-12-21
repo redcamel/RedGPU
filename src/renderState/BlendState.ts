@@ -128,4 +128,5 @@ class BlendState {
     }
 }
 
+Object.freeze(BlendState);
 export default BlendState;

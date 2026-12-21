@@ -317,3 +317,5 @@ export default class TextureLoader extends RedGPUObject {
         });
     }
 }
+Object.freeze(TextureLoaderData);
+Object.freeze(TextureLoader);

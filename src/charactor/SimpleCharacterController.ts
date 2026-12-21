@@ -562,4 +562,5 @@ class SimpleCharacterController extends RedGPUObject {
     }
 }
 
+Object.freeze(SimpleCharacterController);
 export default SimpleCharacterController;

@@ -617,3 +617,5 @@ export class PlayAnimationInfo {
         this.targetGLTFParsedSingleClip = clipState
     }
 }
+
+Object.freeze(PlayAnimationInfo);

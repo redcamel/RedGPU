@@ -129,12 +129,13 @@ class Geometry extends ResourceBase {
         if (indexBuffer) indexBuffer.__addDirtyPipelineListener(this.#updateIndexBufferState);
     }
 
-    #updateVertexBufferState() {
-        this?.notifyUpdate();
+    #updateVertexBufferState = () => {
+        this.#volume = null;
+        this.notifyUpdate();
     }
 
-    #updateIndexBufferState() {
-        this?.notifyUpdate();
+    #updateIndexBufferState = () => {
+        this.notifyUpdate();
     }
 }
 

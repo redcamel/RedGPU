@@ -71,7 +71,7 @@ abstract class ASingleComputePassPostEffect extends RedGPUObject {
      * [KO] 초기화 옵션 (`workSizeX`, `workSizeY`, `workSizeZ`, `isLdr`)
      * [EN] Initialization options (`workSizeX`, `workSizeY`, `workSizeZ`, `isLdr`)
      */
-    protected constructor(
+    constructor(
         redGPUContext: RedGPUContext,
         options?: {
             workSizeX?: number;
@@ -335,8 +335,9 @@ abstract class ASingleComputePassPostEffect extends RedGPUObject {
      * @returns
      * [KO] 렌더링 결과 텍스처 및 뷰 (`IPostEffectResult`)
      * [EN] Rendering result texture and view (`IPostEffectResult`)
+     * @internal
      */
-    protected executePass(
+    executePass(
         view: View3D,
         width: number,
         height: number,

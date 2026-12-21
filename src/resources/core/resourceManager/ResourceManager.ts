@@ -1531,3 +1531,6 @@ class MemoryTrackingMap<K, V> extends Map<K, V> {
         super.clear();
     }
 }
+
+Object.freeze(ImmutableKeyMap);
+Object.freeze(MemoryTrackingMap);

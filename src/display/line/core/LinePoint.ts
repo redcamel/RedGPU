@@ -47,4 +47,5 @@ class LinePoint {
     }
 }
 
+Object.freeze(LinePoint);
 export default LinePoint

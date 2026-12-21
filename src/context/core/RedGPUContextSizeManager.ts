@@ -421,4 +421,5 @@ class RedGPUContextSizeManager extends RedGPUObject {
     }
 }
 
+Object.freeze(RedGPUContextSizeManager);
 export default RedGPUContextSizeManager

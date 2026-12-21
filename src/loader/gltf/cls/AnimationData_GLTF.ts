@@ -102,4 +102,5 @@ class AnimationData_GLTF {
     }
 }
 
+Object.freeze(AnimationData_GLTF);
 export default AnimationData_GLTF;

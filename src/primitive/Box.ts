@@ -69,4 +69,5 @@ class Box extends Primitive {
     }
 }
 
+Object.freeze(Box);
 export default Box;

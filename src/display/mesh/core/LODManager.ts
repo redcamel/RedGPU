@@ -204,4 +204,5 @@ class LODManager {
     }
 }
 
+Object.freeze(LODManager);
 export default LODManager;

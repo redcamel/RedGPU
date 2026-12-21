@@ -76,4 +76,5 @@ class Ring extends Primitive {
     }
 }
 
+Object.freeze(Ring);
 export default Ring;

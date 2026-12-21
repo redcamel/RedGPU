@@ -37,6 +37,8 @@ const CPI = 3.141592653589793, CPI2 = 6.283185307179586, C225 = 0.225, C127 = 1.
 const tempFloat32_1 = new Float32Array(1);
 const tempFloat32_4 = new Float32Array(4);
 const tempUint32_1 = new Uint32Array(1);
+const tempMat4_2DScale = mat4.create();
+const tempMat4_2DResult = mat4.create();
 const up = new Float32Array([0, 1, 0]);
 
 interface Mesh {
@@ -1402,17 +1404,15 @@ class Mesh extends MeshBase {
 
                     if (this.#needUpdateMatrixUniform) {
                         {
-                            const modelMatrix = (
+                            let modelMatrix = this.modelMatrix;
+                            // @ts-ignore
+                            if (this.is2DMeshType) {
                                 // @ts-ignore
-                                this.is2DMeshType ? mat4.multiply(
-                                    mat4.create(),
-                                    this.modelMatrix,
-                                    mat4.fromValues(
-                                        // @ts-ignore
-                                        this.width, 0, 0, 0, 0, this.height, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1
-                                    ),
-                                ) : this.modelMatrix
-                            )
+                                tempMat4_2DScale[0] = this.width;
+                                // @ts-ignore
+                                tempMat4_2DScale[5] = this.height;
+                                modelMatrix = mat4.multiply(tempMat4_2DResult, this.modelMatrix, tempMat4_2DScale);
+                            }
                             this.#uniformDataMatrixList.set(modelMatrix, vertexUniformInfoMatrixListMembers.modelMatrix.uniformOffsetForData / Float32Array.BYTES_PER_ELEMENT)
                         }
                         {

@@ -82,4 +82,5 @@ class LinePointWithInOut {
     }
 }
 
+Object.freeze(LinePointWithInOut);
 export default LinePointWithInOut

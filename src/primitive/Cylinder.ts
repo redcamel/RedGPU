@@ -96,4 +96,5 @@ class Cylinder extends Primitive {
     }
 }
 
+Object.freeze(Cylinder);
 export default Cylinder;

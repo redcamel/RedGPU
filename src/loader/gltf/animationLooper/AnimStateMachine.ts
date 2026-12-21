@@ -324,3 +324,6 @@ export class AnimStateMachine {
         }
     }
 }
+
+Object.freeze(ClipAnimState);
+Object.freeze(AnimStateMachine);

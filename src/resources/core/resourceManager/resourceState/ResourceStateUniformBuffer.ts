@@ -54,4 +54,5 @@ class ResourceStateUniformBuffer {
     }
 }
 
+Object.freeze(ResourceStateUniformBuffer);
 export default ResourceStateUniformBuffer;

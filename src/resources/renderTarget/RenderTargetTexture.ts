@@ -213,11 +213,11 @@ class RenderTargetTexture extends ADirectTexture {
         super.destroy();
     }
 
-    protected registerResource(): void {
+    registerResource(): void {
         this.redGPUContext.resourceManager.registerManagementResource(this, new ResourceStateBitmapTexture(this));
     }
 
-    protected unregisterResource(): void {
+    unregisterResource(): void {
         this.redGPUContext.resourceManager.unregisterManagementResource(this);
     }
 

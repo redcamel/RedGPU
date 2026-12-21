@@ -192,4 +192,5 @@ class Line2D extends Line3D {
     }
 }
 
+Object.freeze(Line2D);
 export default Line2D

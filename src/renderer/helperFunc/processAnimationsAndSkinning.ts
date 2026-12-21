@@ -4,6 +4,8 @@ import ParsedSkinInfo_GLTF from "../../loader/gltf/cls/ParsedSkinInfo_GLTF";
 import GltfAnimationLooperManager from "../../loader/gltf/animationLooper/GltfAnimationLooperManager";
 import View3D from "../../display/view/View3D";
 
+const scratchFlatAnimations: any[] = [];
+
 /**
  * [KO] 컴퓨트 패스를 통해 glTF 애니메이션 업데이트 및 정점 스키닝 연산을 수행합니다.
  * [EN] Performs glTF animation updates and vertex skinning calculations via a compute pass.
@@ -36,12 +38,25 @@ const processAnimationsAndSkinning = (
 
     commandEncoderManager.addPreProcessComputePass('ProcessAnimationsAndSkinning_ComputePass', (passEncoder) => {
         if (animationListNum) {
+            scratchFlatAnimations.length = 0;
+            for (let i = 0; i < animationListNum; i++) {
+                const item = animationList[i];
+                if (Array.isArray(item)) {
+                    const itemLen = item.length;
+                    for (let j = 0; j < itemLen; j++) {
+                        scratchFlatAnimations[scratchFlatAnimations.length] = item[j];
+                    }
+                } else {
+                    scratchFlatAnimations[scratchFlatAnimations.length] = item;
+                }
+            }
             gltfAnimationLooperManager.render(
                 redGPUContext,
                 renderViewStateData.timestamp,
                 passEncoder,
-                animationList.flat()
-            )
+                scratchFlatAnimations
+            );
+            scratchFlatAnimations.length = 0;
         }
 
         passEncoder.setBindGroup(0, view.systemUniform_Vertex_UniformBindGroup);

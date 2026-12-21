@@ -383,5 +383,6 @@ interface DrawBufferMemoryInfo {
     totalCommands: number
 }
 
+Object.freeze(DrawBufferManager);
 export default DrawBufferManager
 export type {DrawCommandSlot, DrawBufferMemoryInfo}

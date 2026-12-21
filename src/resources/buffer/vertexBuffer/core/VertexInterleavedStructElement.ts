@@ -49,4 +49,5 @@ class VertexInterleavedStructElement {
     }
 }
 
+Object.freeze(VertexInterleavedStructElement);
 export default VertexInterleavedStructElement

@@ -121,4 +121,5 @@ class AccessorInfo_GLTF {
     }
 }
 
+Object.freeze(AccessorInfo_GLTF);
 export default AccessorInfo_GLTF;

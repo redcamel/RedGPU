@@ -55,4 +55,5 @@ class ResourceStateHDRTexture {
     }
 }
 
+Object.freeze(ResourceStateHDRTexture);
 export default ResourceStateHDRTexture;

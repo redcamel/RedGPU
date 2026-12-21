@@ -67,4 +67,5 @@ class Capsule extends Primitive {
     }
 }
 
+Object.freeze(Capsule);
 export default Capsule;

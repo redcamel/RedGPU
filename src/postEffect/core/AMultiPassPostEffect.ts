@@ -46,7 +46,7 @@ abstract class AMultiPassPostEffect extends RedGPUObject {
      * [KO] 톤매핑 이후 LDR 공간 동작 여부
      * [EN] Whether the effect operates in LDR space after tone mapping
      */
-    protected constructor(
+    constructor(
         redGPUContext: RedGPUContext,
         passList: (ASingleComputePassPostEffect | ASingleRenderPassPostEffect | AMultiPassPostEffect)[],
         isLdr: boolean = false

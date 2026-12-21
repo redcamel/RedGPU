@@ -150,4 +150,5 @@ export const clearActiveParseContext = (gltfLoader: GLTFLoader): void => {
     ACTIVE_PARSE_CONTEXT_MAP.delete(gltfLoader);
 };
 
+Object.freeze(GLTFParseContext);
 export default GLTFParseContext;

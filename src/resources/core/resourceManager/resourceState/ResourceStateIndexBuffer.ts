@@ -60,4 +60,5 @@ class ResourceStateIndexBuffer {
     }
 }
 
+Object.freeze(ResourceStateIndexBuffer);
 export default ResourceStateIndexBuffer;
