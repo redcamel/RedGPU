@@ -399,7 +399,13 @@ export default function assembleScatterRenderUnits(
         entry.raws.push(raw);
     }
 
-    const groups: AssembledMeshGroup[] = [];
+    const pendingGroups: Array<{
+        material: any;
+        geometry: Geometry | null;
+        vertexCount: number;
+        indexCount: number;
+        firstIndex: number;
+    }> = [];
 
     let shadowMergedPositions: Float32Array | null = null;
     let shadowMergedIndices: Uint32Array | null = null;
@@ -615,25 +621,35 @@ export default function assembleScatterRenderUnits(
             groupGeom = new Geometry(redGPUContext, combinedVB, combinedIB);
         }
 
-        groups.push({
+        pendingGroups.push({
             material,
-            geometry: groupGeom as Geometry,
+            geometry: groupGeom,
             vertexCount: totalVertexCount,
             indexCount: totalIndexCount,
             firstIndex: groupFirstIndex
         });
     }
 
+    const groups: AssembledMeshGroup[] = [];
     let unifiedGeometry: Geometry | null = null;
     if (lodTotalVertices > 0) {
-        if (groups.length === 1) {
-            unifiedGeometry = groups[0].geometry;
+        if (pendingGroups.length === 1) {
+            unifiedGeometry = pendingGroups[0].geometry;
         } else if (unifiedVertexData && unifiedIndexData) {
             const unifiedVB = new VertexBuffer(redGPUContext, unifiedVertexData, PBR_INTERLEAVED_STRUCT);
             const unifiedIB = new IndexBuffer(redGPUContext, unifiedIndexData);
             unifiedGeometry = new Geometry(redGPUContext, unifiedVB, unifiedIB);
-            for (let i = 0; i < groups.length; i++) {
-                groups[i].geometry = unifiedGeometry;
+        }
+        if (unifiedGeometry) {
+            for (let i = 0; i < pendingGroups.length; i++) {
+                const pendingGroup = pendingGroups[i];
+                groups.push({
+                    material: pendingGroup.material,
+                    geometry: pendingGroup.geometry ?? unifiedGeometry,
+                    vertexCount: pendingGroup.vertexCount,
+                    indexCount: pendingGroup.indexCount,
+                    firstIndex: pendingGroup.firstIndex
+                });
             }
         }
     }

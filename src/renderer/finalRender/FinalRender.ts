@@ -52,6 +52,16 @@ const CLEAR_COLOR_TRANSPARENT: GPUColorDict = Object.freeze({
  */
 export interface FinalRenderPassColorAttachment extends GPURenderPassColorAttachment {
     /**
+     * [KO] 컬러 어태치먼트 대상 텍스처 뷰
+     * [EN] Target texture view for the color attachment
+     */
+    view: GPUTextureView;
+    /**
+     * [KO] MSAA 리졸브 대상 텍스처 뷰
+     * [EN] Resolve target texture view for MSAA
+     */
+    resolveTarget?: GPUTextureView;
+    /**
      * [KO] 후처리 효과가 적용된 결과 텍스처 뷰
      * [EN] Result texture view with post-effects applied
      */
@@ -421,7 +431,7 @@ class FinalRender {
         }
 
         const attachment = renderPassDesc.colorAttachments[0];
-        const gpuTextureView = (attachment?.postEffectView || attachment?.pickingView || attachment?.resolveTarget || attachment?.view) as GPUTextureView;
+        const gpuTextureView = attachment?.postEffectView || attachment?.pickingView || attachment?.resolveTarget || attachment?.view;
         if (!gpuTextureView) return;
         const hasPostEffectView = Boolean(attachment?.postEffectView) && !attachment?.pickingView;
 
@@ -494,7 +504,8 @@ class FinalRender {
             const renderPassDesc = viewList_renderPassDescriptorList[index]
             if (!renderPassDesc) continue
             const attachment = renderPassDesc.colorAttachments[0]
-            const gpuTextureView = (attachment?.postEffectView || attachment?.pickingView || attachment?.resolveTarget || attachment?.view) as GPUTextureView
+            const gpuTextureView = attachment?.postEffectView || attachment?.pickingView || attachment?.resolveTarget || attachment?.view
+            if (!gpuTextureView) continue
             const hasPostEffectView = Boolean(attachment?.postEffectView) && !attachment?.pickingView
             const targetView = viewList[index]
 

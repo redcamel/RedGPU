@@ -565,8 +565,8 @@ class CommandEncoderManager extends RedGPUObject {
         this.#encoderMap.clear();
         this.#stats.clear();
         this.#processDeferredDestroys();
-        for (const key in this.#isPassActive) {
-            this.#isPassActive[key as CommandEncoderType] = false;
+        for (const key of Object.values(COMMAND_ENCODER_TYPE)) {
+            this.#isPassActive[key] = false;
         }
     }
 

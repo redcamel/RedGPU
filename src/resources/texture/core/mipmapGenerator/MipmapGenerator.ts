@@ -231,10 +231,18 @@ class MipmapGenerator extends RedGPUObject {
             throw new Error('Generating mipmaps for non-2d textures is currently unsupported!');
         }
         let mipTexture = texture;
-        const textureSize = textureDescriptor.size as number[];
-        const W = textureSize[0]
-        const H = textureSize[1]
-        const depthOrArrayLayers = textureSize[2]
+        let W: number;
+        let H: number;
+        let depthOrArrayLayers: number | undefined;
+        if (Array.isArray(textureDescriptor.size)) {
+            [W, H, depthOrArrayLayers] = textureDescriptor.size;
+        } else if ('width' in textureDescriptor.size) {
+            W = textureDescriptor.size.width;
+            H = textureDescriptor.size.height ?? 1;
+            depthOrArrayLayers = textureDescriptor.size.depthOrArrayLayers;
+        } else {
+            [W, H, depthOrArrayLayers] = Array.from(textureDescriptor.size);
+        }
         const arrayLayerCount = depthOrArrayLayers || 1;
         const mipLevelCount = textureDescriptor.mipLevelCount ?? 1;
         const renderToSource = textureDescriptor.usage & GPUTextureUsage.RENDER_ATTACHMENT;

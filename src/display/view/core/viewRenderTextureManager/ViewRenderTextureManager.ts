@@ -420,8 +420,8 @@ class ViewRenderTextureManager extends RedGPUObject {
             this.#createDepthTexture(DEPTH0);
             this.#createDepthTexture(DEPTH1);
 
-            for (const key of Object.keys(GBUFFER_TYPE) as Array<keyof typeof GBUFFER_TYPE>) {
-                this.#createGBuffer(GBUFFER_TYPE[key]);
+            for (const type of Object.values(GBUFFER_TYPE)) {
+                this.#createGBuffer(type);
             }
 
             this.#checkVideoMemorySize();

@@ -3,7 +3,7 @@ import View3D from "../display/view/View3D";
 import GPU_LOAD_OP from "../gpuConst/GPU_LOAD_OP";
 import GPU_STORE_OP from "../gpuConst/GPU_STORE_OP";
 import GltfAnimationLooperManager from "../loader/gltf/animationLooper/GltfAnimationLooperManager";
-import FinalRender, {FinalRenderPassDescriptor} from "./finalRender/FinalRender";
+import FinalRender, {FinalRenderPassColorAttachment, FinalRenderPassDescriptor} from "./finalRender/FinalRender";
 import DebuggerRenderer from "./debuggerRenderer/DebuggerRenderer";
 import {COMMAND_ENCODER_TYPE} from "../commandEncoderManager/COMMAND_ENCODER_TYPE";
 import sortTransparentObjects from "../math/sortTransparentObjects";
@@ -610,7 +610,7 @@ class Renderer {
         const gBufferNormalTextureView = viewRenderTextureManager.getGBufferTextureView(GBUFFER_TYPE.NORMAL);
         const gBufferMotionVectorTextureView = viewRenderTextureManager.getGBufferTextureView(GBUFFER_TYPE.MOTION_VECTOR);
 
-        const colorAttachment: GPURenderPassColorAttachment = {
+        const colorAttachment: FinalRenderPassColorAttachment = {
             view: gBufferColorTextureView,
             clearValue: {r: 0, g: 0, b: 0, a: 0},
             loadOp: GPU_LOAD_OP.CLEAR,
@@ -622,13 +622,13 @@ class Renderer {
             depthLoadOp: GPU_LOAD_OP.CLEAR,
             depthStoreOp: GPU_STORE_OP.STORE,
         }
-        const gBufferNormalTextureAttachment: GPURenderPassColorAttachment = {
+        const gBufferNormalTextureAttachment: FinalRenderPassColorAttachment = {
             view: gBufferNormalTextureView,
             clearValue: {r: 0, g: 0, b: 0, a: 0},
             loadOp: GPU_LOAD_OP.CLEAR,
             storeOp: normalStoreOp
         }
-        const gBufferMotionVectorTextureAttachment: GPURenderPassColorAttachment = {
+        const gBufferMotionVectorTextureAttachment: FinalRenderPassColorAttachment = {
             view: gBufferMotionVectorTextureView,
             clearValue: {r: 0, g: 0, b: 0, a: 0},
             loadOp: GPU_LOAD_OP.CLEAR,

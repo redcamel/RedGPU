@@ -1,6 +1,5 @@
 import RedGPUContext from "../../context/RedGPUContext";
 import RenderViewStateData from "../../display/view/core/RenderViewStateData";
-import ParsedSkinInfo_GLTF from "../../loader/gltf/cls/ParsedSkinInfo_GLTF";
 import GltfAnimationLooperManager from "../../loader/gltf/animationLooper/GltfAnimationLooperManager";
 import View3D from "../../display/view/View3D";
 
@@ -63,7 +62,8 @@ const processAnimationsAndSkinning = (
 
         for (let i = 0; i < skinListNum; i++) {
             const mesh = skinList[i];
-            const skinInfo = mesh.animationInfo.skinInfo as ParsedSkinInfo_GLTF;
+            const skinInfo = mesh.animationInfo.skinInfo;
+            if (!skinInfo) continue;
             if (!skinInfo.usedJoints) {
                 skinInfo.usedJoints = skinInfo.getUsedJointIndices(mesh);
             }

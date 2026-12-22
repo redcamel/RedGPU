@@ -7,7 +7,7 @@ import ShaderLibrary from "../../systemCodeManager/ShaderLibrary";
 const includePattern = /#redgpu_include\s+([\w.]+)\s*;?/g;
 const extensionLibraries: Map<string, any> = new Map();
 const definePattern = /REDGPU_DEFINE_(?:TILE_COUNT_[XYZ]|TOTAL_TILES|WORKGROUP_SIZE_[XYZ]|MAX_LIGHTS_PER_CLUSTER)/g;
-const defineValues = {
+const defineValues: Record<string, string> = {
     REDGPU_DEFINE_TILE_COUNT_X: PassClustersLightHelper.TILE_COUNT_X.toString(),
     REDGPU_DEFINE_TILE_COUNT_Y: PassClustersLightHelper.TILE_COUNT_Y.toString(),
     REDGPU_DEFINE_TILE_COUNT_Z: PassClustersLightHelper.TILE_COUNT_Z.toString(),
@@ -16,7 +16,7 @@ const defineValues = {
     REDGPU_DEFINE_WORKGROUP_SIZE_Y: PassClustersLightHelper.WORKGROUP_SIZE_Y.toString(),
     REDGPU_DEFINE_WORKGROUP_SIZE_Z: PassClustersLightHelper.WORKGROUP_SIZE_Z.toString(),
     REDGPU_DEFINE_MAX_LIGHTS_PER_CLUSTER: PassClustersLightHelper.MAX_LIGHTS_PER_CLUSTER.toString(),
-} as const;
+};
 
 /**
  * [KO] WGSL 셰이더의 조건부 블록(`#redgpu_if`) 파싱 정보를 담는 인터페이스입니다.
@@ -251,7 +251,7 @@ const processIncludes = (code: string, sourceName: string = 'Unknown Shader'): s
 
 const processDefines = (code: string): string => {
     return code.replace(definePattern, (match) =>
-        defineValues[match as keyof typeof defineValues] || match
+        defineValues[match] || match
     );
 };
 
