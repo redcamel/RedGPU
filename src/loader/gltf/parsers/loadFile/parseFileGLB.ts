@@ -164,9 +164,9 @@ const parseArrayBuffer = async (
  * [KO] 파싱된 JSON 문자열(`content`)과 Zero-Copy 바이너리 청크 뷰(`binaryChunk`)를 담은 객체
  * [EN] Object containing the parsed JSON string (`content`) and Zero-Copy binary chunk view (`binaryChunk`)
  */
-const parseBuffer = (buffer: ArrayBuffer): { content: string | null, binaryChunk: Uint8Array<ArrayBuffer> | null } => {
+const parseBuffer = (buffer: ArrayBuffer): { content: string | null, binaryChunk: Uint8Array | null } => {
     let content: string | null = null;
-    let body: Uint8Array<ArrayBuffer> | null = null;
+    let body: Uint8Array | null = null;
     const chunkView = new DataView(buffer, BINPACKER_HEADER_LENGTH);
     const byteLength = chunkView.byteLength;
     for (let chunkIndex = 0; chunkIndex < byteLength;) {
@@ -203,7 +203,7 @@ const parseBuffer = (buffer: ArrayBuffer): { content: string | null, binaryChunk
  * [KO] 추출된 바이너리 청크 뷰 또는 버퍼
  * [EN] Extracted binary chunk view or buffer
  */
-const processImagesIfExist = (gltfData: GLTF, binaryChunk: Uint8Array<ArrayBuffer> | ArrayBuffer | null): void => {
+const processImagesIfExist = (gltfData: GLTF, binaryChunk: Uint8Array | ArrayBuffer | null): void => {
     const {images, bufferViews} = gltfData;
     const bufferHashMap = new Map<string, string>();
     if (images && bufferViews && binaryChunk) {
@@ -220,7 +220,7 @@ const processImagesIfExist = (gltfData: GLTF, binaryChunk: Uint8Array<ArrayBuffe
                     const imageBytes = binaryChunk instanceof Uint8Array
                         ? binaryChunk.subarray(sliceStartIndex, sliceStartIndex + byteLength)
                         : new Uint8Array(binaryChunk, sliceStartIndex, byteLength);
-                    const blob = new Blob([imageBytes], {type: mimeType});
+                    const blob = new Blob([imageBytes as BufferSource], {type: mimeType});
                     const objectURL = URL.createObjectURL(blob);
                     bufferHashMap.set(bufferKey, objectURL);
                     image.uri = objectURL;

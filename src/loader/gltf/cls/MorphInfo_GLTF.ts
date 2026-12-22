@@ -56,7 +56,7 @@ class MorphInfo_GLTF {
      * [KO] 원본 인터리브 정점 데이터
      * [EN] Original interleaved vertex data
      */
-    origin: Float32Array<ArrayBuffer> | null
+    origin: Float32Array | null
 
     /**
      * [KO] `MorphInfo_GLTF` 인스턴스를 생성합니다.

@@ -368,7 +368,7 @@ class AniTrack_GLTF {
             size: morphInterleavedData.byteLength,
             usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
         });
-        gpuDevice.queue.writeBuffer(originBuffer, 0, origin);
+        gpuDevice.queue.writeBuffer(originBuffer, 0, origin as BufferSource);
         gpuDevice.queue.writeBuffer(morphInterleavedBuffer, 0, morphInterleavedData);
         const bindGroup = gpuDevice.createBindGroup({
             layout: this.#computePipeline.getBindGroupLayout(0),
