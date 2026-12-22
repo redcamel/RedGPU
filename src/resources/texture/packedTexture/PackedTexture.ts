@@ -176,10 +176,11 @@ class PackedTexture extends RedGPUObject {
         const textureKey = `${textures.r?.label || 'empty'}_${textures.g?.label || 'empty'}_${textures.b?.label || 'empty'}_${textures.a?.label || 'empty'}`;
         const {resourceManager, gpuDevice} = this
         const {globalBindGroupLayout, mappingBuffer} = manager.getOrCreateResources(computeShaderCode);
+        if (!mappingBuffer) return;
 
         let bindGroup = this.#tempBindGroupCache.get(textureKey);
         if (!bindGroup) {
-            const bindGroupEntries = [
+            const bindGroupEntries: GPUBindGroupEntry[] = [
                 {
                     binding: 0,
                     resource: resourceManager.getGPUResourceBitmapTextureView(textures.r)
@@ -202,7 +203,7 @@ class PackedTexture extends RedGPUObject {
             bindGroup = gpuDevice.createBindGroup({
                 label: `PACK_TEXTURE_BIND_GROUP_${textureKey}`,
                 layout: globalBindGroupLayout,
-                entries: bindGroupEntries as GPUBindGroupEntry[],
+                entries: bindGroupEntries,
             });
             this.#tempBindGroupCache.set(textureKey, bindGroup);
         }

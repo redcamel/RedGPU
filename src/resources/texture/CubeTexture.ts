@@ -140,8 +140,8 @@ class CubeTexture extends ManagementResourceBase {
         const {table} = this.targetResourceManagedState
         if (srcList) {
             let target: ResourceStateCubeTexture = table.get(this.cacheKey)
-            if (target) {
-                const targetTexture = target.texture as CubeTexture
+            if (target && target.texture instanceof CubeTexture) {
+                const targetTexture = target.texture
                 this.#onLoad?.(targetTexture)
                 return targetTexture
             } else {

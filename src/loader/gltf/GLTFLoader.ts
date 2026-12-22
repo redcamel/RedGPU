@@ -59,7 +59,14 @@ type GLTFParsingResult = {
      * [KO] GLTF 파일에 정의된 파싱된 애니메이션 클립 목록
      * [EN] Parsed animation clips defined in the GLTF file
      */
-    animations: ClipAnimState[]
+    animations: ClipAnimState[],
+    /**
+     * [KO] 파싱 과정에서 참조되는 URI 버퍼 목록 (선택)
+     * [EN] Optional URI buffer list referenced during parsing
+     */
+    uris?: {
+        buffers?: DataView[];
+    }
 }
 
 /**

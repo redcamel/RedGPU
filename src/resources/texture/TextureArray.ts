@@ -107,8 +107,8 @@ class TextureArray extends ManagementResourceBase {
 
         const {table} = this.targetResourceManagedState
         let target = table.get(this.cacheKey)
-        if (target) {
-            const targetTexture = target.texture as TextureArray
+        if (target && target.texture instanceof TextureArray) {
+            const targetTexture = target.texture
             this.#onLoad?.(targetTexture)
             return targetTexture
         } else {

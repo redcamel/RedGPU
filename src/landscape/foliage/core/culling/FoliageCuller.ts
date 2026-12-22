@@ -2,7 +2,7 @@ import {mat4} from "gl-matrix";
 import RedGPUContext from "../../../../context/RedGPUContext";
 import type Foliage from "../Foliage";
 import type RenderViewStateData from "../../../../display/view/core/RenderViewStateData";
-import type PerspectiveCamera from "../../../../camera/camera/PerspectiveCamera";
+import PerspectiveCamera from "../../../../camera/camera/PerspectiveCamera";
 import foliageCullWGSL from "./foliageCull.wgsl";
 import AScatterCuller from "../../../core/scatter/AScatterCuller";
 import FoliageMegaBuffer from "../buffer/FoliageMegaBuffer";
@@ -80,9 +80,8 @@ class FoliageCuller extends AScatterCuller {
 
         const {view} = renderViewStateData;
         const {rawCamera, hierarchicalZBuffer, projectionMatrix} = view;
-        const cam3D = rawCamera as PerspectiveCamera;
 
-        const fov = cam3D.fieldOfView ?? 60.0;
+        const fov = rawCamera instanceof PerspectiveCamera ? rawCamera.fieldOfView : 60.0;
         if (fov !== this.#lastFOV) {
             this.#lastFOV = fov;
             const fovRad = (fov * Math.PI) / 180.0;
@@ -96,7 +95,7 @@ class FoliageCuller extends AScatterCuller {
         this.#lastHZBTextureView = hierarchicalZBuffer?.textureView ?? null;
         this.#lastHZBSampler = hierarchicalZBuffer?.sampler ?? null;
 
-        mat4.multiply(this.#tempPVMatrix, projectionMatrix, cam3D.viewMatrix);
+        mat4.multiply(this.#tempPVMatrix, projectionMatrix, rawCamera.viewMatrix);
 
         megaBuffer.updateUnifiedGlobalUniforms(
             renderViewStateData,

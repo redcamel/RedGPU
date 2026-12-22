@@ -88,7 +88,7 @@ class AccessorInfo_GLTF {
         this.bufferURIDataView = null;
         if (bufferView) {
             const buffers = getActiveParseContext(gltfLoader)?.buffers
-                ?? (gltfLoader as { parsingResult?: { uris?: { buffers?: DataView[] } } }).parsingResult?.uris?.buffers;
+                ?? gltfLoader.parsingResult?.uris?.buffers;
             const bufferDataView = buffers?.[bufferView.buffer];
             if (bufferDataView) {
                 this.bufferURIDataView = bufferDataView;

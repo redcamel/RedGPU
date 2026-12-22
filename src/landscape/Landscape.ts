@@ -952,14 +952,15 @@ class Landscape extends RedGPUObject {
         if (!renderViewStateData) return;
 
         const {view, frustumPlanesFlat} = renderViewStateData;
-        const rawCamera = view.rawCamera as PerspectiveCamera;
+        const {rawCamera} = view;
         if (!rawCamera) return;
 
         if (this.#material) {
             this.#material.updateUniformsData();
         }
 
-        const {x, y, z, viewMatrix, fieldOfView} = rawCamera;
+        const {x, y, z, viewMatrix} = rawCamera;
+        const fieldOfView = rawCamera instanceof PerspectiveCamera ? rawCamera.fieldOfView : 60.0;
         const {projectionMatrix, hierarchicalZBuffer} = view;
 
         this.#tileStreamer.update(x, z, y);

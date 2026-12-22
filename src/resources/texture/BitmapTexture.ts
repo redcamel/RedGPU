@@ -138,8 +138,8 @@ class BitmapTexture extends ManagementResourceBase {
             this.cacheKey = this.#getCacheKey(src)
             const {table} = this.targetResourceManagedState
             let target: ResourceStateBitmapTexture = table.get(this.cacheKey)
-            if (target) {
-                const targetTexture = target.texture as BitmapTexture
+            if (target && target.texture instanceof BitmapTexture) {
+                const targetTexture = target.texture
                 if (onLoad || onError) {
                     targetTexture.addLoadListeners(onLoad, onError);
                 }

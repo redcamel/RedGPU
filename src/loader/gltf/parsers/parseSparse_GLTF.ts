@@ -62,7 +62,7 @@ const parseSparse_GLTF = (
     if (!valuesBufferView || !indicesBufferView) return;
 
     const buffers = getActiveParseContext(gltfLoader)?.buffers
-        ?? (gltfLoader as { parsingResult?: { uris?: { buffers?: DataView[] } } }).parsingResult?.uris?.buffers;
+        ?? gltfLoader.parsingResult?.uris?.buffers;
     const valuesDataView = buffers?.[valuesBufferView.buffer] ?? null;
     const indicesDataView = buffers?.[indicesBufferView.buffer] ?? null;
     if (!valuesDataView || !indicesDataView) return;
