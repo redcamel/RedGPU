@@ -4,6 +4,12 @@ import OrthographicCamera from "../camera/OrthographicCamera";
 import PerspectiveCamera from "../camera/PerspectiveCamera";
 import RedGPUObject from "../../base/RedGPUObject";
 
+const isTouchEvent = (e: Event): e is TouchEvent =>
+    typeof TouchEvent !== 'undefined' && e instanceof TouchEvent;
+
+const isPointerInputEvent = (e: Event): e is MouseEvent | TouchEvent =>
+    e instanceof MouseEvent || isTouchEvent(e);
+
 /**
  * [KO] 컨트롤러 초기화 시 전달하는 입력 핸들러 및 옵션 타입입니다.
  * [EN] Input handler and option configuration type passed during controller initialization.
@@ -43,8 +49,13 @@ abstract class AController extends RedGPUObject {
 
     #hoveredView: View3D | null = null;
     #isDragging: boolean = false;
+    #destroyed: boolean = false;
 
-    #eventTypeKeys: { moveKey: string; upKey: string; downKey: string };
+    #eventTypeKeys: {
+        moveKey: 'touchmove' | 'mousemove';
+        upKey: 'touchend' | 'mouseup';
+        downKey: 'touchstart' | 'mousedown';
+    };
     #canvasEventPoint: { x: number; y: number } = {x: 0, y: 0};
     #dragStartX: number = 0;
     #dragStartY: number = 0;
@@ -62,7 +73,7 @@ abstract class AController extends RedGPUObject {
      * [KO] 컨트롤러 입력 콜백 및 초기 카메라 설정 옵션
      * [EN] Controller input callbacks and initial camera configuration options
      */
-    constructor(redGPUContext: RedGPUContext, initInfo: controllerInit) {
+    constructor(redGPUContext: RedGPUContext, initInfo: controllerInit = {}) {
         super(redGPUContext);
         this.#initInfo = initInfo || {};
         this.#camera = this.#initInfo.camera || new PerspectiveCamera();
@@ -188,18 +199,23 @@ abstract class AController extends RedGPUObject {
      * [KO] 컨트롤러에 등록된 캔버스 및 윈도우 이벤트 리스너를 모두 해제하고 내부 참조를 정리합니다.
      * [EN] Removes all canvas and window event listeners registered to the controller and clears internal references.
      */
-    destroy() {
+    destroy(): void {
+        if (this.#destroyed) return;
+        this.#destroyed = true;
         const {moveKey, upKey, downKey} = this.#eventTypeKeys;
         const {htmlCanvas} = this.redGPUContext;
         htmlCanvas.removeEventListener(downKey, this.#handleDown);
         htmlCanvas.removeEventListener(moveKey, this.#handleHover);
         htmlCanvas.removeEventListener(moveKey, this.#handleMove);
         window.removeEventListener(upKey, this.#handleUp);
+        if (this.redGPUContext.detector.isMobile) {
+            window.removeEventListener('touchcancel', this.#handleUp);
+        }
         if (this.#initInfo) {
-            if (this.#initInfo?.HD_Wheel) {
+            if (this.#initInfo.HD_Wheel) {
                 htmlCanvas.removeEventListener('wheel', this.#handleWheel);
             }
-            if (this.#initInfo?.HD_TouchPinch) {
+            if (this.#initInfo.HD_TouchPinch) {
                 htmlCanvas.removeEventListener('touchmove', this.#handleTouchPinch);
             }
         }
@@ -209,6 +225,9 @@ abstract class AController extends RedGPUObject {
         if (AController.#globalKeyboardActiveView && AController.#globalKeyboardActiveView.camera === this) {
             AController.#globalKeyboardActiveView = null;
         }
+        this.#isDragging = false;
+        this.#isMultiTouch = false;
+        this.#pinchStartDistance = 0;
         this.#hoveredView = null;
         this.#currentFrameViews.clear();
         this.#initInfo = null;
@@ -229,6 +248,7 @@ abstract class AController extends RedGPUObject {
      * [EN] Optional callback function receiving `deltaTime` in seconds to update camera state
      */
     update(view: View3D, time: number, updateAnimation?: (view: View3D, deltaTime: number) => void): void {
+        if (this.#destroyed) return;
         if (this.#lastUpdateTime !== time) {
             this.#currentDeltaTime = this.#lastUpdateTime === -1 ? 0 : (time - this.#lastUpdateTime) / 1000;
             this.#lastUpdateTime = time;
@@ -255,7 +275,7 @@ abstract class AController extends RedGPUObject {
      * [KO] 현재 뷰에서 키보드 입력을 처리할 수 있으면 `true`, 아니면 `false`
      * [EN] `true` if keyboard input can be processed in the current view, otherwise `false`
      */
-    checkKeyboardInput<T extends Record<string, string>>(view: View3D, keyNameMapper: T): boolean {
+    checkKeyboardInput(view: View3D, keyNameMapper: Record<string, string>): boolean {
         if (this.keyboardProcessedThisFrame) return false;
         const {keyboardKeyBuffer} = view.redGPUContext;
 
@@ -268,7 +288,9 @@ abstract class AController extends RedGPUObject {
         }
 
         if (!hasAnyKeyInput) {
-            this.keyboardActiveView = null;
+            if (this.keyboardActiveView === view) {
+                this.keyboardActiveView = null;
+            }
             return false;
         }
 
@@ -299,19 +321,21 @@ abstract class AController extends RedGPUObject {
      * [KO] 캔버스 기준 `{ x, y }` 좌표 객체
      * [EN] Canvas-local `{ x, y }` coordinate object
      */
-    getCanvasEventPoint = (e: MouseEvent | TouchEvent | WheelEvent, redGPUContext: RedGPUContext) => {
-        const {detector, boundingClientRect} = redGPUContext;
-        const {isMobile} = detector;
+    getCanvasEventPoint = (e: MouseEvent | TouchEvent | WheelEvent, redGPUContext: RedGPUContext): {
+        x: number;
+        y: number
+    } => {
+        const {boundingClientRect} = redGPUContext;
         let clientX: number;
         let clientY: number;
-        if (isMobile) {
-            const touch = e instanceof WheelEvent ? e : (e as TouchEvent).changedTouches[0];
+        if (isTouchEvent(e)) {
+            const touch = e.changedTouches[0];
+            if (!touch) return this.#canvasEventPoint;
             clientX = touch.clientX;
             clientY = touch.clientY;
         } else {
-            const mouseEvent = e as MouseEvent;
-            clientX = mouseEvent.clientX;
-            clientY = mouseEvent.clientY;
+            clientX = e.clientX;
+            clientY = e.clientY;
         }
         this.#canvasEventPoint.x = clientX - boundingClientRect.left;
         this.#canvasEventPoint.y = clientY - boundingClientRect.top;
@@ -323,13 +347,13 @@ abstract class AController extends RedGPUObject {
      * [EN] Finds and returns the `View3D` instance containing the pixel coordinates of the input event.
      *
      * @param e -
-     * [KO] 마우스 또는 터치 이벤트 (`MouseEvent` | `TouchEvent`)
-     * [EN] Mouse or touch event (`MouseEvent` | `TouchEvent`)
+     * [KO] 마우스, 터치 또는 휠 이벤트 (`MouseEvent` | `TouchEvent` | `WheelEvent`)
+     * [EN] Mouse, touch, or wheel event (`MouseEvent` | `TouchEvent` | `WheelEvent`)
      * @returns
      * [KO] 이벤트가 발생한 `View3D` 인스턴스 또는 `null`
      * [EN] `View3D` instance where the event occurred, or `null`
      */
-    findTargetViewByInputEvent = (e: MouseEvent | TouchEvent): View3D | null => {
+    findTargetViewByInputEvent = (e: MouseEvent | TouchEvent | WheelEvent): View3D | null => {
         const {redGPUContext} = this;
         const {renderScale, viewList} = redGPUContext;
         const {x, y} = this.getCanvasEventPoint(e, redGPUContext);
@@ -337,8 +361,9 @@ abstract class AController extends RedGPUObject {
         const targetX = x * scale;
         const targetY = y * scale;
 
-        let targetView = null;
-        for (const view of viewList) {
+        let targetView: View3D | null = null;
+        for (let i = 0, len = viewList.length; i < len; i++) {
+            const view = viewList[i];
             const viewRect = view.pixelRectObject;
             if (viewRect.x < targetX && targetX < viewRect.x + viewRect.width &&
                 viewRect.y < targetY && targetY < viewRect.y + viewRect.height) {
@@ -371,12 +396,13 @@ abstract class AController extends RedGPUObject {
 
     #handleHover = (event: Event) => {
         if (AController.#globalKeyboardActiveView || this.#isDragging) return;
-        this.#hoveredView = this.findTargetViewByInputEvent(event as MouseEvent | TouchEvent);
+        if (!isPointerInputEvent(event)) return;
+        this.#hoveredView = this.findTargetViewByInputEvent(event);
     }
 
     #handleDown = (event: Event) => {
-        const e = event as MouseEvent | TouchEvent;
-        const targetView = this.findTargetViewByInputEvent(e);
+        if (!isPointerInputEvent(event)) return;
+        const targetView = this.findTargetViewByInputEvent(event);
         if (!targetView) return;
 
         if (!AController.#globalKeyboardActiveView && !this.#isDragging) {
@@ -385,14 +411,14 @@ abstract class AController extends RedGPUObject {
 
         const {redGPUContext} = this;
         const {moveKey, upKey} = this.#eventTypeKeys;
-        const {x, y} = this.getCanvasEventPoint(e, redGPUContext);
+        const {x, y} = this.getCanvasEventPoint(event, redGPUContext);
         this.#dragStartX = x;
         this.#dragStartY = y;
 
-        if (e instanceof TouchEvent) {
-            if (e.touches.length >= 2) {
+        if (isTouchEvent(event)) {
+            if (event.touches.length >= 2) {
                 this.#isMultiTouch = true;
-                this.#pinchStartDistance = this.#getTouchDistance(e.touches);
+                this.#pinchStartDistance = this.#getTouchDistance(event.touches);
             } else {
                 this.#isMultiTouch = false;
                 this.#pinchStartDistance = 0;
@@ -401,22 +427,27 @@ abstract class AController extends RedGPUObject {
 
         if (this.#currentFrameViews.has(targetView)) {
             this.#isDragging = true;
-            AController.#globalKeyboardActiveView = targetView;
+            if (this.#initInfo?.useKeyboard) {
+                this.keyboardActiveView = targetView;
+            }
 
             redGPUContext.htmlCanvas.addEventListener(moveKey, this.#handleMove);
             window.addEventListener(upKey, this.#handleUp);
+            if (redGPUContext.detector.isMobile) {
+                window.addEventListener('touchcancel', this.#handleUp);
+            }
         }
     }
 
     #handleMove = (event: Event) => {
-        const e = event as MouseEvent | TouchEvent;
-        if (e instanceof TouchEvent && e.touches.length >= 2) {
+        if (!isPointerInputEvent(event)) return;
+        if (isTouchEvent(event) && event.touches.length >= 2) {
             this.#isMultiTouch = true;
             return;
         }
 
         this.#isMultiTouch = false;
-        const {x, y} = this.getCanvasEventPoint(e, this.redGPUContext);
+        const {x, y} = this.getCanvasEventPoint(event, this.redGPUContext);
         const deltaX = x - this.#dragStartX;
         const deltaY = y - this.#dragStartY;
         this.#dragStartX = x;
@@ -452,6 +483,9 @@ abstract class AController extends RedGPUObject {
 
         htmlCanvas.removeEventListener(moveKey, this.#handleMove);
         window.removeEventListener(upKey, this.#handleUp);
+        if (this.redGPUContext.detector.isMobile) {
+            window.removeEventListener('touchcancel', this.#handleUp);
+        }
     }
 
     #handleWheel = (e: WheelEvent) => {
