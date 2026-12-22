@@ -108,16 +108,8 @@ class ViewRenderTextureManager extends RedGPUObject {
     #depthResolvePipeline: GPURenderPipeline | null = null;
     #depthResolveBindGroupLayout: GPUBindGroupLayout | null = null;
     #depthResolveBindGroupMap: Map<GPUTextureView, GPUBindGroup> = new Map();
-    #depthResolveRenderPassDescriptor: GPURenderPassDescriptor = {
-        label: 'DepthResolveMSAA Render Pass',
-        colorAttachments: [],
-        depthStencilAttachment: {
-            view: null as any,
-            depthClearValue: 1.0,
-            depthLoadOp: GPU_LOAD_OP.CLEAR,
-            depthStoreOp: GPU_STORE_OP.STORE,
-        }
-    };
+    #depthResolveDepthAttachment: GPURenderPassDepthStencilAttachment | null = null;
+    #depthResolveRenderPassDescriptor: GPURenderPassDescriptor | null = null;
 
     /**
      * [KO] ViewRenderTextureManager 인스턴스를 생성합니다.
@@ -382,9 +374,8 @@ class ViewRenderTextureManager extends RedGPUObject {
         this.#depthResolveBindGroupMap.clear();
         this.#depthResolvePipeline = null;
         this.#depthResolveBindGroupLayout = null;
-        if (this.#depthResolveRenderPassDescriptor.depthStencilAttachment) {
-            (this.#depthResolveRenderPassDescriptor.depthStencilAttachment as any).view = null;
-        }
+        this.#depthResolveDepthAttachment = null;
+        this.#depthResolveRenderPassDescriptor = null;
         this.#view = null;
 
     }
@@ -454,12 +445,6 @@ class ViewRenderTextureManager extends RedGPUObject {
     ): GBufferInfo {
         const {antialiasingManager, resourceManager} = this
         const {useMSAA} = antialiasingManager
-        const newInfo: GBufferInfo = {
-            texture: null as any,
-            textureView: null as any,
-            textureDescriptor: null as any
-        }
-
         const name = this.#view?.name ?? '';
         const sampleCount = (type === GBUFFER_TYPE.RENDER_PATH1_RESULT || type === GBUFFER_TYPE.RENDER_PATH1_DEPTH_RESULT) ? 1 : (useMSAA && mipLevelCount === 1 ? 4 : 1);
         let mainUsage: GPUTextureUsageFlags = usage ?? GPUTextureUsage.RENDER_ATTACHMENT;
@@ -477,9 +462,11 @@ class ViewRenderTextureManager extends RedGPUObject {
             mipLevelCount,
         }
         const newTexture = resourceManager.createManagedTexture(textureDescriptor)
-        newInfo.textureDescriptor = textureDescriptor
-        newInfo.texture = newTexture;
-        newInfo.textureView = resourceManager.getGPUResourceBitmapTextureView(newTexture) as GPUTextureView;
+        const newInfo: GBufferInfo = {
+            texture: newTexture,
+            textureView: resourceManager.getGPUResourceBitmapTextureView(newTexture) as GPUTextureView,
+            textureDescriptor
+        }
 
         if (withResolve && useMSAA) {
             const resolveTextureDescriptor: GPUTextureDescriptor = {
@@ -540,7 +527,21 @@ class ViewRenderTextureManager extends RedGPUObject {
             this.#depthResolveBindGroupMap.set(sourceDepthView, bindGroup);
         }
 
-        (this.#depthResolveRenderPassDescriptor.depthStencilAttachment as GPURenderPassDepthStencilAttachment).view = targetDepthView;
+        if (!this.#depthResolveDepthAttachment || !this.#depthResolveRenderPassDescriptor) {
+            this.#depthResolveDepthAttachment = {
+                view: targetDepthView,
+                depthClearValue: 1.0,
+                depthLoadOp: GPU_LOAD_OP.CLEAR,
+                depthStoreOp: GPU_STORE_OP.STORE,
+            };
+            this.#depthResolveRenderPassDescriptor = {
+                label: 'DepthResolveMSAA Render Pass',
+                colorAttachments: [],
+                depthStencilAttachment: this.#depthResolveDepthAttachment
+            };
+        } else {
+            this.#depthResolveDepthAttachment.view = targetDepthView;
+        }
         const passEncoder = encoder.beginRenderPass(this.#depthResolveRenderPassDescriptor);
         passEncoder.setPipeline(depthResolvePipeline);
         passEncoder.setBindGroup(0, bindGroup);

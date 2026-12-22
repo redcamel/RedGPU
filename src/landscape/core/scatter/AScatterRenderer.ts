@@ -20,7 +20,7 @@ import type View3D from "../../../display/view/View3D";
 abstract class AScatterRenderer<TMainBundleCache = any> extends RedGPUObject {
     #mainBundlesByView: WeakMap<View3D, TMainBundleCache> = new WeakMap();
 
-    #singleBundleArray: [GPURenderBundle] = [null as any];
+    #singleBundleArray: GPURenderBundle[] = [];
 
     #dynamicOffsetArray: Uint32Array = new Uint32Array(1);
 
@@ -180,7 +180,7 @@ abstract class AScatterRenderer<TMainBundleCache = any> extends RedGPUObject {
     destroy(): void {
         this.markShadowBundleDirty();
         this.markMainBundleDirty();
-        this.#singleBundleArray[0] = null as any;
+        this.#singleBundleArray.length = 0;
     }
 }
 

@@ -54,11 +54,7 @@ abstract class AScatterInstanceBaker extends RedGPUObject {
     #defaultSampler: GPUSampler | null = null;
 
     #bakeBindGroupCache: Map<number, ScatterBakeBindGroupCacheEntry> = new Map();
-    #resolvedWeightInfo: ResolvedWeightLayerInfo = {
-        weightView: null as any,
-        hasWeightMap: 0,
-        weightChannelIndex: 0
-    };
+    #resolvedWeightInfo: ResolvedWeightLayerInfo | null = null;
 
     /**
      * [KO] `AScatterInstanceBaker` 인스턴스를 초기화합니다.
@@ -125,7 +121,7 @@ abstract class AScatterInstanceBaker extends RedGPUObject {
      * [EN] Destroys the uniform GPU buffer and bind group cache held by the baker.
      */
     destroy(): void {
-        this.#resolvedWeightInfo.weightView = null as any;
+        this.#resolvedWeightInfo = null;
         this.#uniformGPUBuffer?.destroy();
         this.#uniformGPUBuffer = null;
         this.#computePipeline = null;
@@ -291,12 +287,21 @@ abstract class AScatterInstanceBaker extends RedGPUObject {
         landscape: Landscape,
         targetLayer?: string | number | null
     ): ResolvedWeightLayerInfo {
-        const info = this.#resolvedWeightInfo;
         const {resourceManager} = this.redGPUContext;
         const {emptyBitmapTextureView} = resourceManager;
-        info.weightView = emptyBitmapTextureView;
-        info.hasWeightMap = 0;
-        info.weightChannelIndex = 0;
+        let info = this.#resolvedWeightInfo;
+        if (!info) {
+            info = {
+                weightView: emptyBitmapTextureView,
+                hasWeightMap: 0,
+                weightChannelIndex: 0
+            };
+            this.#resolvedWeightInfo = info;
+        } else {
+            info.weightView = emptyBitmapTextureView;
+            info.hasWeightMap = 0;
+            info.weightChannelIndex = 0;
+        }
 
         const {layers} = landscape;
         if (targetLayer != null && targetLayer !== '' && layers) {

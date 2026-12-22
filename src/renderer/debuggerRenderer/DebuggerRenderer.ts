@@ -18,9 +18,9 @@ import updateViewportAndScissor from "../helperFunc/updateViewportAndScissor";
  * @category Renderer
  */
 class DebuggerRenderer {
-    #colorAttachment: GPURenderPassColorAttachment;
-    #depthStencilAttachment: GPURenderPassDepthStencilAttachment;
-    #renderPassDescriptor: GPURenderPassDescriptor;
+    #colorAttachment: GPURenderPassColorAttachment | null = null;
+    #depthStencilAttachment: GPURenderPassDepthStencilAttachment | null = null;
+    #renderPassDescriptor: GPURenderPassDescriptor | null = null;
     #currentView: View3D | null = null;
 
     /**
@@ -28,21 +28,6 @@ class DebuggerRenderer {
      * [EN] Creates a `DebuggerRenderer` instance.
      */
     constructor() {
-        this.#colorAttachment = {
-            view: null as any,
-            loadOp: GPU_LOAD_OP.LOAD,
-            storeOp: GPU_STORE_OP.STORE,
-        };
-        this.#depthStencilAttachment = {
-            view: null as any,
-            depthLoadOp: GPU_LOAD_OP.LOAD,
-            depthStoreOp: GPU_STORE_OP.STORE,
-        };
-        this.#renderPassDescriptor = {
-            label: 'DebuggerRenderer Overlay Render Pass',
-            colorAttachments: [this.#colorAttachment],
-            depthStencilAttachment: this.#depthStencilAttachment,
-        };
     }
 
     /**
@@ -79,8 +64,26 @@ class DebuggerRenderer {
             const {depthTextureView, renderPath1DepthResultTextureView} = viewRenderTextureManager;
             const singleSampleDepthView = useMSAA ? renderPath1DepthResultTextureView : depthTextureView;
 
-            this.#colorAttachment.view = targetTextureView;
-            this.#depthStencilAttachment.view = singleSampleDepthView;
+            if (!this.#colorAttachment || !this.#depthStencilAttachment || !this.#renderPassDescriptor) {
+                this.#colorAttachment = {
+                    view: targetTextureView,
+                    loadOp: GPU_LOAD_OP.LOAD,
+                    storeOp: GPU_STORE_OP.STORE,
+                };
+                this.#depthStencilAttachment = {
+                    view: singleSampleDepthView,
+                    depthLoadOp: GPU_LOAD_OP.LOAD,
+                    depthStoreOp: GPU_STORE_OP.STORE,
+                };
+                this.#renderPassDescriptor = {
+                    label: 'DebuggerRenderer Overlay Render Pass',
+                    colorAttachments: [this.#colorAttachment],
+                    depthStencilAttachment: this.#depthStencilAttachment,
+                };
+            } else {
+                this.#colorAttachment.view = targetTextureView;
+                this.#depthStencilAttachment.view = singleSampleDepthView;
+            }
             this.#currentView = view;
 
             redGPUContext.commandEncoderManager.addPostProcessRenderPass(

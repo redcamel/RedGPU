@@ -13,10 +13,10 @@ import RedGPUContext from "../RedGPUContext";
  * @category Context
  */
 class RedGPUContextDetector extends RedGPUObject {
-    #gpuAdapter: GPUAdapter;
-    #adapterInfo: GPUAdapterInfo;
-    #supportedLimits: GPUSupportedLimits;
-    #activeLimits: GPUSupportedLimits;
+    #gpuAdapter: GPUAdapter | null;
+    #adapterInfo: GPUAdapterInfo | null;
+    #supportedLimits: GPUSupportedLimits | null;
+    #activeLimits: GPUSupportedLimits | null;
     #supportedFeatures: Record<string, boolean> = {};
     #activeFeatures: Record<string, boolean> = {};
     #isFallbackAdapter: boolean = false;
@@ -139,6 +139,7 @@ class RedGPUContextDetector extends RedGPUObject {
      * [EN] Supported limits of the GPU adapter
      */
     get supportedLimits(): GPUSupportedLimits {
+        if (!this.#supportedLimits) throw new Error('RedGPUContextDetector has been destroyed.');
         return this.#supportedLimits;
     }
 
@@ -151,6 +152,7 @@ class RedGPUContextDetector extends RedGPUObject {
      * [EN] Active limits of the GPU device
      */
     get activeLimits(): GPUSupportedLimits {
+        if (!this.#activeLimits) throw new Error('RedGPUContextDetector has been destroyed.');
         return this.#activeLimits;
     }
 
@@ -163,6 +165,7 @@ class RedGPUContextDetector extends RedGPUObject {
      * [EN] `GPUAdapter` instance
      */
     get gpuAdapter(): GPUAdapter {
+        if (!this.#gpuAdapter) throw new Error('RedGPUContextDetector has been destroyed.');
         return this.#gpuAdapter;
     }
 
@@ -175,6 +178,7 @@ class RedGPUContextDetector extends RedGPUObject {
      * [EN] `GPUAdapterInfo` instance
      */
     get adapterInfo(): GPUAdapterInfo {
+        if (!this.#adapterInfo) throw new Error('RedGPUContextDetector has been destroyed.');
         return this.#adapterInfo;
     }
 
@@ -303,10 +307,10 @@ class RedGPUContextDetector extends RedGPUObject {
      * [EN] Destroys the RedGPUContextDetector instance and releases internal GPU and environment references.
      */
     destroy(): void {
-        this.#gpuAdapter = null as any;
-        this.#adapterInfo = null as any;
-        this.#supportedLimits = null as any;
-        this.#activeLimits = null as any;
+        this.#gpuAdapter = null;
+        this.#adapterInfo = null;
+        this.#supportedLimits = null;
+        this.#activeLimits = null;
 
         this.#supportedFeatures = {};
         this.#activeFeatures = {};

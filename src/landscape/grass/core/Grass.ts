@@ -108,8 +108,8 @@ export interface GrassOptions extends AScatterTypeInitOptions {
  * @category Landscape
  */
 class Grass extends AScatterType<GrassTypeAllocation> {
-    #mesh: Mesh;
-    #geometry: Geometry | Primitive;
+    #mesh: Mesh | null;
+    #geometry: Geometry | Primitive | null;
     #renderUnits: ScatterRenderUnit[] = [];
     #baseColorTexture: BitmapTexture | null = null;
     #minScale: [number, number] = [0.7, 0.7];
@@ -272,6 +272,7 @@ class Grass extends AScatterType<GrassTypeAllocation> {
      * [EN] `Geometry` or `Primitive` instance
      */
     get geometry(): Geometry | Primitive {
+        if (!this.#geometry) throw new Error('Grass has been destroyed.');
         return this.#geometry;
     }
 
@@ -283,6 +284,7 @@ class Grass extends AScatterType<GrassTypeAllocation> {
      * [EN] Source `Mesh` instance
      */
     get mesh(): Mesh {
+        if (!this.#mesh) throw new Error('Grass has been destroyed.');
         return this.#mesh;
     }
 
@@ -706,10 +708,10 @@ class Grass extends AScatterType<GrassTypeAllocation> {
             this.#geometry.destroy();
         }
         this.#isUnifiedGeometryOwned = false;
-        this.#geometry = null as any;
+        this.#geometry = null;
         this.#renderUnits.length = 0;
-        this.#baseColorTexture = null as any;
-        this.#mesh = null as any;
+        this.#baseColorTexture = null;
+        this.#mesh = null;
         this.#onUniformDirty = null;
         this.#onRepopulateRequired = null;
         super.destroy();

@@ -189,7 +189,7 @@ class TextureArray extends ManagementResourceBase {
      */
     destroy() {
         const temp = this.#gpuTexture;
-        this.#gpuTexture = null as any;
+        this.#gpuTexture = null;
         this.notifyUpdate(true);
         this.redGPUContext.resourceManager.unregisterManagementResource(this);
         this.cacheKey = '';

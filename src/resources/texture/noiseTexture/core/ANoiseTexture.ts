@@ -14,7 +14,7 @@ const MANAGED_STATE_KEY = 'managedBitmapTextureState';
 export interface NoiseDefine {
     mainLogic: string;
     uniformStruct: string;
-    uniformDefaults: {};
+    uniformDefaults: Record<string, unknown>;
     helperFunctions?: string;
 }
 

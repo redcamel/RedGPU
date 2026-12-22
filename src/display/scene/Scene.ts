@@ -28,7 +28,7 @@ class Scene extends Object3DContainer {
     #useBackgroundColor: boolean = false
     #lightManager: LightManager = new LightManager()
     #shadowManager: ShadowManager = new ShadowManager()
-    #windManager: WindManager = new WindManager(this)
+    #windManager: WindManager | null = new WindManager(this)
     #physicsEngine: IPhysicsEngine | null = null
     #destroyed: boolean = false
 
@@ -76,6 +76,7 @@ class Scene extends Object3DContainer {
      * [EN] WindManager instance
      */
     get windManager(): WindManager {
+        if (!this.#windManager) throw new Error('Scene has been destroyed.');
         return this.#windManager;
     }
 
@@ -220,7 +221,7 @@ class Scene extends Object3DContainer {
         }
         this.#landscape = null;
         this.#waterChildren.length = 0;
-        this.#windManager = null as any;
+        this.#windManager = null;
     }
 }
 

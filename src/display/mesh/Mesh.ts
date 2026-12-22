@@ -1239,18 +1239,18 @@ class Mesh extends MeshBase {
         }
 
         if (this.animationInfo) {
-            this.animationInfo.morphInfo = null as any;
-            this.animationInfo.weightBuffer = null as any;
-            this.animationInfo.jointBuffer = null as any;
-            this.animationInfo.animationsList = null as any;
+            this.animationInfo.morphInfo = null;
+            this.animationInfo.weightBuffer = null;
+            this.animationInfo.jointBuffer = null;
+            this.animationInfo.animationsList = null;
             if (this.animationInfo.skinInfo) {
                 this.animationInfo.skinInfo.destroy();
-                this.animationInfo.skinInfo = null as any;
+                this.animationInfo.skinInfo = null;
             }
         }
         if (this.gltfLoaderInfo) {
             this.gltfLoaderInfo.destroy();
-            this.gltfLoaderInfo = null as any;
+            this.gltfLoaderInfo = null;
         }
 
         this.#events = {};
@@ -2079,7 +2079,7 @@ class Mesh extends MeshBase {
         }
     }
 
-    #checkVariant(moduleName: String) {
+    #checkVariant(moduleName: string) {
         const {resourceManager} = this.redGPUContext
         const currentVariantKey = this.#findMatchingVariantKey();
         const variantShaderModuleName = `${moduleName}_${currentVariantKey}`;
