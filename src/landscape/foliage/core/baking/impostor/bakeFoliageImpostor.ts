@@ -308,8 +308,8 @@ function bakeFoliageImpostor(
 
                 mat4.orthoZO(proj, -orthoHalfWidth, orthoHalfWidth, -orthoHalfHeight, orthoHalfHeight, 0.0, maxCameraDist * 2.0);
 
-                const upVec = (Math.abs(normY) > 0.999) ? [0, 0, -1] : [0, 1, 0];
-                mat4.lookAt(view, [camX, camY, camZ], [centerX, centerY, centerZ], upVec as any);
+                const upVec: [number, number, number] = (Math.abs(normY) > 0.999) ? [0, 0, -1] : [0, 1, 0];
+                mat4.lookAt(view, [camX, camY, camZ], [centerX, centerY, centerZ], upVec);
                 mat4.multiply(projView, proj, view);
 
                 renderPassViews.push({
@@ -412,8 +412,8 @@ function bakeFoliageImpostor(
         const {baseColorFactor, color} = mat;
         const bcf = baseColorFactor ?? color;
         if (bcf) {
-            if (Array.isArray(bcf) || ArrayBuffer.isView(bcf)) {
-                [r = 1.0, g = 1.0, b = 1.0, a = 1.0] = bcf as any;
+            if (Array.isArray(bcf) || bcf instanceof Float32Array) {
+                [r = 1.0, g = 1.0, b = 1.0, a = 1.0] = bcf;
             } else if (typeof bcf.r === 'number') {
                 ({r, g, b, a = 1.0} = bcf);
             }

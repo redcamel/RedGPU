@@ -3,6 +3,8 @@ import RedGPUContext from "../context/RedGPUContext";
 import RedGPUObject from "../base/RedGPUObject";
 import Mesh from "../display/mesh/Mesh";
 import ACamera from "../camera/core/ACamera";
+import AController from "../camera/core/AController";
+import PerspectiveCamera from "../camera/camera/PerspectiveCamera";
 import View3D from "../display/view/View3D";
 
 /**
@@ -216,7 +218,7 @@ class SimpleCharacterController extends RedGPUObject {
      */
     public keyMap: Required<CharacterKeyMap>;
     #targetMesh: Mesh;
-    #camera: ACamera;
+    #camera: ACamera | AController;
     #isMoving: boolean = false;
     #isRunning: boolean = false;
     #velocityY: number = 0;
@@ -254,7 +256,7 @@ class SimpleCharacterController extends RedGPUObject {
     constructor(
         redGPUContext: RedGPUContext,
         targetMesh: Mesh,
-        camera: ACamera,
+        camera: ACamera | AController,
         options: SimpleCharacterControllerOptions = {}
     ) {
         super(redGPUContext);
@@ -317,11 +319,11 @@ class SimpleCharacterController extends RedGPUObject {
      * [KO] 기준 카메라 인스턴스
      * [EN] Reference camera instance
      */
-    get camera(): ACamera {
+    get camera(): ACamera | AController {
         return this.#camera;
     }
 
-    set camera(value: ACamera) {
+    set camera(value: ACamera | AController) {
         if (!value) throw new Error("SimpleCharacterController: camera cannot be null or undefined");
         this.#camera = value;
     }
@@ -419,8 +421,8 @@ class SimpleCharacterController extends RedGPUObject {
 
         const hasKey = (keys: string[]): boolean => keys.some(key => keyboardKeyBuffer[key]);
 
-        const actualCamera = ('camera' in this.#camera) ? (this.#camera as any).camera : this.#camera;
-        const hasCamera = !!(actualCamera && actualCamera.viewMatrix);
+        const actualCamera = this.#camera instanceof AController ? this.#camera.camera : this.#camera;
+        const hasCamera = actualCamera instanceof PerspectiveCamera;
 
         let cameraYawDeg = 0;
         const viewMatrix: mat4 | null = hasCamera ? actualCamera.viewMatrix : null;

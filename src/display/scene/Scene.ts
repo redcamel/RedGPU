@@ -172,8 +172,8 @@ class Scene extends Object3DContainer {
         this.#checkWaterInstance(water);
         if (!this.#waterChildren.includes(water)) {
             this.#waterChildren.push(water);
-            if (!this.children.includes(water as any)) {
-                this.addChild(water as any);
+            if (!this.children.includes(water)) {
+                this.addChild(water);
             }
         }
     }
@@ -191,7 +191,7 @@ class Scene extends Object3DContainer {
         const index = this.#waterChildren.indexOf(water);
         if (index > -1) {
             this.#waterChildren.splice(index, 1);
-            this.removeChild(water as any);
+            this.removeChild(water);
         }
     }
 

@@ -16,71 +16,111 @@ import consoleAndThrowError from "../utils/consoleAndThrowError";
  * @category Bound
  */
 class AABB {
+    #minX: number = 0;
+    #maxX: number = 0;
+    #minY: number = 0;
+    #maxY: number = 0;
+    #minZ: number = 0;
+    #maxZ: number = 0;
+    #centerX: number = 0;
+    #centerY: number = 0;
+    #centerZ: number = 0;
+    #xSize: number = 0;
+    #ySize: number = 0;
+    #zSize: number = 0;
+    #geometryRadius: number = 0;
+
     /**
      * [KO] X축 최소 좌표입니다.
      * [EN] Minimum X coordinate.
      */
-    readonly minX: number = 0;
+    get minX(): number {
+        return this.#minX;
+    }
     /**
      * [KO] X축 최대 좌표입니다.
      * [EN] Maximum X coordinate.
      */
-    readonly maxX: number = 0;
+    get maxX(): number {
+        return this.#maxX;
+    }
     /**
      * [KO] Y축 최소 좌표입니다.
      * [EN] Minimum Y coordinate.
      */
-    readonly minY: number = 0;
+    get minY(): number {
+        return this.#minY;
+    }
     /**
      * [KO] Y축 최대 좌표입니다.
      * [EN] Maximum Y coordinate.
      */
-    readonly maxY: number = 0;
+    get maxY(): number {
+        return this.#maxY;
+    }
     /**
      * [KO] Z축 최소 좌표입니다.
      * [EN] Minimum Z coordinate.
      */
-    readonly minZ: number = 0;
+    get minZ(): number {
+        return this.#minZ;
+    }
     /**
      * [KO] Z축 최대 좌표입니다.
      * [EN] Maximum Z coordinate.
      */
-    readonly maxZ: number = 0;
+    get maxZ(): number {
+        return this.#maxZ;
+    }
     /**
      * [KO] X축 중심 좌표입니다.
      * [EN] Center X coordinate.
      */
-    readonly centerX: number = 0;
+    get centerX(): number {
+        return this.#centerX;
+    }
     /**
      * [KO] Y축 중심 좌표입니다.
      * [EN] Center Y coordinate.
      */
-    readonly centerY: number = 0;
+    get centerY(): number {
+        return this.#centerY;
+    }
     /**
      * [KO] Z축 중심 좌표입니다.
      * [EN] Center Z coordinate.
      */
-    readonly centerZ: number = 0;
+    get centerZ(): number {
+        return this.#centerZ;
+    }
     /**
      * [KO] X축 방향 전체 크기(`maxX - minX`)입니다.
      * [EN] Total size along the X-axis (`maxX - minX`).
      */
-    readonly xSize: number = 0;
+    get xSize(): number {
+        return this.#xSize;
+    }
     /**
      * [KO] Y축 방향 전체 크기(`maxY - minY`)입니다.
      * [EN] Total size along the Y-axis (`maxY - minY`).
      */
-    readonly ySize: number = 0;
+    get ySize(): number {
+        return this.#ySize;
+    }
     /**
      * [KO] Z축 방향 전체 크기(`maxZ - minZ`)입니다.
      * [EN] Total size along the Z-axis (`maxZ - minZ`).
      */
-    readonly zSize: number = 0;
+    get zSize(): number {
+        return this.#zSize;
+    }
     /**
      * [KO] 경계 상자의 중심에서 꼭짓점까지의 유클리드 거리(외접 구 반지름)입니다.
      * [EN] Euclidean distance from the center of the bounding box to a corner vertex (bounding sphere radius).
      */
-    readonly geometryRadius: number = 0;
+    get geometryRadius(): number {
+        return this.#geometryRadius;
+    }
 
     /**
      * [KO] `AABB` 인스턴스를 생성합니다.
@@ -160,25 +200,25 @@ class AABB {
         minZ: number,
         maxZ: number
     ): this {
-        (this as any).minX = minX;
-        (this as any).maxX = maxX;
-        (this as any).minY = minY;
-        (this as any).maxY = maxY;
-        (this as any).minZ = minZ;
-        (this as any).maxZ = maxZ;
-        (this as any).centerX = (maxX + minX) * 0.5;
-        (this as any).centerY = (maxY + minY) * 0.5;
-        (this as any).centerZ = (maxZ + minZ) * 0.5;
+        this.#minX = minX;
+        this.#maxX = maxX;
+        this.#minY = minY;
+        this.#maxY = maxY;
+        this.#minZ = minZ;
+        this.#maxZ = maxZ;
+        this.#centerX = (maxX + minX) * 0.5;
+        this.#centerY = (maxY + minY) * 0.5;
+        this.#centerZ = (maxZ + minZ) * 0.5;
         const xSize = (maxX - minX);
         const ySize = (maxY - minY);
         const zSize = (maxZ - minZ);
-        (this as any).xSize = xSize;
-        (this as any).ySize = ySize;
-        (this as any).zSize = zSize;
+        this.#xSize = xSize;
+        this.#ySize = ySize;
+        this.#zSize = zSize;
         const hx = xSize * 0.5;
         const hy = ySize * 0.5;
         const hz = zSize * 0.5;
-        (this as any).geometryRadius = Math.sqrt(hx * hx + hy * hy + hz * hz);
+        this.#geometryRadius = Math.sqrt(hx * hx + hy * hy + hz * hz);
         return this;
     }
 

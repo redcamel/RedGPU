@@ -153,6 +153,7 @@ class ATextField extends Mesh {
     #currentRequestAnimationFrame: number = 0;
     #needsUpdate: boolean = false;
     #updateVersion: number = 0;
+    #latestImgRequestVersion: number = 0;
     #renderWidth: number = 1
     #renderHeight: number = 1
 
@@ -314,14 +315,14 @@ class ATextField extends Mesh {
             "data:image/svg+xml;charset=utf-8," +
             encodeURIComponent(svg.outerHTML);
 
-        (this.#textureImg as any)._requestVersion = requestVersion;
+        this.#latestImgRequestVersion = requestVersion;
     }
 
     #setImgElement(): HTMLImageElement {
         const textureImg = new Image();
         textureImg.style.cssText = 'position:absolute;bottom:0px;left:0;'
         textureImg.onload = _ => {
-            const requestVersion = (this.#textureImg as any)._requestVersion;
+            const requestVersion = this.#latestImgRequestVersion;
             if (requestVersion !== this.#updateVersion) {
                 if (this.#needsUpdate) this.#updateTexture();
                 return;
