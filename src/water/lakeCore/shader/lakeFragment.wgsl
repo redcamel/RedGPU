@@ -569,7 +569,7 @@ fn main(inputData: InputData) -> OutputFragment {
     let effectiveRoughness = clamp(sqrt(uniforms.roughness * uniforms.roughness + 0.003), 0.06, 1.0);
     let pbrRoughness = clamp(uniforms.roughness + 0.08, 0.05, 0.60);
     let waveRoughness = clamp(uniforms.roughness + 0.18, 0.12, 0.40);
-    let depthScatterWeight = pow(1.0 - meanExtinction, 2.0);
+    let depthScatterWeight = depthProgress * depthProgress;
     let scatteringAlbedo = 0.26 + turbidityCoeff * 0.20;
 
     for (var i = 0u; i < u_directionalLightCount; i = i + 1u) {
@@ -602,7 +602,7 @@ fn main(inputData: InputData) -> OutputFragment {
         let VdotL = dot(V, L);
         let lowSunFactor = clamp(1.0 - max(L.y, 0.0), 0.0, 1.0);
         let forwardScatter = max(0.0, -VdotL);
-        let waveTranslucency = pow(forwardScatter, 3.0) * (1.0 - NdotL * 0.5) * depthScatterWeight;
+        let waveTranslucency = (forwardScatter * forwardScatter * forwardScatter) * (1.0 - NdotL * 0.5) * depthScatterWeight;
         let subsurfaceScattering = finalLightColor * (waveTranslucency * lowSunFactor * sunTransmittance * (scatteringAlbedo * 0.8));
 
         directWaterScattering = directWaterScattering + (volumeInScattering + subsurfaceScattering) * waterAlbedo;

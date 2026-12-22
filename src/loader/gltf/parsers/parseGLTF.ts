@@ -89,12 +89,24 @@ const loadTexturesAsync = (
     });
 };
 
-const revokeTextureBlobURLs = (parseContext: GLTFParseContext): void => {
+const revokeBlobURLOnce = (url: unknown, revokedURLs: Set<string>): void => {
+    if (typeof url === 'string' && url.startsWith('blob:') && !revokedURLs.has(url)) {
+        revokedURLs.add(url);
+        URL.revokeObjectURL(url);
+    }
+};
+
+const revokeTextureBlobURLs = (parseContext: GLTFParseContext, revokedURLs: Set<string>): void => {
     parseContext.textureRawList.forEach((item) => {
-        if (typeof item?.src === 'string' && item.src.startsWith('blob:')) {
-            URL.revokeObjectURL(item.src);
-        }
+        revokeBlobURLOnce(item?.src, revokedURLs);
     });
+};
+
+const revokeGltfImageBlobURLs = (gltfData: GLTF, revokedURLs: Set<string>): void => {
+    if (!Array.isArray(gltfData?.images)) return;
+    for (let i = 0, len = gltfData.images.length; i < len; i++) {
+        revokeBlobURLOnce(gltfData.images[i]?.uri, revokedURLs);
+    }
 };
 
 const releaseTemporaryBuffers = (gltfData: GLTF): void => {
@@ -141,6 +153,7 @@ const parseGLTF = async (
     onParsed?: GLTFOnParsedCallback
 ): Promise<void> => {
     const parseContext = new GLTFParseContext();
+    const revokedBlobURLs = new Set<string>();
     setActiveParseContext(gltfLoader, parseContext);
     const isDestroyed = () => Boolean(gltfLoader.redGPUContext?.destroyed);
     try {
@@ -190,7 +203,7 @@ const parseGLTF = async (
                 });
             });
         } finally {
-            revokeTextureBlobURLs(parseContext);
+            revokeTextureBlobURLs(parseContext, revokedBlobURLs);
         }
 
         throwIfAborted(signal);
@@ -200,6 +213,7 @@ const parseGLTF = async (
         throwIfAborted(signal);
         if (isDestroyed()) return;
     } finally {
+        revokeGltfImageBlobURLs(gltfData, revokedBlobURLs);
         clearActiveParseContext(gltfLoader);
         parseContext.clear();
         releaseTemporaryBuffers(gltfData);
