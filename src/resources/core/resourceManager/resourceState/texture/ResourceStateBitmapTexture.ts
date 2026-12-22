@@ -1,6 +1,7 @@
-import BitmapTexture from "../../../../texture/BitmapTexture";
-import ADirectTexture from "../../../../texture/core/ADirectTexture";
-import ANoiseTexture from "../../../../texture/noiseTexture/core/ANoiseTexture";
+import type BitmapTexture from "../../../../texture/BitmapTexture";
+import type ADirectTexture from "../../../../texture/core/ADirectTexture";
+import type ANoiseTexture from "../../../../texture/noiseTexture/core/ANoiseTexture";
+import type TextureArray from "../../../../texture/TextureArray";
 
 /**
  * [KO] 2D 비트맵 텍스처(`BitmapTexture`, `ANoiseTexture`, `DirectTexture`)의 리소스 관리 상태를 나타내는 클래스입니다.
@@ -18,7 +19,7 @@ class ResourceStateBitmapTexture {
      * [KO] 관리 대상 텍스처 인스턴스
      * [EN] Managed texture instance
      */
-    texture: BitmapTexture | ANoiseTexture | ADirectTexture
+    texture: BitmapTexture | ANoiseTexture | ADirectTexture | TextureArray
     /**
      * [KO] 텍스처 소스 경로
      * [EN] Texture source path
@@ -48,9 +49,9 @@ class ResourceStateBitmapTexture {
      * [KO] 관리할 텍스처 인스턴스
      * [EN] Texture instance to manage
      */
-    constructor(texture: BitmapTexture | ANoiseTexture | ADirectTexture) {
+    constructor(texture: BitmapTexture | ANoiseTexture | ADirectTexture | TextureArray) {
         this.texture = texture
-        this.src = (texture as any).src
+        this.src = 'src' in texture ? texture.src : ''
         this.cacheKey = texture.cacheKey
         this.useNum = 0
         this.uuid = texture.uuid

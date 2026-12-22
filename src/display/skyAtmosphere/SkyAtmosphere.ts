@@ -26,10 +26,40 @@ import RedGPUObject from "../../base/RedGPUObject";
 
 const EPSILON = 0.0001;
 
+interface SkyAtmosphereParams {
+    rayleighScattering: number[];
+    rayleighExponentialDistribution: number;
+    mieScattering: number[];
+    mieAnisotropy: number;
+    mieAbsorption: number[];
+    mieExponentialDistribution: number;
+    absorptionCoefficient: number[];
+    absorptionTipAltitude: number;
+    groundAlbedo: number[];
+    absorptionTentWidth: number;
+    skyLuminanceFactor: number[];
+    multiScatteringFactor: number;
+    sunDirection: Float32Array;
+    groundRadius: number;
+    atmosphereHeight: number;
+    aerialPerspectiveDistanceScale: number;
+    aerialPerspectiveStartDepth: number;
+    sunIntensity: number;
+    sunSize: number;
+    sunLimbDarkening: number;
+    cameraHeight: number;
+    cloudTime: number;
+    cloudTimeMultiplier: number;
+    cloudCoverage: number;
+    cloudDensity: number;
+    cloudHeight: number;
+}
+
+type SkyAtmosphereParamKey = keyof SkyAtmosphereParams;
+
 interface CachedUniformMember {
-    key: string;
+    key: SkyAtmosphereParamKey;
     offset: number;
-    isVector: boolean;
 }
 
 /**
@@ -66,7 +96,7 @@ class SkyAtmosphere extends RedGPUObject {
 
     #cachedUniformMembers: CachedUniformMember[] = [];
 
-    #params = {
+    #params: SkyAtmosphereParams = {
         rayleighScattering: [0.005802, 0.013558, 0.033100],
         rayleighExponentialDistribution: 8.0,
         mieScattering: [0.003996, 0.003996, 0.003996],
@@ -941,16 +971,16 @@ class SkyAtmosphere extends RedGPUObject {
         }
     }
 
-    #setParam(
-        key: string,
-        value: any,
+    #setParam<K extends SkyAtmosphereParamKey>(
+        key: K,
+        value: SkyAtmosphereParams[K],
         isDirtyOpticalLUT: boolean,
         isDirtySkyView: boolean,
         isDirtySkyLight: boolean,
-        validator?: (value: any) => void
+        validator?: (value: SkyAtmosphereParams[K]) => void
     ): void {
         if (validator) validator(value);
-        (this.#params as any)[key] = value;
+        this.#params[key] = value;
         this.#markDirty(isDirtyOpticalLUT, isDirtySkyView, isDirtySkyLight);
     }
 
@@ -967,15 +997,17 @@ class SkyAtmosphere extends RedGPUObject {
         this.#markDirty(true, false, true);
     }
 
-    #initCachedUniformMembers(uniformStruct: any): void {
+    #isParamKey(key: string): key is SkyAtmosphereParamKey {
+        return key in this.#params;
+    }
+
+    #initCachedUniformMembers(uniformStruct: { members: Record<string, { uniformOffset: number }> }): void {
         const {members} = uniformStruct;
-        const params = this.#params as any;
         for (const [key, member] of Object.entries(members)) {
-            if (params[key] !== undefined) {
+            if (this.#isParamKey(key)) {
                 this.#cachedUniformMembers.push({
                     key,
-                    offset: (member as any).uniformOffset / 4,
-                    isVector: Array.isArray(params[key]) || params[key] instanceof Float32Array
+                    offset: member.uniformOffset / 4
                 });
             }
         }
@@ -985,19 +1017,19 @@ class SkyAtmosphere extends RedGPUObject {
         if (!this.#sharedUniformBuffer) return;
         const dataViewF32 = this.#sharedUniformBuffer.dataViewF32;
         const members = this.#cachedUniformMembers;
-        const params = this.#params as any;
+        const params = this.#params;
         const length = members.length;
 
         for (let i = 0; i < length; i++) {
             const item = members[i];
             const value = params[item.key];
             const offset = item.offset;
-            if (item.isVector) {
+            if (typeof value === 'number') {
+                dataViewF32[offset] = value;
+            } else {
                 dataViewF32[offset] = value[0];
                 dataViewF32[offset + 1] = value[1];
                 dataViewF32[offset + 2] = value[2];
-            } else {
-                dataViewF32[offset] = value;
             }
         }
         this.redGPUContext.gpuDevice.queue.writeBuffer(this.#sharedUniformBuffer.gpuBuffer, 0, this.#sharedUniformBuffer.data);

@@ -263,7 +263,7 @@ class TextureArray extends ManagementResourceBase {
             this.#videoMemorySize = calculateTextureByteSize(this.#gpuTexture);
             this.redGPUContext.resourceManager.registerManagementResource(
                 this,
-                new ResourceStateBitmapTexture(this as any)
+                new ResourceStateBitmapTexture(this)
             );
 
             this.notifyUpdate(true);

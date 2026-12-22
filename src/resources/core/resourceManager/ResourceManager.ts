@@ -827,7 +827,7 @@ class ResourceManager extends RedGPUObject {
             return;
         }
         table.set(cacheKey, resourceState);
-        targetResourceManagedState.videoMemory += (target as any).videoMemorySize;
+        targetResourceManagedState.videoMemory += getTrackedMemorySize(target);
     }
 
     /**
@@ -845,7 +845,7 @@ class ResourceManager extends RedGPUObject {
         if (!resourceState) {
             return;
         }
-        targetResourceManagedState.videoMemory -= (target as any).videoMemorySize;
+        targetResourceManagedState.videoMemory -= getTrackedMemorySize(target);
         table.delete(cacheKey);
     }
 
@@ -1454,6 +1454,13 @@ export class ImmutableKeyMap extends Map {
  *
  * @category Resource
  */
+const getTrackedMemorySize = (value: unknown): number => {
+    if (typeof value !== 'object' || value === null) return 0;
+    if ('videoMemorySize' in value && typeof value.videoMemorySize === 'number') return value.videoMemorySize;
+    if ('size' in value && typeof value.size === 'number') return value.size;
+    return 0;
+};
+
 class MemoryTrackingMap<K, V> extends Map<K, V> {
     #videoMemory: number = 0;
 
@@ -1488,22 +1495,10 @@ class MemoryTrackingMap<K, V> extends Map<K, V> {
      * [EN] Current map instance
      */
     set(key: K, value: V): this {
-        const videoMemoryKey =
-            (value && 'videoMemorySize' in (value as any)) ? 'videoMemorySize'
-                : (value && 'size' in (value as any)) ? 'size'
-                    : undefined;
-        if (videoMemoryKey) {
-            if (this.has(key)) {
-                const existingValue = this.get(key) as any;
-                if (existingValue && existingValue[videoMemoryKey]) {
-                    this.#videoMemory -= existingValue[videoMemoryKey];
-                }
-            }
-            if (value) {
-                const size = (value as any)[videoMemoryKey];
-                if (typeof size === 'number') this.#videoMemory += size;
-            }
+        if (this.has(key)) {
+            this.#videoMemory -= getTrackedMemorySize(this.get(key));
         }
+        this.#videoMemory += getTrackedMemorySize(value);
         return super.set(key, value);
     }
 
@@ -1520,14 +1515,7 @@ class MemoryTrackingMap<K, V> extends Map<K, V> {
      */
     delete(key: K): boolean {
         if (this.has(key)) {
-            const value = this.get(key) as any;
-            const videoMemoryKey =
-                (value && 'videoMemorySize' in value) ? 'videoMemorySize'
-                    : (value && 'size' in value) ? 'size'
-                        : undefined;
-            if (value && videoMemoryKey && typeof value[videoMemoryKey] === 'number') {
-                this.#videoMemory -= value[videoMemoryKey];
-            }
+            this.#videoMemory -= getTrackedMemorySize(this.get(key));
         }
         return super.delete(key);
     }
