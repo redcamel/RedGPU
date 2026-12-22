@@ -200,11 +200,15 @@ abstract class ALandscapeAtlasGenerator extends RedGPUObject {
             });
         }
 
+        const entries: GPUBindGroupLayoutEntry[] = Array.isArray(layoutEntries)
+            ? layoutEntries
+            : Array.from(layoutEntries);
+
         this.#bindGroupLayout = resourceManager.createBindGroupLayout(
             `Landscape_${this.#generatorLabel}_BindGroupLayout`,
             {
                 label: `Landscape_${this.#generatorLabel}_BindGroupLayout`,
-                entries: layoutEntries
+                entries
             }
         );
 

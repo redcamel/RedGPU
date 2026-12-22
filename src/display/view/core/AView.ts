@@ -170,15 +170,12 @@ abstract class AView extends ViewTransform {
 
     set grid(value: DrawDebuggerGrid | boolean | null) {
         if (typeof value === 'boolean') {
-            if (value === true) {
-                value = new DrawDebuggerGrid(this.redGPUContext);
-            } else {
-                value = null;
-            }
-        } else if (!(value instanceof DrawDebuggerGrid) && value !== null) {
+            this.#grid = value ? new DrawDebuggerGrid(this.redGPUContext) : null;
+        } else if (value instanceof DrawDebuggerGrid || value === null) {
+            this.#grid = value;
+        } else {
             throw new TypeError("grid must be of type 'DrawDebuggerGrid', 'boolean', or 'null'.");
         }
-        this.#grid = value;
     }
 
     /**
@@ -195,15 +192,12 @@ abstract class AView extends ViewTransform {
 
     set axis(value: DrawDebuggerAxis | boolean | null) {
         if (typeof value === 'boolean') {
-            if (value === true) {
-                value = new DrawDebuggerAxis(this.redGPUContext);
-            } else {
-                value = null;
-            }
-        } else if (!(value instanceof DrawDebuggerAxis) && value !== null) {
+            this.#axis = value ? new DrawDebuggerAxis(this.redGPUContext) : null;
+        } else if (value instanceof DrawDebuggerAxis || value === null) {
+            this.#axis = value;
+        } else {
             throw new TypeError("axis must be of type 'DrawDebuggerAxis', 'boolean', or 'null'.");
         }
-        this.#axis = value;
     }
 
     /**
