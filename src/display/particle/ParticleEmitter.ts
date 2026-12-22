@@ -346,8 +346,8 @@ class ParticleEmitter extends Mesh {
      * [EN] Returns the instance-based GPU vertex buffer layout, fetching only the first 48 bytes (`@location(4..6)`).
      */
     get vertexStateBuffers(): GPUVertexBufferLayout[] {
-        if (!this.geometry) return [];
-        const primitiveBuffer = this.geometry.gpuRenderInfo.buffers[0];
+        const primitiveBuffer = this.geometry?.gpuRenderInfo?.buffers[0];
+        if (!primitiveBuffer) return [];
         return [
             primitiveBuffer,
             {

@@ -857,7 +857,7 @@ class InstancingMesh extends Mesh {
             this.#lodGPURenderInfoList[index] = {
                 pipeline: createBasePipeline(
                     {
-                        vertexStateBuffers: lod.geometry.gpuRenderInfo.buffers,
+                        vertexStateBuffers: lod.geometry.gpuRenderInfo?.buffers ?? [],
                         primitiveState: this.primitiveState,
                         depthStencilState: this.depthStencilState,
                         material: lod.material || this.material,

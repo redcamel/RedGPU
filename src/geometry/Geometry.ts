@@ -58,8 +58,8 @@ class Geometry extends ResourceBase {
      * [KO] GPU 파이프라인 구성에 필요한 정점 버퍼 레이아웃 정보
      * [EN] Vertex buffer layout information required for GPU pipeline configuration
      */
-    get gpuRenderInfo(): GeometryGPURenderInfo {
-        return this.#gpuRenderInfo as GeometryGPURenderInfo;
+    get gpuRenderInfo(): GeometryGPURenderInfo | null {
+        return this.#gpuRenderInfo;
     }
 
     set gpuRenderInfo(value: GeometryGPURenderInfo | null) {

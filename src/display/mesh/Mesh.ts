@@ -457,7 +457,7 @@ class Mesh extends MeshBase {
      * [EN] Array of GPUVertexBufferLayout
      */
     get vertexStateBuffers(): GPUVertexBufferLayout[] {
-        return this._geometry ? this._geometry.gpuRenderInfo.buffers : [];
+        return this._geometry?.gpuRenderInfo?.buffers ?? [];
     }
 
     /**
@@ -1922,7 +1922,7 @@ class Mesh extends MeshBase {
             this.#lodGPURenderInfoList[index] = {
                 pipeline: createBasePipeline(
                     {
-                        vertexStateBuffers: lod.geometry.gpuRenderInfo.buffers,
+                        vertexStateBuffers: lod.geometry.gpuRenderInfo?.buffers ?? [],
                         primitiveState: this.primitiveState,
                         depthStencilState: this.depthStencilState,
                         material: lod.material || this.material,
