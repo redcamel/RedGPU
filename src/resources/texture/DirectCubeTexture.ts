@@ -68,7 +68,7 @@ class DirectCubeTexture extends ADirectTexture {
         const is3D = this.#dimension === '3d';
         return {
             ...CubeTexture.defaultViewDescriptor,
-            dimension: (is3D ? '3d' : 'cube') as GPUTextureViewDimension,
+            dimension: is3D ? '3d' : 'cube',
             arrayLayerCount: is3D ? 1 : 6,
             mipLevelCount: this.mipLevelCount
         };

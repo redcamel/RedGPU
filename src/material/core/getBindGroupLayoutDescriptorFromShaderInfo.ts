@@ -134,7 +134,7 @@ const getUnionBindGroupLayoutDescriptorFromShaderInfos = (
                     entryMap.set(binding, {
                         binding,
                         visibility,
-                        sampler: {type: samplerType as GPUSamplerBindingType}
+                        sampler: {type: samplerType}
                     });
                 }
             }

@@ -409,7 +409,7 @@ class SkyBox extends RedGPUObject {
             vertex: vertexState,
             fragment: material.gpuRenderInfo.fragmentState,
             primitive: this.#primitiveState.state,
-            depthStencil: this.#depthStencilState.state as GPUDepthStencilState,
+            depthStencil: this.#depthStencilState.state,
             multisample: {count: antialiasingManager.useMSAA ? 4 : 1},
         }
         return gpuDevice.createRenderPipeline(pipelineDescriptor)

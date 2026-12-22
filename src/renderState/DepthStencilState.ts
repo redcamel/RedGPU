@@ -231,7 +231,7 @@ class DepthStencilState {
      * [KO] 생성된 깊이/스텐실 상태 객체
      * [EN] Generated depth/stencil state object
      */
-    get state() {
+    get state(): GPUDepthStencilState {
         let enableBiasTopology = false;
         if (this.#targetObject3D?.primitiveState) {
             const {topology} = this.#targetObject3D.primitiveState;
@@ -246,9 +246,9 @@ class DepthStencilState {
             stencilBack: this.#stencilBack,
             stencilReadMask: this.#stencilReadMask,
             stencilWriteMask: this.#stencilWriteMask,
-            depthBias: enableBiasTopology ? this.#depthBias : null,
-            depthBiasSlopeScale: enableBiasTopology ? this.#depthBiasSlopeScale : null,
-            depthBiasClamp: enableBiasTopology ? this.#depthBiasClamp : null
+            depthBias: enableBiasTopology ? this.#depthBias : undefined,
+            depthBiasSlopeScale: enableBiasTopology ? this.#depthBiasSlopeScale : undefined,
+            depthBiasClamp: enableBiasTopology ? this.#depthBiasClamp : undefined
         };
     }
 }

@@ -260,8 +260,9 @@ class PostEffectTexturePool extends RedGPUObject {
         }
 
         let texture: GPUTexture;
-        if (list.length > 0) {
-            texture = list.shift() as GPUTexture;
+        const recycled = list.shift();
+        if (recycled) {
+            texture = recycled;
         } else {
             this.#allocationCount++;
             const renderTargetUsage = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING;

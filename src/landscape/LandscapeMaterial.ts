@@ -153,11 +153,16 @@ class LandscapeMaterial extends AUVTransformBaseMaterial {
     #pendingLayerMipmapUpdate: boolean = false;
     #isRebuildTextureArraysScheduled: boolean = false;
 
-    #internalLayerViews = {
-        baseColorView: null as GPUTextureView | null,
-        normalView: null as GPUTextureView | null,
-        ormView: null as GPUTextureView | null,
-        weightMapView: null as GPUTextureView | null,
+    #internalLayerViews: {
+        baseColorView: GPUTextureView | null;
+        normalView: GPUTextureView | null;
+        ormView: GPUTextureView | null;
+        weightMapView: GPUTextureView | null;
+    } = {
+        baseColorView: null,
+        normalView: null,
+        ormView: null,
+        weightMapView: null,
     };
 
     /**
