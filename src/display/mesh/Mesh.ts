@@ -30,6 +30,7 @@ import getBasicMeshVertexBindGroupDescriptor from "./core/shader/getBasicMeshVer
 import VertexGPURenderInfo from "./core/VertexGPURenderInfo";
 import defineBoolean from "../../defineProperty/funcs/defineBoolean";
 import LakeInteractionRegistry from "../../water/lakeCore/interaction/LakeInteractionRegistry";
+import type ParticleEmitter from "../particle/ParticleEmitter";
 
 
 const VERTEX_SHADER_MODULE_NAME_PBR_SKIN = 'VERTEX_MODULE_MESH_PBR_SKIN'
@@ -53,12 +54,6 @@ interface Mesh2DLike {
     height: number;
 }
 
-interface ParticleEmitterLike {
-    isParticleEmitter?: boolean;
-    maxParticles?: number;
-    particleInstanceBuffer?: GPUBuffer | null;
-}
-
 type MeshRenderBundle = GPURenderBundle & {
     mesh?: Mesh | null;
 };
@@ -73,6 +68,10 @@ function is2DMesh(target: unknown): target is Mesh2DLike {
 
 function hasDestroyMethod(target: unknown): target is { destroy(): void } {
     return target !== null && typeof target === 'object' && 'destroy' in target && typeof target.destroy === 'function';
+}
+
+function isParticleEmitter(target: Mesh): target is ParticleEmitter {
+    return 'isParticleEmitter' in target && target.isParticleEmitter === true;
 }
 const up = new Float32Array([0, 1, 0]);
 
@@ -1780,8 +1779,8 @@ class Mesh extends MeshBase {
         }
 
         renderViewStateData.renderResults.numDrawCalls++
-        const particleEmitter = this as ParticleEmitterLike
-        const particleInstanceCount = particleEmitter.isParticleEmitter ? (particleEmitter.maxParticles || 1) : 1
+        const isParticle = isParticleEmitter(this)
+        const particleInstanceCount = isParticle ? (this.maxParticles || 1) : 1
         if (currentGeometry && currentGeometry.indexBuffer) {
             const {indexBuffer} = currentGeometry
             const {indexCount, triangleCount} = indexBuffer
@@ -1806,7 +1805,7 @@ class Mesh extends MeshBase {
         } else if (currentMaterial.use2PathRender) {
             bundleListRender2PathLayer[bundleListRender2PathLayer.length] = renderBundle
             renderBundle.mesh = this
-        } else if (particleEmitter.isParticleEmitter) {
+        } else if (isParticle) {
             bundleListParticleLayer[bundleListParticleLayer.length] = renderBundle
             if (currentMaterial['softParticleDistance'] > 0) {
                 renderViewStateData.hasSoftParticle = true
@@ -2017,9 +2016,8 @@ class Mesh extends MeshBase {
 
         bundleEncoder.setPipeline(pipeline)
         bundleEncoder.setVertexBuffer(0, gpuBuffer)
-        const particleInstanceBuffer: GPUBuffer | null | undefined = (this as ParticleEmitterLike).particleInstanceBuffer
-        if (particleInstanceBuffer) {
-            bundleEncoder.setVertexBuffer(1, particleInstanceBuffer)
+        if (isParticleEmitter(this) && this.particleInstanceBuffer) {
+            bundleEncoder.setVertexBuffer(1, this.particleInstanceBuffer)
         }
         bundleEncoder.setBindGroup(0, material.isDebuggerMaterial ? view.systemUniform_Debugger_UniformBindGroup : view.systemUniform_Vertex_UniformBindGroup);
         bundleEncoder.setBindGroup(1, vertexUniformBindGroup);
@@ -2064,9 +2062,8 @@ class Mesh extends MeshBase {
         this.#checkDrawCommandSlot()
         if (!drawCommandSlot) drawCommandSlot = this.#drawCommandSlot
         if (!drawCommandSlot) return
-        const particleEmitter = this as ParticleEmitterLike
-        const isParticle = Boolean(particleEmitter.isParticleEmitter)
-        const instanceCount = isParticle ? (particleEmitter.maxParticles || 1) : 1
+        const isParticle = isParticleEmitter(this)
+        const instanceCount = isParticle ? (this.maxParticles || 1) : 1
         const firstInstance = isParticle ? 0 : this.#globalVertexSlotIndex
         if (indexBuffer) {
             const {indexCount} = indexBuffer
