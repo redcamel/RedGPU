@@ -1,5 +1,5 @@
 import {mat4, vec2, vec3} from "gl-matrix";
-import View2D from "../display/view/View2D";
+import type AView from "../display/view/core/AView";
 import Mesh from "../display/mesh/Mesh";
 import Ray from "../math/Ray";
 import {RayIntersectResult} from "./Raycaster3D";
@@ -33,7 +33,7 @@ class Raycaster2D {
      */
     readonly ray: Ray;
 
-    #view: View2D | null = null;
+    #view: AView | null = null;
     #ndcPoint: vec3 = vec3.create();
     #tempMat4 = mat4.create();
     #tempMat4_2 = mat4.create();
@@ -66,7 +66,7 @@ class Raycaster2D {
      * [KO] 대상 `View2D` 인스턴스
      * [EN] Target `View2D` instance
      */
-    setFromCamera(screenX: number, screenY: number, view: View2D): void {
+    setFromCamera(screenX: number, screenY: number, view: AView): void {
         this.#view = view;
         const {pixelRectArray, redGPUContext, rawCamera} = view;
         const width = pixelRectArray[2];

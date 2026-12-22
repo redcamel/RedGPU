@@ -1,7 +1,7 @@
 import {mat4, vec2, vec3, vec4} from "gl-matrix";
 import OrthographicCamera from "../camera/camera/OrthographicCamera";
 import Ray from "../math/Ray";
-import View3D from "../display/view/View3D";
+import type AView from "../display/view/core/AView";
 import Mesh from "../display/mesh/Mesh";
 
 interface PickableBillboardMesh extends Mesh {
@@ -54,7 +54,7 @@ class Raycaster3D {
     #tempVec3 = vec3.create();
     #tempVec4 = vec4.create();
     #tempVec4_2 = vec4.create();
-    #view: View3D | null = null;
+    #view: AView | null = null;
     #screenPoint: vec2 = vec2.create();
 
     /**
@@ -84,7 +84,7 @@ class Raycaster3D {
      * [KO] 대상 `View3D` 인스턴스
      * [EN] Target `View3D` instance
      */
-    setFromCamera(screenX: number, screenY: number, view: View3D): void {
+    setFromCamera(screenX: number, screenY: number, view: AView): void {
         const {rawCamera, redGPUContext, pixelRectArray} = view;
         const width = pixelRectArray[2];
         const height = pixelRectArray[3];

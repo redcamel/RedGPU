@@ -11,7 +11,6 @@ import {COMMAND_ENCODER_TYPE} from "../../commandEncoderManager/COMMAND_ENCODER_
 import GPU_LOAD_OP from "../../gpuConst/GPU_LOAD_OP";
 import GPU_STORE_OP from "../../gpuConst/GPU_STORE_OP";
 import type View3D from "../../display/view/View3D";
-import type View2D from "../../display/view/View2D";
 import updateViewportAndScissor from "../../renderer/helperFunc/updateViewportAndScissor";
 import renderPickingLayer from "../../renderer/renderLayers/renderPickingLayer";
 import RedGPUObject from "../../base/RedGPUObject";
@@ -421,10 +420,10 @@ class PickingManager extends RedGPUObject {
         const isView2D = this.#view.rawCamera instanceof Camera2D;
         let raycaster: Raycaster2D | Raycaster3D;
         if (isView2D) {
-            this.#raycaster2D.setFromCamera(mouseX, mouseY, this.#view as View2D);
+            this.#raycaster2D.setFromCamera(mouseX, mouseY, this.#view);
             raycaster = this.#raycaster2D;
         } else {
-            this.#raycaster3D.setFromCamera(mouseX, mouseY, this.#view as View3D);
+            this.#raycaster3D.setFromCamera(mouseX, mouseY, this.#view);
             raycaster = this.#raycaster3D;
         }
         let hit;
