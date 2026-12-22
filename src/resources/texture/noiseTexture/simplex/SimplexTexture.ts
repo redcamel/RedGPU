@@ -11,7 +11,7 @@ import {
 import NOISE_DIMENSION from "./NOISE_DIMENSION";
 import simplexComputeFunctions from './simplexCompute.wgsl';
 
-const validDimensions = Object.values(NOISE_DIMENSION) as number[];
+const validDimensions: number[] = Object.values(NOISE_DIMENSION);
 const BASIC_OPTIONS = {
     frequency: 8.0,
     amplitude: 1.0,

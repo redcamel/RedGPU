@@ -72,9 +72,7 @@ function is2DMesh(target: unknown): target is Mesh2DLike {
 }
 
 function hasDestroyMethod(target: unknown): target is { destroy(): void } {
-    return target !== null && typeof target === 'object' && 'destroy' in target && typeof (target as {
-        destroy?: unknown
-    }).destroy === 'function';
+    return target !== null && typeof target === 'object' && 'destroy' in target && typeof target.destroy === 'function';
 }
 const up = new Float32Array([0, 1, 0]);
 

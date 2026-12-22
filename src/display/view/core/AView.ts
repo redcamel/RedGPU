@@ -178,7 +178,7 @@ abstract class AView extends ViewTransform {
         } else if (!(value instanceof DrawDebuggerGrid) && value !== null) {
             throw new TypeError("grid must be of type 'DrawDebuggerGrid', 'boolean', or 'null'.");
         }
-        this.#grid = value as DrawDebuggerGrid;
+        this.#grid = value;
     }
 
     /**
@@ -203,7 +203,7 @@ abstract class AView extends ViewTransform {
         } else if (!(value instanceof DrawDebuggerAxis) && value !== null) {
             throw new TypeError("axis must be of type 'DrawDebuggerAxis', 'boolean', or 'null'.");
         }
-        this.#axis = value as DrawDebuggerAxis;
+        this.#axis = value;
     }
 
     /**

@@ -430,9 +430,10 @@ class BitmapTexture extends ManagementResourceBase {
         } catch (error) {
             if (this.redGPUContext?.destroyed) return;
             console.error(error);
-            this.#loadError = error as Error;
+            const normalizedError = error instanceof Error ? error : new Error(String(error));
+            this.#loadError = normalizedError;
             const listeners = [...this.#onErrorListeners];
-            listeners.forEach(cb => cb(error as Error));
+            listeners.forEach(cb => cb(normalizedError));
         }
     }
 

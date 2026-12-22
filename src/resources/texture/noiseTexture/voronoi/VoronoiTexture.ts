@@ -12,8 +12,8 @@ import VORONOI_DISTANCE_TYPE from "./VORONOI_DISTANCE_TYPE";
 import VORONOI_OUTPUT_TYPE from "./VORONOI_OUTPUT_TYPE";
 import voronoiComputeFunctions from './voronoiCompute.wgsl';
 
-const validDistanceTypes = Object.values(VORONOI_DISTANCE_TYPE) as number[];
-const validOutputTypes = Object.values(VORONOI_OUTPUT_TYPE) as number[];
+const validDistanceTypes: number[] = Object.values(VORONOI_DISTANCE_TYPE);
+const validOutputTypes: number[] = Object.values(VORONOI_OUTPUT_TYPE);
 
 /**
  * [KO] VoronoiTexture의 전체 설정 값을 담는 인터페이스입니다.
