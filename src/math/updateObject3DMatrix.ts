@@ -1,17 +1,8 @@
 import Mesh from "../display/mesh/Mesh";
+import {hasRenderTextureSize} from "../display/mesh/core/MeshBase";
 import View3D from "../display/view/View3D";
 import {mat4, vec3} from "gl-matrix";
 import Group3D from "../display/group/Group3D";
-
-interface RenderTextureSized {
-    renderTextureWidth: number;
-    renderTextureHeight: number;
-}
-
-function hasRenderTextureSize(target: unknown): target is RenderTextureSized {
-    return target !== null && typeof target === 'object' && 'renderTextureWidth' in target && Boolean(target.renderTextureWidth);
-}
-
 
 const CONVERT_RADIAN = Math.PI / 180;
 /**

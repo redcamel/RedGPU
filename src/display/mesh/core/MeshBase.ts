@@ -17,6 +17,33 @@ import Object3DContainer from "./Object3DContainer";
 import VertexGPURenderInfo from "./VertexGPURenderInfo";
 
 /**
+ * [KO] 렌더 텍스처 크기를 보유한 2D 디스플레이 대상의 최소 인터페이스입니다.
+ * [EN] Minimal interface for a 2D display target holding render texture dimensions.
+ *
+ * @category Core
+ */
+export interface RenderTextureSized {
+    renderTextureWidth: number;
+    renderTextureHeight: number;
+}
+
+/**
+ * [KO] 대상 객체가 유효한 `renderTextureWidth` 값을 보유한 `RenderTextureSized`인지 판별합니다.
+ * [EN] Determines whether a target object is a `RenderTextureSized` with a valid `renderTextureWidth`.
+ *
+ * @param target -
+ * [KO] 판별 대상 값
+ * [EN] Target value to check
+ * @returns
+ * [KO] `RenderTextureSized` 여부
+ * [EN] Whether the target is `RenderTextureSized`
+ * @category Core
+ */
+export function hasRenderTextureSize(target: unknown): target is RenderTextureSized {
+    return target !== null && typeof target === 'object' && 'renderTextureWidth' in target && Boolean(target.renderTextureWidth);
+}
+
+/**
  * [KO] Mesh 및 기타 디스플레이 객체의 공통 렌더링 상태와 행렬 변환을 정의하는 기본 클래스입니다.
  * [EN] Base class defining common rendering states and matrix transformations for Mesh and other display objects.
  *

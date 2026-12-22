@@ -25,7 +25,7 @@ import {mat4} from 'gl-matrix';
 import {COMMAND_ENCODER_TYPE} from "../commandEncoderManager/COMMAND_ENCODER_TYPE";
 
 const DEFAULT_LOD_MULTIPLIERS: number[] = [1.0, 2.0, 3.5, 6.0, 9.5, 14.0, 20.0];
-const tempPVMatrix: Float32Array = new Float32Array(16);
+const tempPVMatrix = new Float32Array(16);
 
 /**
  * [KO] 대규모 지형의 타일 스트리밍, GPU 기반 절두체/HZB 오클루전 컬링, 연속적 LOD 모핑, 멀티 레이어 스플래팅, 식생(`FoliageManager`) 및 잔디(`GrassManager`) 생태계를 통합 관리하는 핵심 클래스입니다.

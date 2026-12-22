@@ -110,7 +110,7 @@ const init = async (
             throw new Error(`Failed to get WebGPU context from canvas: ${canvas.id || 'anonymous canvas'}`);
         }
 
-        const redGPUContext: RedGPUContext = new RedGPUContext(canvas, adapter, device, context, alphaMode, onDestroy);
+        const redGPUContext = new RedGPUContext(canvas, adapter, device, context, alphaMode, onDestroy);
         onWebGPUInitialized(redGPUContext);
 
     } catch (e) {

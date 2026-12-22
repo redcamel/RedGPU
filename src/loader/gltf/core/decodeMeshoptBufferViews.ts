@@ -11,7 +11,6 @@ import {
 const MESHOPT_DECODER_CDN_URL = 'https://cdn.jsdelivr.net/npm/meshoptimizer/meshopt_decoder.module.js';
 
 export type {MeshoptCompressionMode, MeshoptCompressionFilter};
-export type MeshoptBufferViewExtension = KHRMeshoptCompressionBufferView;
 
 export interface MeshoptDecoderLike {
     ready: Promise<void>;
@@ -59,7 +58,7 @@ export const isMeshoptFallbackBuffer = (buffer: Buffer): boolean => {
  * [KO] `bufferView`에서 `KHR_meshopt_compression` 또는 `EXT_meshopt_compression` 확장 객체를 추출합니다.
  * [EN] Extracts the `KHR_meshopt_compression` or `EXT_meshopt_compression` extension from a `bufferView`.
  */
-export const getMeshoptExtension = (bufferView: BufferView): MeshoptBufferViewExtension | null => {
+export const getMeshoptExtension = (bufferView: BufferView): KHRMeshoptCompressionBufferView | null => {
     const ext = bufferView?.extensions;
     if (!ext) return null;
     return ext.KHR_meshopt_compression ?? ext.EXT_meshopt_compression ?? null;

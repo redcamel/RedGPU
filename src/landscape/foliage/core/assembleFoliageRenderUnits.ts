@@ -16,7 +16,7 @@ import {
     POSITION_ONLY_STRIDE_BYTES
 } from "../../core/scatter/ScatterVertexFormats";
 
-const IMPOSTOR_QUAD_INDICES: Uint32Array = new Uint32Array([0, 1, 2, 0, 2, 3]);
+const IMPOSTOR_QUAD_INDICES = new Uint32Array([0, 1, 2, 0, 2, 3]);
 
 function createOctahedralImpostorGeometry(
     redGPUContext: RedGPUContext,

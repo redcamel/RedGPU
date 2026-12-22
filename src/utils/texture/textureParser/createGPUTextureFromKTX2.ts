@@ -759,7 +759,7 @@ export async function createGPUTextureFromKTX2({
                 }
             } else {
                 const levelInfo = container.levels[mipLevel];
-                let levelDataView: Uint8Array<any> = new Uint8Array(
+                let levelDataView: Uint8Array = new Uint8Array(
                     levelInfo.levelData.buffer,
                     levelInfo.levelData.byteOffset,
                     levelInfo.levelData.byteLength
@@ -807,7 +807,7 @@ export async function createGPUTextureFromKTX2({
                             Math.min(levelDataView.byteLength, sliceOffset + bytesPerImage)
                         );
 
-                        let uploadBuf = sliceSub;
+                        let uploadBuf: Uint8Array<ArrayBuffer>;
                         if (unpaddedBytesPerRow % 256 !== 0 && blocksHigh > 1) {
                             const paddedBuf = new Uint8Array(paddedBytesPerRow * blocksHigh);
                             for (let row = 0; row < blocksHigh; row++) {

@@ -6,14 +6,6 @@ const DRACO_CDN_BASE = 'https://www.gstatic.com/draco/versioned/decoders/1.5.9/'
 const DRACO_JS_CDN_URL = `${DRACO_CDN_BASE}draco_wasm_wrapper.js`;
 const DRACO_WASM_CDN_URL = `${DRACO_CDN_BASE}draco_decoder.wasm`;
 
-/**
- * [KO] `KHR_draco_mesh_compression` 프리미티브 확장 스키마 타입 별칭입니다.
- * [EN] Type alias for the `KHR_draco_mesh_compression` primitive extension schema.
- *
- * @category GLTF
- */
-export type DracoPrimitiveExtension = KHRDracoMeshCompression;
-
 const COMPONENT_TYPE_META: Record<number, {
     dracoKey: string;
     bytesPerElement: number;
@@ -72,7 +64,7 @@ export const hasDracoCompression = (gltfData: GLTF): boolean => {
  * [KO] `primitive`에서 `KHR_draco_mesh_compression` 확장 객체를 추출합니다.
  * [EN] Extracts the `KHR_draco_mesh_compression` extension from a mesh primitive.
  */
-export const getDracoExtension = (primitive: MeshPrimitive): DracoPrimitiveExtension | null => {
+export const getDracoExtension = (primitive: MeshPrimitive): KHRDracoMeshCompression | null => {
     return primitive?.extensions?.KHR_draco_mesh_compression ?? null;
 };
 

@@ -2,7 +2,7 @@
  * [KO] 0~255 sRGB 채널 값별 리니어 변환 결과를 미리 계산해 둔 조회 테이블입니다.
  * [EN] Precomputed lookup table of linear conversion results for each 0~255 sRGB channel value.
  */
-const SRGB_TO_LINEAR_TABLE: Float64Array = new Float64Array(256);
+const SRGB_TO_LINEAR_TABLE = new Float64Array(256);
 for (let i = 0; i < 256; i++) {
     const c = i / 255;
     SRGB_TO_LINEAR_TABLE[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);

@@ -12,8 +12,8 @@ import FoliageSlotPooler from "./core/buffer/FoliageSlotPooler";
 import {AScatterManager} from "../core/scatter";
 import {FOLIAGE_SUB_CELL_SIZE} from "./FOLIAGE_CONSTANTS";
 
-const DEFAULT_MOUNT_BUDGET: number = 16;
-const DEFAULT_UNMOUNT_BUDGET: number = 32;
+const DEFAULT_MOUNT_BUDGET = 16;
+const DEFAULT_UNMOUNT_BUDGET = 32;
 
 /**
  * [KO] 지형(`Landscape`) 상의 식생 타입 등록, 서브 셀 스트리밍, GPU 컬링 및 렌더링을 관리하는 클래스입니다.

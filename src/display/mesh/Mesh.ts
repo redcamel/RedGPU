@@ -21,8 +21,8 @@ import DrawDebuggerMesh from "../drawDebugger/DrawDebuggerMesh";
 import RenderViewStateData from "../view/core/RenderViewStateData";
 import View3D from "../view/View3D";
 import createMeshVertexUniformBuffers from "./core/createMeshVertexUniformBuffers";
-import LODManager from "./core/LODManager";
-import MeshBase from "./core/MeshBase";
+import LODManager, {type LODGPURenderInfo} from "./core/LODManager";
+import MeshBase, {hasRenderTextureSize} from "./core/MeshBase";
 import Object3DContainer from "./core/Object3DContainer";
 import createBasePipeline from "./core/pipeline/createBasePipeline";
 import updateMeshDirtyPipeline from "./core/pipeline/updateMeshDirtyPipeline";
@@ -43,11 +43,6 @@ const tempUint32_1 = new Uint32Array(1);
 const tempMat4_2DScale = mat4.create();
 const tempMat4_2DResult = mat4.create();
 
-interface RenderTextureSized {
-    renderTextureWidth: number;
-    renderTextureHeight: number;
-}
-
 interface Mesh2DLike {
     is2DMeshType: true;
     width: number;
@@ -57,10 +52,6 @@ interface Mesh2DLike {
 type MeshRenderBundle = GPURenderBundle & {
     mesh?: Mesh | null;
 };
-
-function hasRenderTextureSize(target: unknown): target is RenderTextureSized {
-    return target !== null && typeof target === 'object' && 'renderTextureWidth' in target && Boolean(target.renderTextureWidth);
-}
 
 function is2DMesh(target: unknown): target is Mesh2DLike {
     return target !== null && typeof target === 'object' && 'is2DMeshType' in target && Boolean(target.is2DMeshType);
@@ -97,11 +88,6 @@ interface Mesh {
 const LOOKAT_EYE = new Float32Array(3);
 const LOOKAT_TARGET = new Float32Array(3);
 const LOOKAT_ROT = [0, 0, 0];
-
-interface LODGPURenderInfo {
-    vertexUniformBindGroup: GPUBindGroup;
-    pipeline: GPURenderPipeline;
-}
 
 /**
  * [KO] geometry와 material을 바탕으로 3D/2D 객체의 위치, 회전, 스케일, 피벗, 계층 구조, 렌더링, 그림자, 디버깅 등 다양한 기능을 제공하는 기본 메시 클래스입니다.

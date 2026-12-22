@@ -62,7 +62,7 @@ interface ImpostorBakerContextCache {
 }
 
 const contextCache: WeakMap<RedGPUContext, ImpostorBakerContextCache> = new WeakMap();
-const EMPTY_FLOAT32_12: Float32Array = new Float32Array(12);
+const EMPTY_FLOAT32_12 = new Float32Array(12);
 
 function getOrCreateContextCache(redGPUContext: RedGPUContext): ImpostorBakerContextCache {
     let cache = contextCache.get(redGPUContext);

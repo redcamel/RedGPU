@@ -479,7 +479,7 @@ abstract class AScatterType<
         cullingDistance?: number;
         shadowCullDistance?: number;
         bottomOffset?: number;
-        targetLayer?: string | number | undefined;
+        targetLayer?: string | number;
         minSlope?: number;
         maxSlope?: number;
         densityScaleByWeight?: boolean;

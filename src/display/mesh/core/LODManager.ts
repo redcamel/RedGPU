@@ -5,6 +5,25 @@ import validatePositiveNumberRange from "../../../runtimeChecker/validateFunc/va
 import ABaseMaterial from "../../../material/core/ABaseMaterial";
 
 /**
+ * [KO] LOD별 GPU 렌더링 리소스 정보를 정의하는 인터페이스입니다.
+ * [EN] Interface defining GPU rendering resource information for each LOD.
+ *
+ * @category Core
+ */
+export interface LODGPURenderInfo {
+    /**
+     * [KO] 버텍스 셰이더용 유니폼 바인드 그룹
+     * [EN] Uniform bind group for the vertex shader
+     */
+    vertexUniformBindGroup: GPUBindGroup;
+    /**
+     * [KO] 렌더 파이프라인
+     * [EN] Render pipeline
+     */
+    pipeline: GPURenderPipeline;
+}
+
+/**
  * [KO] LOD 단계에 사용할 수 있는 지오메트리 타입입니다.
  * [EN] Geometry type that can be used for LOD levels.
  *

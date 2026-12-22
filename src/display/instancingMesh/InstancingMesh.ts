@@ -9,6 +9,7 @@ import ResourceManager from "../../resources/core/resourceManager/ResourceManage
 import validateUintRange from "../../runtimeChecker/validateFunc/validateUintRange";
 import createBasePipeline from "../mesh/core/pipeline/createBasePipeline";
 import PIPELINE_TYPE from "../mesh/core/pipeline/PIPELINE_TYPE";
+import type {LODGPURenderInfo} from "../mesh/core/LODManager";
 import VertexGPURenderInfo from "../mesh/core/VertexGPURenderInfo";
 import Mesh from "../mesh/Mesh";
 import RenderViewStateData from "../view/core/RenderViewStateData";
@@ -52,25 +53,6 @@ const TEMP_LOD_SLOT_INDEXES = new Uint32Array(8);
 const TEMP_INDIRECT_DRAW_DATA = new Uint32Array(5);
 const TEMP_GROUP_NORMAL_MATRIX = new Float32Array(16);
 const TEMP_VEC3 = new Float32Array(3);
-
-/**
- * [KO] LOD별 GPU 렌더링 리소스 정보를 정의하는 인터페이스입니다.
- * [EN] Interface defining GPU rendering resource information for each LOD.
- *
- * @category Mesh
- */
-interface LODGPURenderInfo {
-    /**
-     * [KO] 버텍스 셰이더용 유니폼 바인드 그룹
-     * [EN] Uniform bind group for the vertex shader
-     */
-    vertexUniformBindGroup: GPUBindGroup;
-    /**
-     * [KO] 렌더 파이프라인
-     * [EN] Render pipeline
-     */
-    pipeline: GPURenderPipeline;
-}
 
 /**
  * [KO] 단일 지오메트리와 재질을 공유하는 다수의 메시를 단일 드로우 콜로 렌더링하는 GPU 인스턴싱 메시 클래스입니다.
