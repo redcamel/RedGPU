@@ -464,7 +464,7 @@ class InstancingMesh extends Mesh {
 
         const indirectArgsSize = INDIRECT_ARGS_SIZE;
 
-        if (!this.geometry) return;
+        if (!this.geometry || !this.gpuRenderInfo.vertexUniformBindGroup) return;
         this.#renderGeometryWithBuffer(
             targetEncoder,
             this.geometry,
@@ -532,6 +532,7 @@ class InstancingMesh extends Mesh {
 
     #updateDisplacementUniforms(): void {
         const {vertexUniformBuffer, vertexUniformInfo} = this.gpuRenderInfo;
+        if (!vertexUniformBuffer) return;
         const {displacementTexture, displacementScale} = this.material || {};
         const {members} = vertexUniformInfo;
         if (members.displacementScale !== undefined && this.#displacementScale !== displacementScale) {
@@ -546,6 +547,7 @@ class InstancingMesh extends Mesh {
 
     #updateInstanceUniforms(): void {
         const {vertexUniformBuffer, vertexUniformInfo} = this.gpuRenderInfo;
+        if (!vertexUniformBuffer) return;
         const {gpuDevice} = this.#redGPUContext;
         const {members} = vertexUniformInfo;
 
@@ -706,7 +708,7 @@ class InstancingMesh extends Mesh {
                 entryPoint: "main",
             },
         });
-        if (!this.#cullingUniformBuffer || !this.#visibilityBuffer || !this.#indirectDrawBuffer) {
+        if (!this.#cullingUniformBuffer || !this.#visibilityBuffer || !this.#indirectDrawBuffer || !this.gpuRenderInfo.vertexUniformBuffer) {
             throw new Error('InstancingMesh culling buffers are not initialized.');
         }
         this.#cullingBindGroup = gpuDevice.createBindGroup({
@@ -801,7 +803,7 @@ class InstancingMesh extends Mesh {
 
     #updatePipelines(isDirect2DOverlay: boolean = false): void {
         const {resourceManager, gpuDevice} = this.#redGPUContext;
-        if (!this.geometry) return;
+        if (!this.geometry || !this.gpuRenderInfo.vertexUniformBindGroup) return;
         const pipelineType = isDirect2DOverlay ? PIPELINE_TYPE.DIRECT_2D_OVERLAY : undefined;
         const vModuleDescriptor: GPUShaderModuleDescriptor = {
             code: this.#getVertexModuleSource(this.geometry, this.material),
@@ -881,6 +883,9 @@ class InstancingMesh extends Mesh {
         }
         if (offset + size > visibilityBuffer.size) {
             throw new Error("Binding range exceeds visibility buffer size.");
+        }
+        if (!vertexUniformBuffer) {
+            throw new Error("InstancingMesh vertexUniformBuffer is null.");
         }
         return {
             layout: vertexBindGroupLayout,

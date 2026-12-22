@@ -43,7 +43,7 @@ class Billboard3DController {
 
     set useBillboard(value: boolean) {
         const {gpuRenderInfo} = this.#target;
-        if (gpuRenderInfo) {
+        if (gpuRenderInfo?.vertexUniformBuffer) {
             const {vertexUniformBuffer, vertexUniformInfo} = gpuRenderInfo;
             vertexUniformBuffer.writeOnlyBuffer(vertexUniformInfo.members.useBillboard, value ? 1 : 0);
         }
@@ -74,7 +74,7 @@ class Billboard3DController {
 
     set usePixelSize(value: boolean) {
         const {gpuRenderInfo} = this.#target;
-        if (gpuRenderInfo) {
+        if (gpuRenderInfo?.vertexUniformBuffer) {
             const {vertexUniformBuffer, vertexUniformInfo} = gpuRenderInfo;
             vertexUniformBuffer.writeOnlyBuffer(vertexUniformInfo.members.usePixelSize, value ? 1 : 0);
         }
@@ -147,7 +147,7 @@ class Billboard3DController {
             }
 
             const {gpuRenderInfo} = this.#target;
-            if (gpuRenderInfo) {
+            if (gpuRenderInfo?.vertexUniformBuffer) {
                 const {vertexUniformBuffer, vertexUniformInfo} = gpuRenderInfo;
                 vertexUniformBuffer.writeOnlyBuffer(vertexUniformInfo.members.renderRatioX, this.#renderRatioX);
                 vertexUniformBuffer.writeOnlyBuffer(vertexUniformInfo.members.renderRatioY, this.#renderRatioY);
@@ -169,7 +169,7 @@ class Billboard3DController {
      */
     writePixelSize(pixelSize: number): void {
         const {gpuRenderInfo} = this.#target;
-        if (gpuRenderInfo) {
+        if (gpuRenderInfo?.vertexUniformBuffer) {
             const {vertexUniformBuffer, vertexUniformInfo} = gpuRenderInfo;
             vertexUniformBuffer.writeOnlyBuffer(vertexUniformInfo.members.pixelSize, pixelSize * window.devicePixelRatio);
         }

@@ -18,17 +18,17 @@ class VertexGPURenderInfo {
      * [KO] 버텍스 셰이더 모듈
      * [EN] Vertex shader module
      */
-    vertexShaderModule: GPUShaderModule;
+    vertexShaderModule: GPUShaderModule | null;
     /**
      * [KO] 버텍스 셰이더 바리안트 생성기
      * [EN] Vertex shader variant generator
      */
-    vertexShaderSourceVariant: ShaderVariantGenerator;
+    vertexShaderSourceVariant: ShaderVariantGenerator | null;
     /**
      * [KO] 버텍스 셰이더 조건부 블록 목록
      * [EN] List of vertex shader conditional blocks
      */
-    vertexShaderVariantConditionalBlocks: string[];
+    vertexShaderVariantConditionalBlocks: string[] | null;
     /**
      * [KO] 버텍스 구조체 파싱 정보
      * [EN] Vertex structure parsing information
@@ -43,22 +43,22 @@ class VertexGPURenderInfo {
      * [KO] 버텍스 바인드 그룹 레이아웃
      * [EN] Vertex bind group layout
      */
-    vertexBindGroupLayout: GPUBindGroupLayout;
+    vertexBindGroupLayout: GPUBindGroupLayout | null;
     /**
      * [KO] 버텍스 유니폼 바인드 그룹
      * [EN] Vertex uniform bind group
      */
-    vertexUniformBindGroup: GPUBindGroup;
+    vertexUniformBindGroup: GPUBindGroup | null;
     /**
      * [KO] 버텍스 유니폼 또는 스토리지 버퍼
      * [EN] Vertex uniform or storage buffer
      */
-    vertexUniformBuffer: UniformBuffer | StorageBuffer;
+    vertexUniformBuffer: UniformBuffer | StorageBuffer | null;
     /**
      * [KO] 기본 렌더 파이프라인
      * [EN] Base render pipeline
      */
-    pipeline: GPURenderPipeline;
+    pipeline: GPURenderPipeline | null;
     /**
      * [KO] 그림자 렌더 파이프라인
      * [EN] Shadow render pipeline
@@ -117,14 +117,14 @@ class VertexGPURenderInfo {
         shadowPipeline?: GPURenderPipeline | null,
         pickingPipeline?: GPURenderPipeline | null,
     ) {
-        this.vertexShaderModule = vertexShaderModule as GPUShaderModule;
-        this.vertexShaderSourceVariant = vertexShaderSourceVariant as ShaderVariantGenerator;
-        this.vertexShaderVariantConditionalBlocks = vertexShaderVariantConditionalBlocks as string[];
+        this.vertexShaderModule = vertexShaderModule;
+        this.vertexShaderSourceVariant = vertexShaderSourceVariant;
+        this.vertexShaderVariantConditionalBlocks = vertexShaderVariantConditionalBlocks;
         this.vertexUniformInfo = vertexUniformInfo;
-        this.vertexBindGroupLayout = vertexBindGroupLayout as GPUBindGroupLayout;
-        this.vertexUniformBindGroup = vertexUniformBindGroup as GPUBindGroup;
-        this.vertexUniformBuffer = vertexUniformBuffer as UniformBuffer | StorageBuffer;
-        this.pipeline = pipeline as GPURenderPipeline;
+        this.vertexBindGroupLayout = vertexBindGroupLayout;
+        this.vertexUniformBindGroup = vertexUniformBindGroup;
+        this.vertexUniformBuffer = vertexUniformBuffer;
+        this.pipeline = pipeline;
         this.shadowPipeline = shadowPipeline ?? null;
         this.pickingPipeline = pickingPipeline ?? null;
     }

@@ -56,10 +56,11 @@ const createMeshVertexShaderModulePBRSkin = (
         }
     }
 
-    mesh.gpuRenderInfo.vertexShaderModule = resourceManager.createGPUShaderModule(
+    const shaderModule = resourceManager.createGPUShaderModule(
         label,
         vModuleDescriptor
     )
-    return mesh.gpuRenderInfo.vertexShaderModule
+    mesh.gpuRenderInfo.vertexShaderModule = shaderModule
+    return shaderModule
 }
 export default createMeshVertexShaderModulePBRSkin

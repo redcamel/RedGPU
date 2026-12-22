@@ -1545,8 +1545,7 @@ class Mesh extends MeshBase {
         gpuRenderInfo.vertexShaderSourceVariant = SHADER_INFO.shaderSourceVariant
         gpuRenderInfo.vertexShaderVariantConditionalBlocks = SHADER_INFO.conditionalBlocks
         gpuRenderInfo.vertexUniformBindGroup = redGPUContext.gpuDevice.createBindGroup(getBasicMeshVertexBindGroupDescriptor(this));
-        this.#checkVariant(VERTEX_SHADER_MODULE_NAME)
-        return this.gpuRenderInfo.vertexShaderModule
+        return this.#checkVariant(VERTEX_SHADER_MODULE_NAME)
     }
 
     #uploadMatrixUniforms(redGPUContext: RedGPUContext): boolean {
@@ -2017,25 +2016,27 @@ class Mesh extends MeshBase {
         const pipeline = isLOD ? this.#lodGPURenderInfoList[lodIndex].pipeline : this.gpuRenderInfo.pipeline
         const vertexUniformBindGroup = isLOD ? this.#lodGPURenderInfoList[lodIndex].vertexUniformBindGroup : this.gpuRenderInfo.vertexUniformBindGroup
 
-        bundleEncoder.setPipeline(pipeline)
-        bundleEncoder.setVertexBuffer(0, gpuBuffer)
-        if (isParticleEmitter(this) && this.particleInstanceBuffer) {
-            bundleEncoder.setVertexBuffer(1, this.particleInstanceBuffer)
-        }
-        bundleEncoder.setBindGroup(0, material.isDebuggerMaterial ? view.systemUniform_Debugger_UniformBindGroup : view.systemUniform_Vertex_UniformBindGroup);
-        bundleEncoder.setBindGroup(1, vertexUniformBindGroup);
-        bundleEncoder.setBindGroup(2, fragmentUniformBindGroup)
-        let drawCommandSlot = this.#drawCommandSlot
-        if (lodIndex !== null) {
-            drawCommandSlot = this.#drawCommandSlot_LODList[lodIndex]
-        }
-        if (drawCommandSlot) {
-            if (indexBuffer) {
-                const {gpuBuffer: indexGPUBuffer, format} = indexBuffer
-                bundleEncoder.setIndexBuffer(indexGPUBuffer, format)
-                bundleEncoder.drawIndexedIndirect(drawCommandSlot.buffer, drawCommandSlot.commandOffset * 4)
-            } else {
-                bundleEncoder.drawIndirect(drawCommandSlot.buffer, drawCommandSlot.commandOffset * 4)
+        if (pipeline && vertexUniformBindGroup) {
+            bundleEncoder.setPipeline(pipeline)
+            bundleEncoder.setVertexBuffer(0, gpuBuffer)
+            if (isParticleEmitter(this) && this.particleInstanceBuffer) {
+                bundleEncoder.setVertexBuffer(1, this.particleInstanceBuffer)
+            }
+            bundleEncoder.setBindGroup(0, material.isDebuggerMaterial ? view.systemUniform_Debugger_UniformBindGroup : view.systemUniform_Vertex_UniformBindGroup);
+            bundleEncoder.setBindGroup(1, vertexUniformBindGroup);
+            bundleEncoder.setBindGroup(2, fragmentUniformBindGroup)
+            let drawCommandSlot = this.#drawCommandSlot
+            if (lodIndex !== null) {
+                drawCommandSlot = this.#drawCommandSlot_LODList[lodIndex]
+            }
+            if (drawCommandSlot) {
+                if (indexBuffer) {
+                    const {gpuBuffer: indexGPUBuffer, format} = indexBuffer
+                    bundleEncoder.setIndexBuffer(indexGPUBuffer, format)
+                    bundleEncoder.drawIndexedIndirect(drawCommandSlot.buffer, drawCommandSlot.commandOffset * 4)
+                } else {
+                    bundleEncoder.drawIndirect(drawCommandSlot.buffer, drawCommandSlot.commandOffset * 4)
+                }
             }
         }
         const renderBundle = bundleEncoder.finish({
@@ -2077,13 +2078,13 @@ class Mesh extends MeshBase {
         }
     }
 
-    #checkVariant(moduleName: string) {
+    #checkVariant(moduleName: string): GPUShaderModule {
         const {resourceManager} = this.redGPUContext
         const currentVariantKey = this.#findMatchingVariantKey();
         const variantShaderModuleName = `${moduleName}_${currentVariantKey}`;
-        let targetShaderModule = resourceManager.getGPUShaderModule(variantShaderModuleName);
+        let targetShaderModule: GPUShaderModule | null = resourceManager.getGPUShaderModule(variantShaderModuleName);
         if (!targetShaderModule) {
-            let variantSource = this.gpuRenderInfo.vertexShaderSourceVariant.getVariant(currentVariantKey);
+            const variantSource = this.gpuRenderInfo.vertexShaderSourceVariant?.getVariant(currentVariantKey);
             if (variantSource) {
                 targetShaderModule = resourceManager.createGPUShaderModule(
                     `${variantShaderModuleName}`,
@@ -2093,14 +2094,17 @@ class Mesh extends MeshBase {
                 console.warn('⚠️ 버텍스 바리안트 소스를 찾을 수 없음:', currentVariantKey);
                 targetShaderModule = this.gpuRenderInfo.vertexShaderModule;
             }
-        } else {
-
+        }
+        if (!targetShaderModule) {
+            throw new Error(`Mesh: Failed to resolve vertex shader module for variant '${currentVariantKey}'.`);
         }
         this.gpuRenderInfo.vertexShaderModule = targetShaderModule;
+        return targetShaderModule;
     }
 
     #findMatchingVariantKey(): string {
         const {vertexShaderVariantConditionalBlocks} = this.gpuRenderInfo;
+        if (!vertexShaderVariantConditionalBlocks) return 'none';
         const activeFeatures = new Set<string>();
         const self = this as Record<string, any>;
         for (const uniformName of vertexShaderVariantConditionalBlocks) {

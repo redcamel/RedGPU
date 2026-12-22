@@ -285,6 +285,7 @@ class SkyBox extends RedGPUObject {
                 })
                 const {gpuRenderInfo} = this
                 const {vertexUniformBindGroup, pipeline} = gpuRenderInfo
+                if (!pipeline || !vertexUniformBindGroup) return;
                 bundleEncoder.setPipeline(pipeline)
                 bundleEncoder.setBindGroup(0, view.systemUniform_Vertex_UniformBindGroup);
                 bundleEncoder.setVertexBuffer(0, geometry.vertexBuffer.gpuBuffer)

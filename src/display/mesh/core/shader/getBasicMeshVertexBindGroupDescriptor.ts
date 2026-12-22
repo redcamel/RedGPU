@@ -93,6 +93,9 @@ const getBasicMeshVertexBindGroupDescriptor = (mesh: VertexBindGroupMeshTarget, 
             },
         )
     }
+    if (!vertexBindGroupLayout) {
+        consoleAndThrowError('getBasicMeshVertexBindGroupDescriptor: vertexBindGroupLayout is null.');
+    }
     return {
         layout: vertexBindGroupLayout,
         label: skin ? 'VERTEX_BIND_GROUP_DESCRIPTOR_MESH_SKIN' : 'VERTEX_BIND_GROUP_DESCRIPTOR_MESH',

@@ -516,15 +516,17 @@ class InstancingMeshObject3D {
         }
         if (this.#instancingMesh?.gpuRenderInfo) {
             const {vertexUniformBuffer, vertexUniformInfo} = this.#instancingMesh.gpuRenderInfo
-            const {dataViewF32} = vertexUniformBuffer
-            const {members} = vertexUniformInfo
-            const dateByLocation = members.instanceModelMatrixs
-            const dateByLocation2 = members.instanceNormalModelMatrix
-            const dateByLocation3 = members.instanceOpacity
-            dataViewF32.set(this.modelMatrix, (dateByLocation.uniformOffset + dateByLocation.stride * this.#location) / 4)
-            dataViewF32.set(this.normalModelMatrix, (dateByLocation2.uniformOffset + dateByLocation2.stride * this.#location) / 4)
-            dataViewF32.set([this.opacity], (dateByLocation3.uniformOffset + dateByLocation3.stride * this.#location) / 4)
-            this.#instancingMesh.dirtyInstanceMeshObject3D = true
+            if (vertexUniformBuffer) {
+                const {dataViewF32} = vertexUniformBuffer
+                const {members} = vertexUniformInfo
+                const dateByLocation = members.instanceModelMatrixs
+                const dateByLocation2 = members.instanceNormalModelMatrix
+                const dateByLocation3 = members.instanceOpacity
+                dataViewF32.set(this.modelMatrix, (dateByLocation.uniformOffset + dateByLocation.stride * this.#location) / 4)
+                dataViewF32.set(this.normalModelMatrix, (dateByLocation2.uniformOffset + dateByLocation2.stride * this.#location) / 4)
+                dataViewF32.set([this.opacity], (dateByLocation3.uniformOffset + dateByLocation3.stride * this.#location) / 4)
+                this.#instancingMesh.dirtyInstanceMeshObject3D = true
+            }
         }
     }
 }
