@@ -860,19 +860,19 @@ class ResourceManager extends RedGPUObject {
      * [KO] 뷰 디스크립터 (선택)
      * [EN] View descriptor (optional)
      * @returns
-     * [KO] GPUTextureView 인스턴스 또는 null
-     * [EN] GPUTextureView instance or null
+     * [KO] GPUTextureView 인스턴스
+     * [EN] GPUTextureView instance
      */
     getGPUResourceBitmapTextureView(
-        texture: any,
+        texture?: GPUTexture | { gpuTexture?: GPUTexture | null; viewDescriptor?: GPUTextureViewDescriptor } | null,
         viewDescriptor?: GPUTextureViewDescriptor
-    ): GPUTextureView | null {
+    ): GPUTextureView {
         const targetGPUTexture = texture instanceof GPUTexture ? texture : texture?.gpuTexture;
         if (!targetGPUTexture) {
             if (viewDescriptor?.dimension === '2d-array') {
-                return this.#emptyTexture2DArrayView;
+                return this.emptyTexture2DArrayView;
             }
-            return this.#emptyBitmapTextureView;
+            return this.emptyBitmapTextureView;
         }
         let textureViewMap = this.#bitmapTextureViewCache.get(targetGPUTexture);
         if (!textureViewMap) {
@@ -902,11 +902,9 @@ class ResourceManager extends RedGPUObject {
                 label: targetGPUTexture.label
             };
             cachedView = targetGPUTexture.createView(targetDescriptor);
-            if (cachedView) textureViewMap.set(cacheKey, cachedView);
-
-
+            textureViewMap.set(cacheKey, cachedView);
         }
-        return cachedView ?? null;
+        return cachedView;
     }
 
     /**

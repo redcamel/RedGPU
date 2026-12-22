@@ -232,7 +232,7 @@ class TAA extends ASingleComputePassPostEffect {
                     dimension: '2d',
                     format: 'rgba16float',
                     label: `TAA_HistoryTextureView_${i}`
-                }) as GPUTextureView;
+                });
                 this.#historyTextures[i] = texture;
                 this.#historyTextureViews[i] = textureView;
                 this.#historyResults[i] = {texture, textureView};

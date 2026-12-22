@@ -127,13 +127,14 @@ class DownSampleCubeMapGenerator extends RedGPUObject {
         let bindGroup = this.#tempBindGroupCache.get(key);
         if (!bindGroup) {
             const {gpuDevice} = this;
+            const {cubemapSampler} = this.#initCubemapDownsampler();
             bindGroup = gpuDevice.createBindGroup({
                 label: key,
                 layout: bindGroupLayout,
                 entries: [
                     {binding: 0, resource: sourceView},
                     {binding: 1, resource: targetView},
-                    {binding: 2, resource: this.#cubemapSampler as GPUSampler},
+                    {binding: 2, resource: cubemapSampler},
                     {binding: 3, resource: {buffer: uniformBuffer}}
                 ]
             });
@@ -266,21 +267,28 @@ class DownSampleCubeMapGenerator extends RedGPUObject {
         this.gpuDevice.queue.writeBuffer(uniformBuffer, 0, uniformData as BufferSource);
     }
 
-    #initCubemapDownsampler() {
-        if (this.#cubemapShaderModule) return;
+    #initCubemapDownsampler(): { cubemapSampler: GPUSampler; cubemapShaderModule: GPUShaderModule } {
+        if (this.#cubemapSampler && this.#cubemapShaderModule) {
+            return {
+                cubemapSampler: this.#cubemapSampler,
+                cubemapShaderModule: this.#cubemapShaderModule
+            };
+        }
         const {resourceManager, redGPUContext} = this;
-        this.#cubemapSampler = new Sampler(redGPUContext, {
+        const cubemapSampler = new Sampler(redGPUContext, {
             minFilter: 'linear', magFilter: 'linear', mipmapFilter: 'linear',
             addressModeU: 'clamp-to-edge', addressModeV: 'clamp-to-edge', addressModeW: 'clamp-to-edge'
         }).gpuSampler;
-        this.#cubemapShaderModule = resourceManager.createGPUShaderModule('DOWN_SAMPLE_CUBE_GENERATOR_COMPUTE_SHADER', {code: cubemapDownsampleCode});
+        const cubemapShaderModule = resourceManager.createGPUShaderModule('DOWN_SAMPLE_CUBE_GENERATOR_COMPUTE_SHADER', {code: cubemapDownsampleCode});
+        this.#cubemapSampler = cubemapSampler;
+        this.#cubemapShaderModule = cubemapShaderModule;
+        return {cubemapSampler, cubemapShaderModule};
     }
 
     #getCubemapComputePipeline(format: GPUTextureFormat): GPUComputePipeline {
         let pipeline = this.#cubemapComputePipelines.get(format);
         if (!pipeline) {
-            this.#initCubemapDownsampler();
-            const cubemapShaderModule = this.#cubemapShaderModule as GPUShaderModule;
+            const {cubemapShaderModule} = this.#initCubemapDownsampler();
             const {gpuDevice, resourceManager} = this;
             const bindGroupLayout = resourceManager.createBindGroupLayout(`DOWN_SAMPLE_CUBE_GENERATOR_BGL_${format}`, {
                 entries: [

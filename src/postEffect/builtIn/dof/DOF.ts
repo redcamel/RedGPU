@@ -548,7 +548,7 @@ class DOF extends AMultiPassPostEffect {
                 usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
                 label: 'DOF_PersistentFocusState_1x1'
             });
-            const textureView = resourceManager.getGPUResourceBitmapTextureView(texture) as GPUTextureView;
+            const textureView = resourceManager.getGPUResourceBitmapTextureView(texture);
             this.#persistentFocusTexture = texture;
             this.#persistentFocusResult = {texture, textureView};
             if (!this.#copyDstInfo) this.#copyDstInfo = {texture};
@@ -570,7 +570,7 @@ class DOF extends AMultiPassPostEffect {
                 usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
                 label: `DOF_PersistentCoCMip0_${halfW}x${halfH}`
             });
-            const textureView = resourceManager.getGPUResourceBitmapTextureView(texture) as GPUTextureView;
+            const textureView = resourceManager.getGPUResourceBitmapTextureView(texture);
             this.#persistentCoCTexture = texture;
             this.#persistentCoCResult = {texture, textureView};
             if (!this.#copyCoCDstInfo) this.#copyCoCDstInfo = {texture};

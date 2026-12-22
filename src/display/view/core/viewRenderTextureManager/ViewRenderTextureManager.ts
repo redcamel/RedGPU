@@ -481,7 +481,7 @@ class ViewRenderTextureManager extends RedGPUObject {
         const newTexture = resourceManager.createManagedTexture(textureDescriptor)
         const newInfo: GBufferInfo = {
             texture: newTexture,
-            textureView: resourceManager.getGPUResourceBitmapTextureView(newTexture) as GPUTextureView,
+            textureView: resourceManager.getGPUResourceBitmapTextureView(newTexture),
             textureDescriptor
         }
 
