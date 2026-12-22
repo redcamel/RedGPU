@@ -53,7 +53,7 @@ class RedGPUContextDetector extends RedGPUObject {
         this.#isFirefox = /Firefox/i.test(ua);
 
         this.#hardwareConcurrency = navigator.hardwareConcurrency || 4;
-        this.#deviceMemory = (navigator as any).deviceMemory || 4;
+        this.#deviceMemory = ('deviceMemory' in navigator && typeof navigator.deviceMemory === 'number' && navigator.deviceMemory) || 4;
 
         const {gpuAdapter, gpuDevice} = redGPUContext;
         this.#gpuAdapter = gpuAdapter;

@@ -235,7 +235,7 @@ async function initBasisTranscoder(): Promise<any> {
     if (basisModule) return basisModule;
     if (!basisTranscoderPromise) {
         basisTranscoderPromise = (async () => {
-            let BASIS = (window as any).BASIS;
+            let BASIS: unknown = 'BASIS' in window ? window.BASIS : undefined;
 
             if (typeof BASIS !== 'function') {
                 await new Promise<void>((resolve, reject) => {
@@ -264,7 +264,7 @@ async function initBasisTranscoder(): Promise<any> {
                     document.head.appendChild(script);
                 });
 
-                BASIS = (window as any).BASIS;
+                BASIS = 'BASIS' in window ? window.BASIS : undefined;
             }
 
             if (typeof BASIS !== 'function') {

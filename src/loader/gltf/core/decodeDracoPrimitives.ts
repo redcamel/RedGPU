@@ -84,7 +84,7 @@ const initDracoDecoder = async (): Promise<any> => {
     if (dracoModuleInstance) return dracoModuleInstance;
     if (!dracoModulePromise) {
         dracoModulePromise = (async () => {
-            let DracoDecoderModule = (window as any).DracoDecoderModule;
+            let DracoDecoderModule: unknown = 'DracoDecoderModule' in window ? window.DracoDecoderModule : undefined;
 
             if (typeof DracoDecoderModule !== 'function') {
                 await new Promise<void>((resolve, reject) => {
@@ -115,7 +115,7 @@ const initDracoDecoder = async (): Promise<any> => {
                     document.head.appendChild(script);
                 });
 
-                DracoDecoderModule = (window as any).DracoDecoderModule;
+                DracoDecoderModule = 'DracoDecoderModule' in window ? window.DracoDecoderModule : undefined;
             }
 
             if (typeof DracoDecoderModule !== 'function') {
