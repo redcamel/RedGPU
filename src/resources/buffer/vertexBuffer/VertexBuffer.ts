@@ -5,6 +5,7 @@ import VertexInterleavedStructElement from "./core/VertexInterleavedStructElemen
 import VertexInterleavedStruct from "./VertexInterleavedStruct";
 
 const MANAGED_STATE_KEY = 'managedVertexBufferState'
+const EMPTY_FLOAT32_ARRAY = new Float32Array(0);
 
 /**
  * [KO] 정점 버퍼(`GPUBuffer`)를 관리하는 클래스입니다.
@@ -21,7 +22,7 @@ class VertexBuffer extends ABaseBuffer {
      * [KO] 정점 데이터가 저장되는 내부 버퍼입니다.
      * [EN] Internal buffer where vertex data is stored.
      */
-    [GPU_BUFFER_DATA_SYMBOL]: Float32Array | null = null;
+    [GPU_BUFFER_DATA_SYMBOL]: Float32Array = EMPTY_FLOAT32_ARRAY;
     #vertexCount: number = 0
     #stride: number = 0
     #interleavedStruct: VertexInterleavedStruct
@@ -87,7 +88,7 @@ class VertexBuffer extends ABaseBuffer {
      * [EN] Vertex data as `Float32Array`
      */
     get data(): Float32Array {
-        return this[GPU_BUFFER_DATA_SYMBOL] as Float32Array;
+        return this[GPU_BUFFER_DATA_SYMBOL];
     }
 
     /**
@@ -159,7 +160,7 @@ class VertexBuffer extends ABaseBuffer {
         if (Array.isArray(data)) {
             data = new Float32Array(data);
         }
-        const prevByteLength = this[GPU_BUFFER_DATA_SYMBOL]?.byteLength || 0;
+        const prevByteLength = this[GPU_BUFFER_DATA_SYMBOL].byteLength;
         const newByteLength = data.byteLength;
         const isRegistered = this.targetResourceManagedState.table.has(this.cacheKey);
 
@@ -241,7 +242,7 @@ class VertexBuffer extends ABaseBuffer {
         const {gpuDevice} = this;
         const target = this[GPU_BUFFER_DATA_SYMBOL];
         if (data && data !== target) {
-            if (target && data.length === target.length) {
+            if (data.length === target.length) {
                 target.set(data);
             } else {
                 this.changeData(data);
@@ -249,7 +250,7 @@ class VertexBuffer extends ABaseBuffer {
             }
         }
         const gpuBuffer = this[GPU_BUFFER_SYMBOL];
-        if (gpuBuffer && this[GPU_BUFFER_DATA_SYMBOL]) {
+        if (gpuBuffer) {
             gpuDevice.queue.writeBuffer(gpuBuffer, 0, this[GPU_BUFFER_DATA_SYMBOL] as BufferSource);
         }
     }
@@ -264,8 +265,7 @@ class VertexBuffer extends ABaseBuffer {
             this.#vertexCount += elementCount;
             this.#stride += elementCount;
         }
-        const bufferData = this[GPU_BUFFER_DATA_SYMBOL];
-        this.#vertexCount = bufferData ? bufferData.length / this.#vertexCount : 0;
+        this.#vertexCount = this.#vertexCount > 0 ? this[GPU_BUFFER_DATA_SYMBOL].length / this.#vertexCount : 0;
     }
 }
 

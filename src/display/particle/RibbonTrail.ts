@@ -306,7 +306,7 @@ class RibbonTrail extends Mesh {
             this.redGPUContext.gpuDevice.queue.writeBuffer(
                 this.#vertexBuffer.gpuBuffer,
                 0,
-                this.#ringBuffer.vertexData.buffer as ArrayBuffer,
+                this.#ringBuffer.vertexData.buffer,
                 0,
                 uploadCount * FLOATS_PER_POINT * 4
             );

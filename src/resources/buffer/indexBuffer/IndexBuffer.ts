@@ -4,6 +4,7 @@ import ResourceStateIndexBuffer from "../../core/resourceManager/resourceState/R
 import ABaseBuffer, {GPU_BUFFER_CACHE_KEY, GPU_BUFFER_DATA_SYMBOL, GPU_BUFFER_SYMBOL} from "../core/ABaseBuffer";
 
 const MANAGED_STATE_KEY = 'managedIndexBufferState'
+const EMPTY_UINT32_ARRAY = new Uint32Array(0);
 /**
  * [KO] 인덱스 버퍼 데이터에 사용할 수 있는 배열 타입입니다.
  * [EN] Array type available for index buffer data.
@@ -26,7 +27,7 @@ class IndexBuffer extends ABaseBuffer {
      * [KO] 인덱스 데이터가 저장되는 내부 버퍼입니다.
      * [EN] Internal buffer where index data is stored.
      */
-    [GPU_BUFFER_DATA_SYMBOL]: Uint32Array | Uint16Array | null = null;
+    [GPU_BUFFER_DATA_SYMBOL]: Uint32Array | Uint16Array = EMPTY_UINT32_ARRAY;
     #indexCount: number = 0
     #triangleCount: number = 0
 
@@ -121,7 +122,7 @@ class IndexBuffer extends ABaseBuffer {
      * [EN] Index data
      */
     get data(): NumberArray {
-        return this[GPU_BUFFER_DATA_SYMBOL] as NumberArray;
+        return this[GPU_BUFFER_DATA_SYMBOL];
     }
 
     /**
@@ -142,7 +143,7 @@ class IndexBuffer extends ABaseBuffer {
         if (Array.isArray(data)) {
             data = new Uint32Array(data);
         }
-        const prevByteLength = this[GPU_BUFFER_DATA_SYMBOL]?.byteLength || 0;
+        const prevByteLength = this[GPU_BUFFER_DATA_SYMBOL].byteLength;
         const newByteLength = data.byteLength;
         const isRegistered = this.targetResourceManagedState.table.has(this.cacheKey);
 

@@ -44,12 +44,13 @@ const parseTRSAndMATRIX_GLTF = (mesh: Mesh, nodeInfo: Node) => {
     const {rotation: quaternion, translation, scale} = nodeInfo;
 
     if (nodeInfo.matrix) {
-        const matrix = nodeInfo.matrix as Float32Array | [number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number];
-        mat4.getScaling(TEMP_SCALE, matrix);
+        const matrix = nodeInfo.matrix;
+        for (let i = 0; i < 16; i++) {
+            TEMP_UNSCALED_ROT[i] = matrix[i];
+        }
+        mat4.getScaling(TEMP_SCALE, TEMP_UNSCALED_ROT);
         mesh.setScale(TEMP_SCALE[0], TEMP_SCALE[1], TEMP_SCALE[2]);
         mesh.setPosition(matrix[12], matrix[13], matrix[14]);
-
-        mat4.copy(TEMP_UNSCALED_ROT, matrix);
         const invSx = TEMP_SCALE[0] !== 0 ? (1 / TEMP_SCALE[0]) : 1;
         const invSy = TEMP_SCALE[1] !== 0 ? (1 / TEMP_SCALE[1]) : 1;
         const invSz = TEMP_SCALE[2] !== 0 ? (1 / TEMP_SCALE[2]) : 1;

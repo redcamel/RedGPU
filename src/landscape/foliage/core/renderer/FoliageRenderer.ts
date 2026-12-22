@@ -6,9 +6,9 @@ import Foliage from "../Foliage";
 import FoliagePipelineRegistry, {type FoliageDepthPassMode} from "../pipeline/FoliagePipelineRegistry";
 
 interface ValidFoliageTypeItem {
-    type: Foliage;
-    culledGPU: GPUBuffer;
-    indirectGPU: GPUBuffer;
+    type: Foliage | null;
+    culledGPU: GPUBuffer | null;
+    indirectGPU: GPUBuffer | null;
 }
 
 interface FoliageMainBundleCacheEntry {
@@ -90,12 +90,12 @@ class FoliageRenderer extends AScatterRenderer<FoliageMainBundleCacheEntry> {
                 type: null,
                 culledGPU: null,
                 indirectGPU: null
-            } as unknown as ValidFoliageTypeItem);
+            });
             this.#validTypesShadow.push({
                 type: null,
                 culledGPU: null,
                 indirectGPU: null
-            } as unknown as ValidFoliageTypeItem);
+            });
         }
     }
 
@@ -219,6 +219,7 @@ class FoliageRenderer extends AScatterRenderer<FoliageMainBundleCacheEntry> {
 
             for (let t = 0; t < validCount; t++) {
                 const {type, culledGPU, indirectGPU} = this.#validTypesMain[t];
+                if (!type || !culledGPU || !indirectGPU) continue;
 
                 const {mainRenderUnits} = type;
                 const unitCount = mainRenderUnits.length;
@@ -320,6 +321,7 @@ class FoliageRenderer extends AScatterRenderer<FoliageMainBundleCacheEntry> {
         let hasPrepassRenderUnits = false;
         for (let t = 0; t < validCount; t++) {
             const {type} = this.#validTypesMain[t];
+            if (!type) continue;
             const {depthPrepassOpaqueRenderUnits, depthPrepassMaskedRenderUnits} = type;
             if (depthPrepassOpaqueRenderUnits.length > 0 || depthPrepassMaskedRenderUnits.length > 0) {
                 hasPrepassRenderUnits = true;
@@ -344,6 +346,7 @@ class FoliageRenderer extends AScatterRenderer<FoliageMainBundleCacheEntry> {
 
         for (let t = 0; t < validCount; t++) {
             const {type, culledGPU, indirectGPU} = this.#validTypesMain[t];
+            if (!type || !culledGPU || !indirectGPU) continue;
 
             const {depthPrepassOpaqueRenderUnits} = type;
             const unitCount = depthPrepassOpaqueRenderUnits.length;
@@ -355,6 +358,7 @@ class FoliageRenderer extends AScatterRenderer<FoliageMainBundleCacheEntry> {
 
         for (let t = 0; t < validCount; t++) {
             const {type, culledGPU, indirectGPU} = this.#validTypesMain[t];
+            if (!type || !culledGPU || !indirectGPU) continue;
 
             const {depthPrepassMaskedRenderUnits} = type;
             const unitCount = depthPrepassMaskedRenderUnits.length;
@@ -395,6 +399,7 @@ class FoliageRenderer extends AScatterRenderer<FoliageMainBundleCacheEntry> {
 
         for (let t = 0; t < validCount; t++) {
             const {type, culledGPU, indirectGPU} = this.#validTypesMain[t];
+            if (!type || !culledGPU || !indirectGPU) continue;
             const {mainRenderUnits} = type;
             const unitCount = mainRenderUnits.length;
 
@@ -429,7 +434,7 @@ class FoliageRenderer extends AScatterRenderer<FoliageMainBundleCacheEntry> {
 
         this.#resetBoundState();
 
-        const {megaBuffer} = this.#validTypesShadow[0].type;
+        const megaBuffer = this.#validTypesShadow[0]?.type?.megaBuffer;
         if (!megaBuffer) return null;
         const {maxRenderUnits, instanceCapacity} = megaBuffer;
 
@@ -438,6 +443,7 @@ class FoliageRenderer extends AScatterRenderer<FoliageMainBundleCacheEntry> {
 
         for (let t = 0; t < validCount; t++) {
             const {type, culledGPU, indirectGPU} = this.#validTypesShadow[t];
+            if (!type || !culledGPU || !indirectGPU) continue;
             const {
                 hasImpostor,
                 lodInfoList,
