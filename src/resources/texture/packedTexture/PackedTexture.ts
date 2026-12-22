@@ -25,6 +25,35 @@ export type ComponentMapping = {
 };
 
 /**
+ * [KO] `PackedTexture.packing()`에 전달하는 채널별(r/g/b/a) 소스 `GPUTexture` 맵입니다.
+ * [EN] Map of per-channel (r/g/b/a) source `GPUTexture` inputs passed to `PackedTexture.packing()`.
+ *
+ * @category Texture
+ */
+export interface PackedChannelTextures {
+    /**
+     * [KO] R 채널 소스 `GPUTexture`
+     * [EN] Source `GPUTexture` for the R channel
+     */
+    r?: GPUTexture | null;
+    /**
+     * [KO] G 채널 소스 `GPUTexture`
+     * [EN] Source `GPUTexture` for the G channel
+     */
+    g?: GPUTexture | null;
+    /**
+     * [KO] B 채널 소스 `GPUTexture`
+     * [EN] Source `GPUTexture` for the B channel
+     */
+    b?: GPUTexture | null;
+    /**
+     * [KO] A 채널 소스 `GPUTexture`
+     * [EN] Source `GPUTexture` for the A channel
+     */
+    a?: GPUTexture | null;
+}
+
+/**
  * [KO] 여러 소스 텍스처의 채널을 조합하여 하나의 `rgba8unorm` 텍스처로 패킹합니다.
  * [EN] Packs channels from multiple source textures into a single `rgba8unorm` texture.
  *
@@ -114,7 +143,7 @@ class PackedTexture extends RedGPUObject {
      * [EN] External command encoder (optional; if omitted, an internal encoder is created and submitted immediately)
      */
     async packing(
-        textures: { r?: GPUTexture | null; g?: GPUTexture | null; b?: GPUTexture | null; a?: GPUTexture | null },
+        textures: PackedChannelTextures,
         width: number,
         height: number,
         label?: string,
@@ -167,12 +196,7 @@ class PackedTexture extends RedGPUObject {
         }
     }
 
-    #updateBindGroup(textures: {
-        r?: GPUTexture | null;
-        g?: GPUTexture | null;
-        b?: GPUTexture | null;
-        a?: GPUTexture | null
-    }, manager: PackedTextureManager) {
+    #updateBindGroup(textures: PackedChannelTextures, manager: PackedTextureManager) {
         const textureKey = `${textures.r?.label || 'empty'}_${textures.g?.label || 'empty'}_${textures.b?.label || 'empty'}_${textures.a?.label || 'empty'}`;
         const {resourceManager, gpuDevice} = this
         const {globalBindGroupLayout, mappingBuffer} = manager.getOrCreateResources(computeShaderCode);
@@ -233,7 +257,7 @@ class PackedTexture extends RedGPUObject {
     }
 
     async #createPackedTexture(
-        textures: { r?: GPUTexture | null; g?: GPUTexture | null; b?: GPUTexture | null; a?: GPUTexture | null },
+        textures: PackedChannelTextures,
         width: number,
         height: number,
         label: string | undefined,

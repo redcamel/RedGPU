@@ -10,7 +10,7 @@ import DataTexture, {DataTextureOptions} from "./DataTexture";
 import DirectCubeTexture from "./DirectCubeTexture";
 import DirectTexture from "./DirectTexture";
 import HDRTexture, {HDRSrcInfo, HDRTextureOptions} from "./hdr/HDRTexture";
-import PackedTexture, {ComponentMapping} from "./packedTexture/PackedTexture";
+import PackedTexture, {ComponentMapping, PackedChannelTextures} from "./packedTexture/PackedTexture";
 import DownSampleCubeMapGenerator from "./core/downSampleCubeMapGenerator/DownSampleCubeMapGenerator";
 import MipmapGenerator from "./core/mipmapGenerator/MipmapGenerator";
 import TextureArray, {TextureArrayOptions} from "./TextureArray";
@@ -35,6 +35,7 @@ export {
     HDRTextureOptions,
     PackedTexture,
     ComponentMapping,
+    PackedChannelTextures,
     DirectTexture,
     DirectCubeTexture,
     DownSampleCubeMapGenerator,
