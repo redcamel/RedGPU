@@ -416,7 +416,7 @@ class PickingManager extends RedGPUObject {
         return table;
     }
 
-    #createPickingEvent(uint32Color: number, mouseX: number, mouseY: number, tMesh: Mesh | InstancingMesh | undefined, time: number, eventType: string, nativeEvent: MouseEvent | null) {
+    #createPickingEvent(uint32Color: number, mouseX: number, mouseY: number, tMesh: Mesh | InstancingMesh, time: number, eventType: string, nativeEvent: MouseEvent) {
         const isView2D = this.#view.rawCamera instanceof Camera2D;
         let raycaster: Raycaster2D | Raycaster3D;
         if (isView2D) {
@@ -426,12 +426,8 @@ class PickingManager extends RedGPUObject {
             this.#raycaster3D.setFromCamera(mouseX, mouseY, this.#view);
             raycaster = this.#raycaster3D;
         }
-        let hit;
-        if (tMesh) {
-            const intersects = raycaster.intersectObject(tMesh);
-            hit = intersects[0];
-        }
-        const pickingEvent = new PickingEvent(uint32Color, mouseX, mouseY, tMesh as Mesh, time, eventType, nativeEvent as MouseEvent, hit);
+        const hit = raycaster.intersectObject(tMesh)[0];
+        const pickingEvent = new PickingEvent(uint32Color, mouseX, mouseY, tMesh, time, eventType, nativeEvent, hit);
         if (!pickingEvent.ray) {
             pickingEvent.ray = raycaster.ray.clone();
         }
@@ -441,10 +437,9 @@ class PickingManager extends RedGPUObject {
     #processClickEvent = (uint32Color: number, mouseX: number, mouseY: number, time: number, pickingTable: Map<number, Mesh | InstancingMesh>, clickEvent: MouseEvent | null) => {
         const rawMesh = pickingTable.get(uint32Color);
         const tMesh = rawMesh?.parent ? rawMesh : undefined;
-        const eventType = clickEvent?.type;
-        if (tMesh && eventType === PICKING_EVENT_TYPE.CLICK) {
-            const pickingEvent = this.#createPickingEvent(uint32Color, mouseX, mouseY, tMesh, time, eventType, clickEvent);
-            this.#fireEvent(eventType, pickingEvent);
+        if (tMesh && clickEvent && clickEvent.type === PICKING_EVENT_TYPE.CLICK) {
+            const pickingEvent = this.#createPickingEvent(uint32Color, mouseX, mouseY, tMesh, time, clickEvent.type, clickEvent);
+            this.#fireEvent(clickEvent.type, pickingEvent);
         }
     }
     #processEvent = (uint32Color: number, mouseX: number, mouseY: number, time: number, pickingTable: Map<number, Mesh | InstancingMesh>, mouseEvent: MouseEvent | null) => {
@@ -456,8 +451,8 @@ class PickingManager extends RedGPUObject {
             }
             return;
         }
-        const eventType = mouseEvent?.type;
-        if (eventType) {
+        if (mouseEvent && mouseEvent.type) {
+            const eventType = mouseEvent.type;
             const pickingEvent = this.#createPickingEvent(uint32Color, mouseX, mouseY, tMesh, time, eventType, mouseEvent);
             if (this.#prevPickingEvent) {
                 pickingEvent.movementX = mouseX - this.#prevPickingEvent.mouseX;
