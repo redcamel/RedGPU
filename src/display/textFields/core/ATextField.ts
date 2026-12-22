@@ -412,15 +412,14 @@ class ATextField extends Mesh {
         const tStyle: any = svgDom.style;
         const tStyle2: any = this.#htmlElement.style;
         const internalKey = `_${key}`;
-        const self = this as Record<string, any>;
-        self[internalKey] = baseValue;
+        Reflect.set(this, internalKey, baseValue);
         Object.defineProperty(this, key, {
             get: () => {
-                return self[internalKey];
+                return Reflect.get(this, internalKey);
             },
             set: (value: number | string) => {
-                const oldValue = self[internalKey];
-                self[internalKey] = value;
+                const oldValue = Reflect.get(this, internalKey);
+                Reflect.set(this, internalKey, value);
                 const processedValue = (isValidNumber(value) && isPixelNeeded(key))
                     ? `${value}px`
                     : value;
@@ -433,7 +432,7 @@ class ATextField extends Mesh {
             },
             configurable: true
         });
-        self[key] = baseValue;
+        Reflect.set(this, key, baseValue);
     };
 
     #setHtmlElement(): HTMLDivElement {

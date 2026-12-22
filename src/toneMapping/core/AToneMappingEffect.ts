@@ -191,9 +191,8 @@ abstract class AToneMappingEffect extends RedGPUObject {
 
             const {members} = this.#uniformsInfo;
             if (members) {
-                const self = this as Record<string, any>;
                 for (const k in members) {
-                    this.#uniformBuffer.writeOnlyBuffer(members[k], self[k]);
+                    this.#uniformBuffer.writeOnlyBuffer(members[k], Reflect.get(this, k));
                 }
             }
         }

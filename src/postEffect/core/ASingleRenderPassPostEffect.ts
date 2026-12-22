@@ -232,9 +232,8 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
         {
             const {members} = this.#uniformsInfo || {}
             if (members && this.#uniformBuffer) {
-                const self = this as Record<string, any>;
                 for (const k in members) {
-                    const property = self[k];
+                    const property = Reflect.get(this, k);
                     if (property === undefined) continue;
                     if (property instanceof ColorRGBA) {
                         this.#uniformBuffer.writeOnlyBuffer(members[k], property.rgbaNormalLinear);

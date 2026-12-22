@@ -128,7 +128,7 @@ const parseMaterialTexture = (
             existing.materialList.push(tMaterial);
             existing.samplerList.push(new Sampler(redGPUContext, option));
         }
-        (tMaterial as Record<string, any>)[`${targetTextureKey}_texCoord_index`] = textureInfo.texCoord || 0;
+        Reflect.set(tMaterial, `${targetTextureKey}_texCoord_index`, textureInfo.texCoord || 0);
         if (textureInfo.extensions) {
             const {extensions} = textureInfo
             const {KHR_texture_transform} = extensions

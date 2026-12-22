@@ -339,11 +339,10 @@ abstract class ABaseMaterial extends ResourceBase {
             this.#FRAGMENT_SHADER_MODULE_NAME,
             {code: this.#SHADER_INFO.defaultSource}
         )
-        const self = this as Record<string, any>;
-        if (self.isPBRMaterial) {
+        if (Reflect.get(this, 'isPBRMaterial')) {
             const slot = redGPUContext.globalFragmentSSBO_PBR.allocateSlot();
             this.#globalFragmentSlotIndex = slot.index;
-        } else if (self.isBuiltInMaterial) {
+        } else if (Reflect.get(this, 'isBuiltInMaterial')) {
             const slot = redGPUContext.globalFragmentSSBO_BuiltIn.allocateSlot();
             this.#globalFragmentSlotIndex = slot.index;
         }
@@ -382,20 +381,21 @@ abstract class ABaseMaterial extends ResourceBase {
         const {gpuDevice, resourceManager} = this.redGPUContext
         this.#checkVariant()
         const entries: GPUBindGroupEntry[] = []
-        const self = this as Record<string, any>
+        const target: object = this
         for (const k in this.#TEXTURE_STRUCT) {
             const info = this.#TEXTURE_STRUCT[k]
             const {binding, name, group, type} = info
             const {name: textureType} = type
+            const texture = Reflect.get(target, name)
 
             let resource
-            if (textureType === 'texture_cube') resource = resourceManager.getGPUResourceCubeTextureView(self[name])
+            if (textureType === 'texture_cube') resource = resourceManager.getGPUResourceCubeTextureView(texture)
             else if (textureType === 'texture_2d_array') {
-                resource = resourceManager.getGPUResourceBitmapTextureView(self[name], {dimension: '2d-array'})
-            } else if (self[name] instanceof PackedTexture) {
-                resource = resourceManager.getGPUResourceBitmapTextureView(self[name])
+                resource = resourceManager.getGPUResourceBitmapTextureView(texture, {dimension: '2d-array'})
+            } else if (texture instanceof PackedTexture) {
+                resource = resourceManager.getGPUResourceBitmapTextureView(texture)
             } else {
-                resource = resourceManager.getGPUResourceBitmapTextureView(self[name]) || this.#emptyBitmapGPUTextureView;
+                resource = resourceManager.getGPUResourceBitmapTextureView(texture) || this.#emptyBitmapGPUTextureView;
             }
             if (group === 2 && resource) {
                 entries.push(
@@ -413,7 +413,7 @@ abstract class ABaseMaterial extends ResourceBase {
                 entries.push(
                     {
                         binding: binding,
-                        resource: this.getGPUResourceSampler(self[name]),
+                        resource: this.getGPUResourceSampler(Reflect.get(this, name)),
                     }
                 )
             }
@@ -452,7 +452,7 @@ abstract class ABaseMaterial extends ResourceBase {
      * [EN] Configured GPUFragmentState object
      */
     getFragmentRenderState(entryPoint: string = 'main'): GPUFragmentState {
-        const gBufferNormalWriteMask = ((this.#transparent || (this as Record<string, any>).alphaBlend === 2) && !this.use2PathRender) ? 0 : this.writeMaskState;
+        const gBufferNormalWriteMask = ((this.#transparent || Reflect.get(this, 'alphaBlend') === 2) && !this.use2PathRender) ? 0 : this.writeMaskState;
         return {
             module: this.gpuRenderInfo.fragmentShaderModule,
             entryPoint,
@@ -486,19 +486,18 @@ abstract class ABaseMaterial extends ResourceBase {
     _updateBaseProperty() {
         if (this.redGPUContext.destroyed) return;
         const {resourceManager} = this
-        const self = this as Record<string, any>
-        const uniformInfo = self.isPBRMaterial ? resourceManager.GLOBAL_FRAGMENT_STRUCT_PBR : self.isBuiltInMaterial ? resourceManager.GLOBAL_FRAGMENT_STRUCT_BUILT_IN : this.gpuRenderInfo?.fragmentUniformInfo
+        const uniformInfo = Reflect.get(this, 'isPBRMaterial') ? resourceManager.GLOBAL_FRAGMENT_STRUCT_PBR : Reflect.get(this, 'isBuiltInMaterial') ? resourceManager.GLOBAL_FRAGMENT_STRUCT_BUILT_IN : this.gpuRenderInfo?.fragmentUniformInfo
         const members = uniformInfo?.members
         if (members) {
             for (const k in members) {
                 if (!(k in this)) continue;
-                const property = self[k]
+                const property = Reflect.get(this, k)
                 if (property instanceof ColorRGBA) {
                     updateTargetUniform(this, k, property.rgbaNormalLinear);
                 } else if (property instanceof ColorRGB) {
                     updateTargetUniform(this, k, property.rgbNormalLinear);
                 } else {
-                    if (!pattern.test(k)) self[k] = property
+                    if (!pattern.test(k)) Reflect.set(this, k, property)
                 }
             }
         }
@@ -507,13 +506,13 @@ abstract class ABaseMaterial extends ResourceBase {
         if (localMembers) {
             for (const k in localMembers) {
                 if (!(k in this)) continue;
-                const property = self[k];
+                const property = Reflect.get(this, k);
                 if (property instanceof ColorRGBA) {
                     updateTargetUniform(this, k, property.rgbaNormalLinear);
                 } else if (property instanceof ColorRGB) {
                     updateTargetUniform(this, k, property.rgbNormalLinear);
                 } else {
-                    if (!pattern.test(k)) self[k] = property;
+                    if (!pattern.test(k)) Reflect.set(this, k, property);
                 }
             }
         }
@@ -540,10 +539,9 @@ abstract class ABaseMaterial extends ResourceBase {
      */
     destroy() {
         if (this.#globalFragmentSlotIndex !== -1) {
-            const self = this as Record<string, any>;
-            if (self.isPBRMaterial) {
+            if (Reflect.get(this, 'isPBRMaterial')) {
                 this.redGPUContext.globalFragmentSSBO_PBR.freeSlot(this.#globalFragmentSlotIndex);
-            } else if (self.isBuiltInMaterial) {
+            } else if (Reflect.get(this, 'isBuiltInMaterial')) {
                 this.redGPUContext.globalFragmentSSBO_BuiltIn.freeSlot(this.#globalFragmentSlotIndex);
             }
             this.#globalFragmentSlotIndex = -1;
@@ -595,9 +593,8 @@ abstract class ABaseMaterial extends ResourceBase {
     #findMatchingVariantKey(): string {
         const {fragmentShaderVariantConditionalBlocks} = this.gpuRenderInfo;
         const activeFeatures = new Set<string>();
-        const self = this as Record<string, any>;
         for (const uniformName of fragmentShaderVariantConditionalBlocks) {
-            if (self[uniformName]) {
+            if (Reflect.get(this, uniformName)) {
                 activeFeatures.add(uniformName);
             }
         }

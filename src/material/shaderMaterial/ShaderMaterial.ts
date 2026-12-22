@@ -209,10 +209,10 @@ class ShaderMaterial extends ABitmapBaseMaterial {
      */
     setTexture(name: string, texture: ShaderTextureSource): void {
         if (this.redGPUContext?.destroyed || !this.gpuRenderInfo) return;
-        const self = this as Record<string, any>;
-        const prevTexture = self[name];
+        const target: object = this;
+        const prevTexture = Reflect.get(target, name);
         if (prevTexture === texture) return;
-        self[name] = texture;
+        Reflect.set(target, name, texture);
         this.updateTexture(prevTexture, texture);
     }
 
@@ -221,7 +221,8 @@ class ShaderMaterial extends ABitmapBaseMaterial {
      * [EN] Returns the texture bound to a custom texture slot.
      */
     getTexture(name: string): ShaderTextureSource {
-        return (this as Record<string, any>)[name] ?? null;
+        const target: object = this;
+        return Reflect.get(target, name) ?? null;
     }
 
     /**
@@ -237,10 +238,10 @@ class ShaderMaterial extends ABitmapBaseMaterial {
      */
     setSampler(name: string, sampler: Sampler | null): void {
         if (this.redGPUContext?.destroyed || !this.gpuRenderInfo) return;
-        const self = this as Record<string, any>;
-        const prevSampler = self[name];
+        const target: object = this;
+        const prevSampler = Reflect.get(target, name);
         if (prevSampler === sampler) return;
-        self[name] = sampler;
+        Reflect.set(target, name, sampler);
         this.updateSampler(prevSampler, sampler);
     }
 
@@ -249,7 +250,8 @@ class ShaderMaterial extends ABitmapBaseMaterial {
      * [EN] Returns the sampler bound to a custom sampler slot.
      */
     getSampler(name: string): Sampler | null {
-        return (this as Record<string, any>)[name] ?? null;
+        const target: object = this;
+        return Reflect.get(target, name) ?? null;
     }
 
     /**
@@ -286,10 +288,9 @@ class ShaderMaterial extends ABitmapBaseMaterial {
             let variantKey = 'none';
             if (fragmentShaderVariantConditionalBlocks?.length) {
                 const activeFeatures: string[] = [];
-                const self = this as Record<string, any>;
                 for (let i = 0; i < fragmentShaderVariantConditionalBlocks.length; i++) {
                     const uniformName = fragmentShaderVariantConditionalBlocks[i];
-                    if (self[uniformName]) activeFeatures.push(uniformName);
+                    if (Reflect.get(this, uniformName)) activeFeatures.push(uniformName);
                 }
                 if (activeFeatures.length > 0) {
                     variantKey = activeFeatures.sort().join('+');

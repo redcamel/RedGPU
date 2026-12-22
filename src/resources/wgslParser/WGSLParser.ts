@@ -87,7 +87,7 @@ export interface PreprocessedWGSLResult {
 }
 
 const createUniformMember = (curr: any, start: number, typeName: string) => {
-    const UniformTypeInfo = (WGSLUniformTypes as Record<string, any>)[typeName];
+    const UniformTypeInfo = Reflect.get(WGSLUniformTypes, typeName);
     return {
         uniformOffset: curr.offset + start,
         uniformOffsetForData: curr.offset,

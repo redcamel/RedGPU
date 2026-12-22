@@ -33,9 +33,7 @@ const updateMeshDirtyPipeline = (
     mesh.dirtyTransform = true
     if (material.dirtyPipeline) material._updateFragmentState()
     const vertexShader = createMeshVertexShaderModule(mesh)
-    const customLayout = 'customVertexBindGroupLayout' in mesh
-        ? (mesh as Mesh & { customVertexBindGroupLayout?: GPUBindGroupLayout }).customVertexBindGroupLayout
-        : undefined
+    const customLayout: GPUBindGroupLayout | undefined = Reflect.get(mesh, 'customVertexBindGroupLayout')
     const vertexBindGroupLayout: GPUBindGroupLayout = customLayout || resourceManager.getGPUBindGroupLayout(
         gpuRenderInfo.vertexStructInfo.uniforms.vertexUniforms ? ResourceManager.PRESET_VERTEX_GPUBindGroupLayout :
             mesh.animationInfo.skinInfo ? ResourceManager.PRESET_GLOBAL_VERTEX_GPUBindGroupLayout_SKIN : ResourceManager.PRESET_GLOBAL_VERTEX_GPUBindGroupLayout
@@ -51,9 +49,10 @@ const updateMeshDirtyPipeline = (
 
     if (vertexUniformInfo) {
         const {members} = vertexUniformInfo
-        const meshRecord = mesh as Record<string, any>
         for (const k in members) {
-            if (k !== 'pickingId' && k !== 'pixelSize' && k !== 'renderRatioX' && k !== 'renderRatioY' && k in mesh) meshRecord[k] = meshRecord[k]
+            if (k !== 'pickingId' && k !== 'pixelSize' && k !== 'renderRatioX' && k !== 'renderRatioY' && k in mesh) {
+                Reflect.set(mesh, k, Reflect.get(mesh, k))
+            }
         }
     }
 

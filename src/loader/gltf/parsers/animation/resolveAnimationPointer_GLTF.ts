@@ -327,7 +327,7 @@ export const createPointerTargetBinding = (
         if (!(useKey in materials[0]) || !(targetKey in materials[0])) return null;
         const count = materials.length;
         for (let i = 0; i < count; i++) {
-            (materials[i] as any)[useKey] = true;
+            Reflect.set(materials[i], useKey, true);
         }
 
         if (descriptor.transformProp === 'rotation') {

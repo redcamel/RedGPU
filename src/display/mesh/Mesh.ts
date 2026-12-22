@@ -2106,9 +2106,8 @@ class Mesh extends MeshBase {
         const {vertexShaderVariantConditionalBlocks} = this.gpuRenderInfo;
         if (!vertexShaderVariantConditionalBlocks) return 'none';
         const activeFeatures = new Set<string>();
-        const self = this as Record<string, any>;
         for (const uniformName of vertexShaderVariantConditionalBlocks) {
-            if (self[uniformName]) {
+            if (Reflect.get(this, uniformName)) {
                 activeFeatures.add(uniformName);
             }
         }

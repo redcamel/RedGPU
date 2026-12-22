@@ -140,7 +140,7 @@ abstract class ResourceBase extends RedGPUObject {
         }
         const {resourceManager} = this;
         if (resourceManager) {
-            const targetResourceManagedState = (resourceManager as Record<string, any>)[this.#resourceManagerKey];
+            const targetResourceManagedState = Reflect.get(resourceManager, this.#resourceManagerKey);
             if (!targetResourceManagedState) {
                 consoleAndThrowError('need managedStateKey', this.#resourceManagerKey);
             }
