@@ -169,8 +169,8 @@ abstract class ALandscapeAtlasGenerator extends RedGPUObject {
      * [KO] WGSL 컴퓨트 셰이더 소스 코드
      * [EN] WGSL compute shader source code
      * @param layoutEntries -
-     * [KO] 바인드 그룹 레이아웃 엔트리 배열 (`Array<GPUBindGroupLayoutEntry>`)
-     * [EN] Array of bind group layout entries (`Array<GPUBindGroupLayoutEntry>`)
+     * [KO] 바인드 그룹 레이아웃 엔트리 이터러블 (`Iterable<GPUBindGroupLayoutEntry>`)
+     * [EN] Iterable of bind group layout entries (`Iterable<GPUBindGroupLayoutEntry>`)
      * @param defaultUniformByteLength -
      * [KO] 초기 유니폼 버퍼 슬롯의 기본 바이트 크기 (기본값: `16`)
      * [EN] Default byte length for initial uniform buffer slots (default: `16`)
@@ -178,7 +178,7 @@ abstract class ALandscapeAtlasGenerator extends RedGPUObject {
     initBaseComputePipeline(
         shaderModuleKey: string,
         shaderCode: string,
-        layoutEntries: GPUBindGroupLayoutEntry[],
+        layoutEntries: Iterable<GPUBindGroupLayoutEntry>,
         defaultUniformByteLength: number = 16
     ): void {
         const {gpuDevice, resourceManager} = this;

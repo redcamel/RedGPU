@@ -249,7 +249,7 @@ class LandscapeVHTGenerator extends ALandscapeAtlasGenerator {
         this.initBaseComputePipeline(
             'Landscape_VHT_Bake_ShaderModule',
             vhtShaderCode,
-            descriptor.entries as GPUBindGroupLayoutEntry[],
+            descriptor.entries,
             uniformByteLength
         );
         return uniformArray;
