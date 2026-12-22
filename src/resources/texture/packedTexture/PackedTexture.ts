@@ -75,8 +75,8 @@ class PackedTexture extends RedGPUObject {
      * [KO] GPUTexture 인스턴스
      * [EN] GPUTexture instance
      */
-    get gpuTexture(): GPUTexture {
-        return this.#gpuTexture as GPUTexture;
+    get gpuTexture(): GPUTexture | null {
+        return this.#gpuTexture;
     }
 
     /**
@@ -114,7 +114,7 @@ class PackedTexture extends RedGPUObject {
      * [EN] External command encoder (optional; if omitted, an internal encoder is created and submitted immediately)
      */
     async packing(
-        textures: { r?: GPUTexture; g?: GPUTexture; b?: GPUTexture; a?: GPUTexture },
+        textures: { r?: GPUTexture | null; g?: GPUTexture | null; b?: GPUTexture | null; a?: GPUTexture | null },
         width: number,
         height: number,
         label?: string,
@@ -168,10 +168,10 @@ class PackedTexture extends RedGPUObject {
     }
 
     #updateBindGroup(textures: {
-        r?: GPUTexture;
-        g?: GPUTexture;
-        b?: GPUTexture;
-        a?: GPUTexture
+        r?: GPUTexture | null;
+        g?: GPUTexture | null;
+        b?: GPUTexture | null;
+        a?: GPUTexture | null
     }, manager: PackedTextureManager) {
         const textureKey = `${textures.r?.label || 'empty'}_${textures.g?.label || 'empty'}_${textures.b?.label || 'empty'}_${textures.a?.label || 'empty'}`;
         const {resourceManager, gpuDevice} = this
@@ -232,7 +232,7 @@ class PackedTexture extends RedGPUObject {
     }
 
     async #createPackedTexture(
-        textures: { r?: GPUTexture; g?: GPUTexture; b?: GPUTexture; a?: GPUTexture },
+        textures: { r?: GPUTexture | null; g?: GPUTexture | null; b?: GPUTexture | null; a?: GPUTexture | null },
         width: number,
         height: number,
         label: string | undefined,

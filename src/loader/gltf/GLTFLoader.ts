@@ -133,8 +133,8 @@ class GLTFLoader extends RedGPUObject {
      * [KO] 파싱된 결과가 포함된 루트 메쉬 컨테이너
      * [EN] Root mesh container containing the parsed result
      */
-    get resultMesh(): Mesh {
-        return this.#resultMesh as Mesh;
+    get resultMesh(): Mesh | null {
+        return this.#resultMesh;
     }
     /**
      * [KO] GLTF 파싱 옵션

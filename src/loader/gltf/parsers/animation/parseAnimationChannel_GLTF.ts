@@ -81,13 +81,14 @@ const parseAnimationChannel_GLTF = (
             else if (outputAccessor?.type === 'VEC3') componentCount = 3;
             else if (outputAccessor?.type === 'VEC4') componentCount = 4;
             const binding = createPointerTargetBinding(gltfLoader, gltfData, descriptor, componentCount, parseContext);
-            if (!binding) return;
+            const resultMesh = gltfLoader.resultMesh;
+            if (!binding || !resultMesh) return;
             aniTrack = new AniTrack_GLTF(
                 'pointer',
                 getOrCreateAnimationData(gltfLoader, gltfData, tSampler.input, animationDataCache),
                 getOrCreateAnimationData(gltfLoader, gltfData, tSampler.output, animationDataCache),
                 tSampler.interpolation ?? 'LINEAR',
-                gltfLoader.resultMesh,
+                resultMesh,
                 targetMeshes,
                 binding
             );

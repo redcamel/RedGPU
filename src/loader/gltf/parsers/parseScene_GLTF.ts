@@ -23,7 +23,8 @@ const parseScene_GLTF = (gltfLoader: GLTFLoader, gltfData: GLTF, parseContext: G
     const SCENE_INDEX = gltfData.scene ?? 0;
     const {scenes: SCENES, skins} = gltfData;
     const nodesInScene = SCENES?.[SCENE_INDEX]?.nodes;
-    if (!nodesInScene) return;
+    const resultMesh = gltfLoader.resultMesh;
+    if (!nodesInScene || !resultMesh) return;
     // Pass 1: create full node/mesh hierarchy and collect pending skins
     for (let i = 0, len = nodesInScene.length; i < len; i++) {
         const nodeGlTfId: GlTfId = nodesInScene[i];
@@ -31,7 +32,7 @@ const parseScene_GLTF = (gltfLoader: GLTFLoader, gltfData: GLTF, parseContext: G
             gltfLoader,
             gltfData,
             nodeGlTfId,
-            gltfLoader.resultMesh,
+            resultMesh,
             parseContext
         );
     }

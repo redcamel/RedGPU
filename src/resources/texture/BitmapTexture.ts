@@ -206,8 +206,8 @@ class BitmapTexture extends ManagementResourceBase {
      * [KO] `GPUTexture` 인스턴스
      * [EN] `GPUTexture` instance
      */
-    get gpuTexture(): GPUTexture {
-        return this.#gpuTexture as GPUTexture;
+    get gpuTexture(): GPUTexture | null {
+        return this.#gpuTexture;
     }
 
     /**

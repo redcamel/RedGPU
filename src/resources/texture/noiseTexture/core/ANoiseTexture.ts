@@ -217,8 +217,8 @@ abstract class ANoiseTexture extends ManagementResourceBase {
      * [KO] GPUTexture 객체를 반환합니다.
      * [EN] Returns the GPUTexture object.
      */
-    get gpuTexture(): GPUTexture {
-        return this.#gpuTexture as GPUTexture;
+    get gpuTexture(): GPUTexture | null {
+        return this.#gpuTexture;
     }
 
     /**
