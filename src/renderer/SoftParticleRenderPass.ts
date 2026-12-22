@@ -2,6 +2,7 @@ import {COMMAND_ENCODER_TYPE} from "../commandEncoderManager/COMMAND_ENCODER_TYP
 import View3D from "../display/view/View3D";
 import GPU_LOAD_OP from "../gpuConst/GPU_LOAD_OP";
 import GPU_STORE_OP from "../gpuConst/GPU_STORE_OP";
+import type {FinalRenderPassDescriptor} from "./finalRender/FinalRender";
 import updateViewportAndScissor from "./helperFunc/updateViewportAndScissor";
 
 /**
@@ -37,7 +38,7 @@ class SoftParticleRenderPass {
      */
     render(
         view: View3D,
-        renderPassDescriptor: GPURenderPassDescriptor,
+        renderPassDescriptor: FinalRenderPassDescriptor,
         depthStencilAttachment: GPURenderPassDepthStencilAttachment
     ): void {
         const {redGPUContext, renderViewStateData} = view;
@@ -50,7 +51,7 @@ class SoftParticleRenderPass {
         this.#activeView = view;
         commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.MAIN, this.#copyExecutor);
 
-        const srcAttachments = renderPassDescriptor.colorAttachments as GPURenderPassColorAttachment[];
+        const srcAttachments = renderPassDescriptor.colorAttachments;
         const dstAttachments = this.#colorAttachments;
         const count = srcAttachments.length;
         dstAttachments.length = count;

@@ -64,6 +64,19 @@ export interface FinalRenderPassColorAttachment extends GPURenderPassColorAttach
 }
 
 /**
+ * [KO] 최종 렌더 패스 및 뷰 렌더링에서 사용되는 렌더 패스 디스크립터 확장 인터페이스입니다.
+ * [EN] Extended render pass descriptor interface used in view rendering and the final render pass.
+ * @category Renderer
+ */
+export interface FinalRenderPassDescriptor extends GPURenderPassDescriptor {
+    /**
+     * [KO] 컬러 어태치먼트 배열
+     * [EN] Array of color attachments
+     */
+    colorAttachments: FinalRenderPassColorAttachment[];
+}
+
+/**
  * [KO] 개별 뷰(`View3D`)의 렌더링 결과 텍스처들을 최종 캔버스 화면에 합성하여 출력하는 클래스입니다.
  * [EN] Class that composites and outputs rendering result textures of individual views (`View3D`) onto the final canvas screen.
  *
@@ -94,14 +107,14 @@ class FinalRender {
     #colorAttachment: GPURenderPassColorAttachment | null = null
     #renderPassDescriptor: GPURenderPassDescriptor | null = null
     #currentRedGPUContext: RedGPUContext | null = null
-    #currentRenderPassDescriptorList: (GPURenderPassDescriptor | null)[] | null = null
+    #currentRenderPassDescriptorList: (FinalRenderPassDescriptor | null)[] | null = null
     #currentTargetViewList: View3D[] | null = null
     #currentCanvasW: number = 0
     #currentCanvasH: number = 0
     #currentDirtyMSAA: boolean = false
     #currentTargetFormat: GPUTextureFormat = 'bgra8unorm'
     #currentOffscreenView: View3D | null = null
-    #currentOffscreenRenderPassDesc: GPURenderPassDescriptor | null = null
+    #currentOffscreenRenderPassDesc: FinalRenderPassDescriptor | null = null
     #currentRangeStart: number = 0
     #currentRangeEnd: number = 0
     #direct2DClearColor: GPUColorDict = {r: 0, g: 0, b: 0, a: 0}
@@ -172,7 +185,7 @@ class FinalRender {
      */
     render(
         redGPUContext: RedGPUContext,
-        viewList_renderPassDescriptorList: (GPURenderPassDescriptor | null)[],
+        viewList_renderPassDescriptorList: (FinalRenderPassDescriptor | null)[],
         targetViewList?: View3D[]
     ): void {
         const {sizeManager, antialiasingManager, commandEncoderManager} = redGPUContext
@@ -276,7 +289,7 @@ class FinalRender {
     renderToTarget(
         redGPUContext: RedGPUContext,
         view: View3D,
-        renderPassDescriptor: GPURenderPassDescriptor,
+        renderPassDescriptor: FinalRenderPassDescriptor,
         renderTarget: RenderTargetTexture
     ): void {
         if (!renderTarget || renderTarget.destroyed || !renderTarget.renderAttachmentView) return;
@@ -406,7 +419,7 @@ class FinalRender {
             this.#pipelines.clear();
         }
 
-        const attachment = (renderPassDesc.colorAttachments as FinalRenderPassColorAttachment[])[0];
+        const attachment = renderPassDesc.colorAttachments[0];
         const gpuTextureView = (attachment?.postEffectView || attachment?.pickingView || attachment?.resolveTarget || attachment?.view) as GPUTextureView;
         if (!gpuTextureView) return;
         const hasPostEffectView = Boolean(attachment?.postEffectView) && !attachment?.pickingView;
@@ -464,7 +477,7 @@ class FinalRender {
     #renderViewList(
         redGPUContext: RedGPUContext,
         finalRenderPassEnc: GPURenderPassEncoder,
-        viewList_renderPassDescriptorList: (GPURenderPassDescriptor | null)[],
+        viewList_renderPassDescriptorList: (FinalRenderPassDescriptor | null)[],
         viewList: View3D[],
         canvasW: number,
         canvasH: number,
@@ -479,7 +492,7 @@ class FinalRender {
         for (let index = rangeStart; index < rangeEnd; index++) {
             const renderPassDesc = viewList_renderPassDescriptorList[index]
             if (!renderPassDesc) continue
-            const attachment = (renderPassDesc.colorAttachments as FinalRenderPassColorAttachment[])[0]
+            const attachment = renderPassDesc.colorAttachments[0]
             const gpuTextureView = (attachment?.postEffectView || attachment?.pickingView || attachment?.resolveTarget || attachment?.view) as GPUTextureView
             const hasPostEffectView = Boolean(attachment?.postEffectView) && !attachment?.pickingView
             const targetView = viewList[index]

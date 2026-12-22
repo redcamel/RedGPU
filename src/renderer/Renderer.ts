@@ -3,7 +3,7 @@ import View3D from "../display/view/View3D";
 import GPU_LOAD_OP from "../gpuConst/GPU_LOAD_OP";
 import GPU_STORE_OP from "../gpuConst/GPU_STORE_OP";
 import GltfAnimationLooperManager from "../loader/gltf/animationLooper/GltfAnimationLooperManager";
-import FinalRender, {FinalRenderPassColorAttachment} from "./finalRender/FinalRender";
+import FinalRender, {FinalRenderPassDescriptor} from "./finalRender/FinalRender";
 import DebuggerRenderer from "./debuggerRenderer/DebuggerRenderer";
 import {COMMAND_ENCODER_TYPE} from "../commandEncoderManager/COMMAND_ENCODER_TYPE";
 import sortTransparentObjects from "../math/sortTransparentObjects";
@@ -40,7 +40,7 @@ class Renderer {
     #softParticleRenderPass: SoftParticleRenderPass | null = new SoftParticleRenderPass()
     #HD_render: ((time: number) => void) | null = null
     #screenViews: View3D[] = []
-    #screenRenderPassDescriptors: (GPURenderPassDescriptor | null)[] = []
+    #screenRenderPassDescriptors: (FinalRenderPassDescriptor | null)[] = []
     #pass2DescriptorCache: WeakMap<View3D, {
         viewName: string;
         descriptor: GPURenderPassDescriptor;
@@ -226,7 +226,7 @@ class Renderer {
      * [EN] Generated render pass descriptor
      */
     renderView(view: View3D): {
-        renderPassDescriptor: GPURenderPassDescriptor | null
+        renderPassDescriptor: FinalRenderPassDescriptor | null
     } {
         const {
             redGPUContext,
@@ -246,7 +246,7 @@ class Renderer {
             globalFragmentSSBO_BuiltIn,
             globalFragmentSSBO_PBR
         } = redGPUContext
-        let renderPassDescriptor: GPURenderPassDescriptor | null = null
+        let renderPassDescriptor: FinalRenderPassDescriptor | null = null
 
         if (pixelRectObject.width && pixelRectObject.height) {
             const {scene} = view
@@ -353,7 +353,7 @@ class Renderer {
         if (!renderViewStateData.isDirect2DOverlay && renderPassDescriptor) {
             const postEffectView = view.postEffectManager.render().textureView;
             this.#debuggerRenderer?.render(view, postEffectView);
-            ((renderPassDescriptor.colorAttachments as FinalRenderPassColorAttachment[])[0]).postEffectView = postEffectView;
+            renderPassDescriptor.colorAttachments[0].postEffectView = postEffectView;
         }
 
         if (this.#gltfAnimationLooperManager) {
@@ -408,7 +408,7 @@ class Renderer {
         redGPUContext.drawBufferManager.flushAllCommands(renderViewStateData);
     }
 
-    #renderPassViewBasicLayer(view: View3D, renderPassDescriptor: GPURenderPassDescriptor) {
+    #renderPassViewBasicLayer(view: View3D, renderPassDescriptor: FinalRenderPassDescriptor) {
         const {renderViewStateData, skybox, skyAtmosphere, redGPUContext, scene} = view
         redGPUContext.commandEncoderManager.addMainRenderPass(renderPassDescriptor, (viewRenderPassEncoder) => {
             updateViewportAndScissor(view, viewRenderPassEncoder, 'DEFAULT')
@@ -449,7 +449,7 @@ class Renderer {
         });
     }
 
-    #renderPassView2PathLayer(view: View3D, renderPassDescriptor: GPURenderPassDescriptor, depthStencilAttachment: GPURenderPassDepthStencilAttachment) {
+    #renderPassView2PathLayer(view: View3D, renderPassDescriptor: FinalRenderPassDescriptor, depthStencilAttachment: GPURenderPassDepthStencilAttachment) {
         const {redGPUContext, renderViewStateData} = view
         const {antialiasingManager, commandEncoderManager} = redGPUContext
         const {useMSAA} = antialiasingManager
@@ -506,7 +506,7 @@ class Renderer {
                 cache.descriptor.label = `${view.name} 2Path Render Pass`;
             }
 
-            const srcAttachments = renderPassDescriptor.colorAttachments as GPURenderPassColorAttachment[];
+            const srcAttachments = renderPassDescriptor.colorAttachments;
             const dstAttachments = cache.colorAttachments;
             const attachmentLen = srcAttachments.length;
             for (let i = 0; i < attachmentLen; i++) {
