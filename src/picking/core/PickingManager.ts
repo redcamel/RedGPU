@@ -16,6 +16,7 @@ import updateViewportAndScissor from "../../renderer/helperFunc/updateViewportAn
 import renderPickingLayer from "../../renderer/renderLayers/renderPickingLayer";
 import RedGPUObject from "../../base/RedGPUObject";
 import AView from "../../display/view/core/AView";
+import Camera2D from "../../camera/camera/Camera2D";
 
 /**
  * [KO] GPU 오프스크린 피킹 패스와 레이캐스팅을 결합하여 뷰 내 객체의 마우스 상호작용을 처리하는 매니저 클래스입니다.
@@ -417,7 +418,7 @@ class PickingManager extends RedGPUObject {
     }
 
     #createPickingEvent(uint32Color: number, mouseX: number, mouseY: number, tMesh: Mesh | InstancingMesh | undefined, time: number, eventType: string, nativeEvent: MouseEvent | null) {
-        const isView2D = Boolean((this.#view.rawCamera as { isCamera2D?: boolean })?.isCamera2D);
+        const isView2D = this.#view.rawCamera instanceof Camera2D;
         let raycaster: Raycaster2D | Raycaster3D;
         if (isView2D) {
             this.#raycaster2D.setFromCamera(mouseX, mouseY, this.#view as View2D);

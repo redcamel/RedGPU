@@ -125,8 +125,9 @@ class TAA extends ASingleComputePassPostEffect {
         const readIndex = this.#historyIndex;
         const writeIndex = 1 - this.#historyIndex;
 
-        const historyInfo = this.#historyResults[readIndex] as IPostEffectResult;
-        const targetOutputResult = this.#historyResults[writeIndex] as IPostEffectResult;
+        const historyInfo = this.#historyResults[readIndex];
+        const targetOutputResult = this.#historyResults[writeIndex];
+        if (!historyInfo || !targetOutputResult) return sourceTextureInfo;
 
         const result = this.executePass(view, width, height, targetOutputResult, sourceTextureInfo, historyInfo);
 

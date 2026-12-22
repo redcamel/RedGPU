@@ -434,11 +434,12 @@ class IsometricController extends AController {
         this.camera.setPosition(cameraX, cameraY, cameraZ);
         this.camera.lookAt(this.#currentX, 0, this.#currentZ);
 
-        const orthoCamera = this.camera as OrthographicCamera;
-        orthoCamera.left = -effectiveWidth / 2;
-        orthoCamera.right = effectiveWidth / 2;
-        orthoCamera.top = effectiveHeight / 2;
-        orthoCamera.bottom = -effectiveHeight / 2;
+        if (this.camera instanceof OrthographicCamera) {
+            this.camera.left = -effectiveWidth / 2;
+            this.camera.right = effectiveWidth / 2;
+            this.camera.top = effectiveHeight / 2;
+            this.camera.bottom = -effectiveHeight / 2;
+        }
     };
 
     #handleKeyboardInput(view: View3D, deltaTime: number): boolean {

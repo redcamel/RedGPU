@@ -1,4 +1,5 @@
 import RedGPUContext from "../../../context/RedGPUContext";
+import consoleAndThrowError from "../../../utils/consoleAndThrowError";
 import GPU_FILTER_MODE from "../../../gpuConst/GPU_FILTER_MODE";
 import GPU_MIPMAP_FILTER_MODE from "../../../gpuConst/GPU_MIPMAP_FILTER_MODE";
 import Sampler from "../../../resources/sampler/Sampler";
@@ -278,7 +279,10 @@ class ATextField extends Mesh {
 
     #createCanvasAndContext() {
         const textureCvs = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(100, 100) : document.createElement('canvas');
-        const textureCtx = textureCvs.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+        const textureCtx = textureCvs.getContext('2d');
+        if (!textureCtx) {
+            consoleAndThrowError('ATextField: Failed to create 2D canvas rendering context.');
+        }
         return {textureCvs, textureCtx};
     }
 

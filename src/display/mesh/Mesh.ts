@@ -1,5 +1,5 @@
 import {mat4} from "gl-matrix";
-import {OrthographicCamera} from "../../camera";
+import OrthographicCamera from "../../camera/camera/OrthographicCamera";
 import IsometricController from "../../camera/controller/IsometricController";
 import RedGPUContext from "../../context/RedGPUContext";
 import getPreferredSrgbFormat from "../../utils/texture/getPreferredSrgbFormat";
@@ -1282,11 +1282,10 @@ class Mesh extends MeshBase {
         }
         if (frustumPlanes && passFrustumCulling && !this.#ignoreFrustumCulling && aabb) {
             const {rawCamera} = view
-            if (view.camera instanceof IsometricController) {
+            if (view.camera instanceof IsometricController && rawCamera instanceof OrthographicCamera) {
                 const {centerX, centerY, centerZ, geometryRadius: radius} = aabb;
-                const orthoCamera = rawCamera as OrthographicCamera;
-                const {left, right, top, bottom, nearClipping: near, farClipping: far} = orthoCamera;
-                const {x: camX, y: camY, z: camZ} = orthoCamera;
+                const {left, right, top, bottom, nearClipping: near, farClipping: far} = rawCamera;
+                const {x: camX, y: camY, z: camZ} = rawCamera;
                 const cameraAngle = 45;
 
                 if (cameraAngle) {

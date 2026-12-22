@@ -187,11 +187,11 @@ class LandscapeLayer {
      */
     constructor(redGPUContextOrOptions: RedGPUContext | LandscapeLayerOptions, options?: LandscapeLayerOptions) {
         let actualOptions: LandscapeLayerOptions;
-        if (options) {
-            this.#redGPUContext = redGPUContextOrOptions as RedGPUContext;
-            actualOptions = options;
+        if ('gpuDevice' in redGPUContextOrOptions) {
+            this.#redGPUContext = redGPUContextOrOptions;
+            actualOptions = options ?? {name: ''};
         } else {
-            actualOptions = redGPUContextOrOptions as LandscapeLayerOptions;
+            actualOptions = redGPUContextOrOptions;
         }
 
         const {

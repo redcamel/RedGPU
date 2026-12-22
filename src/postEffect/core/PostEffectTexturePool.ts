@@ -3,6 +3,7 @@ import calculateTextureByteSize from "../../utils/texture/calculateTextureByteSi
 import {IPostEffectResult} from "./types";
 import RedGPUObject from "../../base/RedGPUObject";
 import validateUintRange from "../../runtimeChecker/validateFunc/validateUintRange";
+import consoleAndThrowError from "../../utils/consoleAndThrowError";
 
 /**
  * [KO] 후처리 과정에서 생성되는 임시 텍스처를 재사용하여 비디오 메모리 점유율과 할당 오버헤드를 줄이는 텍스처 풀 클래스입니다.
@@ -187,7 +188,11 @@ class PostEffectTexturePool extends RedGPUObject {
         useStorage: boolean = true
     ): IPostEffectResult {
         const texture = this.#alloc(width, height, format, useStorage);
-        return this.#textureToResult.get(texture) as IPostEffectResult;
+        const result = this.#textureToResult.get(texture);
+        if (!result) {
+            consoleAndThrowError('PostEffectTexturePool: Failed to resolve allocated texture result.');
+        }
+        return result;
     }
 
     /**

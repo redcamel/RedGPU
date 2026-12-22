@@ -179,7 +179,7 @@ class InstancingMesh extends Mesh {
         const {indirectDrawBuffer, cullingUniformBuffer} = this.#init();
         this.#indirectDrawBuffer = indirectDrawBuffer;
         this.#cullingUniformBuffer = cullingUniformBuffer;
-        this.gpuRenderInfo.vertexUniformInfo = redGPUContext.resourceManager.wgslParser.parse(`INSTANCING_MESH_VERTEX_${this.#maxInstanceCount}_${this.uuid}`, this.#getVertexModuleSource(this.geometry as Geometry | Primitive, this.material)).storage.instanceUniforms;
+        this.gpuRenderInfo.vertexUniformInfo = redGPUContext.resourceManager.wgslParser.parse(`INSTANCING_MESH_VERTEX_${this.#maxInstanceCount}_${this.uuid}`, this.#getVertexModuleSource(this.geometry, this.material)).storage.instanceUniforms;
         this.#rebuildInstanceUniformBuffer();
         this.#updateVisibilityStride();
         const {
@@ -951,8 +951,8 @@ class InstancingMesh extends Mesh {
         ].join('\n');
     }
 
-    #getVertexModuleSource(geometry: Geometry | Primitive, material: ABaseMaterial): string {
-        const label = geometry.vertexBuffer.interleavedStruct.label;
+    #getVertexModuleSource(geometry: Geometry | Primitive | null, material: ABaseMaterial): string {
+        const label = geometry?.vertexBuffer.interleavedStruct.label;
         const isPbrMaterial = material instanceof PBRMaterial;
 
         const isPBR = label === 'PBR' && isPbrMaterial;
