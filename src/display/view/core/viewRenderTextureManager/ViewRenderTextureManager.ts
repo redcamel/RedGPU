@@ -1,4 +1,5 @@
 import calculateTextureByteSize from "../../../../utils/texture/calculateTextureByteSize";
+import consoleAndThrowError from "../../../../utils/consoleAndThrowError";
 import getMipLevelCount from "../../../../utils/texture/getMipLevelCount";
 import View3D from "../../View3D";
 import GBUFFER_TYPE from "../GBUFFER_TYPE";
@@ -157,7 +158,7 @@ class ViewRenderTextureManager extends RedGPUObject {
      * [EN] Render path 1 result texture descriptor
      */
     get renderPath1ResultTextureDescriptor(): GPUTextureDescriptor {
-        return this.#gBuffers.get(GBUFFER_TYPE.RENDER_PATH1_RESULT)?.textureDescriptor as GPUTextureDescriptor;
+        return this.#requireGBuffer(GBUFFER_TYPE.RENDER_PATH1_RESULT).textureDescriptor;
     }
 
     /**
@@ -170,7 +171,7 @@ class ViewRenderTextureManager extends RedGPUObject {
      */
     get depthTexture(): GPUTexture {
         this.#update();
-        return (this.#view?.renderViewStateData.swapBufferIndex ? this.#gBuffers.get(DEPTH1)?.texture : this.#gBuffers.get(DEPTH0)?.texture) as GPUTexture;
+        return this.#requireGBuffer(this.#view?.renderViewStateData.swapBufferIndex ? DEPTH1 : DEPTH0).texture;
     }
 
     /**
@@ -183,7 +184,7 @@ class ViewRenderTextureManager extends RedGPUObject {
      */
     get depthTextureView(): GPUTextureView {
         this.#update();
-        return (this.#view?.renderViewStateData.swapBufferIndex ? this.#gBuffers.get(DEPTH1)?.textureView : this.#gBuffers.get(DEPTH0)?.textureView) as GPUTextureView;
+        return this.#requireGBuffer(this.#view?.renderViewStateData.swapBufferIndex ? DEPTH1 : DEPTH0).textureView;
     }
 
     /**
@@ -196,7 +197,7 @@ class ViewRenderTextureManager extends RedGPUObject {
      */
     get prevDepthTextureView(): GPUTextureView {
         this.#update();
-        return (this.#view?.renderViewStateData.swapBufferIndex ? this.#gBuffers.get(DEPTH0)?.textureView : this.#gBuffers.get(DEPTH1)?.textureView) as GPUTextureView;
+        return this.#requireGBuffer(this.#view?.renderViewStateData.swapBufferIndex ? DEPTH0 : DEPTH1).textureView;
     }
 
     /**
@@ -209,7 +210,7 @@ class ViewRenderTextureManager extends RedGPUObject {
      */
     get depthTexture0View(): GPUTextureView {
         this.#update();
-        return this.#gBuffers.get(DEPTH0)?.textureView as GPUTextureView
+        return this.#requireGBuffer(DEPTH0).textureView;
     }
 
     /**
@@ -222,7 +223,7 @@ class ViewRenderTextureManager extends RedGPUObject {
      */
     get depthTexture1View(): GPUTextureView {
         this.#update();
-        return this.#gBuffers.get(DEPTH1)?.textureView as GPUTextureView
+        return this.#requireGBuffer(DEPTH1).textureView;
     }
 
     /**
@@ -311,7 +312,7 @@ class ViewRenderTextureManager extends RedGPUObject {
      */
     getGBufferTexture(type: GBUFFER_TYPE): GPUTexture {
         this.#update();
-        return this.#gBuffers.get(type)?.texture as GPUTexture;
+        return this.#requireGBuffer(type).texture;
     }
 
     /**
@@ -327,7 +328,11 @@ class ViewRenderTextureManager extends RedGPUObject {
      */
     getGBufferResolveTexture(type: GBUFFER_TYPE): GPUTexture {
         this.#update();
-        return this.#gBuffers.get(type)?.resolveTexture as GPUTexture;
+        const texture = this.#requireGBuffer(type).resolveTexture;
+        if (!texture) {
+            consoleAndThrowError(`ViewRenderTextureManager: Resolve texture is not available for G-Buffer "${type}".`);
+        }
+        return texture;
     }
 
     /**
@@ -343,7 +348,7 @@ class ViewRenderTextureManager extends RedGPUObject {
      */
     getGBufferTextureView(type: GBUFFER_TYPE): GPUTextureView {
         this.#update();
-        return this.#gBuffers.get(type)?.textureView as GPUTextureView;
+        return this.#requireGBuffer(type).textureView;
     }
 
     /**
@@ -359,7 +364,19 @@ class ViewRenderTextureManager extends RedGPUObject {
      */
     getGBufferResolveTextureView(type: GBUFFER_TYPE): GPUTextureView {
         this.#update();
-        return this.#gBuffers.get(type)?.resolveTextureView as GPUTextureView;
+        const textureView = this.#requireGBuffer(type).resolveTextureView;
+        if (!textureView) {
+            consoleAndThrowError(`ViewRenderTextureManager: Resolve texture view is not available for G-Buffer "${type}".`);
+        }
+        return textureView;
+    }
+
+    #requireGBuffer(type: string): GBufferInfo {
+        const info = this.#gBuffers.get(type);
+        if (!info) {
+            consoleAndThrowError(`ViewRenderTextureManager: G-Buffer "${type}" is not initialized.`);
+        }
+        return info;
     }
 
     /**

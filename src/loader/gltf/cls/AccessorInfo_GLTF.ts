@@ -77,7 +77,11 @@ class AccessorInfo_GLTF {
      * [EN] GLTF ID of the accessor
      */
     constructor(gltfLoader: GLTFLoader, gltfData: GLTF, accessorGlTfId: GlTfId) {
-        this.accessor = gltfData.accessors?.[accessorGlTfId] as Accessor;
+        const accessor = gltfData.accessors?.[accessorGlTfId];
+        if (!accessor) {
+            consoleAndThrowError(`AccessorInfo_GLTF: Invalid accessor index (${accessorGlTfId}).`);
+        }
+        this.accessor = accessor;
         const bufferView = this.accessor.bufferView !== undefined
             ? gltfData.bufferViews?.[this.accessor.bufferView]
             : undefined;

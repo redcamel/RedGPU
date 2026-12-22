@@ -1,4 +1,5 @@
 import RedGPUContext from "../../../../context/RedGPUContext";
+import consoleAndThrowError from "../../../../utils/consoleAndThrowError";
 import type Mesh from "../../Mesh";
 import type VertexGPURenderInfo from "../VertexGPURenderInfo";
 
@@ -34,43 +35,52 @@ const getBasicMeshVertexBindGroupDescriptor = (mesh: VertexBindGroupMeshTarget, 
     const {resourceManager} = redGPUContext
     const {vertexUniformBuffer, vertexBindGroupLayout} = gpuRenderInfo
     const {emptyBitmapTextureView, basicDisplacementSampler} = resourceManager
-    const entries = skin ? [
-
-        {
-            binding: 1,
-            resource: basicDisplacementSampler.gpuSampler
-        },
-        {
-            binding: 2,
-            resource: resourceManager.getGPUResourceBitmapTextureView(material?.displacementTexture) || emptyBitmapTextureView
-        },
-        {
-            binding: 3,
-            resource: {
-                buffer: mesh.animationInfo?.skinInfo?.vertexStorageBuffer as GPUBuffer,
-                offset: 0,
-                size: mesh.animationInfo?.skinInfo?.vertexStorageBuffer?.size ?? 0
+    let entries: GPUBindGroupEntry[];
+    if (skin) {
+        const skinInfo = mesh.animationInfo?.skinInfo;
+        const vertexStorageBuffer = skinInfo?.vertexStorageBuffer;
+        const prevVertexStorageBuffer = skinInfo?.prevVertexStorageBuffer;
+        if (!vertexStorageBuffer || !prevVertexStorageBuffer) {
+            consoleAndThrowError('getBasicMeshVertexBindGroupDescriptor: Skinning storage buffers are not initialized.');
+        }
+        entries = [
+            {
+                binding: 1,
+                resource: basicDisplacementSampler.gpuSampler
             },
-        },
-        {
-            binding: 4,
-            resource: {
-                buffer: mesh.animationInfo?.skinInfo?.prevVertexStorageBuffer as GPUBuffer,
-                offset: 0,
-                size: mesh.animationInfo?.skinInfo?.prevVertexStorageBuffer?.size ?? 0
+            {
+                binding: 2,
+                resource: resourceManager.getGPUResourceBitmapTextureView(material?.displacementTexture) || emptyBitmapTextureView
             },
-        },
-    ] : [
-
-        {
-            binding: 1,
-            resource: basicDisplacementSampler.gpuSampler
-        },
-        {
-            binding: 2,
-            resource: resourceManager.getGPUResourceBitmapTextureView(material?.displacementTexture) || emptyBitmapTextureView
-        },
-    ]
+            {
+                binding: 3,
+                resource: {
+                    buffer: vertexStorageBuffer,
+                    offset: 0,
+                    size: vertexStorageBuffer.size
+                },
+            },
+            {
+                binding: 4,
+                resource: {
+                    buffer: prevVertexStorageBuffer,
+                    offset: 0,
+                    size: prevVertexStorageBuffer.size
+                },
+            },
+        ];
+    } else {
+        entries = [
+            {
+                binding: 1,
+                resource: basicDisplacementSampler.gpuSampler
+            },
+            {
+                binding: 2,
+                resource: resourceManager.getGPUResourceBitmapTextureView(material?.displacementTexture) || emptyBitmapTextureView
+            },
+        ];
+    }
     if (vertexUniformBuffer) {
         entries.push(
             {
