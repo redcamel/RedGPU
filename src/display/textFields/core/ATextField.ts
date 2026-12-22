@@ -403,7 +403,7 @@ class ATextField extends Mesh {
 
     #setStyle = (key: string, baseValue: number | string) => {
         if (!this.#svg || !this.#htmlElement) return;
-        const svgDom = this.#svg.querySelector('foreignObject > div') as HTMLElement | null;
+        const svgDom = this.#svg.querySelector<HTMLElement>('foreignObject > div');
         if (!svgDom) return;
         const tStyle: any = svgDom.style;
         const tStyle2: any = this.#htmlElement.style;

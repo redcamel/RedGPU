@@ -194,7 +194,7 @@ class Raycaster2D {
 
         if (recursive && mesh.children) {
             for (const child of mesh.children) {
-                this.#intersectObject(child as Mesh, recursive, intersects);
+                this.#intersectObject(child, recursive, intersects);
             }
         }
     }

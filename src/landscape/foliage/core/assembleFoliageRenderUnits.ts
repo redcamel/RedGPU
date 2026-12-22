@@ -75,7 +75,7 @@ function prepareFoliageMaterials(node: Mesh): void {
     if (children) {
         const {length} = children;
         for (let i = 0; i < length; i++) {
-            prepareFoliageMaterials(children[i] as Mesh);
+            prepareFoliageMaterials(children[i]);
         }
     }
 }

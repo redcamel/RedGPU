@@ -58,7 +58,7 @@ const getUnionBindGroupLayoutDescriptorFromShaderInfos = (
                             binding,
                             visibility,
                             storageTexture: {
-                                access: accessType as GPUStorageTextureAccess,
+                                access: accessType,
                                 format: formatType as GPUTextureFormat
                             }
                         });
@@ -73,7 +73,7 @@ const getUnionBindGroupLayoutDescriptorFromShaderInfos = (
                         entryMap.set(binding, {
                             binding,
                             visibility,
-                            buffer: {type: accessType as GPUBufferBindingType}
+                            buffer: {type: accessType}
                         });
                     }
                 }

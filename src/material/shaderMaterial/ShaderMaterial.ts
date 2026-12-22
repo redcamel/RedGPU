@@ -165,7 +165,7 @@ class ShaderMaterial extends ABitmapBaseMaterial {
         }
 
         if (ArrayBuffer.isView(value)) {
-            fragmentUniformBuffer.writeOnlyBuffer(memberInfo, value as Float32Array | Uint32Array | Int32Array);
+            fragmentUniformBuffer.writeOnlyBuffer(memberInfo, value);
             return;
         }
 

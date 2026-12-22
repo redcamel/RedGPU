@@ -88,7 +88,7 @@ const initDracoDecoder = async (): Promise<any> => {
 
             if (typeof DracoDecoderModule !== 'function') {
                 await new Promise<void>((resolve, reject) => {
-                    const existingScript = document.querySelector(`script[src="${DRACO_JS_CDN_URL}"]`) as HTMLScriptElement | null;
+                    const existingScript = document.querySelector<HTMLScriptElement>(`script[src="${DRACO_JS_CDN_URL}"]`);
                     if (existingScript) {
                         if (existingScript.dataset.loaded === 'true') {
                             resolve();

@@ -363,7 +363,7 @@ class VideoTexture extends ADirectTexture {
 
         if (source && typeof source === 'object' && 'readyState' in source && 'videoWidth' in source) {
             this.#ownsVideo = false;
-            return source as HTMLVideoElement;
+            return source;
         }
 
         consoleAndThrowError('VideoTexture: source must be an HTMLVideoElement, MediaStream, or URL string.');

@@ -283,7 +283,7 @@ function traverseHierarchy(
     if (children?.length > 0) {
         for (let i = 0; i < children.length; i++) {
             traverseHierarchy(
-                children[i] as Mesh,
+                children[i],
                 currentRelativeMatrix,
                 false,
                 rawList

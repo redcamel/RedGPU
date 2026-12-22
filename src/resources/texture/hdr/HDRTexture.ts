@@ -96,7 +96,7 @@ class HDRTexture extends ManagementResourceBase {
             const {table} = this.targetResourceManagedState
             let target: ResourceStateHDRTexture = table.get(this.cacheKey)
             if (target) {
-                const targetTexture = target.texture as HDRTexture
+                const targetTexture = target.texture
                 this.#onLoad?.(targetTexture)
                 return targetTexture
             } else {

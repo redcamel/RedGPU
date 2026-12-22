@@ -696,7 +696,7 @@ class RedGPUContext extends RedGPUContextViewContainer {
                     touchCanvasY = e.touches[0].clientY - rect.top;
                 }
                 for (let i = 0, len = viewList.length; i < len; i++) {
-                    const view = viewList[i] as View3D;
+                    const view = viewList[i];
                     const {pixelRectArray} = view;
                     if (isTouchEvent) {
                         view.pickingManager.mouseX = touchCanvasX - pixelRectArray[0] / scale;

@@ -1166,7 +1166,7 @@ class Landscape extends RedGPUObject {
         this.#lodMultipliers.length = 0;
 
         for (let i = 0; i < this.#lodMaxLevel; i++) {
-            this.#lodColorsRGBA.push(LANDSCAPE_DEFAULT_LOD_COLORS[i % LANDSCAPE_DEFAULT_LOD_COLORS.length] as [number, number, number, number]);
+            this.#lodColorsRGBA.push(LANDSCAPE_DEFAULT_LOD_COLORS[i % LANDSCAPE_DEFAULT_LOD_COLORS.length]);
         }
 
         const multipliers = DEFAULT_LOD_MULTIPLIERS;

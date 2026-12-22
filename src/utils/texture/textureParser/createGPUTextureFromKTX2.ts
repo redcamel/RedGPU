@@ -238,7 +238,7 @@ async function initBasisTranscoder(): Promise<any> {
 
             if (typeof BASIS !== 'function') {
                 await new Promise<void>((resolve, reject) => {
-                    const existingScript = document.querySelector(`script[src="${BASIS_JS_CDN_URL}"]`) as HTMLScriptElement | null;
+                    const existingScript = document.querySelector<HTMLScriptElement>(`script[src="${BASIS_JS_CDN_URL}"]`);
                     if (existingScript) {
                         if (existingScript.dataset.loaded === 'true') {
                             resolve();

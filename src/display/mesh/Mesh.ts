@@ -2041,7 +2041,7 @@ class Mesh extends MeshBase {
                 bundleEncoder.drawIndirect(drawCommandSlot.buffer, drawCommandSlot.commandOffset * 4)
             }
         }
-        const renderBundle = (bundleEncoder as GPURenderBundleEncoder).finish({
+        const renderBundle = bundleEncoder.finish({
             label: `${this.name}_LOD${lodIndex || 0}`
         }) as MeshRenderBundle;
         renderBundle.mesh = null
