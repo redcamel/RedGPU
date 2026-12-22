@@ -5,7 +5,7 @@ import type VertexGPURenderInfo from "../VertexGPURenderInfo";
 
 interface VertexBindGroupMeshTarget {
     redGPUContext: RedGPUContext;
-    gpuRenderInfo: Pick<VertexGPURenderInfo, 'vertexUniformBuffer' | 'vertexBindGroupLayout'>;
+    gpuRenderInfo: Pick<VertexGPURenderInfo, 'vertexUniformBuffer' | 'vertexBindGroupLayout'> | null;
     material: any;
     animationInfo?: Mesh['animationInfo'];
 }
@@ -32,6 +32,9 @@ interface VertexBindGroupMeshTarget {
  */
 const getBasicMeshVertexBindGroupDescriptor = (mesh: VertexBindGroupMeshTarget, skin: boolean = false): GPUBindGroupDescriptor => {
     const {redGPUContext, gpuRenderInfo, material} = mesh
+    if (!gpuRenderInfo) {
+        consoleAndThrowError('getBasicMeshVertexBindGroupDescriptor: gpuRenderInfo is not initialized.');
+    }
     const {resourceManager} = redGPUContext
     const {vertexUniformBuffer, vertexBindGroupLayout} = gpuRenderInfo
     const {emptyBitmapTextureView, basicDisplacementSampler} = resourceManager

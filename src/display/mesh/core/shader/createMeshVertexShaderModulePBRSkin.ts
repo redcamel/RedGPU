@@ -30,6 +30,9 @@ const createMeshVertexShaderModulePBRSkin = (
     const {redGPUContext, currentShaderModuleName} = mesh
     const {resourceManager, gpuDevice} = redGPUContext
     const {gpuRenderInfo} = mesh
+    if (!gpuRenderInfo) {
+        throw new Error('createMeshVertexShaderModulePBRSkin: gpuRenderInfo is not initialized.');
+    }
     const label = `${VERTEX_SHADER_MODULE_NAME_PBR_SKIN}`
     const code = `${vertexModuleSourcePbrSkin}`
     const vModuleDescriptor: GPUShaderModuleDescriptor = {code}
@@ -60,7 +63,7 @@ const createMeshVertexShaderModulePBRSkin = (
         label,
         vModuleDescriptor
     )
-    mesh.gpuRenderInfo.vertexShaderModule = shaderModule
+    gpuRenderInfo.vertexShaderModule = shaderModule
     return shaderModule
 }
 export default createMeshVertexShaderModulePBRSkin

@@ -1537,6 +1537,9 @@ class Mesh extends MeshBase {
     createMeshVertexShaderModuleBASIC = (VERTEX_SHADER_MODULE_NAME: string, SHADER_INFO: any, UNIFORM_STRUCT_BASIC: any, vertexModuleSource: string): GPUShaderModule => {
         const {redGPUContext} = this
         const {gpuRenderInfo} = this
+        if (!gpuRenderInfo) {
+            throw new Error('Mesh: gpuRenderInfo is not initialized.');
+        }
         if (gpuRenderInfo.vertexUniformInfo !== UNIFORM_STRUCT_BASIC) {
             gpuRenderInfo.vertexUniformInfo = UNIFORM_STRUCT_BASIC
             gpuRenderInfo.vertexStructInfo = SHADER_INFO
@@ -1933,7 +1936,7 @@ class Mesh extends MeshBase {
                     material: lod.material || this.material,
                     gpuRenderInfo: {
                         vertexBindGroupLayout,
-                        vertexUniformBuffer: this.gpuRenderInfo.vertexUniformBuffer
+                        vertexUniformBuffer: this.gpuRenderInfo?.vertexUniformBuffer ?? null
                     }
                 }))
             };
@@ -1980,7 +1983,7 @@ class Mesh extends MeshBase {
         const {renderViewStateData} = view
 
         const {vertexBuffer, indexBuffer} = geometry
-        const {fragmentUniformBindGroup} = material.gpuRenderInfo
+        const fragmentUniformBindGroup = material.gpuRenderInfo?.fragmentUniformBindGroup ?? null
         this.#setDrawBuffer(geometry, lodIndex)
         const isLOD = lodIndex !== null
         const presentationFormat = navigator.gpu.getPreferredCanvasFormat()
@@ -2013,8 +2016,8 @@ class Mesh extends MeshBase {
 
         const {gpuBuffer} = vertexBuffer
 
-        const pipeline = isLOD ? this.#lodGPURenderInfoList[lodIndex].pipeline : this.gpuRenderInfo.pipeline
-        const vertexUniformBindGroup = isLOD ? this.#lodGPURenderInfoList[lodIndex].vertexUniformBindGroup : this.gpuRenderInfo.vertexUniformBindGroup
+        const pipeline = isLOD ? this.#lodGPURenderInfoList[lodIndex].pipeline : this.gpuRenderInfo?.pipeline ?? null
+        const vertexUniformBindGroup = isLOD ? this.#lodGPURenderInfoList[lodIndex].vertexUniformBindGroup : this.gpuRenderInfo?.vertexUniformBindGroup ?? null
 
         if (pipeline && vertexUniformBindGroup && fragmentUniformBindGroup) {
             bundleEncoder.setPipeline(pipeline)
@@ -2079,12 +2082,16 @@ class Mesh extends MeshBase {
     }
 
     #checkVariant(moduleName: string): GPUShaderModule {
+        const gpuRenderInfo = this.gpuRenderInfo;
+        if (!gpuRenderInfo) {
+            throw new Error('Mesh: gpuRenderInfo is not initialized.');
+        }
         const {resourceManager} = this.redGPUContext
         const currentVariantKey = this.#findMatchingVariantKey();
         const variantShaderModuleName = `${moduleName}_${currentVariantKey}`;
         let targetShaderModule: GPUShaderModule | null = resourceManager.getGPUShaderModule(variantShaderModuleName);
         if (!targetShaderModule) {
-            const variantSource = this.gpuRenderInfo.vertexShaderSourceVariant?.getVariant(currentVariantKey);
+            const variantSource = gpuRenderInfo.vertexShaderSourceVariant?.getVariant(currentVariantKey);
             if (variantSource) {
                 targetShaderModule = resourceManager.createGPUShaderModule(
                     `${variantShaderModuleName}`,
@@ -2092,18 +2099,18 @@ class Mesh extends MeshBase {
                 );
             } else {
                 console.warn('⚠️ 버텍스 바리안트 소스를 찾을 수 없음:', currentVariantKey);
-                targetShaderModule = this.gpuRenderInfo.vertexShaderModule;
+                targetShaderModule = gpuRenderInfo.vertexShaderModule;
             }
         }
         if (!targetShaderModule) {
             throw new Error(`Mesh: Failed to resolve vertex shader module for variant '${currentVariantKey}'.`);
         }
-        this.gpuRenderInfo.vertexShaderModule = targetShaderModule;
+        gpuRenderInfo.vertexShaderModule = targetShaderModule;
         return targetShaderModule;
     }
 
     #findMatchingVariantKey(): string {
-        const {vertexShaderVariantConditionalBlocks} = this.gpuRenderInfo;
+        const vertexShaderVariantConditionalBlocks = this.gpuRenderInfo?.vertexShaderVariantConditionalBlocks;
         if (!vertexShaderVariantConditionalBlocks) return 'none';
         const activeFeatures = new Set<string>();
         for (const uniformName of vertexShaderVariantConditionalBlocks) {

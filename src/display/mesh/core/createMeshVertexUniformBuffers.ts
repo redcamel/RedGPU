@@ -21,6 +21,7 @@ import Mesh from "../Mesh";
  */
 const createMeshVertexUniformBuffers = (mesh: Mesh, skin: boolean = false) => {
     const {gpuRenderInfo, redGPUContext} = mesh
+    if (!gpuRenderInfo) return;
     const {resourceManager} = redGPUContext;
     const bindGroupLayout = resourceManager.getGPUBindGroupLayout(
         gpuRenderInfo.vertexStructInfo.uniforms.vertexUniforms ? ResourceManager.PRESET_VERTEX_GPUBindGroupLayout :

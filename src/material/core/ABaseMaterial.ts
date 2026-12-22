@@ -76,8 +76,8 @@ abstract class ABaseMaterial extends ResourceBase {
      * [KO] 프래그먼트 GPU 렌더 파이프라인 정보 객체
      * [EN] Fragment GPU render pipeline information object
      */
-    get gpuRenderInfo(): FragmentGPURenderInfo {
-        return this[GPU_RENDER_INFO_SYMBOL] as FragmentGPURenderInfo;
+    get gpuRenderInfo(): FragmentGPURenderInfo | null {
+        return this[GPU_RENDER_INFO_SYMBOL];
     }
 
     set gpuRenderInfo(value: FragmentGPURenderInfo | null) {
@@ -418,26 +418,28 @@ abstract class ABaseMaterial extends ResourceBase {
                 )
             }
         }
-        if (this.#UNIFORM_STRUCT && this.gpuRenderInfo.fragmentUniformBuffer) {
+        const gpuRenderInfo = this.gpuRenderInfo;
+        if (!gpuRenderInfo) return;
+        if (this.#UNIFORM_STRUCT && gpuRenderInfo.fragmentUniformBuffer) {
             entries.push(
                 {
                     binding: this.#UNIFORM_STRUCT.binding,
                     resource: {
-                        buffer: this.gpuRenderInfo.fragmentUniformBuffer.gpuBuffer,
+                        buffer: gpuRenderInfo.fragmentUniformBuffer.gpuBuffer,
                         offset: 0,
-                        size: this.gpuRenderInfo.fragmentUniformBuffer.size
+                        size: gpuRenderInfo.fragmentUniformBuffer.size
                     },
                 }
             )
         }
         const bindGroupDescriptor: GPUBindGroupDescriptor = {
-            layout: this.gpuRenderInfo.fragmentBindGroupLayout,
+            layout: gpuRenderInfo.fragmentBindGroupLayout,
             label: this.#FRAGMENT_BIND_GROUP_DESCRIPTOR_NAME,
             entries
         }
         const fragmentUniformBindGroup: GPUBindGroup = gpuDevice.createBindGroup(bindGroupDescriptor)
-        this.gpuRenderInfo.fragmentState = this.getFragmentRenderState()
-        this.gpuRenderInfo.fragmentUniformBindGroup = fragmentUniformBindGroup
+        gpuRenderInfo.fragmentState = this.getFragmentRenderState()
+        gpuRenderInfo.fragmentUniformBindGroup = fragmentUniformBindGroup
     }
 
     /**
@@ -452,9 +454,11 @@ abstract class ABaseMaterial extends ResourceBase {
      * [EN] Configured GPUFragmentState object
      */
     getFragmentRenderState(entryPoint: string = 'main'): GPUFragmentState {
+        const gpuRenderInfo = this.gpuRenderInfo;
+        if (!gpuRenderInfo) throw new Error(`${this.constructor.name}: gpuRenderInfo is not initialized.`);
         const gBufferNormalWriteMask = ((this.#transparent || Reflect.get(this, 'alphaBlend') === 2) && !this.use2PathRender) ? 0 : this.writeMaskState;
         return {
-            module: this.gpuRenderInfo.fragmentShaderModule,
+            module: gpuRenderInfo.fragmentShaderModule,
             entryPoint,
             targets: [
                 {
@@ -557,23 +561,25 @@ abstract class ABaseMaterial extends ResourceBase {
     }
 
     #checkVariant() {
+        const gpuRenderInfo = this.gpuRenderInfo;
+        if (!gpuRenderInfo) return;
         const {resourceManager} = this.redGPUContext;
         const currentVariantKey = this.#findMatchingVariantKey();
 
         const variantShaderModuleName = `${this.#FRAGMENT_SHADER_MODULE_NAME}_${currentVariantKey}`;
         let targetShaderModule = resourceManager.getGPUShaderModule(variantShaderModuleName);
         if (!targetShaderModule) {
-            const variantSource = this.gpuRenderInfo.fragmentShaderSourceVariant.getVariant(currentVariantKey);
+            const variantSource = gpuRenderInfo.fragmentShaderSourceVariant.getVariant(currentVariantKey);
             if (variantSource) {
                 targetShaderModule = resourceManager.createGPUShaderModule(variantShaderModuleName, {code: variantSource});
             } else {
-                targetShaderModule = this.gpuRenderInfo.fragmentShaderModule;
+                targetShaderModule = gpuRenderInfo.fragmentShaderModule;
             }
         }
-        this.gpuRenderInfo.fragmentShaderModule = targetShaderModule;
+        gpuRenderInfo.fragmentShaderModule = targetShaderModule;
 
-        this.#TEXTURE_STRUCT = this.gpuRenderInfo.fragmentShaderSourceVariant.getVariantTextures(currentVariantKey);
-        this.#SAMPLER_STRUCT = this.gpuRenderInfo.fragmentShaderSourceVariant.getVariantSamplers(currentVariantKey);
+        this.#TEXTURE_STRUCT = gpuRenderInfo.fragmentShaderSourceVariant.getVariantTextures(currentVariantKey);
+        this.#SAMPLER_STRUCT = gpuRenderInfo.fragmentShaderSourceVariant.getVariantSamplers(currentVariantKey);
         const variantLayoutName = `${this.#FRAGMENT_BIND_GROUP_LAYOUT_NAME}_${currentVariantKey}`;
         let targetLayout = resourceManager.getGPUBindGroupLayout(variantLayoutName);
         if (!targetLayout) {
@@ -587,11 +593,13 @@ abstract class ABaseMaterial extends ResourceBase {
                 getFragmentBindGroupLayoutDescriptorFromShaderInfo(tempShaderInfo, this.#targetGroupIndex)
             );
         }
-        this.gpuRenderInfo.fragmentBindGroupLayout = targetLayout;
+        gpuRenderInfo.fragmentBindGroupLayout = targetLayout;
     }
 
     #findMatchingVariantKey(): string {
-        const {fragmentShaderVariantConditionalBlocks} = this.gpuRenderInfo;
+        const gpuRenderInfo = this.gpuRenderInfo;
+        if (!gpuRenderInfo) return 'none';
+        const {fragmentShaderVariantConditionalBlocks} = gpuRenderInfo;
         const activeFeatures = new Set<string>();
         for (const uniformName of fragmentShaderVariantConditionalBlocks) {
             if (Reflect.get(this, uniformName)) {

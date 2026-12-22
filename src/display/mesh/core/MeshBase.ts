@@ -59,8 +59,8 @@ class MeshBase extends Object3DContainer {
      * [KO] GPU 버텍스 렌더링 정보 객체입니다.
      * [EN] GPU vertex render information object.
      */
-    get gpuRenderInfo(): VertexGPURenderInfo {
-        return this.#gpuRenderInfo as VertexGPURenderInfo;
+    get gpuRenderInfo(): VertexGPURenderInfo | null {
+        return this.#gpuRenderInfo;
     }
     /**
      * [KO] 렌더 파이프라인 갱신이 필요한지 여부입니다.

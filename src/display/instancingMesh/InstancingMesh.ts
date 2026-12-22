@@ -179,7 +179,9 @@ class InstancingMesh extends Mesh {
         const {indirectDrawBuffer, cullingUniformBuffer} = this.#init();
         this.#indirectDrawBuffer = indirectDrawBuffer;
         this.#cullingUniformBuffer = cullingUniformBuffer;
-        this.gpuRenderInfo.vertexUniformInfo = redGPUContext.resourceManager.wgslParser.parse(`INSTANCING_MESH_VERTEX_${this.#maxInstanceCount}_${this.uuid}`, this.#getVertexModuleSource(this.geometry, this.material)).storage.instanceUniforms;
+        if (this.gpuRenderInfo) {
+            this.gpuRenderInfo.vertexUniformInfo = redGPUContext.resourceManager.wgslParser.parse(`INSTANCING_MESH_VERTEX_${this.#maxInstanceCount}_${this.uuid}`, this.#getVertexModuleSource(this.geometry, this.material)).storage.instanceUniforms;
+        }
         this.#rebuildInstanceUniformBuffer();
         this.#updateVisibilityStride();
         const {
@@ -430,12 +432,13 @@ class InstancingMesh extends Mesh {
         shadowRender: boolean,
         renderPassEncoder: GPURenderPassEncoder | null
     ): void {
-        const {gpuRenderInfo} = this;
+        const gpuRenderInfo = this.gpuRenderInfo;
+        if (!gpuRenderInfo) return;
         const {pipeline, shadowPipeline} = gpuRenderInfo;
         const {view, renderResults, renderBundleResults} = renderViewStateData
         this.#updateDisplacementUniforms();
         this.#updateInstanceUniforms();
-        const {fragmentUniformBindGroup} = this.material.gpuRenderInfo;
+        const fragmentUniformBindGroup = this.material.gpuRenderInfo?.fragmentUniformBindGroup ?? null;
         const presentationFormat = navigator.gpu.getPreferredCanvasFormat();
         const srgbFormat: GPUTextureFormat = getPreferredSrgbFormat(presentationFormat);
         let bundleEncoder: GPURenderBundleEncoder | null = null;
@@ -464,11 +467,12 @@ class InstancingMesh extends Mesh {
 
         const indirectArgsSize = INDIRECT_ARGS_SIZE;
 
-        if (!this.geometry || !this.gpuRenderInfo.vertexUniformBindGroup) return;
+        const vertexUniformBindGroup = gpuRenderInfo.vertexUniformBindGroup;
+        if (!this.geometry || !vertexUniformBindGroup) return;
         this.#renderGeometryWithBuffer(
             targetEncoder,
             this.geometry,
-            this.gpuRenderInfo.vertexUniformBindGroup,
+            vertexUniformBindGroup,
             fragmentUniformBindGroup,
             0,
             indirectArgsSize,
@@ -483,7 +487,7 @@ class InstancingMesh extends Mesh {
                 targetEncoder,
                 lod.geometry,
                 lodRenderInfo.vertexUniformBindGroup,
-                lod.material?.gpuRenderInfo.fragmentUniformBindGroup ?? fragmentUniformBindGroup,
+                lod.material?.gpuRenderInfo?.fragmentUniformBindGroup ?? fragmentUniformBindGroup,
                 index + 1,
                 indirectArgsSize,
             );
@@ -531,8 +535,9 @@ class InstancingMesh extends Mesh {
     }
 
     #updateDisplacementUniforms(): void {
-        const {vertexUniformBuffer, vertexUniformInfo} = this.gpuRenderInfo;
-        if (!vertexUniformBuffer) return;
+        const gpuRenderInfo = this.gpuRenderInfo;
+        if (!gpuRenderInfo?.vertexUniformBuffer) return;
+        const {vertexUniformBuffer, vertexUniformInfo} = gpuRenderInfo;
         const {displacementTexture, displacementScale} = this.material || {};
         const {members} = vertexUniformInfo;
         if (members.displacementScale !== undefined && this.#displacementScale !== displacementScale) {
@@ -546,8 +551,9 @@ class InstancingMesh extends Mesh {
     }
 
     #updateInstanceUniforms(): void {
-        const {vertexUniformBuffer, vertexUniformInfo} = this.gpuRenderInfo;
-        if (!vertexUniformBuffer) return;
+        const gpuRenderInfo = this.gpuRenderInfo;
+        if (!gpuRenderInfo?.vertexUniformBuffer) return;
+        const {vertexUniformBuffer, vertexUniformInfo} = gpuRenderInfo;
         const {gpuDevice} = this.#redGPUContext;
         const {members} = vertexUniformInfo;
 
@@ -708,7 +714,8 @@ class InstancingMesh extends Mesh {
                 entryPoint: "main",
             },
         });
-        if (!this.#cullingUniformBuffer || !this.#visibilityBuffer || !this.#indirectDrawBuffer || !this.gpuRenderInfo.vertexUniformBuffer) {
+        const vertexUniformBuffer = this.gpuRenderInfo?.vertexUniformBuffer;
+        if (!this.#cullingUniformBuffer || !this.#visibilityBuffer || !this.#indirectDrawBuffer || !vertexUniformBuffer) {
             throw new Error('InstancingMesh culling buffers are not initialized.');
         }
         this.#cullingBindGroup = gpuDevice.createBindGroup({
@@ -716,7 +723,7 @@ class InstancingMesh extends Mesh {
             entries: [
                 {
                     binding: 0,
-                    resource: {buffer: this.gpuRenderInfo.vertexUniformBuffer.gpuBuffer},
+                    resource: {buffer: vertexUniformBuffer.gpuBuffer},
                 },
                 {
                     binding: 1,
@@ -816,20 +823,22 @@ class InstancingMesh extends Mesh {
             ResourceManager.PRESET_GLOBAL_VERTEX_GPUBindGroupLayout_Instancing,
         );
 
-        this.gpuRenderInfo.vertexShaderModule = vertexShaderModule;
-        this.gpuRenderInfo.pipeline = createBasePipeline(
+        const gpuRenderInfo = this.gpuRenderInfo;
+        if (!gpuRenderInfo) return;
+        gpuRenderInfo.vertexShaderModule = vertexShaderModule;
+        gpuRenderInfo.pipeline = createBasePipeline(
             this,
             vertexShaderModule,
             vertexBindGroupLayout,
             pipelineType,
         );
-        this.gpuRenderInfo.shadowPipeline = createBasePipeline(
+        gpuRenderInfo.shadowPipeline = createBasePipeline(
             this,
             vertexShaderModule,
             vertexBindGroupLayout,
             PIPELINE_TYPE.SHADOW,
         );
-        this.gpuRenderInfo.vertexUniformBindGroup = gpuDevice.createBindGroup(
+        gpuRenderInfo.vertexUniformBindGroup = gpuDevice.createBindGroup(
             this.#getVertexBindGroupDescriptor(),
         );
 
@@ -867,7 +876,7 @@ class InstancingMesh extends Mesh {
 
     #getVertexBindGroupDescriptor(index: number = 0): GPUBindGroupDescriptor {
         const {resourceManager} = this.#redGPUContext;
-        const {vertexUniformBuffer} = this.gpuRenderInfo;
+        const vertexUniformBuffer = this.gpuRenderInfo?.vertexUniformBuffer;
         const {material} = this;
         const {basicDisplacementSampler, emptyBitmapTextureView} = resourceManager;
         const vertexBindGroupLayout: GPUBindGroupLayout = resourceManager.getGPUBindGroupLayout(
@@ -927,14 +936,16 @@ class InstancingMesh extends Mesh {
     }
 
     #rebuildInstanceUniformBuffer(): void {
-        const info = this.gpuRenderInfo.vertexUniformInfo;
+        const gpuRenderInfo = this.gpuRenderInfo;
+        if (!gpuRenderInfo) return;
+        const info = gpuRenderInfo.vertexUniformInfo;
         const newData = new ArrayBuffer(info.arrayBufferByteLength);
         const newBuffer = new StorageBuffer(
             this.#redGPUContext,
             newData,
             `InstanceBuffer_${this.uuid}`,
         );
-        const prevBuffer = this.gpuRenderInfo.vertexUniformBuffer;
+        const prevBuffer = gpuRenderInfo.vertexUniformBuffer;
         if (prevBuffer?.gpuBuffer) {
             if (prevBuffer.dataViewF32.length > newBuffer.dataViewF32.length) {
                 newBuffer.dataViewF32.set(prevBuffer.dataViewF32.subarray(0, newBuffer.dataViewF32.length), 0);
@@ -943,7 +954,7 @@ class InstancingMesh extends Mesh {
             }
             prevBuffer.destroy();
         }
-        this.gpuRenderInfo.vertexUniformBuffer = newBuffer;
+        gpuRenderInfo.vertexUniformBuffer = newBuffer;
     }
 
     #injectInstanceCount(source: string, headSource: string = '', inputSource: string = '', outputSource: string = '', shadowSource: string = ''): string {

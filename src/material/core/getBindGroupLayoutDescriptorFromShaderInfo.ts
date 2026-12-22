@@ -28,6 +28,14 @@ const STORAGE_BUFFER_ACCESS_MAP: Readonly<Record<string, GPUBufferBindingType>> 
     read_write: 'storage',
 });
 
+const TEXTURE_SAMPLE_TYPE_MAP: Readonly<Record<string, GPUTextureSampleType>> = Object.freeze({
+    float: 'float',
+    'unfilterable-float': 'unfilterable-float',
+    depth: 'depth',
+    sint: 'sint',
+    uint: 'uint',
+});
+
 const getUnionBindGroupLayoutDescriptorFromShaderInfos = (
     stageInfoList: { shaderInfo: any, visibility: GPUFlagsConstant }[],
     targetGroupIndex: number,
@@ -109,7 +117,7 @@ const getUnionBindGroupLayoutDescriptorFromShaderInfos = (
                     } else {
                         textureDesc = {
                             viewDimension: '2d',
-                            sampleType: (info.sampleType || 'float') as GPUTextureSampleType
+                            sampleType: TEXTURE_SAMPLE_TYPE_MAP[info.sampleType] || 'float'
                         };
                     }
 

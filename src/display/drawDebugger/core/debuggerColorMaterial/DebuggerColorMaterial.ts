@@ -64,8 +64,10 @@ class DebuggerColorMaterial extends ABaseMaterial {
      * [EN] Configured `GPUFragmentState` object
      */
     getFragmentRenderState(entryPoint: string = 'main'): GPUFragmentState {
+        const gpuRenderInfo = this.gpuRenderInfo;
+        if (!gpuRenderInfo) throw new Error('DebuggerColorMaterial: gpuRenderInfo is not initialized.');
         return {
-            module: this.gpuRenderInfo.fragmentShaderModule,
+            module: gpuRenderInfo.fragmentShaderModule,
             entryPoint,
             targets: [
                 {

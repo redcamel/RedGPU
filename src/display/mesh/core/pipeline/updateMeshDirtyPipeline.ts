@@ -29,6 +29,7 @@ const updateMeshDirtyPipeline = (
     renderViewStateData?: RenderViewStateData
 ) => {
     const {material, gpuRenderInfo, redGPUContext} = mesh
+    if (!gpuRenderInfo) return
     const {resourceManager} = redGPUContext
     mesh.dirtyTransform = true
     if (material.dirtyPipeline) material._updateFragmentState()
@@ -45,7 +46,7 @@ const updateMeshDirtyPipeline = (
     gpuRenderInfo.pipeline = createBasePipeline(mesh, vertexShader, vertexBindGroupLayout, pipelineType)
     gpuRenderInfo.shadowPipeline = null
     gpuRenderInfo.pickingPipeline = null
-    const {vertexUniformInfo} = mesh.gpuRenderInfo
+    const {vertexUniformInfo} = gpuRenderInfo
 
     if (vertexUniformInfo) {
         const {members} = vertexUniformInfo

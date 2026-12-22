@@ -286,7 +286,7 @@ class SkyBox extends RedGPUObject {
                     label: 'skybox'
                 })
                 const {vertexUniformBindGroup, pipeline} = gpuRenderInfo
-                const {fragmentUniformBindGroup} = material.gpuRenderInfo
+                const fragmentUniformBindGroup = material.gpuRenderInfo?.fragmentUniformBindGroup
                 if (!pipeline || !vertexUniformBindGroup || !fragmentUniformBindGroup) return;
                 bundleEncoder.setPipeline(pipeline)
                 bundleEncoder.setBindGroup(0, view.systemUniform_Vertex_UniformBindGroup);
@@ -377,7 +377,7 @@ class SkyBox extends RedGPUObject {
         )
     }
 
-    #updatePipeline(): GPURenderPipeline {
+    #updatePipeline(): GPURenderPipeline | null {
         const geometry = this.#geometry;
         const material = this.#material;
         if (!geometry || !material) {
@@ -396,10 +396,12 @@ class SkyBox extends RedGPUObject {
             'SKYBOX_VERTEX_BIND_GROUP_LAYOUT',
             getVertexBindGroupLayoutDescriptorFromShaderInfo(this.#SHADER_INFO, 1)
         )
+        const materialRenderInfo = material.gpuRenderInfo;
+        if (!materialRenderInfo) return null;
         const bindGroupLayouts: GPUBindGroupLayout[] = [
             resourceManager.getGPUBindGroupLayout(ResourceManager.PRESET_GPUBindGroupLayout_System),
             vertex_BindGroupLayout,
-            material.gpuRenderInfo.fragmentBindGroupLayout
+            materialRenderInfo.fragmentBindGroupLayout
         ]
         const pipelineLayout: GPUPipelineLayout = resourceManager.createGPUPipelineLayout(
             'SKYBOX_PIPELINE_LAYOUT', {bindGroupLayouts}
@@ -408,7 +410,7 @@ class SkyBox extends RedGPUObject {
             label: PIPELINE_DESCRIPTOR_LABEL,
             layout: pipelineLayout,
             vertex: vertexState,
-            fragment: material.gpuRenderInfo.fragmentState ?? undefined,
+            fragment: materialRenderInfo.fragmentState ?? undefined,
             primitive: this.#primitiveState.state,
             depthStencil: this.#depthStencilState.state,
             multisample: {count: antialiasingManager.useMSAA ? 4 : 1},
