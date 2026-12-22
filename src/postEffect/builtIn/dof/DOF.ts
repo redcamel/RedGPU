@@ -442,7 +442,7 @@ class DOF extends AMultiPassPostEffect {
 
         // Stage 1: CoC-Aware Bilateral Mip Pyramid (Mip 0: 1/2 -> Mip 1: 1/4 -> Mip 2: 1/8)
         const {useTAA} = view.redGPUContext.antialiasingManager;
-        const isTAADispatched = useTAA && Boolean((view as any).isView3D);
+        const isTAADispatched = useTAA && view.isView3D;
         let prevCoCResult = inactiveBindingResult;
         if (isTAADispatched) {
             prevCoCResult = this.#ensurePersistentCoCTexture(halfW, halfH);

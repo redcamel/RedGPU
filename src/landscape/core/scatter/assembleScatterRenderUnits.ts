@@ -254,7 +254,7 @@ function traverseHierarchy(
 
     const {geometry, material, children} = node;
     if (geometry) {
-        const mat = material as any;
+        const mat = material;
         if (mat) {
             const {dirtyPipeline, gpuRenderInfo} = mat;
             if (dirtyPipeline || !gpuRenderInfo?.fragmentShaderModule) {

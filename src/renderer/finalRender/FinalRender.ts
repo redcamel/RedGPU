@@ -1,5 +1,6 @@
 import OrthographicCamera from "../../camera/camera/OrthographicCamera";
 import PerspectiveCamera from "../../camera/camera/PerspectiveCamera";
+import IsometricController from "../../camera/controller/IsometricController";
 import consoleAndThrowError from "../../utils/consoleAndThrowError";
 import RedGPUContext from "../../context/RedGPUContext";
 import View3D from "../../display/view/View3D";
@@ -558,7 +559,7 @@ class FinalRender {
                 view instanceof View3D &&
                 view.rawCamera instanceof PerspectiveCamera &&
                 !(view.rawCamera instanceof OrthographicCamera) &&
-                !Boolean((view.camera as any)?.isIsometricController)
+                !(view.camera instanceof IsometricController)
             if (useFXAA || (useTAA && !isTAASupported)) {
                 const {fxaa} = view
                 aaMode = AA_MODE.FXAA
@@ -746,7 +747,7 @@ class FinalRender {
                 view instanceof View3D &&
                 view.rawCamera instanceof PerspectiveCamera &&
                 !(view.rawCamera instanceof OrthographicCamera) &&
-                !Boolean((view.camera as any)?.isIsometricController);
+                !(view.camera instanceof IsometricController);
             if (useFXAA || (useTAA && !isTAASupported)) {
                 const {fxaa} = view;
                 aaMode = AA_MODE.FXAA;

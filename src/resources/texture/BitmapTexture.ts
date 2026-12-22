@@ -265,7 +265,7 @@ class BitmapTexture extends ManagementResourceBase {
      * [EN] Error callback function
      */
     addLoadListeners(onLoad?: (textureInstance: BitmapTexture) => void, onError?: (error: Error) => void) {
-        if (this.#isLoaded || !!this.#gpuTexture) {
+        if (this.#isLoaded || this.#gpuTexture) {
             if (onLoad) queueMicrotask(() => onLoad(this));
         } else if (this.#loadError) {
             const loadError = this.#loadError;

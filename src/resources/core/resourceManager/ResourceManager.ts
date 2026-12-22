@@ -1522,8 +1522,8 @@ class MemoryTrackingMap<K, V> extends Map<K, V> {
         if (this.has(key)) {
             const value = this.get(key) as any;
             const videoMemoryKey =
-                (value && 'videoMemorySize' in (value as any)) ? 'videoMemorySize'
-                    : (value && 'size' in (value as any)) ? 'size'
+                (value && 'videoMemorySize' in value) ? 'videoMemorySize'
+                    : (value && 'size' in value) ? 'size'
                         : undefined;
             if (value && videoMemoryKey && typeof value[videoMemoryKey] === 'number') {
                 this.#videoMemory -= value[videoMemoryKey];

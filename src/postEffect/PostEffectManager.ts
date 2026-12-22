@@ -2,6 +2,7 @@ import {mat4} from "gl-matrix";
 import RedGPUObject from "../base/RedGPUObject";
 import OrthographicCamera from "../camera/camera/OrthographicCamera";
 import PerspectiveCamera from "../camera/camera/PerspectiveCamera";
+import IsometricController from "../camera/controller/IsometricController";
 import type View3D from "../display/view/View3D";
 import UniformBuffer from "../resources/buffer/uniformBuffer/UniformBuffer";
 import AMultiPassPostEffect from "./core/AMultiPassPostEffect";
@@ -344,16 +345,16 @@ class PostEffectManager extends RedGPUObject {
         }
 
         const isTAASupported =
-            Boolean((view as any).isView3D) &&
+            view.isView3D &&
             rawCamera instanceof PerspectiveCamera &&
             !(rawCamera instanceof OrthographicCamera) &&
-            !Boolean((view.camera as any)?.isIsometricController);
+            !(view.camera instanceof IsometricController);
 
         if (useTAA && isTAASupported) {
             currentTextureView = this.#applySingleEffect(view.taa, currentTextureView, width, height);
         }
 
-        if (useAutoExposure && Boolean((view as any).isView3D)) {
+        if (useAutoExposure && view.isView3D) {
             builtInEffectManager.autoExposure.render(currentTextureView);
         }
         if (useDOF) {
@@ -568,7 +569,7 @@ class PostEffectManager extends RedGPUObject {
 
         gpuDevice.queue.writeBuffer(gpuBuffer, 0, this.#uniformData);
 
-        if (rawCamera.useAutoExposure && Boolean((this.#view as any).isView3D) && members.preExposure) {
+        if (rawCamera.useAutoExposure && this.#view.isView3D && members.preExposure) {
             builtInEffectManager.autoExposure.syncPostEffectSystemUniformBuffer(
                 gpuBuffer,
                 members.preExposure.uniformOffset

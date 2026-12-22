@@ -3,6 +3,7 @@ import Camera2D from "../../../camera/camera/Camera2D";
 import OrthographicCamera from "../../../camera/camera/OrthographicCamera";
 import PerspectiveCamera from "../../../camera/camera/PerspectiveCamera";
 import AController from "../../../camera/core/AController";
+import IsometricController from "../../../camera/controller/IsometricController";
 import RedGPUContextSizeManager, {RedResizeEvent} from "../../../context/core/RedGPUContextSizeManager";
 import RedGPUContext from "../../../context/RedGPUContext";
 import consoleAndThrowError from "../../../utils/consoleAndThrowError";
@@ -285,6 +286,14 @@ class ViewTransform extends RedGPUObject {
     }
 
     /**
+     * [KO] 3D 뷰(`View3D`) 인스턴스 여부를 반환합니다. (`View3D`에서 `true`, `View2D`에서 `false`로 오버라이드됩니다.)
+     * [EN] Returns whether this instance is a 3D view (`View3D`). (Overridden to `true` in `View3D` and `false` in `View2D`.)
+     */
+    get isView3D(): boolean {
+        return false;
+    }
+
+    /**
      * [KO] TAA 활성화 여부에 따라 지터 오프셋이 반영된 최종 투영 행렬을 반환합니다.
      * [EN] Returns the final projection matrix reflecting the jitter offset depending on whether TAA is enabled.
      *
@@ -296,7 +305,7 @@ class ViewTransform extends RedGPUObject {
         const {redGPUContext} = this
         const {antialiasingManager} = redGPUContext
         mat4.copy(this.#projectionMatrix, this.noneJitterProjectionMatrix)
-        const needJitter = Boolean((this as any).isView3D) && !Boolean((this.camera as any)?.isIsometricController) && antialiasingManager.useTAA
+        const needJitter = this.isView3D && !(this.camera instanceof IsometricController) && antialiasingManager.useTAA
 
         if (needJitter) {
             if (

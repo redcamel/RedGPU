@@ -52,7 +52,7 @@ function createOctahedralImpostorGeometry(
 function prepareFoliageMaterials(node: Mesh): void {
     const {material, children} = node;
     if (material) {
-        const mat = material as any;
+        const mat = material;
         const {useCutOff, alphaBlend, transparent, cutOff = 0} = mat;
         const isMasked = !!useCutOff || alphaBlend === 1 || alphaBlend === 2 || !!transparent;
         mat.isFoliage = true;
@@ -99,7 +99,7 @@ function createPBRRenderUnit(
     sharedContext: FoliageSharedContext,
     isImpostorOverride: boolean = false
 ): FoliageRenderUnit {
-    const {useCutOff, alphaBlend, transparent, baseColorTexture, globalFragmentSlotIndex = 0} = material as any;
+    const {useCutOff, alphaBlend, transparent, baseColorTexture, globalFragmentSlotIndex = 0} = material;
 
     const isImpostor = isImpostorOverride || material instanceof OctahedralImpostorMaterial;
     const isMasked = !!useCutOff || alphaBlend === 1 || alphaBlend === 2 || !!transparent || isImpostor;

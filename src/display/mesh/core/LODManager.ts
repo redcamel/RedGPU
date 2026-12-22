@@ -72,7 +72,7 @@ class LODManager {
      * [EN] Callback function invoked when the LOD list changes
      */
     constructor(owner: any, callback: () => void) {
-        if (Boolean((owner as any)?.isInstancingMesh)) {
+        if (typeof owner === 'object' && owner !== null && 'isInstancingMesh' in owner && owner.isInstancingMesh === true) {
             this.#isInstanceMode = true
         }
         this.#callback = callback;

@@ -1,7 +1,8 @@
 import RedGPUObject from "../../../base/RedGPUObject";
 import type Landscape from "../../Landscape";
 import GPU_PRIMITIVE_TOPOLOGY from "../../../gpuConst/GPU_PRIMITIVE_TOPOLOGY";
-import type RenderViewStateData from "../../../display/view/core/RenderViewStateData";
+import RenderViewStateData from "../../../display/view/core/RenderViewStateData";
+import type View3D from "../../../display/view/View3D";
 
 /**
  * [KO] `Landscape` 지형 객체의 렌더 파이프라인 캐싱과 LOD별 간접 드로우(`drawIndexedIndirect`) 호출을 수행하는 렌더러 클래스입니다.
@@ -48,15 +49,17 @@ class LandscapeRenderer extends RedGPUObject {
      * [KO] 사용할 `GPURenderPassEncoder` (생략 시 `view`에서 추출)
      * [EN] `GPURenderPassEncoder` to use (extracted from `view` if omitted)
      */
-    render(view: any, passEncoder?: GPURenderPassEncoder): void {
-        const renderPassEncoder = passEncoder || view?.currentRenderPassEncoder || view?.renderPassEncoder;
-        const view3D = view?.view || view;
+    render(view: View3D | RenderViewStateData, passEncoder?: GPURenderPassEncoder): void {
+        const isState = view instanceof RenderViewStateData;
+        const view3D = isState ? view.view : view;
+        const stateData = isState ? view : view.renderViewStateData;
+        const renderPassEncoder = passEncoder || stateData.currentRenderPassEncoder;
         if (!renderPassEncoder) return;
 
         const landscape = this.#landscape;
         if (!landscape) return;
         const material = landscape.material;
-        const renderResults = (view as RenderViewStateData)?.renderResults || (view3D as any)?.renderViewStateData?.renderResults;
+        const renderResults = stateData.renderResults;
 
         if (material) {
             if (material.dirtyPipeline) {

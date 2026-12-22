@@ -124,7 +124,7 @@ class BuiltInEffectManager extends RedGPUObject {
      * [EN] Pre-exposure multiplier
      */
     getPreExposure(): number {
-        if (!Boolean((this.#view as any).isView3D)) {
+        if (!this.#view.isView3D) {
             return 1.0;
         }
         const {rawCamera} = this.#view;

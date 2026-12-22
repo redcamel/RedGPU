@@ -1,5 +1,8 @@
-import CubeTexture from "../../../../texture/CubeTexture";
-import DirectCubeTexture from "../../../../texture/DirectCubeTexture";
+import type CubeTexture from "../../../../texture/CubeTexture";
+import type DirectCubeTexture from "../../../../texture/DirectCubeTexture";
+
+const isCubeTexture = (target: CubeTexture | DirectCubeTexture): target is CubeTexture =>
+    'isCubeTexture' in target && target.isCubeTexture === true;
 
 /**
  * [KO] 큐브 텍스처(`CubeTexture`, `DirectCubeTexture`)의 리소스 관리 상태를 나타내는 클래스입니다.
@@ -49,7 +52,7 @@ class ResourceStateCubeTexture {
      */
     constructor(cubeTexture: CubeTexture | DirectCubeTexture) {
         this.texture = cubeTexture
-        this.srcList = Boolean((cubeTexture as any)?.isCubeTexture) ? (cubeTexture as CubeTexture).srcList : undefined
+        this.srcList = isCubeTexture(cubeTexture) ? cubeTexture.srcList : undefined
         this.cacheKey = cubeTexture.cacheKey
         this.useNum = 0
         this.uuid = cubeTexture.uuid

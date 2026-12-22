@@ -1,5 +1,6 @@
 import {mat4} from "gl-matrix";
 import {OrthographicCamera} from "../../camera";
+import IsometricController from "../../camera/controller/IsometricController";
 import RedGPUContext from "../../context/RedGPUContext";
 import Geometry from "../../geometry/Geometry";
 import GPU_COMPARE_FUNCTION from "../../gpuConst/GPU_COMPARE_FUNCTION";
@@ -1282,9 +1283,7 @@ class Mesh extends MeshBase {
         }
         if (frustumPlanes && passFrustumCulling && !this.#ignoreFrustumCulling && aabb) {
             const {rawCamera} = view
-            const isIsometricController = Boolean((view.camera as any)?.isIsometricController);
-
-            if (isIsometricController) {
+            if (view.camera instanceof IsometricController) {
                 const {centerX, centerY, centerZ, geometryRadius: radius} = aabb;
                 const orthoCamera = rawCamera as OrthographicCamera;
                 const {left, right, top, bottom, nearClipping: near, farClipping: far} = orthoCamera;
@@ -1676,7 +1675,7 @@ class Mesh extends MeshBase {
             this.#uniformDataMatrixList = new Float32Array(vertexUniformInfoMembers.matrixList.endOffset / Float32Array.BYTES_PER_ELEMENT)
         }
         if (vertexUniformInfoMembers.uvTransform && (currentMaterial.dirtyTextureTransform || (currentMaterialUUID && dirtyVertexUniformFromMaterial[currentMaterialUUID]))) {
-            const material = currentMaterial as any;
+            const material = currentMaterial;
             const offset = material.textureOffset || [0, 0];
             const scale = material.textureScale || [1, 1];
 

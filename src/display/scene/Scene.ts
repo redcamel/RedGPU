@@ -196,7 +196,7 @@ class Scene extends Object3DContainer {
     }
 
     #checkWaterInstance(target: Lake) {
-        if (!target || !(target as any).isWater) {
+        if (!target || !target.isWater) {
             consoleAndThrowError('allow only Lake instance.');
         }
     }

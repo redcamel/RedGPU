@@ -2,6 +2,7 @@ import "./core/shader/library/LandscapeShaderLibrary";
 import RedGPUContext from "../context/RedGPUContext";
 import LandscapeRenderer from "./core/renderer/LandscapeRenderer";
 import RenderViewStateData from "../display/view/core/RenderViewStateData";
+import type View3D from "../display/view/View3D";
 import PerspectiveCamera from "../camera/camera/PerspectiveCamera";
 import landscapeVertexSource from "./core/shader/landscapeVertex.wgsl";
 import LANDSCAPE_BASE_GRID_SIZE, {validateLandscapeBaseGridSize} from "./LANDSCAPE_BASE_GRID_SIZE";
@@ -1043,7 +1044,7 @@ class Landscape extends RedGPUObject {
      * [KO] 사용할 `GPURenderPassEncoder` (생략 시 `view`에서 추출)
      * [EN] `GPURenderPassEncoder` to use (extracted from `view` if omitted)
      */
-    render(view: any, passEncoder?: GPURenderPassEncoder): void {
+    render(view: View3D | RenderViewStateData, passEncoder?: GPURenderPassEncoder): void {
         this.#renderer.render(view, passEncoder);
     }
 

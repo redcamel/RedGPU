@@ -1,5 +1,6 @@
 import OrthographicCamera from "../../camera/camera/OrthographicCamera";
 import PerspectiveCamera from "../../camera/camera/PerspectiveCamera";
+import IsometricController from "../../camera/controller/IsometricController";
 import View3D from "../../display/view/View3D";
 
 const haltonSequence = (index: number, base: number): number => {
@@ -24,10 +25,10 @@ const haltonSequence = (index: number, base: number): number => {
  */
 const updateJitter = (view: View3D) => {
     const isJitterSupported =
-        Boolean((view as any).isView3D) &&
+        view.isView3D &&
         view.rawCamera instanceof PerspectiveCamera &&
         !(view.rawCamera instanceof OrthographicCamera) &&
-        !Boolean((view.camera as any)?.isIsometricController) &&
+        !(view.camera instanceof IsometricController) &&
         view.redGPUContext.antialiasingManager.useTAA;
 
     if (!isJitterSupported) {
