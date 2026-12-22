@@ -233,13 +233,20 @@ class RenderViewStateData {
      * [KO] 렌더링 레이어별 렌더 번들 목록
      * [EN] Render bundle lists categorized by rendering layer
      */
-    renderBundleResults = {
-        bundleListAlphaLayer: [] as GPURenderBundle[],
-        bundleListTransparentLayer: [] as GPURenderBundle[],
-        bundleListParticleLayer: [] as GPURenderBundle[],
-        bundleListRender2PathLayer: [] as GPURenderBundle[],
-        bundleListBasicList: [] as GPURenderBundle[],
-        bundleListDebuggerLayer: [] as GPURenderBundle[]
+    renderBundleResults: {
+        bundleListAlphaLayer: GPURenderBundle[];
+        bundleListTransparentLayer: GPURenderBundle[];
+        bundleListParticleLayer: GPURenderBundle[];
+        bundleListRender2PathLayer: GPURenderBundle[];
+        bundleListBasicList: GPURenderBundle[];
+        bundleListDebuggerLayer: GPURenderBundle[];
+    } = {
+        bundleListAlphaLayer: [],
+        bundleListTransparentLayer: [],
+        bundleListParticleLayer: [],
+        bundleListRender2PathLayer: [],
+        bundleListBasicList: [],
+        bundleListDebuggerLayer: []
     };
 
     /**

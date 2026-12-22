@@ -38,18 +38,18 @@ const calculateMeshOBB = (mesh: Mesh): OBB => {
         const identityMatrix = mat4.create();
         return new OBB([0, 0, 0], [0, 0, 0], identityMatrix);
     }
-    const originalCenter = [
+    const originalCenter: [number, number, number] = [
         geometryVolume.centerX,
         geometryVolume.centerY,
         geometryVolume.centerZ
-    ] as [number, number, number];
-    const originalHalfExtents = [
+    ];
+    const originalHalfExtents: [number, number, number] = [
         (geometryVolume.maxX - geometryVolume.minX) / 2,
         (geometryVolume.maxY - geometryVolume.minY) / 2,
         (geometryVolume.maxZ - geometryVolume.minZ) / 2
-    ] as [number, number, number];
+    ];
     const transformedCenter = vec3.create();
-    vec3.transformMat4(transformedCenter, originalCenter as vec3, mesh.modelMatrix);
+    vec3.transformMat4(transformedCenter, originalCenter, mesh.modelMatrix);
     const rotationScaleMatrix = mat4.create();
     mat4.copy(rotationScaleMatrix, mesh.modelMatrix);
     rotationScaleMatrix[12] = 0;
@@ -60,11 +60,11 @@ const calculateMeshOBB = (mesh: Mesh): OBB => {
         vec3.create(),
         vec3.create()
     ];
-    const transformedHalfExtents = [0, 0, 0] as [number, number, number];
+    const transformedHalfExtents: [number, number, number] = [0, 0, 0];
     for (let i = 0; i < 3; i++) {
-        const originalAxis = [0, 0, 0];
+        const originalAxis: [number, number, number] = [0, 0, 0];
         originalAxis[i] = originalHalfExtents[i];
-        vec3.transformMat4(axes[i], originalAxis as vec3, rotationScaleMatrix);
+        vec3.transformMat4(axes[i], originalAxis, rotationScaleMatrix);
         transformedHalfExtents[i] = vec3.length(axes[i]);
         vec3.normalize(axes[i], axes[i]);
     }

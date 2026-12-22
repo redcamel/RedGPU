@@ -444,15 +444,17 @@ class InstancingMesh extends Mesh {
         if (renderPassEncoder) {
             targetEncoder = renderPassEncoder;
         } else {
-            bundleEncoder = this.#redGPUContext.gpuDevice.createRenderBundleEncoder({
-                ...(renderViewStateData.isDirect2DOverlay
-                    ? {
-                        colorFormats: [srgbFormat] as GPUTextureFormat[],
-                        sampleCount: 1,
-                    }
-                    : view.basicRenderBundleEncoderDescriptor),
-                label: this.uuid,
-            });
+            const bundleEncoderDescriptor: GPURenderBundleEncoderDescriptor = renderViewStateData.isDirect2DOverlay
+                ? {
+                    colorFormats: [srgbFormat],
+                    sampleCount: 1,
+                    label: this.uuid,
+                }
+                : {
+                    ...view.basicRenderBundleEncoderDescriptor,
+                    label: this.uuid,
+                };
+            bundleEncoder = this.#redGPUContext.gpuDevice.createRenderBundleEncoder(bundleEncoderDescriptor);
             targetEncoder = bundleEncoder;
         }
         const activePipeline = shadowRender ? shadowPipeline : pipeline;

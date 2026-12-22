@@ -69,7 +69,8 @@ export const nextFrame = (signal?: AbortSignal): Promise<void> => {
         return Promise.reject(createAbortError());
     }
     return new Promise<void>((resolve, reject) => {
-        let timerId: number | ReturnType<typeof setTimeout> | null = null;
+        let rafId: number | null = null;
+        let timeoutId: ReturnType<typeof setTimeout> | null = null;
         const useRAF = typeof requestAnimationFrame === 'function';
 
         const cleanup = () => {
@@ -79,20 +80,23 @@ export const nextFrame = (signal?: AbortSignal): Promise<void> => {
         };
 
         const onAbort = () => {
-            if (timerId !== null) {
-                if (useRAF && typeof cancelAnimationFrame === 'function') {
-                    cancelAnimationFrame(timerId as number);
-                } else {
-                    clearTimeout(timerId as ReturnType<typeof setTimeout>);
+            if (rafId !== null) {
+                if (typeof cancelAnimationFrame === 'function') {
+                    cancelAnimationFrame(rafId);
                 }
-                timerId = null;
+                rafId = null;
+            }
+            if (timeoutId !== null) {
+                clearTimeout(timeoutId);
+                timeoutId = null;
             }
             cleanup();
             reject(createAbortError());
         };
 
         const onTick = () => {
-            timerId = null;
+            rafId = null;
+            timeoutId = null;
             cleanup();
             if (signal?.aborted) {
                 reject(createAbortError());
@@ -105,6 +109,10 @@ export const nextFrame = (signal?: AbortSignal): Promise<void> => {
             signal.addEventListener('abort', onAbort, {once: true});
         }
 
-        timerId = useRAF ? requestAnimationFrame(onTick) : setTimeout(onTick, 0);
+        if (useRAF) {
+            rafId = requestAnimationFrame(onTick);
+        } else {
+            timeoutId = setTimeout(onTick, 0);
+        }
     });
 };

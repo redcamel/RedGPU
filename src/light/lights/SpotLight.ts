@@ -274,13 +274,13 @@ class SpotLight extends ABaseLight {
      * [KO] Z축 좌표 (`x`가 숫자인 경우)
      * [EN] Z-axis coordinate (when `x` is a number)
      */
-    setPosition(x: number | [number, number, number], y?: number, z?: number): void {
+    setPosition(x: number | [number, number, number], y: number = 0, z: number = 0): void {
         if (Array.isArray(x)) {
             [this.#x, this.#y, this.#z] = x;
         } else {
-            this.#x = x as number;
-            this.#y = y as number;
-            this.#z = z as number;
+            this.#x = x;
+            this.#y = y;
+            this.#z = z;
         }
     }
 
@@ -305,14 +305,14 @@ class SpotLight extends ABaseLight {
      * [KO] 목표 지점의 Z 좌표 (`targetX`가 숫자인 경우)
      * [EN] Target Z coordinate (when `targetX` is a number)
      */
-    lookAt(targetX: number | [number, number, number], targetY?: number, targetZ?: number): void {
+    lookAt(targetX: number | [number, number, number], targetY: number = 0, targetZ: number = 0): void {
         let tx: number, ty: number, tz: number;
         if (Array.isArray(targetX)) {
             [tx, ty, tz] = targetX;
         } else {
-            tx = targetX as number;
-            ty = targetY as number;
-            tz = targetZ as number;
+            tx = targetX;
+            ty = targetY;
+            tz = targetZ;
         }
         const dx = tx - this.#x;
         const dy = ty - this.#y;

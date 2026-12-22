@@ -1989,21 +1989,24 @@ class Mesh extends MeshBase {
         const srgbFormat: GPUTextureFormat = presentationFormat.endsWith('-srgb')
             ? presentationFormat
             : `${presentationFormat}-srgb` as GPUTextureFormat
-        const bundleEncoder = gpuDevice.createRenderBundleEncoder({
-            ...(material.isDebuggerMaterial
+        const bundleEncoderDescriptor: GPURenderBundleEncoderDescriptor = material.isDebuggerMaterial
+            ? {
+                colorFormats: ['rgba8unorm'],
+                depthStencilFormat: 'depth32float',
+                sampleCount: 1,
+                label: this.uuid,
+            }
+            : renderViewStateData.isDirect2DOverlay
                 ? {
-                    colorFormats: ['rgba8unorm'] as GPUTextureFormat[],
-                    depthStencilFormat: 'depth32float' as GPUTextureFormat,
-                    sampleCount: 1
+                    colorFormats: [srgbFormat],
+                    sampleCount: 1,
+                    label: this.uuid,
                 }
-                : renderViewStateData.isDirect2DOverlay
-                    ? {
-                        colorFormats: [srgbFormat] as GPUTextureFormat[],
-                        sampleCount: 1
-                    }
-                    : view.basicRenderBundleEncoderDescriptor),
-            label: this.uuid,
-        })
+                : {
+                    ...view.basicRenderBundleEncoderDescriptor,
+                    label: this.uuid,
+                }
+        const bundleEncoder = gpuDevice.createRenderBundleEncoder(bundleEncoderDescriptor)
         if (isLOD) {
 
         } else {
