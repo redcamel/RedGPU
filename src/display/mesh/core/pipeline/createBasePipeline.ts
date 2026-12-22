@@ -3,6 +3,7 @@ import GPU_COMPARE_FUNCTION from "../../../../gpuConst/GPU_COMPARE_FUNCTION";
 import DepthStencilState from "../../../../renderState/DepthStencilState";
 import PrimitiveState from "../../../../renderState/PrimitiveState";
 import ResourceManager from "../../../../resources/core/resourceManager/ResourceManager";
+import getPreferredSrgbFormat from "../../../../utils/texture/getPreferredSrgbFormat";
 import PIPELINE_TYPE from "./PIPELINE_TYPE";
 
 interface CreateBasePipelineTarget {
@@ -119,9 +120,7 @@ const createBasePipeline = (
             break
         case PIPELINE_TYPE.DIRECT_2D_OVERLAY : {
             const presentationFormat = navigator.gpu.getPreferredCanvasFormat();
-            const srgbFormat: GPUTextureFormat = presentationFormat.endsWith('-srgb')
-                ? presentationFormat
-                : `${presentationFormat}-srgb` as GPUTextureFormat;
+            const srgbFormat: GPUTextureFormat = getPreferredSrgbFormat(presentationFormat);
             pipelineDescriptor.fragment = {
                 module: material_gpuRenderInfo.fragmentShaderModule,
                 entryPoint: 'main',

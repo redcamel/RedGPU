@@ -1,5 +1,6 @@
 import ColorRGBA from "../color/ColorRGBA";
 import RedGPUContext from "../context/RedGPUContext";
+import getPreferredSrgbFormat from "../utils/texture/getPreferredSrgbFormat";
 import GPU_LOAD_OP from "../gpuConst/GPU_LOAD_OP";
 import GPU_STORE_OP from "../gpuConst/GPU_STORE_OP";
 import AUVTransformBaseMaterial from "../material/core/AUVTransformBaseMaterial";
@@ -452,8 +453,7 @@ class LandscapeMaterial extends AUVTransformBaseMaterial {
     }
 
     #getBaseColorArrayFormat(): GPUTextureFormat {
-        const preferred = navigator.gpu?.getPreferredCanvasFormat ? navigator.gpu.getPreferredCanvasFormat() : 'rgba8unorm';
-        return `${preferred}-srgb` as GPUTextureFormat;
+        return getPreferredSrgbFormat();
     }
 
     #getDataArrayFormat(): GPUTextureFormat {

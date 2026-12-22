@@ -3,6 +3,7 @@ import View3D from "../display/view/View3D";
 import PICKING_EVENT_TYPE from "../picking/PICKING_EVENT_TYPE";
 import ResourceManager from "../resources/core/resourceManager/ResourceManager";
 import consoleAndThrowError from "../utils/consoleAndThrowError";
+import getPreferredSrgbFormat from "../utils/texture/getPreferredSrgbFormat";
 import AntialiasingManager from "../antialiasing/AntialiasingManager";
 import RedGPUContextDetector from "./core/RedGPUContextDetector";
 import RedGPUContextSizeManager, {IRedGPURectObject, RedResizeEvent} from "./core/RedGPUContextSizeManager";
@@ -762,9 +763,7 @@ class RedGPUContext extends RedGPUContextViewContainer {
         const gpuDevice = this.gpuDevice;
         const gpuContext = this.gpuContext;
         const presentationFormat: GPUTextureFormat = navigator.gpu.getPreferredCanvasFormat();
-        const srgbFormat: GPUTextureFormat = presentationFormat.endsWith('-srgb')
-            ? presentationFormat
-            : `${presentationFormat}-srgb` as GPUTextureFormat;
+        const srgbFormat: GPUTextureFormat = getPreferredSrgbFormat(presentationFormat);
         const viewFormats: GPUTextureFormat[] = srgbFormat !== presentationFormat ? [srgbFormat] : [];
         this.#configurationDescription = {
             device: gpuDevice,

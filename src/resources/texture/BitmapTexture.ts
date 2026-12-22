@@ -2,6 +2,7 @@ import RedGPUContext from "../../context/RedGPUContext";
 import getAbsoluteURL from "../../utils/file/getAbsoluteURL";
 import calculateTextureByteSize from "../../utils/texture/calculateTextureByteSize";
 import getMipLevelCount from "../../utils/texture/getMipLevelCount";
+import getPreferredSrgbFormat from "../../utils/texture/getPreferredSrgbFormat";
 import loadImageToImageBitmap from "../../utils/texture/textureParser/imageBitmap/loadImageToImageBitmap";
 import convertSvgToImageBitmap from "../../utils/texture/textureParser/imageBitmap/convertSvgToImageBitmap";
 import imageBitmapToGPUTexture from "../../utils/texture/textureParser/imageBitmap/imageBitmapToGPUTexture";
@@ -131,7 +132,7 @@ class BitmapTexture extends ManagementResourceBase {
         if (onError) this.#onErrorListeners.push(onError);
         this.#usePremultiplyAlpha = usePremultiplyAlpha
         this.#useMipmap = useMipMap
-        this.#format = format || `${navigator.gpu.getPreferredCanvasFormat()}-srgb` as GPUTextureFormat
+        this.#format = format || getPreferredSrgbFormat()
         if (src) {
             this.#src = this.#getParsedSrc(src);
             this.cacheKey = this.#getCacheKey(src)

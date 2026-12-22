@@ -2,6 +2,7 @@ import OrthographicCamera from "../../camera/camera/OrthographicCamera";
 import PerspectiveCamera from "../../camera/camera/PerspectiveCamera";
 import IsometricController from "../../camera/controller/IsometricController";
 import consoleAndThrowError from "../../utils/consoleAndThrowError";
+import getPreferredSrgbFormat from "../../utils/texture/getPreferredSrgbFormat";
 import RedGPUContext from "../../context/RedGPUContext";
 import View3D from "../../display/view/View3D";
 import GPU_BLEND_FACTOR from "../../gpuConst/GPU_BLEND_FACTOR";
@@ -187,9 +188,7 @@ class FinalRender {
 
         const dirtyMSAA = this.#lastUpdateMSAAID !== msaaID
         const presentationFormat = navigator.gpu.getPreferredCanvasFormat()
-        const srgbFormat: GPUTextureFormat = presentationFormat.endsWith('-srgb')
-            ? presentationFormat
-            : `${presentationFormat}-srgb` as GPUTextureFormat
+        const srgbFormat: GPUTextureFormat = getPreferredSrgbFormat(presentationFormat)
         const swapchainTexture = redGPUContext.gpuContext.getCurrentTexture()
 
         this.#currentRedGPUContext = redGPUContext

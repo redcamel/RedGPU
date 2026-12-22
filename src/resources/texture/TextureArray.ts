@@ -3,6 +3,7 @@ import getAbsoluteURL from "../../utils/file/getAbsoluteURL";
 import loadImageToImageBitmap from "../../utils/texture/textureParser/imageBitmap/loadImageToImageBitmap";
 import imageBitmapToGPUTexture from "../../utils/texture/textureParser/imageBitmap/imageBitmapToGPUTexture";
 import getMipLevelCount from "../../utils/texture/getMipLevelCount";
+import getPreferredSrgbFormat from "../../utils/texture/getPreferredSrgbFormat";
 import calculateTextureByteSize from "../../utils/texture/calculateTextureByteSize";
 import ManagementResourceBase from "../core/ManagementResourceBase";
 import ResourceStateBitmapTexture from "../core/resourceManager/resourceState/texture/ResourceStateBitmapTexture";
@@ -101,7 +102,7 @@ class TextureArray extends ManagementResourceBase {
         this.#onLoad = onLoad
         this.#onError = onError
         this.#srcList = srcList.map(src => getAbsoluteURL(window.location.href, src))
-        this.#format = format || `${navigator.gpu.getPreferredCanvasFormat()}-srgb` as GPUTextureFormat
+        this.#format = format || getPreferredSrgbFormat()
         this.cacheKey = this.#srcList.join(',')
 
         const {table} = this.targetResourceManagedState

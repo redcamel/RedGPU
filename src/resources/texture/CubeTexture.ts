@@ -1,6 +1,7 @@
 import RedGPUContext from "../../context/RedGPUContext";
 import calculateTextureByteSize from "../../utils/texture/calculateTextureByteSize";
 import getMipLevelCount from "../../utils/texture/getMipLevelCount";
+import getPreferredSrgbFormat from "../../utils/texture/getPreferredSrgbFormat";
 import loadImageToImageBitmap from "../../utils/texture/textureParser/imageBitmap/loadImageToImageBitmap";
 import imageBitmapToGPUTexture from "../../utils/texture/textureParser/imageBitmap/imageBitmapToGPUTexture";
 import ManagementResourceBase from "../core/ManagementResourceBase";
@@ -133,7 +134,7 @@ class CubeTexture extends ManagementResourceBase {
         this.#onLoad = onLoad
         this.#onError = onError
         this.#useMipmap = useMipMap
-        this.#format = format || `${navigator.gpu.getPreferredCanvasFormat()}-srgb` as GPUTextureFormat
+        this.#format = format || getPreferredSrgbFormat()
         this.#srcList = this.#getParsedSrc(srcList);
         this.cacheKey = this.#getCacheKey(srcList);
         const {table} = this.targetResourceManagedState

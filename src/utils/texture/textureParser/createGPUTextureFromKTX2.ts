@@ -2,6 +2,7 @@ import {KTX2Container, read} from 'ktx-parse';
 import {decompress as decompressZstd} from 'fzstd';
 import keepLog from "../../keepLog";
 import createUUID from "../../uuid/createUUID";
+import getPreferredSrgbFormat from "../getPreferredSrgbFormat";
 
 export interface RedGPUKTX2Container extends KTX2Container {
     _rawBuffer?: Uint8Array | ArrayBuffer | ArrayLike<number>;
@@ -568,7 +569,7 @@ export async function createGPUTextureFromKTX2({
         if (mappedFormat) {
             format = mappedFormat;
         } else {
-            format = `${navigator.gpu.getPreferredCanvasFormat()}-srgb` as GPUTextureFormat;
+            format = getPreferredSrgbFormat();
         }
     }
 

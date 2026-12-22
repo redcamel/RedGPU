@@ -74,7 +74,7 @@ test.describe('RenderState (BlendState, DepthStencilState, PrimitiveState)', () 
 			ds.depthCompare = RedGPU.GPU_COMPARE_FUNCTION.ALWAYS;
 			ds.depthBias = 5;
 
-			// 선분 토폴로지에서는 depthBias가 null로 무시되는지 검증
+			// 선분 토폴로지에서는 depthBias가 undefined로 무시되는지 검증
 			const lineObj = {
 				dirtyPipeline: false,
 				primitiveState: {topology: RedGPU.GPU_PRIMITIVE_TOPOLOGY.LINE_LIST}
@@ -87,7 +87,7 @@ test.describe('RenderState (BlendState, DepthStencilState, PrimitiveState)', () 
 				ds.depthWriteEnabled === false &&
 				ds.depthCompare === 'always' &&
 				ds.state.depthBias === 5 &&
-				dsLine.state.depthBias === null &&
+				dsLine.state.depthBias === undefined &&
 				expectThrows(() => (ds.format = 'invalid-format'))
 			);
 		});

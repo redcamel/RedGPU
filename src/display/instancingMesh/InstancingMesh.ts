@@ -1,5 +1,6 @@
 import {mat4} from "gl-matrix";
 import RedGPUContext from "../../context/RedGPUContext";
+import getPreferredSrgbFormat from "../../utils/texture/getPreferredSrgbFormat";
 import Geometry from "../../geometry/Geometry";
 import Primitive from "../../primitive/core/Primitive";
 import StorageBuffer from "../../resources/buffer/storageBuffer/StorageBuffer";
@@ -436,9 +437,7 @@ class InstancingMesh extends Mesh {
         this.#updateInstanceUniforms();
         const {fragmentUniformBindGroup} = this.material.gpuRenderInfo;
         const presentationFormat = navigator.gpu.getPreferredCanvasFormat();
-        const srgbFormat: GPUTextureFormat = presentationFormat.endsWith('-srgb')
-            ? presentationFormat
-            : `${presentationFormat}-srgb` as GPUTextureFormat;
+        const srgbFormat: GPUTextureFormat = getPreferredSrgbFormat(presentationFormat);
         let bundleEncoder: GPURenderBundleEncoder | null = null;
         let targetEncoder: GPURenderPassEncoder | GPURenderBundleEncoder;
         if (renderPassEncoder) {

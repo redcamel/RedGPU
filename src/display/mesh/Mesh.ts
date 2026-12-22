@@ -2,6 +2,7 @@ import {mat4} from "gl-matrix";
 import {OrthographicCamera} from "../../camera";
 import IsometricController from "../../camera/controller/IsometricController";
 import RedGPUContext from "../../context/RedGPUContext";
+import getPreferredSrgbFormat from "../../utils/texture/getPreferredSrgbFormat";
 import Geometry from "../../geometry/Geometry";
 import GPU_COMPARE_FUNCTION from "../../gpuConst/GPU_COMPARE_FUNCTION";
 import {ABaseMaterial} from "../../material/core";
@@ -1985,9 +1986,7 @@ class Mesh extends MeshBase {
         this.#setDrawBuffer(geometry, lodIndex)
         const isLOD = lodIndex !== null
         const presentationFormat = navigator.gpu.getPreferredCanvasFormat()
-        const srgbFormat: GPUTextureFormat = presentationFormat.endsWith('-srgb')
-            ? presentationFormat
-            : `${presentationFormat}-srgb` as GPUTextureFormat
+        const srgbFormat: GPUTextureFormat = getPreferredSrgbFormat(presentationFormat)
         const bundleEncoderDescriptor: GPURenderBundleEncoderDescriptor = material.isDebuggerMaterial
             ? {
                 colorFormats: ['rgba8unorm'],
