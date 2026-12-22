@@ -9,7 +9,10 @@ import ManagementResourceBase from "../core/ManagementResourceBase";
 import ResourceStateBitmapTexture from "../core/resourceManager/resourceState/texture/ResourceStateBitmapTexture";
 import getFileExtension from "../../utils/file/getFileExtension";
 import {KTX2Container, read} from "ktx-parse";
-import {createGPUTextureFromKTX2} from "../../utils/texture/textureParser/createGPUTextureFromKTX2";
+import {
+    createGPUTextureFromKTX2,
+    type RedGPUKTX2Container
+} from "../../utils/texture/textureParser/createGPUTextureFromKTX2";
 
 const MANAGED_STATE_KEY = 'managedBitmapTextureState'
 /**
@@ -503,13 +506,13 @@ export async function loadKtx2Container(src: string): Promise<KTX2ParseResult> {
         throw new Error(`[loadKtx2Container ❌] Invalid KTX2 magic identifier: ${src}. (Pointer text or non-binary file)`);
     }
 
-    const container = read(uint8);
+    const container: RedGPUKTX2Container = read(uint8);
 
     if (!container || container.pixelWidth <= 0 || container.pixelHeight <= 0) {
         throw new Error(`[loadKtx2Container ❌] Invalid KTX2 header dimensions: ${src}`);
     }
 
-    (container as any)._rawBuffer = uint8;
+    container._rawBuffer = uint8;
 
     return {container, arrayBuffer};
 }

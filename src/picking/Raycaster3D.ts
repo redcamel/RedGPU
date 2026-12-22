@@ -4,6 +4,14 @@ import Ray from "../math/Ray";
 import View3D from "../display/view/View3D";
 import Mesh from "../display/mesh/Mesh";
 
+interface PickableBillboardMesh extends Mesh {
+    useBillboard?: boolean;
+    usePixelSize?: boolean;
+    pixelSize?: number;
+    renderRatioX?: number;
+    renderRatioY?: number;
+}
+
 
 /**
  * [KO] 3D 공간에서 카메라와 화면 좌표를 기반으로 광선(`Ray`)을 투사하여 메시와의 정밀한 삼각형 단위 교차를 검사하는 클래스입니다.
@@ -203,20 +211,20 @@ class Raycaster3D {
         return intersects.sort((a, b) => a.distance - b.distance);
     }
 
-    #intersectObject(mesh: Mesh, recursive: boolean, intersects: RayIntersectResult[]): void {
-        const isBillboard = (mesh as any).useBillboard;
-        const rx = (mesh as any).renderRatioX || 1;
-        const ry = (mesh as any).renderRatioY || 1;
+    #intersectObject(mesh: PickableBillboardMesh, recursive: boolean, intersects: RayIntersectResult[]): void {
+        const isBillboard = mesh.useBillboard;
+        const rx = mesh.renderRatioX || 1;
+        const ry = mesh.renderRatioY || 1;
 
         if (isBillboard && this.#view) {
-            const usePixelSize = (mesh as any).usePixelSize;
+            const usePixelSize = mesh.usePixelSize;
             if (usePixelSize) {
                 this.#intersectPixelBillboard(mesh, intersects);
             } else {
                 this.#intersectWorldBillboard(mesh, intersects);
             }
         } else if (mesh.geometry) {
-            const usePixelSize = (mesh as any).usePixelSize;
+            const usePixelSize = mesh.usePixelSize;
             const effectiveModelMatrix = this.#tempMat4_2;
             mat4.copy(effectiveModelMatrix, mesh.modelMatrix);
 
@@ -227,7 +235,7 @@ class Raycaster3D {
                 const centerView = vec3.transformMat4(this.#tempVec3, centerWorld, rawCamera.viewMatrix);
                 const centerClip = vec4.transformMat4(this.#tempMat4, vec4.fromValues(centerView[0], centerView[1], centerView[2], 1.0), projectionMatrix);
                 if (centerClip[3] > 0) {
-                    const physicalPixelSize = ((mesh as any).pixelSize || 1) * window.devicePixelRatio;
+                    const physicalPixelSize = (mesh.pixelSize || 1) * window.devicePixelRatio;
                     const pixelWorldScale = (physicalPixelSize / pixelRectObject.height) * (2.0 * centerClip[3] / Math.abs(projectionMatrix[5]));
                     mat4.scale(effectiveModelMatrix, effectiveModelMatrix, [rx * pixelWorldScale, ry * pixelWorldScale, 1]);
                     this.#intersectNarrowPhase(mesh, effectiveModelMatrix, intersects, true);
@@ -250,14 +258,14 @@ class Raycaster3D {
         }
     }
 
-    #intersectPixelBillboard(mesh: Mesh, intersects: RayIntersectResult[]) {
+    #intersectPixelBillboard(mesh: PickableBillboardMesh, intersects: RayIntersectResult[]) {
         const view = this.#view;
         if (!view) return;
         const m = mesh.modelMatrix;
-        const pixelSize = (mesh as any).pixelSize;
+        const pixelSize = mesh.pixelSize ?? 1;
 
-        const rx = (mesh as any).renderRatioX || 1;
-        const ry = (mesh as any).renderRatioY || 1;
+        const rx = mesh.renderRatioX || 1;
+        const ry = mesh.renderRatioY || 1;
 
         const {rawCamera, projectionMatrix, pixelRectObject} = view;
 
@@ -299,12 +307,12 @@ class Raycaster3D {
         }
     }
 
-    #intersectWorldBillboard(mesh: Mesh, intersects: RayIntersectResult[]) {
+    #intersectWorldBillboard(mesh: PickableBillboardMesh, intersects: RayIntersectResult[]) {
         const view = this.#view;
         if (!view) return;
         const m = mesh.modelMatrix;
-        const rx = (mesh as any).renderRatioX || 1;
-        const ry = (mesh as any).renderRatioY || 1;
+        const rx = mesh.renderRatioX || 1;
+        const ry = mesh.renderRatioY || 1;
 
         const invView = mat4.invert(this.#tempMat4_2, view.rawCamera.viewMatrix);
         if (!invView) return;

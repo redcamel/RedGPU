@@ -22,6 +22,11 @@ export interface ParsedImageData {
      * [EN] Image height in pixels
      */
     height: number;
+    /**
+     * [KO] 픽셀 정규화 최대값 (예: 16비트 `65535`, 8비트 `255`)
+     * [EN] Maximum normalization value for pixels (e.g., `65535` for 16-bit, `255` for 8-bit)
+     */
+    maxVal?: number;
 }
 
 let g_rowBufA = new Uint8Array(8192);

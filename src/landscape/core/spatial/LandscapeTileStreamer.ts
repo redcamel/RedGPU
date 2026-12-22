@@ -847,7 +847,7 @@ class LandscapeTileStreamer extends RedGPUObject {
                     if (val > maxP) maxP = val;
                 }
                 const maxNorm = pixels instanceof Uint16Array ? 65535.0 : 255.0;
-                (cpuParsed as any).maxVal = maxNorm;
+                cpuParsed.maxVal = maxNorm;
                 const minHeightNorm = minP / maxNorm;
                 const maxHeightNorm = maxP / maxNorm;
                 comp.setHeightBounds(minHeightNorm, maxHeightNorm);

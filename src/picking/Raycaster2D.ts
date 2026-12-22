@@ -4,6 +4,12 @@ import Mesh from "../display/mesh/Mesh";
 import Ray from "../math/Ray";
 import {RayIntersectResult} from "./Raycaster3D";
 
+interface Pickable2DMesh extends Mesh {
+    is2DMeshType?: boolean;
+    width?: number;
+    height?: number;
+}
+
 /**
  * [KO] `View2D` 환경에서 NDC 좌표를 역추적하여 2D 객체와의 교차 여부 및 로컬 좌표·UV를 산출하는 클래스입니다.
  * [EN] Class that reverse-tracks NDC coordinates in a `View2D` environment to calculate intersections, local coordinates, and UVs for 2D objects.
@@ -134,7 +140,7 @@ class Raycaster2D {
         return intersects.sort((a, b) => a.distance - b.distance);
     }
 
-    #intersectObject(mesh: Mesh, recursive: boolean, intersects: RayIntersectResult[]): void {
+    #intersectObject(mesh: Pickable2DMesh, recursive: boolean, intersects: RayIntersectResult[]): void {
         if (mesh.geometry) {
             const view = this.#view;
             if (!view) return;
@@ -152,9 +158,9 @@ class Raycaster2D {
                 let width = 1;
                 let height = 1;
 
-                if ((mesh as any).is2DMeshType) {
-                    width = (mesh as any).width;
-                    height = (mesh as any).height;
+                if (mesh.is2DMeshType) {
+                    width = mesh.width ?? 1;
+                    height = mesh.height ?? 1;
                     if (localPoint[0] >= -width / 2 && localPoint[0] <= width / 2 &&
                         localPoint[1] >= -height / 2 && localPoint[1] <= height / 2) {
                         isHit = true;

@@ -1,3 +1,12 @@
+type SortableRenderBundle = GPURenderBundle & {
+    mesh?: {
+        modelMatrix?: Float32Array | number[];
+        x?: number;
+        y?: number;
+        z?: number;
+    };
+};
+
 let distanceBuffer = new Float64Array(64);
 
 function quickSortDescending(
@@ -60,7 +69,7 @@ function sortTransparentObjects(cameraPos: {
     x: number,
     y: number,
     z: number
-}, objects: GPURenderBundle[]): GPURenderBundle[] {
+}, objects: SortableRenderBundle[]): GPURenderBundle[] {
     const len = objects.length;
     if (len <= 1) return objects;
 
@@ -72,7 +81,7 @@ function sortTransparentObjects(cameraPos: {
     const distances = distanceBuffer;
 
     for (let i = 0; i < len; i++) {
-        const mesh = (objects[i] as any).mesh;
+        const mesh = objects[i].mesh;
         const m = mesh?.modelMatrix;
         const worldX = m ? m[12] : (mesh?.x ?? 0);
         const worldY = m ? m[13] : (mesh?.y ?? 0);

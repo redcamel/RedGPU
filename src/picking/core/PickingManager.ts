@@ -10,7 +10,8 @@ import Raycaster2D from "../Raycaster2D";
 import {COMMAND_ENCODER_TYPE} from "../../commandEncoderManager/COMMAND_ENCODER_TYPE";
 import GPU_LOAD_OP from "../../gpuConst/GPU_LOAD_OP";
 import GPU_STORE_OP from "../../gpuConst/GPU_STORE_OP";
-import View3D from "../../display/view/View3D";
+import type View3D from "../../display/view/View3D";
+import type View2D from "../../display/view/View2D";
 import updateViewportAndScissor from "../../renderer/helperFunc/updateViewportAndScissor";
 import renderPickingLayer from "../../renderer/renderLayers/renderPickingLayer";
 import RedGPUObject from "../../base/RedGPUObject";
@@ -416,9 +417,15 @@ class PickingManager extends RedGPUObject {
     }
 
     #createPickingEvent(uint32Color: number, mouseX: number, mouseY: number, tMesh: Mesh | InstancingMesh | undefined, time: number, eventType: string, nativeEvent: MouseEvent | null) {
-        const isView2D = Boolean((this.#view.rawCamera as any)?.isCamera2D);
-        const raycaster = isView2D ? this.#raycaster2D : this.#raycaster3D;
-        raycaster.setFromCamera(mouseX, mouseY, this.#view as any);
+        const isView2D = Boolean((this.#view.rawCamera as { isCamera2D?: boolean })?.isCamera2D);
+        let raycaster: Raycaster2D | Raycaster3D;
+        if (isView2D) {
+            this.#raycaster2D.setFromCamera(mouseX, mouseY, this.#view as View2D);
+            raycaster = this.#raycaster2D;
+        } else {
+            this.#raycaster3D.setFromCamera(mouseX, mouseY, this.#view as View3D);
+            raycaster = this.#raycaster3D;
+        }
         let hit;
         if (tMesh) {
             const intersects = raycaster.intersectObject(tMesh);

@@ -368,7 +368,7 @@ class ViewRenderTextureManager extends RedGPUObject {
      */
     destroy(): void {
         for (const key of this.#gBuffers.keys()) {
-            this.#destroyGBuffer(key as any);
+            this.#destroyGBuffer(key);
         }
         this.#gBuffers.clear();
         this.#depthResolveBindGroupMap.clear();
@@ -424,7 +424,7 @@ class ViewRenderTextureManager extends RedGPUObject {
         }, 0)
     }
 
-    #destroyGBuffer(type: GBUFFER_TYPE | GBUFFER_INNER_TYPE) {
+    #destroyGBuffer(type: string) {
         const targetInfo = this.#gBuffers.get(type)
         if (targetInfo) {
             const {texture, resolveTexture} = targetInfo;

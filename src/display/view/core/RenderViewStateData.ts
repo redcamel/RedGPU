@@ -444,14 +444,15 @@ class RenderViewStateData {
         const info = this.interleavedCullingInfo;
         info.interleavedCullingCheckFrameIndex = this.frameIndex % 4;
 
-        const camera = view.rawCamera as any;
+        const camera = view.rawCamera;
         if (camera) {
             const cx = camera.x || 0;
             const cy = camera.y || 0;
             const cz = camera.z || 0;
-            const rx = camera.rotationX || 0;
-            const ry = camera.rotationY || 0;
-            const rz = camera.rotationZ || 0;
+            const is2DCam = camera instanceof Camera2D;
+            const rx = is2DCam ? 0 : (camera.rotationX || 0);
+            const ry = is2DCam ? 0 : (camera.rotationY || 0);
+            const rz = is2DCam ? 0 : (camera.rotationZ || 0);
 
             const dx = cx - info.prevCameraX;
             const dy = cy - info.prevCameraY;

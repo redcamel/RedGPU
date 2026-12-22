@@ -3,6 +3,11 @@ import {decompress as decompressZstd} from 'fzstd';
 import keepLog from "../../keepLog";
 import createUUID from "../../uuid/createUUID";
 
+export interface RedGPUKTX2Container extends KTX2Container {
+    _rawBuffer?: Uint8Array | ArrayBuffer | ArrayLike<number>;
+    dfd?: KTX2Container['dataFormatDescriptor'];
+}
+
 
 const BASIS_JS_CDN_URL = 'https://cdn.jsdelivr.net/gh/BinomialLLC/basis_universal@v2_50/webgl/transcoder/build/basis_transcoder.js';
 const BASIS_WASM_CDN_URL = 'https://cdn.jsdelivr.net/gh/BinomialLLC/basis_universal@v2_50/webgl/transcoder/build/basis_transcoder.wasm';
@@ -23,7 +28,7 @@ export interface CreateKTX2Options {
      * [KO] KTX2 파일 경로(URL), `KTX2Container`, `ArrayBuffer`, 또는 `Uint8Array` 데이터
      * [EN] KTX2 file path (URL), `KTX2Container`, `ArrayBuffer`, or `Uint8Array` data
      */
-    container: string | KTX2Container | ArrayBuffer | Uint8Array;
+    container: string | RedGPUKTX2Container | ArrayBuffer | Uint8Array;
     /**
      * [KO] R 채널과 B 채널 스왑 여부
      * [EN] Whether to swap red and blue channels
@@ -158,11 +163,11 @@ function parseWriterVersion(writerStr?: string): { name: string; major: number; 
     };
 }
 
-function detectIsLegacyKTX2(container: KTX2Container, metadata: KTX2Metadata): {
+function detectIsLegacyKTX2(container: RedGPUKTX2Container, metadata: KTX2Metadata): {
     isLegacy: boolean;
     legacyReason?: string
 } {
-    const dfdList = (container as any).dataFormatDescriptor || (container as any).dfd;
+    const dfdList = container.dataFormatDescriptor || container.dfd;
     const dfd = Array.isArray(dfdList) ? dfdList[0] : dfdList;
     const reasons: string[] = [];
 
@@ -434,7 +439,7 @@ export async function createGPUTextureFromKTX2({
                                                }: CreateKTX2Options): Promise<GPUTexture> {
 
     let rawBuffer: Uint8Array | null = null;
-    let container: KTX2Container;
+    let container: RedGPUKTX2Container;
 
     if (typeof inputContainer === 'string') {
         const response = await fetch(inputContainer);
@@ -452,8 +457,8 @@ export async function createGPUTextureFromKTX2({
         container = read(rawBuffer);
     } else {
         container = inputContainer;
-        if ((container as any)._rawBuffer) {
-            const b = (container as any)._rawBuffer;
+        if (container._rawBuffer) {
+            const b = container._rawBuffer;
             if (b instanceof Uint8Array) {
                 rawBuffer = new Uint8Array(b.buffer, b.byteOffset, b.byteLength).slice(0);
             } else if (b instanceof ArrayBuffer) {
@@ -474,7 +479,7 @@ export async function createGPUTextureFromKTX2({
     const totalLayers = depth > 1 ? depth : layerCount * faceCount;
     const mipLevelCount = Math.max(1, container.levels.length);
 
-    const dfdList = (container as any).dataFormatDescriptor || (container as any).dfd;
+    const dfdList = container.dataFormatDescriptor || container.dfd;
     let format: GPUTextureFormat;
     let isBasisTranscoded = false;
     let ktx2FileInstance: any = null;

@@ -68,9 +68,12 @@ const parseFileGLTF = async (
     const cachedProgress = () => {
         if (onProgress) {
             const buffer = cache.get(loadFilePath);
+            const byteLength = (buffer && typeof buffer === 'object' && 'byteLength' in buffer && typeof buffer.byteLength === 'number')
+                ? buffer.byteLength
+                : 0;
             gltfLoader.loadingProgressInfo.model = {
-                loaded: (buffer as any)?.byteLength || 0,
-                total: (buffer as any)?.byteLength || 0,
+                loaded: byteLength,
+                total: byteLength,
                 lengthComputable: true,
                 percent: 100,
                 transferred: 'Cached',

@@ -281,8 +281,8 @@ class GrassManager extends AScatterManager<Grass, GrassOptions> {
                     l => l.name === targetLayer
                 );
             const weightTexture = matchedLayer?.weightTexture;
-            if (weightTexture && typeof (weightTexture as any).addLoadListeners === 'function') {
-                (weightTexture as any).addLoadListeners(this.#onGrassRepopulateRequired);
+            if (weightTexture && 'addLoadListeners' in weightTexture && typeof weightTexture.addLoadListeners === 'function') {
+                weightTexture.addLoadListeners(this.#onWeightTextureLoaded);
             }
         }
 
@@ -508,6 +508,10 @@ class GrassManager extends AScatterManager<Grass, GrassOptions> {
         } else {
             this.#dirtyAllUbo = true;
         }
+    };
+
+    #onWeightTextureLoaded = (): void => {
+        this.#onGrassRepopulateRequired();
     };
 
     #onGrassRepopulateRequired = (typeId?: number): void => {

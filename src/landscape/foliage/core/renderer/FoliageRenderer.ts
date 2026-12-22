@@ -119,14 +119,6 @@ class FoliageRenderer extends AScatterRenderer<FoliageMainBundleCacheEntry> {
         this.#renderUnitVertexBindGroupLayout = null;
         this.#markDepthPrepassBundleDirty();
         this.#resetBoundState();
-        for (let i = 0; i < this.#validTypesMain.length; i++) {
-            (this.#validTypesMain[i] as any).type = null;
-            (this.#validTypesMain[i] as any).culledGPU = null;
-            (this.#validTypesMain[i] as any).indirectGPU = null;
-            (this.#validTypesShadow[i] as any).type = null;
-            (this.#validTypesShadow[i] as any).culledGPU = null;
-            (this.#validTypesShadow[i] as any).indirectGPU = null;
-        }
         this.#validTypesMain.length = 0;
         this.#validTypesShadow.length = 0;
     }

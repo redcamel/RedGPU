@@ -1,3 +1,6 @@
+const isNumericArrayLike = (value: unknown): value is ArrayLike<number> =>
+    Array.isArray(value) || (ArrayBuffer.isView(value) && !(value instanceof DataView));
+
 /**
  * [KO] 대상 객체(`Material`, `PostEffect` 등)의 유니폼 버퍼 또는 전역 SSBO 슬롯에 변경된 프로퍼티 값을 기록합니다.
  * [EN] Writes the updated property value to the uniform buffer or global SSBO slot of the target object (`Material`, `PostEffect`, etc.).
@@ -23,17 +26,17 @@ const updateTargetUniform = (target: any, propertyKey: string, newValue: any) =>
         const memberInfo = resourceManager.GLOBAL_VERTEX_STRUCT.members[propertyKey];
         if (memberInfo) {
             const floatOffset = memberInfo.uniformOffset / 4;
-            const isArrayLike = Array.isArray(newValue) || ArrayBuffer.isView(newValue);
+            const isArrayLike = isNumericArrayLike(newValue);
             if (memberInfo.View === Uint32Array) {
                 const uploadValue = isArrayLike
-                    ? (newValue instanceof Uint32Array ? newValue : new Uint32Array(newValue as any))
+                    ? (newValue instanceof Uint32Array ? newValue : new Uint32Array(newValue))
                     : new Uint32Array([newValue]);
                 globalVertexSSBO.updateUintData(
                     globalVertexSlotIndex, uploadValue, floatOffset
                 );
             } else {
                 const uploadValue = isArrayLike
-                    ? (newValue instanceof Float32Array ? newValue : new Float32Array(newValue as any))
+                    ? (newValue instanceof Float32Array ? newValue : new Float32Array(newValue))
                     : new Float32Array([newValue]);
                 globalVertexSSBO.updateFloatData(
                     globalVertexSlotIndex, uploadValue, floatOffset
@@ -52,17 +55,17 @@ const updateTargetUniform = (target: any, propertyKey: string, newValue: any) =>
         const memberInfo = members[propertyKey];
         if (memberInfo) {
             const floatOffset = memberInfo.uniformOffset / 4;
-            const isArrayLike = Array.isArray(newValue) || ArrayBuffer.isView(newValue);
+            const isArrayLike = isNumericArrayLike(newValue);
             if (memberInfo.View === Uint32Array) {
                 const uploadValue = isArrayLike
-                    ? (newValue instanceof Uint32Array ? newValue : new Uint32Array(newValue as any))
+                    ? (newValue instanceof Uint32Array ? newValue : new Uint32Array(newValue))
                     : new Uint32Array([newValue]);
                 targetFragmentUniformBuffer.updateUintData(
                     globalFragmentSlotIndex, uploadValue, floatOffset
                 );
             } else {
                 const uploadValue = isArrayLike
-                    ? (newValue instanceof Float32Array ? newValue : new Float32Array(newValue as any))
+                    ? (newValue instanceof Float32Array ? newValue : new Float32Array(newValue))
                     : new Float32Array([newValue]);
                 targetFragmentUniformBuffer.updateFloatData(
                     globalFragmentSlotIndex, uploadValue, floatOffset
