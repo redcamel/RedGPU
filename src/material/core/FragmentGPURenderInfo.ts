@@ -52,17 +52,17 @@ class FragmentGPURenderInfo {
      * [KO] 프래그먼트 유니폼 버퍼 (UniformBuffer)
      * [EN] Fragment uniform buffer (UniformBuffer)
      */
-    fragmentUniformBuffer: UniformBuffer;
+    fragmentUniformBuffer: UniformBuffer | null;
     /**
      * [KO] 프래그먼트 유니폼 바인드 그룹 (GPUBindGroup)
      * [EN] Fragment uniform bind group (GPUBindGroup)
      */
-    fragmentUniformBindGroup: GPUBindGroup;
+    fragmentUniformBindGroup: GPUBindGroup | null;
     /**
      * [KO] 파이프라인 생성에 사용되는 프래그먼트 렌더 상태 (GPUFragmentState)
      * [EN] Fragment render state (GPUFragmentState) used for pipeline creation
      */
-    fragmentState: GPUFragmentState;
+    fragmentState: GPUFragmentState | null;
     #destroyed: boolean = false;
 
     /**
@@ -109,9 +109,9 @@ class FragmentGPURenderInfo {
         this.fragmentShaderVariantConditionalBlocks = fragmentShaderVariantConditionalBlocks;
         this.fragmentUniformInfo = fragmentUniformInfo;
         this.fragmentBindGroupLayout = fragmentBindGroupLayout;
-        this.fragmentUniformBuffer = fragmentUniformBuffer as UniformBuffer;
-        this.fragmentUniformBindGroup = fragmentUniformBindGroup as GPUBindGroup;
-        this.fragmentState = fragmentState as GPUFragmentState;
+        this.fragmentUniformBuffer = fragmentUniformBuffer;
+        this.fragmentUniformBindGroup = fragmentUniformBindGroup ?? null;
+        this.fragmentState = fragmentState ?? null;
     }
 
     /**
@@ -123,7 +123,10 @@ class FragmentGPURenderInfo {
         this.#destroyed = true;
         if (this.fragmentUniformBuffer) {
             this.fragmentUniformBuffer.destroy();
+            this.fragmentUniformBuffer = null;
         }
+        this.fragmentUniformBindGroup = null;
+        this.fragmentState = null;
         this.fragmentUniformInfo = null;
     }
 }

@@ -457,7 +457,7 @@ class InstancingMesh extends Mesh {
             targetEncoder = bundleEncoder;
         }
         const activePipeline = shadowRender ? shadowPipeline : pipeline;
-        if (!activePipeline) return;
+        if (!activePipeline || !fragmentUniformBindGroup) return;
         targetEncoder.setBindGroup(0, view.systemUniform_Vertex_UniformBindGroup);
         targetEncoder.setBindGroup(2, fragmentUniformBindGroup);
         targetEncoder.setPipeline(activePipeline);
@@ -469,7 +469,7 @@ class InstancingMesh extends Mesh {
             targetEncoder,
             this.geometry,
             this.gpuRenderInfo.vertexUniformBindGroup,
-            this.material.gpuRenderInfo.fragmentUniformBindGroup,
+            fragmentUniformBindGroup,
             0,
             indirectArgsSize,
         );
@@ -483,7 +483,7 @@ class InstancingMesh extends Mesh {
                 targetEncoder,
                 lod.geometry,
                 lodRenderInfo.vertexUniformBindGroup,
-                lod.material ? lod.material.gpuRenderInfo.fragmentUniformBindGroup : this.material.gpuRenderInfo.fragmentUniformBindGroup,
+                lod.material?.gpuRenderInfo.fragmentUniformBindGroup ?? fragmentUniformBindGroup,
                 index + 1,
                 indirectArgsSize,
             );
@@ -803,7 +803,7 @@ class InstancingMesh extends Mesh {
 
     #updatePipelines(isDirect2DOverlay: boolean = false): void {
         const {resourceManager, gpuDevice} = this.#redGPUContext;
-        if (!this.geometry || !this.gpuRenderInfo.vertexUniformBindGroup) return;
+        if (!this.geometry) return;
         const pipelineType = isDirect2DOverlay ? PIPELINE_TYPE.DIRECT_2D_OVERLAY : undefined;
         const vModuleDescriptor: GPUShaderModuleDescriptor = {
             code: this.#getVertexModuleSource(this.geometry, this.material),

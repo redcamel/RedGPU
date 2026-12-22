@@ -2016,7 +2016,7 @@ class Mesh extends MeshBase {
         const pipeline = isLOD ? this.#lodGPURenderInfoList[lodIndex].pipeline : this.gpuRenderInfo.pipeline
         const vertexUniformBindGroup = isLOD ? this.#lodGPURenderInfoList[lodIndex].vertexUniformBindGroup : this.gpuRenderInfo.vertexUniformBindGroup
 
-        if (pipeline && vertexUniformBindGroup) {
+        if (pipeline && vertexUniformBindGroup && fragmentUniformBindGroup) {
             bundleEncoder.setPipeline(pipeline)
             bundleEncoder.setVertexBuffer(0, gpuBuffer)
             if (isParticleEmitter(this) && this.particleInstanceBuffer) {

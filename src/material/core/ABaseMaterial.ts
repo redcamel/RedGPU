@@ -418,7 +418,7 @@ abstract class ABaseMaterial extends ResourceBase {
                 )
             }
         }
-        if (this.#UNIFORM_STRUCT) {
+        if (this.#UNIFORM_STRUCT && this.gpuRenderInfo.fragmentUniformBuffer) {
             entries.push(
                 {
                     binding: this.#UNIFORM_STRUCT.binding,

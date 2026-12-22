@@ -141,7 +141,7 @@ const createBasePipeline = (
             break
         }
         default :
-            pipelineDescriptor.fragment = material_gpuRenderInfo.fragmentState
+            pipelineDescriptor.fragment = material_gpuRenderInfo.fragmentState ?? undefined
             pipelineDescriptor.depthStencil = mesh.depthStencilState.state
             pipelineDescriptor.multisample = {
                 count: mesh.material.isDebuggerMaterial ? 1 : (redGPUContext.antialiasingManager.useMSAA ? 4 : 1),

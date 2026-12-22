@@ -178,7 +178,7 @@ class LandscapeRenderer extends RedGPUObject {
                     entryPoint: 'main',
                     buffers: vertexBuffers,
                 },
-                fragment: material.gpuRenderInfo.fragmentState,
+                fragment: material.gpuRenderInfo.fragmentState ?? undefined,
                 primitive: {
                     topology: topology,
                     cullMode: isWireframe ? 'none' : 'back'

@@ -285,12 +285,13 @@ class SkyBox extends RedGPUObject {
                 })
                 const {gpuRenderInfo} = this
                 const {vertexUniformBindGroup, pipeline} = gpuRenderInfo
-                if (!pipeline || !vertexUniformBindGroup) return;
+                const {fragmentUniformBindGroup} = material.gpuRenderInfo
+                if (!pipeline || !vertexUniformBindGroup || !fragmentUniformBindGroup) return;
                 bundleEncoder.setPipeline(pipeline)
                 bundleEncoder.setBindGroup(0, view.systemUniform_Vertex_UniformBindGroup);
                 bundleEncoder.setVertexBuffer(0, geometry.vertexBuffer.gpuBuffer)
                 bundleEncoder.setBindGroup(1, vertexUniformBindGroup);
-                bundleEncoder.setBindGroup(2, material.gpuRenderInfo.fragmentUniformBindGroup)
+                bundleEncoder.setBindGroup(2, fragmentUniformBindGroup)
                 bundleEncoder.setIndexBuffer(indexBuffer.gpuBuffer, format)
                 bundleEncoder.drawIndexed(indexBuffer.indexCount, 1, 0, 0, 0);
                 this.#renderBundle = bundleEncoder.finish({label: 'renderBundle skybox'})
@@ -406,7 +407,7 @@ class SkyBox extends RedGPUObject {
             label: PIPELINE_DESCRIPTOR_LABEL,
             layout: pipelineLayout,
             vertex: vertexState,
-            fragment: material.gpuRenderInfo.fragmentState,
+            fragment: material.gpuRenderInfo.fragmentState ?? undefined,
             primitive: this.#primitiveState.state,
             depthStencil: this.#depthStencilState.state,
             multisample: {count: antialiasingManager.useMSAA ? 4 : 1},
