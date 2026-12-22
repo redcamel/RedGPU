@@ -75,6 +75,7 @@ class LandscapeMaterial extends AUVTransformBaseMaterial {
     #nearDetailDistance: number = 250.0;
 
     #uniformByteLength: number = 0;
+    #uniformBufferData: ArrayBuffer;
     #uniformFloatArray: Float32Array;
     #uniformUintArray: Uint32Array;
 
@@ -103,8 +104,9 @@ class LandscapeMaterial extends AUVTransformBaseMaterial {
         this.#textureArraySize = Math.max(128, textureArraySize);
 
         this.#uniformByteLength = this.UNIFORM_STRUCT?.arrayBufferByteLength || this.SHADER_INFO?.uniforms?.uniforms?.arrayBufferByteLength || 0;
-        this.#uniformFloatArray = new Float32Array(this.#uniformByteLength / Float32Array.BYTES_PER_ELEMENT);
-        this.#uniformUintArray = new Uint32Array(this.#uniformFloatArray.buffer);
+        this.#uniformBufferData = new ArrayBuffer(this.#uniformByteLength);
+        this.#uniformFloatArray = new Float32Array(this.#uniformBufferData);
+        this.#uniformUintArray = new Uint32Array(this.#uniformBufferData);
 
         const {resourceManager} = redGPUContext;
         const {emptyTexture2DArrayView, basicDisplacementSampler} = resourceManager;
@@ -380,7 +382,7 @@ class LandscapeMaterial extends AUVTransformBaseMaterial {
         if (fragRenderInfo && fragRenderInfo.fragmentUniformBuffer) {
             const rawGpuBuffer = fragRenderInfo.fragmentUniformBuffer.gpuBuffer;
             if (rawGpuBuffer && rawGpuBuffer.size) {
-                this.redGPUContext.gpuDevice.queue.writeBuffer(rawGpuBuffer, 0, floatBuf.buffer, floatBuf.byteOffset, floatBuf.byteLength);
+                this.redGPUContext.gpuDevice.queue.writeBuffer(rawGpuBuffer, 0, this.#uniformBufferData);
             }
         }
     }
@@ -408,7 +410,7 @@ class LandscapeMaterial extends AUVTransformBaseMaterial {
             }
             uniformBuffer = new UniformBuffer(
                 this.redGPUContext,
-                this.#uniformFloatArray.buffer as ArrayBuffer,
+                this.#uniformBufferData,
                 `LandscapeMaterial_UniformBuffer_${this.uuid}`
             );
             this.gpuRenderInfo.fragmentUniformBuffer = uniformBuffer;
