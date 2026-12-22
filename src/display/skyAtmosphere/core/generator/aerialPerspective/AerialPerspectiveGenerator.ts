@@ -86,13 +86,17 @@ class AerialPerspectiveGenerator extends ASkyAtmosphereLUTGenerator {
 
         if (!this.#pipeline || !this.#lutTexture) return;
         if (!this.#bindGroup || this.#prevSystemBuffer !== systemBuffer) {
+            const lutView = this.#lutTexture.gpuTextureView;
+            const multiScatView = multiScat.gpuTextureView;
+            const transmittanceView = transmittance.gpuTextureView;
+            if (!lutView || !multiScatView || !transmittanceView) return;
             this.#prevSystemBuffer = systemBuffer;
             this.#bindGroup = this.createBindGroup('SkyAtmosphere_AerialPerspective_BindGroup', this.#pipeline, [
                 {binding: 0, resource: {buffer: systemBuffer}},
-                {binding: 1, resource: this.#lutTexture.gpuTextureView},
-                {binding: 2, resource: multiScat.gpuTextureView},
+                {binding: 1, resource: lutView},
+                {binding: 2, resource: multiScatView},
                 {binding: 3, resource: {buffer: this.sharedUniformBuffer.gpuBuffer}},
-                {binding: 4, resource: transmittance.gpuTextureView},
+                {binding: 4, resource: transmittanceView},
                 {binding: 13, resource: this.sampler.gpuSampler}
             ]);
         }

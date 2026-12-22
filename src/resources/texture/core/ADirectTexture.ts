@@ -49,11 +49,11 @@ abstract class ADirectTexture extends ManagementResourceBase {
      * [KO] 내부 WebGPU 텍스처 인스턴스를 반환하거나 설정합니다.
      * [EN] Gets or sets the internal WebGPU texture instance.
      */
-    get gpuTexture(): GPUTexture {
-        return this.#gpuTexture as GPUTexture;
+    get gpuTexture(): GPUTexture | null {
+        return this.#gpuTexture;
     }
 
-    set gpuTexture(value: GPUTexture) {
+    set gpuTexture(value: GPUTexture | null) {
         this.setGpuTexture(value);
     }
 
@@ -61,8 +61,8 @@ abstract class ADirectTexture extends ManagementResourceBase {
      * [KO] 내부 WebGPU 텍스처 뷰를 반환합니다.
      * [EN] Returns the internal WebGPU texture view.
      */
-    get gpuTextureView(): GPUTextureView {
-        return this.#gpuTextureView as GPUTextureView;
+    get gpuTextureView(): GPUTextureView | null {
+        return this.#gpuTextureView;
     }
 
     /**
@@ -77,8 +77,8 @@ abstract class ADirectTexture extends ManagementResourceBase {
      * [KO] 텍스처의 GPU 포맷을 반환합니다.
      * [EN] Returns the GPU texture format.
      */
-    get format(): GPUTextureFormat {
-        return this.#format as GPUTextureFormat;
+    get format(): GPUTextureFormat | null {
+        return this.#format;
     }
 
     /**

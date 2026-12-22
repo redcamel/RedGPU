@@ -70,9 +70,12 @@ class MultiScatteringGenerator extends ASkyAtmosphereLUTGenerator {
     render(transmittance: DirectTexture): void {
         if (!this.#pipeline || !this.#lutTexture) return;
         if (!this.#bindGroup) {
+            const lutView = this.#lutTexture.gpuTextureView;
+            const transmittanceView = transmittance.gpuTextureView;
+            if (!lutView || !transmittanceView) return;
             this.#bindGroup = this.createBindGroup('SkyAtmosphere_MultiScattering_BindGroup', this.#pipeline, [
-                {binding: 0, resource: this.#lutTexture.gpuTextureView},
-                {binding: 1, resource: transmittance.gpuTextureView},
+                {binding: 0, resource: lutView},
+                {binding: 1, resource: transmittanceView},
                 {binding: 2, resource: this.sampler.gpuSampler},
                 {binding: 3, resource: {buffer: this.sharedUniformBuffer.gpuBuffer}}
             ]);

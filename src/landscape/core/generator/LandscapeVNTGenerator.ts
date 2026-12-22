@@ -80,7 +80,9 @@ class LandscapeVNTGenerator extends ALandscapeAtlasGenerator {
         sampleStep: number = 1
     ): void {
         if (!this.computePipeline || !this.bindGroupLayout) return;
-        if (!vhtAtlas?.gpuTexture || !vntAtlas?.gpuTexture) return;
+        const vhtAtlasView = vhtAtlas?.gpuTextureView;
+        const vntAtlasView = vntAtlas?.gpuTextureView;
+        if (!vhtAtlas?.gpuTexture || !vntAtlas?.gpuTexture || !vhtAtlasView || !vntAtlasView) return;
 
         const {gpuDevice} = this.redGPUContext;
         const {width, height} = vhtAtlas.gpuTexture;
@@ -119,11 +121,11 @@ class LandscapeVNTGenerator extends ALandscapeAtlasGenerator {
                 },
                 {
                     binding: 1,
-                    resource: vhtAtlas.gpuTextureView
+                    resource: vhtAtlasView
                 },
                 {
                     binding: 2,
-                    resource: vntAtlas.gpuTextureView
+                    resource: vntAtlasView
                 }
             ]
         });

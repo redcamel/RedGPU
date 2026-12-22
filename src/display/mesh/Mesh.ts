@@ -188,7 +188,7 @@ class Mesh extends MeshBase {
     #bundleEncoderList: GPURenderBundleEncoder[] = [];
     #renderBundleList: MeshRenderBundle[] = [];
     #renderBundle_LODList: MeshRenderBundle[][] = [];
-    #prevSystemBindGroupList: GPUBindGroup[] = [];
+    #prevSystemBindGroupList: (GPUBindGroup | null)[] = [];
     #prevFragmentBindGroup: GPUBindGroup | null = null;
     #prevIsDirect2DOverlay: boolean = false;
     #drawCommandSlot: DrawCommandSlot | null = null;

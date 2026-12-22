@@ -1118,11 +1118,15 @@ class Landscape extends RedGPUObject {
                 vbtAtlasArrayView,
                 globalHeightTexture
             } = this.#tileStreamer;
-            this.#instanceBuffer.updateBindGroup(
-                vhtAtlasTexture.gpuTextureView,
-                vntAtlasTexture.gpuTextureView,
-                vbtAtlasArrayView ?? undefined
-            );
+            const vhtAtlasView = vhtAtlasTexture.gpuTextureView;
+            const vntAtlasView = vntAtlasTexture.gpuTextureView;
+            if (vhtAtlasView && vntAtlasView) {
+                this.#instanceBuffer.updateBindGroup(
+                    vhtAtlasView,
+                    vntAtlasView,
+                    vbtAtlasArrayView ?? undefined
+                );
+            }
             if (globalHeightTexture) {
                 this.#bakeGlobalBaseToVHT();
             }

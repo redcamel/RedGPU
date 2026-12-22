@@ -78,7 +78,7 @@ class PassClustersLight extends RedGPUObject {
         const bindGroup = this.#clusterLightBindGroup;
         const lightsBuffer = this.#clusterLightsBuffer;
         if (!view || !pipeline || !bindGroup || !lightsBuffer) return;
-        const systemUniformBindGroup: GPUBindGroup = view.systemUniform_Vertex_UniformBindGroup;
+        const systemUniformBindGroup: GPUBindGroup | null = view.systemUniform_Vertex_UniformBindGroup;
         if (systemUniformBindGroup) {
             const {commandEncoderManager, gpuDevice} = this;
             commandEncoderManager.addPreProcessComputePass('PassClustersLight_ComputePass', (computePass) => {

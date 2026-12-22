@@ -163,6 +163,9 @@ class SkyLight extends ASkyAtmosphereLUTGenerator {
 
     #createBindGroup(transmittance: DirectTexture, skyView: DirectTexture): GPUBindGroup | null {
         if (!this.#pipeline || !this.#reflectionSourceTexture || !this.#irradianceSourceTexture) return null;
+        const transmittanceView = transmittance.gpuTextureView;
+        const skyViewView = skyView.gpuTextureView;
+        if (!transmittanceView || !skyViewView) return null;
         return this.createBindGroup('SkyLight_Source_Bake_BindGroup', this.#pipeline, [
             {
                 binding: 0,
@@ -182,8 +185,8 @@ class SkyLight extends ASkyAtmosphereLUTGenerator {
             },
             {binding: 2, resource: this.sampler.gpuSampler},
             {binding: 3, resource: {buffer: this.sharedUniformBuffer.gpuBuffer}},
-            {binding: 4, resource: transmittance.gpuTextureView},
-            {binding: 5, resource: skyView.gpuTextureView}
+            {binding: 4, resource: transmittanceView},
+            {binding: 5, resource: skyViewView}
         ]);
     }
 

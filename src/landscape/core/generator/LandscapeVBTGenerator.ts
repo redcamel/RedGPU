@@ -120,13 +120,14 @@ class LandscapeVBTGenerator extends ALandscapeAtlasGenerator {
         const vbtORMStorageView = this.#getStorageTextureView(vbtGpuTexture, 0, 2);
 
         const {baseColorView, normalView, ormView, weightMapView} = material.getInternalLayerViews();
-        if (!baseColorView || !normalView || !ormView || !weightMapView) return;
+        const vntAtlasView = vntAtlas.gpuTextureView;
+        if (!baseColorView || !normalView || !ormView || !weightMapView || !vntAtlasView) return;
         const bindGroup = gpuDevice.createBindGroup({
             label: `Landscape_VBT_BindGroup_FullAtlas`,
             layout: this.bindGroupLayout,
             entries: [
                 {binding: 0, resource: {buffer: uniformBuffer}},
-                {binding: 1, resource: vntAtlas.gpuTextureView},
+                {binding: 1, resource: vntAtlasView},
                 {binding: 2, resource: material.baseColorTextureSampler.gpuSampler},
                 {binding: 3, resource: baseColorView},
                 {binding: 4, resource: normalView},

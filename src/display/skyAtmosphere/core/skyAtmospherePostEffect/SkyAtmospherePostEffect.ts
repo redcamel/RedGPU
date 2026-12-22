@@ -49,15 +49,15 @@ class SkyAtmospherePostEffect extends ASingleRenderPassPostEffect {
             }
         });
         const {transmittanceLUT, skyViewLUT, aerialPerspectiveLUT} = skyAtmosphere;
-        this.#transmittanceTextureInfo = {
-            texture: transmittanceLUT.gpuTexture,
-            textureView: transmittanceLUT.gpuTextureView
-        };
-        this.#skyViewTextureInfo = {texture: skyViewLUT.gpuTexture, textureView: skyViewLUT.gpuTextureView};
-        this.#aerialPerspectiveTextureInfo = {
-            texture: aerialPerspectiveLUT.gpuTexture,
-            textureView: aerialPerspectiveLUT.gpuTextureView
-        };
+        this.#transmittanceTextureInfo = transmittanceLUT.gpuTexture && transmittanceLUT.gpuTextureView
+            ? {texture: transmittanceLUT.gpuTexture, textureView: transmittanceLUT.gpuTextureView}
+            : null;
+        this.#skyViewTextureInfo = skyViewLUT.gpuTexture && skyViewLUT.gpuTextureView
+            ? {texture: skyViewLUT.gpuTexture, textureView: skyViewLUT.gpuTextureView}
+            : null;
+        this.#aerialPerspectiveTextureInfo = aerialPerspectiveLUT.gpuTexture && aerialPerspectiveLUT.gpuTextureView
+            ? {texture: aerialPerspectiveLUT.gpuTexture, textureView: aerialPerspectiveLUT.gpuTextureView}
+            : null;
 
         const uniformStruct = [
             '#redgpu_include depth.getLinearizeDepth',

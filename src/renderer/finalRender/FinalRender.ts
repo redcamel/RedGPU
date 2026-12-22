@@ -297,7 +297,8 @@ class FinalRender {
         const {msaaID} = antialiasingManager;
         const targetW = renderTarget.width;
         const targetH = renderTarget.height;
-        if (targetW === 0 || targetH === 0) return;
+        const targetFormat = renderTarget.format;
+        if (targetW === 0 || targetH === 0 || !targetFormat) return;
 
         const dirtyMSAA = this.#lastUpdateMSAAID !== msaaID;
         const colorAttachment = this.#ensureColorAttachment(renderTarget.renderAttachmentView);
@@ -309,7 +310,7 @@ class FinalRender {
         this.#currentCanvasW = targetW;
         this.#currentCanvasH = targetH;
         this.#currentDirtyMSAA = dirtyMSAA;
-        this.#currentTargetFormat = renderTarget.format;
+        this.#currentTargetFormat = targetFormat;
         try {
             if (this.#renderPassDescriptor) {
                 commandEncoderManager.addMainRenderPass(this.#renderPassDescriptor, this.#executeOffscreenRenderPass);

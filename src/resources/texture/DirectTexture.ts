@@ -64,7 +64,7 @@ class DirectTexture extends ADirectTexture {
     get viewDescriptor(): GPUTextureViewDescriptor {
         return {
             dimension: '2d',
-            format: this.format,
+            format: this.format ?? undefined,
             mipLevelCount: this.mipLevelCount,
             baseMipLevel: 0,
             arrayLayerCount: 1,

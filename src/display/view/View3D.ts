@@ -254,11 +254,11 @@ class View3D extends AView {
      * [KO] 시스템 유니폼 `GPUBindGroup`
      * [EN] System uniform `GPUBindGroup`
      */
-    get systemUniform_Vertex_UniformBindGroup(): GPUBindGroup {
+    get systemUniform_Vertex_UniformBindGroup(): GPUBindGroup | null {
         if (this.#currentCascadeIndex !== undefined && this.#systemUniform_Cascade_BindGroups[this.#currentCascadeIndex]) {
             return this.#systemUniform_Cascade_BindGroups[this.#currentCascadeIndex];
         }
-        return this.#systemUniform_Vertex_UniformBindGroup as GPUBindGroup;
+        return this.#systemUniform_Vertex_UniformBindGroup;
     }
 
     /**
@@ -269,8 +269,8 @@ class View3D extends AView {
      * [KO] 디버거용 시스템 유니폼 `GPUBindGroup`
      * [EN] Debugger system uniform `GPUBindGroup`
      */
-    get systemUniform_Debugger_UniformBindGroup(): GPUBindGroup {
-        return this.#systemUniform_Debugger_UniformBindGroup as GPUBindGroup;
+    get systemUniform_Debugger_UniformBindGroup(): GPUBindGroup | null {
+        return this.#systemUniform_Debugger_UniformBindGroup;
     }
 
     /**
@@ -746,7 +746,7 @@ class View3D extends AView {
                 },
                 {
                     binding: 14,
-                    resource: this.skyAtmosphere ? this.skyAtmosphere.transmittanceLUT.gpuTextureView : resourceManager.emptyBitmapTextureView
+                    resource: this.skyAtmosphere?.transmittanceLUT.gpuTextureView || resourceManager.emptyBitmapTextureView
                 },
                 {
                     binding: 15,

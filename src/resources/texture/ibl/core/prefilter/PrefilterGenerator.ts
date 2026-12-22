@@ -93,8 +93,8 @@ class PrefilterGenerator extends RedGPUObject {
 
         let prefilterGPUTexture: GPUTexture;
         if (destinationTexture) {
-            prefilterGPUTexture = destinationTexture instanceof GPUTexture ? destinationTexture : destinationTexture.gpuTexture;
-            if (!prefilterGPUTexture) {
+            const existingTexture = destinationTexture instanceof GPUTexture ? destinationTexture : destinationTexture.gpuTexture;
+            if (!existingTexture) {
                 prefilterGPUTexture = resourceManager.createManagedTexture({
                     size: [size, size, 6],
                     format: format,
@@ -104,6 +104,8 @@ class PrefilterGenerator extends RedGPUObject {
                     label: `Prefilter_Map_Texture_${createUUID()}`
                 });
                 if (destinationTexture instanceof DirectCubeTexture) destinationTexture.gpuTexture = prefilterGPUTexture;
+            } else {
+                prefilterGPUTexture = existingTexture;
             }
         } else {
             prefilterGPUTexture = resourceManager.createManagedTexture({

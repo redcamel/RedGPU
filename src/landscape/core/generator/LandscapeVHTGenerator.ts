@@ -79,7 +79,10 @@ class LandscapeVHTGenerator extends ALandscapeAtlasGenerator {
         pixelH: number
     ): void {
         if (!this.computePipeline || !this.bindGroupLayout) return;
-        const {width, height} = vhtAtlas.gpuTexture;
+        const vhtGpuTexture = vhtAtlas.gpuTexture;
+        const vhtAtlasView = vhtAtlas.gpuTextureView;
+        if (!vhtGpuTexture || !vhtAtlasView) return;
+        const {width, height} = vhtGpuTexture;
         if (pixelX >= width || pixelZ >= height || pixelW <= 0 || pixelH <= 0) return;
 
         const {gpuDevice} = this.redGPUContext;
@@ -104,7 +107,7 @@ class LandscapeVHTGenerator extends ALandscapeAtlasGenerator {
                 },
                 {
                     binding: 1,
-                    resource: vhtAtlas.gpuTextureView
+                    resource: vhtAtlasView
                 },
                 {
                     binding: 2,
@@ -164,7 +167,10 @@ class LandscapeVHTGenerator extends ALandscapeAtlasGenerator {
     ): void {
         const pipeline = this.#globalComputePipeline;
         if (!pipeline || !this.#globalBindGroupLayout) return;
-        const {width, height} = vhtAtlas.gpuTexture;
+        const vhtGpuTexture = vhtAtlas.gpuTexture;
+        const vhtAtlasView = vhtAtlas.gpuTextureView;
+        if (!vhtGpuTexture || !vhtAtlasView) return;
+        const {width, height} = vhtGpuTexture;
         if (pixelX >= width || pixelZ >= height || pixelW <= 0 || pixelH <= 0) return;
 
         const {gpuDevice} = this.redGPUContext;
@@ -198,7 +204,7 @@ class LandscapeVHTGenerator extends ALandscapeAtlasGenerator {
                 },
                 {
                     binding: 2,
-                    resource: vhtAtlas.gpuTextureView
+                    resource: vhtAtlasView
                 },
                 {
                     binding: 3,

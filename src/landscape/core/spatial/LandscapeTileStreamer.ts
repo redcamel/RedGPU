@@ -368,10 +368,10 @@ class LandscapeTileStreamer extends RedGPUObject {
         const targetVbtAtlasH = componentCountZ * 256;
 
         if (
-            this.#vhtAtlasTexture &&
+            this.#vhtAtlasTexture?.gpuTexture &&
             this.#vhtAtlasTexture.gpuTexture.width === targetAtlasW &&
             this.#vhtAtlasTexture.gpuTexture.height === targetAtlasH &&
-            this.#vbtBaseColorAtlas &&
+            this.#vbtBaseColorAtlas?.gpuTexture &&
             this.#vbtBaseColorAtlas.gpuTexture.width === targetVbtAtlasW &&
             this.#vbtBaseColorAtlas.gpuTexture.height === targetVbtAtlasH
         ) {

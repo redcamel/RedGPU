@@ -71,8 +71,8 @@ class SkyBox extends RedGPUObject {
      * [KO] 버텍스 GPU 렌더링 정보 객체
      * [EN] Vertex GPU render info object
      */
-    get gpuRenderInfo(): VertexGPURenderInfo {
-        return this.#gpuRenderInfo as VertexGPURenderInfo;
+    get gpuRenderInfo(): VertexGPURenderInfo | null {
+        return this.#gpuRenderInfo;
     }
     #luminance: number = 25000.0;
 
@@ -273,7 +273,9 @@ class SkyBox extends RedGPUObject {
         }
 
         if (this.#dirtyPipeline || material.dirtyPipeline || this.#prevSystemUniform_Vertex_UniformBindGroup !== view.systemUniform_Vertex_UniformBindGroup) {
-            this.gpuRenderInfo.pipeline = this.#updatePipeline()
+            const gpuRenderInfo = this.gpuRenderInfo;
+            if (!gpuRenderInfo) return;
+            gpuRenderInfo.pipeline = this.#updatePipeline()
             this.#dirtyPipeline = false
             renderViewStateData.renderResults.numDirtyPipelines++
             this.#prevSystemUniform_Vertex_UniformBindGroup = view.systemUniform_Vertex_UniformBindGroup
@@ -283,7 +285,6 @@ class SkyBox extends RedGPUObject {
                     ...view.basicRenderBundleEncoderDescriptor,
                     label: 'skybox'
                 })
-                const {gpuRenderInfo} = this
                 const {vertexUniformBindGroup, pipeline} = gpuRenderInfo
                 const {fragmentUniformBindGroup} = material.gpuRenderInfo
                 if (!pipeline || !vertexUniformBindGroup || !fragmentUniformBindGroup) return;

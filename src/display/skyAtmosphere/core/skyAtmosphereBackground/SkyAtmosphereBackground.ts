@@ -91,13 +91,17 @@ class SkyAtmosphereBackground extends RedGPUObject {
             this.#prevBackgroundSystemUniformBindGroup = view.systemUniform_Vertex_UniformBindGroup;
 
             if (!this.#backgroundBindGroup) {
+                const transmittanceView = transmittanceLUT.gpuTextureView;
+                const multiScatteringView = multiScatteringLUT.gpuTextureView;
+                const skyViewView = skyViewLUT.gpuTextureView;
+                if (!transmittanceView || !multiScatteringView || !skyViewView) return;
                 this.#backgroundBindGroup = gpuDevice.createBindGroup({
                     label: 'SKY_ATMOSPHERE_BACKGROUND_BG',
                     layout: this.#backgroundBindGroupLayout,
                     entries: [
-                        {binding: 0, resource: transmittanceLUT.gpuTextureView},
-                        {binding: 1, resource: multiScatteringLUT.gpuTextureView},
-                        {binding: 2, resource: skyViewLUT.gpuTextureView},
+                        {binding: 0, resource: transmittanceView},
+                        {binding: 1, resource: multiScatteringView},
+                        {binding: 2, resource: skyViewView},
                         {binding: 3, resource: sampler.gpuSampler}
                     ]
                 });

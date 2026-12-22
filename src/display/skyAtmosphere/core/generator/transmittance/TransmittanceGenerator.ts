@@ -81,10 +81,11 @@ class TransmittanceGenerator extends ASkyAtmosphereLUTGenerator {
 
         const lutTexture = new DirectTexture(this.redGPUContext, `SkyAtmosphere_Transmittance_LUTTexture_${createUUID()}`, this.createLUTTexture());
         const pipeline = this.createComputePipeline('SkyAtmosphere_Transmittance_Pipeline', SHADER_INFO.defaultSource);
-        const bindGroup = this.createBindGroup('SkyAtmosphere_Transmittance_BindGroup', pipeline, [
-            {binding: 0, resource: lutTexture.gpuTextureView},
+        const lutView = lutTexture.gpuTextureView;
+        const bindGroup = lutView ? this.createBindGroup('SkyAtmosphere_Transmittance_BindGroup', pipeline, [
+            {binding: 0, resource: lutView},
             {binding: 1, resource: {buffer: this.sharedUniformBuffer.gpuBuffer}}
-        ]);
+        ]) : null;
         return {lutTexture, pipeline, bindGroup};
     }
 }

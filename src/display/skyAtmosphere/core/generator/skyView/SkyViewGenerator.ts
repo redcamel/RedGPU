@@ -73,10 +73,14 @@ class SkyViewGenerator extends ASkyAtmosphereLUTGenerator {
     render(transmittance: DirectTexture, multiScat: DirectTexture): void {
         if (!this.#pipeline || !this.#lutTexture) return;
         if (!this.#bindGroup) {
+            const lutView = this.#lutTexture.gpuTextureView;
+            const transmittanceView = transmittance.gpuTextureView;
+            const multiScatView = multiScat.gpuTextureView;
+            if (!lutView || !transmittanceView || !multiScatView) return;
             this.#bindGroup = this.createBindGroup('SkyAtmosphere_SkyView_BindGroup', this.#pipeline, [
-                {binding: 0, resource: this.#lutTexture.gpuTextureView},
-                {binding: 1, resource: transmittance.gpuTextureView},
-                {binding: 2, resource: multiScat.gpuTextureView},
+                {binding: 0, resource: lutView},
+                {binding: 1, resource: transmittanceView},
+                {binding: 2, resource: multiScatView},
                 {binding: 3, resource: this.sampler.gpuSampler},
                 {binding: 4, resource: {buffer: this.sharedUniformBuffer.gpuBuffer}}
             ]);
