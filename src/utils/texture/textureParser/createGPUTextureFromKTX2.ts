@@ -711,7 +711,7 @@ export async function createGPUTextureFromKTX2({
                                 mipLevel,
                                 origin: {x: 0, y: 0, z: slice}
                             },
-                            uploadBuffer as BufferSource,
+                            uploadBuffer,
                             {
                                 offset: 0,
                                 bytesPerRow: (unpaddedBytesPerRow % 256 === 0 || blocksHigh === 1) ? unpaddedBytesPerRow : paddedBytesPerRow,
@@ -743,7 +743,7 @@ export async function createGPUTextureFromKTX2({
                                 mipLevel,
                                 origin: {x: 0, y: 0, z: slice}
                             },
-                            uploadBuffer as BufferSource,
+                            uploadBuffer,
                             {
                                 offset: 0,
                                 bytesPerRow: (unpaddedBytesPerRow % 256 === 0 || mipHeight === 1) ? unpaddedBytesPerRow : paddedBytesPerRow,
@@ -826,7 +826,7 @@ export async function createGPUTextureFromKTX2({
                                 mipLevel,
                                 origin: {x: 0, y: 0, z: slice}
                             },
-                            uploadBuf as BufferSource,
+                            uploadBuf,
                             {
                                 offset: 0,
                                 bytesPerRow: (unpaddedBytesPerRow % 256 === 0 || blocksHigh === 1) ? unpaddedBytesPerRow : paddedBytesPerRow,
