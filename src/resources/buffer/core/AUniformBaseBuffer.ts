@@ -6,19 +6,21 @@ import ABaseBuffer, {
     GPU_BUFFER_SYMBOL
 } from "./ABaseBuffer";
 
-const createScratchViews = <T extends Float32Array | Uint32Array | Int32Array>(
-    Ctor: { new(length: number): T }
-): Record<number, T> => {
+type ScratchTypedArray = Float32Array | Uint32Array | Int32Array;
+
+const createScratchViews = (
+    Ctor: Float32ArrayConstructor | Uint32ArrayConstructor | Int32ArrayConstructor
+): Record<number, ScratchTypedArray> => {
     const base = new Ctor(16);
     return {
-        1: base.subarray(0, 1) as T,
-        2: base.subarray(0, 2) as T,
-        3: base.subarray(0, 3) as T,
-        4: base.subarray(0, 4) as T,
-        6: base.subarray(0, 6) as T,
-        8: base.subarray(0, 8) as T,
-        9: base.subarray(0, 9) as T,
-        12: base.subarray(0, 12) as T,
+        1: base.subarray(0, 1),
+        2: base.subarray(0, 2),
+        3: base.subarray(0, 3),
+        4: base.subarray(0, 4),
+        6: base.subarray(0, 6),
+        8: base.subarray(0, 8),
+        9: base.subarray(0, 9),
+        12: base.subarray(0, 12),
         16: base,
     };
 };
@@ -128,7 +130,9 @@ abstract class AUniformBaseBuffer extends ABaseBuffer {
      * [EN] Buffer data (`ArrayBuffer`)
      */
     get data(): ArrayBuffer {
-        return this[GPU_BUFFER_DATA_SYMBOL] as ArrayBuffer;
+        const data = this[GPU_BUFFER_DATA_SYMBOL];
+        if (this.#destroyed || !data) throw new Error(`${this.constructor.name} has been destroyed.`);
+        return data;
     }
 
     /**
@@ -140,7 +144,9 @@ abstract class AUniformBaseBuffer extends ABaseBuffer {
      * [EN] `Float32Array` view
      */
     get dataViewF32(): Float32Array {
-        return this[GPU_BUFFER_DATA_SYMBOL_F32] as Float32Array;
+        const view = this[GPU_BUFFER_DATA_SYMBOL_F32];
+        if (this.#destroyed || !view) throw new Error(`${this.constructor.name} has been destroyed.`);
+        return view;
     }
 
     /**
@@ -152,7 +158,9 @@ abstract class AUniformBaseBuffer extends ABaseBuffer {
      * [EN] `Uint32Array` view
      */
     get dataViewU32(): Uint32Array {
-        return this[GPU_BUFFER_DATA_SYMBOL_U32] as Uint32Array;
+        const view = this[GPU_BUFFER_DATA_SYMBOL_U32];
+        if (this.#destroyed || !view) throw new Error(`${this.constructor.name} has been destroyed.`);
+        return view;
     }
 
     /**
