@@ -361,7 +361,7 @@ class RedGPUContextDetector extends RedGPUObject {
         const result: Record<string, number> = {};
         const proto = Object.getPrototypeOf(limits);
         Object.getOwnPropertyNames(proto).forEach(key => {
-            const value = (limits as any)[key];
+            const value: unknown = Reflect.get(limits, key);
             if (typeof value === 'number') result[key] = value;
         });
         return result;
