@@ -63,6 +63,7 @@ class AniTrack_GLTF {
      * [EN] Quaternion interpolation calculation cache table
      */
     cacheTable: Record<number, Float32Array> = {};
+    #destroyed: boolean = false;
     #timeAnimationInfo: AnimationData_GLTF | null = null;
     #aniDataAnimationInfo: AnimationData_GLTF | null = null;
     #animationTargetMesh: Mesh | null = null;
@@ -153,7 +154,9 @@ class AniTrack_GLTF {
      * [EN] Keyframe time (`input`) animation data
      */
     get timeAnimationInfo(): AnimationData_GLTF {
-        return this.#timeAnimationInfo as AnimationData_GLTF;
+        const info = this.#timeAnimationInfo;
+        if (this.#destroyed || !info) throw new Error('AniTrack_GLTF has been destroyed.');
+        return info;
     }
 
     /**
@@ -191,7 +194,9 @@ class AniTrack_GLTF {
      * [EN] Keyframe transform value (`output`) animation data
      */
     get aniDataAnimationInfo(): AnimationData_GLTF {
-        return this.#aniDataAnimationInfo as AnimationData_GLTF;
+        const info = this.#aniDataAnimationInfo;
+        if (this.#destroyed || !info) throw new Error('AniTrack_GLTF has been destroyed.');
+        return info;
     }
 
     set aniDataAnimationInfo(value: AnimationData_GLTF | null) {
@@ -203,7 +208,9 @@ class AniTrack_GLTF {
      * [EN] Target mesh to which the animation is applied
      */
     get animationTargetMesh(): Mesh {
-        return this.#animationTargetMesh as Mesh;
+        const mesh = this.#animationTargetMesh;
+        if (this.#destroyed || !mesh) throw new Error('AniTrack_GLTF has been destroyed.');
+        return mesh;
     }
     #uniformData: Float32Array;
     #meshResourcesMap: Map<Mesh, MeshResources> = new Map();
@@ -302,6 +309,8 @@ class AniTrack_GLTF {
      * [EN] Destroys all GPU buffers and cache resources associated with the animation track.
      */
     destroy() {
+        if (this.#destroyed) return;
+        this.#destroyed = true;
         if (this.#animationDataListBuffer) {
             try {
                 this.#animationDataListBuffer.destroy();
