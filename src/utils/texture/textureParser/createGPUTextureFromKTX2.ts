@@ -409,10 +409,10 @@ function createFallbackGPUTexture(device: GPUDevice, label?: string, vkFormat?: 
         {bytesPerRow: 4},
         {width: 1, height: 1}
     );
-    (fallbackTex as GPUTexture & { ktxInfo?: Record<string, unknown> }).ktxInfo = {
+    Reflect.set(fallbackTex, 'ktxInfo', {
         vkFormat: vkFormat,
         vkFormatName: VK_FORMAT_TO_WEBGPU[vkFormat ?? 0],
-    };
+    });
     return fallbackTex;
 }
 
@@ -976,7 +976,7 @@ export async function createGPUTextureFromKTX2({
     const metadata = parseKTX2Metadata(container);
     const legacyInfo = detectIsLegacyKTX2(container, metadata);
 
-    (texture as GPUTexture & { ktxInfo?: Record<string, unknown> }).ktxInfo = {
+    Reflect.set(texture, 'ktxInfo', {
         vkFormat: container.vkFormat,
         vkFormatName: VK_FORMAT_TO_WEBGPU[container.vkFormat ?? 0],
         isLegacy: legacyInfo.isLegacy,
@@ -989,6 +989,6 @@ export async function createGPUTextureFromKTX2({
         hdrColorPrimaries: metadata.hdrColorPrimaries,
         hdrTransferFunction: metadata.hdrTransferFunction,
         metadataRaw: metadata.raw,
-    };
+    });
     return texture;
 }
