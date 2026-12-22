@@ -47,17 +47,20 @@ class SSAO extends AMultiPassPostEffect {
      * [EN] RedGPUContext instance
      */
     constructor(redGPUContext: RedGPUContext) {
+        const aoPass = new SSAO_AO(redGPUContext);
+        const denoisePass = new SSAODenoise(redGPUContext);
+        const blendPass = new SSAOBlend(redGPUContext);
         super(
             redGPUContext,
             [
-                new SSAO_AO(redGPUContext),
-                new SSAODenoise(redGPUContext),
-                new SSAOBlend(redGPUContext),
+                aoPass,
+                denoisePass,
+                blendPass,
             ],
         );
-        this.#aoPass = this.passList[0] as SSAO_AO
-        this.#denoisePass = this.passList[1] as SSAODenoise
-        this.#blendPass = this.passList[2] as SSAOBlend
+        this.#aoPass = aoPass;
+        this.#denoisePass = denoisePass;
+        this.#blendPass = blendPass;
     }
 
     /**

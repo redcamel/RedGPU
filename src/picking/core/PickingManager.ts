@@ -205,7 +205,7 @@ class PickingManager extends RedGPUObject {
                 const target = list[i];
                 const {gpuRenderInfo} = target;
                 if (gpuRenderInfo && target._material && !gpuRenderInfo.pickingPipeline) {
-                    gpuRenderInfo.pickingPipeline = gpuRenderInfo.vertexStructInfo.vertexEntries.includes('entryPointPickingVertex') ? createBasePipeline(target as Mesh, gpuRenderInfo.vertexShaderModule, gpuRenderInfo.vertexBindGroupLayout, PIPELINE_TYPE.PICKING) : null
+                    gpuRenderInfo.pickingPipeline = gpuRenderInfo.vertexStructInfo.vertexEntries.includes('entryPointPickingVertex') ? createBasePipeline(target, gpuRenderInfo.vertexShaderModule, gpuRenderInfo.vertexBindGroupLayout, PIPELINE_TYPE.PICKING) : null
                 }
             }
             const pickingView = this.#pickingGPUTextureView;

@@ -59,11 +59,11 @@ type MeshRenderBundle = GPURenderBundle & {
 };
 
 function hasRenderTextureSize(target: unknown): target is RenderTextureSized {
-    return Boolean((target as Partial<RenderTextureSized>).renderTextureWidth);
+    return target !== null && typeof target === 'object' && 'renderTextureWidth' in target && Boolean(target.renderTextureWidth);
 }
 
 function is2DMesh(target: unknown): target is Mesh2DLike {
-    return Boolean((target as Partial<Mesh2DLike>).is2DMeshType);
+    return target !== null && typeof target === 'object' && 'is2DMeshType' in target && Boolean(target.is2DMeshType);
 }
 
 function hasDestroyMethod(target: unknown): target is { destroy(): void } {
@@ -908,8 +908,11 @@ class Mesh extends MeshBase {
      */
     getCombinedOpacity(): number {
         if (is2DMesh(this)) {
-            const parent = this.parent as { getCombinedOpacity?: () => number } | undefined;
-            return this.#opacity * (parent?.getCombinedOpacity ? parent.getCombinedOpacity() : 1);
+            const parent = this.parent;
+            if (parent && 'getCombinedOpacity' in parent && typeof parent.getCombinedOpacity === 'function') {
+                return this.#opacity * parent.getCombinedOpacity();
+            }
+            return this.#opacity;
         }
         return 1;
     }

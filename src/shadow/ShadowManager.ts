@@ -1,7 +1,6 @@
 import RedGPUContext from "../context/RedGPUContext";
 import DirectionalShadowManager from "./DirectionalShadowManager";
 import View3D from "../display/view/View3D";
-import Mesh from "../display/mesh/Mesh";
 import createBasePipeline from "../display/mesh/core/pipeline/createBasePipeline";
 import PIPELINE_TYPE from "../display/mesh/core/pipeline/PIPELINE_TYPE";
 import GPU_STORE_OP from "../gpuConst/GPU_STORE_OP";
@@ -82,7 +81,7 @@ class ShadowManager {
             const target = list[i];
             const {gpuRenderInfo} = target;
             if (gpuRenderInfo && target._material && !gpuRenderInfo.shadowPipeline) {
-                gpuRenderInfo.shadowPipeline = gpuRenderInfo.vertexStructInfo.vertexEntries.includes('entryPointShadowVertex') ? createBasePipeline(target as Mesh, gpuRenderInfo.vertexShaderModule, gpuRenderInfo.vertexBindGroupLayout, PIPELINE_TYPE.SHADOW) : null
+                gpuRenderInfo.shadowPipeline = gpuRenderInfo.vertexStructInfo.vertexEntries.includes('entryPointShadowVertex') ? createBasePipeline(target, gpuRenderInfo.vertexShaderModule, gpuRenderInfo.vertexBindGroupLayout, PIPELINE_TYPE.SHADOW) : null
             }
         }
 

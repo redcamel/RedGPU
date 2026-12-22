@@ -6,7 +6,6 @@ import Grass from "../Grass";
 import GrassMegaBuffer from "../buffer/GrassMegaBuffer";
 import GrassSlotPooler from "../buffer/GrassSlotPooler";
 import ScatterRenderUnit from "../../../core/scatter/ScatterRenderUnit";
-import type Geometry from "../../../../geometry/Geometry";
 import type BitmapTexture from "../../../../resources/texture/BitmapTexture";
 import grassVertexWGSL from "../pipeline/grassVertex.wgsl";
 import grassFragmentNearWGSL from "../pipeline/grassFragmentNear.wgsl";
@@ -335,7 +334,7 @@ class GrassRenderer extends AScatterRenderer<MainBundleCacheEntry> {
             const alloc = megaBuffer.getAllocation(typeId);
             if (!alloc || alloc.nearSlots.length === 0) continue;
 
-            const {vertexBuffer, indexBuffer} = geometry as Geometry;
+            const {vertexBuffer, indexBuffer} = geometry;
             if (!indexBuffer) continue;
 
             this.dynamicOffsetArray[0] = slotIndex * 256;
@@ -367,7 +366,7 @@ class GrassRenderer extends AScatterRenderer<MainBundleCacheEntry> {
             const alloc = megaBuffer.getAllocation(typeId);
             if (!alloc || alloc.farSlots.length === 0) continue;
 
-            const {vertexBuffer, indexBuffer} = geometry as Geometry;
+            const {vertexBuffer, indexBuffer} = geometry;
             if (!indexBuffer) continue;
 
             this.dynamicOffsetArray[0] = slotIndex * 256;
@@ -429,7 +428,7 @@ class GrassRenderer extends AScatterRenderer<MainBundleCacheEntry> {
             const alloc = megaBuffer.getAllocation(typeId);
             if (!alloc || alloc.nearSlots.length === 0) continue;
 
-            const {vertexBuffer, indexBuffer} = geometry as Geometry;
+            const {vertexBuffer, indexBuffer} = geometry;
             if (!indexBuffer) continue;
 
             this.dynamicOffsetArray[0] = slotIndex * 256;

@@ -23,6 +23,8 @@ import BlurY from "./blurY/BlurY";
  */
 class GaussianBlur extends AMultiPassPostEffect {
     #size: number = 32;
+    #blurX: BlurX;
+    #blurY: BlurY;
 
     /**
      * [KO] GaussianBlur 인스턴스를 생성합니다.
@@ -42,14 +44,18 @@ class GaussianBlur extends AMultiPassPostEffect {
      */
     constructor(redGPUContext: RedGPUContext, options?: { isLdr?: boolean }) {
         const isLdr = options?.isLdr ?? true;
+        const blurX = new BlurX(redGPUContext, {isLdr});
+        const blurY = new BlurY(redGPUContext, {isLdr});
         super(
             redGPUContext,
             [
-                new BlurX(redGPUContext, {isLdr}),
-                new BlurY(redGPUContext, {isLdr})
+                blurX,
+                blurY
             ],
             isLdr
         );
+        this.#blurX = blurX;
+        this.#blurY = blurY;
     }
 
     /**
@@ -67,10 +73,8 @@ class GaussianBlur extends AMultiPassPostEffect {
 
     set size(value: number) {
         this.#size = value;
-        const passList = this.passList as (BlurX | BlurY)[];
-        for (let i = 0, len = passList.length; i < len; i++) {
-            passList[i].size = value;
-        }
+        this.#blurX.size = value;
+        this.#blurY.size = value;
     }
 
     /**

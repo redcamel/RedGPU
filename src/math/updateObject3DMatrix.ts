@@ -9,7 +9,7 @@ interface RenderTextureSized {
 }
 
 function hasRenderTextureSize(target: unknown): target is RenderTextureSized {
-    return Boolean((target as Partial<RenderTextureSized>).renderTextureWidth);
+    return target !== null && typeof target === 'object' && 'renderTextureWidth' in target && Boolean(target.renderTextureWidth);
 }
 
 
