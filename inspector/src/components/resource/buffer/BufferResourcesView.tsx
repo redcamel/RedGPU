@@ -1,11 +1,12 @@
 import React, {useState} from 'react';
-import {useInspectorStore} from '../../../store';
+import {ResourceStatusSummary, useInspectorStore} from '../../../store';
 import Section from '../../common/Section';
 import formatBytes from '@redgpu/src/utils/formatBytes';
 import {formatBufferUsage, formatNumber} from '../../../utils/format';
-import RedGPUContext from '@redgpu/src/context/RedGPUContext';
+import type RedGPUContext from '@redgpu/src/context/RedGPUContext';
 import {ResourceSummary} from '../common/ResourceSummary';
 import {THEME} from "../../common/Theme";
+import {getVramWarningLevel, sortByMemoryDesc} from '../../../utils/inspectorWave2Utils';
 
 /**
  * [KO] 버퍼 리소스 목록을 표시하는 컴포넌트입니다.
@@ -14,6 +15,7 @@ const BufferResourcesView = ({onPreview}: { onPreview: (item: any, type: string)
     const resourceStats = useInspectorStore(state => state.resourceStats);
     const redGPUContext = useInspectorStore(state => state.redGPUContext);
     const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+    const [sortByVram, setSortByVram] = useState(true);
 
     const toggleExpanded = (key: string) => {
         setExpanded(prev => ({...prev, [key]: !prev[key]}));
@@ -27,7 +29,7 @@ const BufferResourcesView = ({onPreview}: { onPreview: (item: any, type: string)
         (resourceStats.storageBuffer?.videoMemory || 0) +
         (resourceStats.gpuBuffer?.videoMemory || 0);
 
-    const renderBufferSection = (type: string, label: string, stats: any) => (
+    const renderBufferSection = (type: string, label: string, stats: ResourceStatusSummary) => (
         <React.Fragment key={type}>
             <ResourceSummary
                 label={label}
@@ -36,16 +38,42 @@ const BufferResourcesView = ({onPreview}: { onPreview: (item: any, type: string)
                 onToggle={() => toggleExpanded(type)}
             />
             {expanded[type] && (
-                <BufferDetailList type={type} redGPUContext={redGPUContext} onPreview={onPreview}/>
+                <BufferDetailList
+                    type={type}
+                    redGPUContext={redGPUContext}
+                    onPreview={onPreview}
+                    sortByVram={sortByVram}
+                />
             )}
         </React.Fragment>
     );
 
     return (
         <Section title={
-            <div style={{display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center'}}>
+                     <div style={{
+                         display: 'flex',
+                         justifyContent: 'space-between',
+                         width: '100%',
+                         alignItems: 'center',
+                         gap: '8px'
+                     }}>
                 <span>Buffer Resources</span>
-                <span style={{fontSize: '11px', color: THEME.colors.primary}}>{formatBytes(totalMemory)}</span>
+                         <div style={{display: 'flex', alignItems: 'center', gap: '6px'}}>
+                             <button
+                                 type="button"
+                                 onClick={(e) => {
+                                     e.stopPropagation();
+                                     setSortByVram((prev) => !prev);
+                                 }}
+                                 style={sortBtnStyle}
+                             >
+                                 {sortByVram ? 'VRAM ↓' : 'Default'}
+                             </button>
+                             <span style={{
+                                 fontSize: '11px',
+                                 color: THEME.colors.primary
+                             }}>{formatBytes(totalMemory)}</span>
+                         </div>
             </div>
         }>
             {renderBufferSection('uniformBuffer', 'Uniform Buffers', resourceStats.uniformBuffer)}
@@ -57,10 +85,11 @@ const BufferResourcesView = ({onPreview}: { onPreview: (item: any, type: string)
     );
 };
 
-const BufferDetailList = ({type, redGPUContext, onPreview}: {
+const BufferDetailList = ({type, redGPUContext, onPreview, sortByVram}: {
     type: string,
     redGPUContext: RedGPUContext,
-    onPreview: (item: any, type: string) => void
+    onPreview: (item: any, type: string) => void,
+    sortByVram: boolean
 }) => {
     const rm = redGPUContext.resourceManager;
     let items: any[] = [];
@@ -95,10 +124,15 @@ const BufferDetailList = ({type, redGPUContext, onPreview}: {
     }
 
     if (items.length === 0) return <div style={noItemStyle}>No buffers found.</div>;
+    const displayItems = sortByVram
+        ? sortByMemoryDesc(items, (entry) => (entry.isRaw ? (entry.size || 0) : (entry.buffer?.size || 0)))
+        : items;
 
     return (
         <div style={detailListStyle}>
-            {items.map((item, idx) => {
+            {displayItems.map((item, idx) => {
+                const memBytes = item.isRaw ? (item.size || 0) : (item.buffer?.size || 0);
+                const warnLevel = getVramWarningLevel(memBytes);
                 if (item.isRaw) {
                     return (
                         <div
@@ -119,7 +153,17 @@ const BufferDetailList = ({type, redGPUContext, onPreview}: {
                                     )}
                                 </div>
                                 <div style={detailRightContainerStyle}>
-                                    <span style={detailMemoryStyle}>{formatBytes(item.size)}</span>
+                                    <div style={{display: 'flex', gap: '4px', alignItems: 'center'}}>
+                                        {warnLevel !== 'normal' && (
+                                            <span style={{
+                                                ...vramWarnBadgeStyle,
+                                                background: warnLevel === 'critical' ? '#ef4444' : '#f59e0b'
+                                            }}>
+                                                {warnLevel === 'critical' ? 'HIGH' : 'WARN'}
+                                            </span>
+                                        )}
+                                        <span style={detailMemoryStyle}>{formatBytes(memBytes)}</span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -157,8 +201,16 @@ const BufferDetailList = ({type, redGPUContext, onPreview}: {
                                         alignItems: 'center',
                                         marginBottom: '2px'
                                     }}>
+                                        {warnLevel !== 'normal' && (
+                                            <span style={{
+                                                ...vramWarnBadgeStyle,
+                                                background: warnLevel === 'critical' ? '#ef4444' : '#f59e0b'
+                                            }}>
+                                                {warnLevel === 'critical' ? 'HIGH' : 'WARN'}
+                                            </span>
+                                        )}
                                         <span style={useNumStyle}>Use: {formatNumber(item.useNum, 0)}</span>
-                                        <span style={detailMemoryStyle}>{formatBytes(buf?.size || 0)}</span>
+                                        <span style={detailMemoryStyle}>{formatBytes(memBytes)}</span>
                                     </div>
                                 </div>
                             </div>
@@ -171,6 +223,26 @@ const BufferDetailList = ({type, redGPUContext, onPreview}: {
 };
 
 // Styles (unified with G-Buffer Resources)
+const sortBtnStyle: React.CSSProperties = {
+    background: 'rgba(255,255,255,0.08)',
+    border: '1px solid rgba(255,255,255,0.18)',
+    color: '#ddd',
+    fontSize: '9px',
+    fontFamily: 'monospace',
+    padding: '1px 5px',
+    borderRadius: '3px',
+    cursor: 'pointer'
+};
+
+const vramWarnBadgeStyle: React.CSSProperties = {
+    color: '#000',
+    fontSize: '8px',
+    fontWeight: 'bold',
+    padding: '1px 4px',
+    borderRadius: '3px',
+    lineHeight: '1.2'
+};
+
 const detailListStyle: React.CSSProperties = {
     padding: '4px 0 4px 12px',
     display: 'flex',

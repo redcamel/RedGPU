@@ -9,6 +9,7 @@ interface HierarchySourceNode {
     uuid?: string;
     instanceId?: string | number;
     name?: string;
+    visible?: boolean;
     children?: HierarchySourceNode[];
     lightManager?: unknown;
     shadowManager?: unknown;
@@ -36,16 +37,25 @@ const resolveNodeType = (node: HierarchySourceNode): string => {
 /**
  * [KO] Object3DContainer의 계층 구조를 재귀적으로 탐색하여 HierarchyNode로 변환합니다.
  */
-const getHierarchy = (container: HierarchySourceNode, pathKey: string): HierarchyNode => {
+const getHierarchy = (
+    container: HierarchySourceNode,
+    pathKey: string,
+    pathIndices: number[] = []
+): HierarchyNode => {
     const children = Array.isArray(container.children) ? container.children : [];
     const stableId = container.uuid ?? container.instanceId ?? pathKey;
     const nodeType = resolveNodeType(container);
     const displayName = container.name || nodeType;
+    const visible = typeof container.visible === 'boolean' ? container.visible : true;
     return {
         id: String(stableId),
         name: displayName,
         type: nodeType,
-        children: children.map((child, idx) => getHierarchy(child, `${pathKey}/${idx}`))
+        pathIndices,
+        visible,
+        children: children.map((child, idx) =>
+            getHierarchy(child, `${pathKey}/${idx}`, [...pathIndices, idx])
+        )
     };
 };
 

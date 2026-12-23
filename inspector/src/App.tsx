@@ -1,8 +1,9 @@
-import React, {useEffect, useState} from 'react';
-import {useInspectorStore} from './store';
+import React, {useEffect, useRef, useState} from 'react';
+import {useInspectorStore, useInspectorStoreApi} from './store';
 import FPS from './components/monitor/FPS';
 import TabContent from './components/TabContent';
 import Tabs, {TabItem} from "./components/common/Tabs";
+import {buildInspectorSnapshot, loadSavedPanelWidth, savePanelWidth} from './utils/inspectorWave2Utils';
 
 const INSPECTOR_TABS: TabItem[] = [
     {id: 'STATE', label: 'State'},
@@ -21,13 +22,35 @@ const MAX_PANEL_WIDTH = 640;
  * [EN] Main application component of the inspector.
  */
 const App = () => {
+    const storeApi = useInspectorStoreApi();
     const useDebugPanel = useInspectorStore(state => state.useDebugPanel);
     const setUseDebugPanel = useInspectorStore(state => state.setUseDebugPanel);
     const currentTab = useInspectorStore(state => state.currentTab);
     const setCurrentTab = useInspectorStore(state => state.setCurrentTab);
 
-    const [panelWidth, setPanelWidth] = useState(DEFAULT_PANEL_WIDTH);
+    const [panelWidth, setPanelWidth] = useState(() =>
+        loadSavedPanelWidth(DEFAULT_PANEL_WIDTH, MIN_PANEL_WIDTH, MAX_PANEL_WIDTH)
+    );
     const [isResizing, setIsResizing] = useState(false);
+    const latestWidthRef = useRef(panelWidth);
+    latestWidthRef.current = panelWidth;
+
+    const handleExportSnapshot = () => {
+        const snapshot = buildInspectorSnapshot(storeApi.getState());
+        const json = JSON.stringify(snapshot, null, 2);
+        const blob = new Blob([json], {type: 'application/json'});
+        const url = URL.createObjectURL(blob);
+        try {
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `redgpu-inspector-snapshot-${Date.now()}.json`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        } finally {
+            URL.revokeObjectURL(url);
+        }
+    };
 
     useEffect(() => {
         if (!isResizing || !useDebugPanel) return;
@@ -37,10 +60,12 @@ const App = () => {
 
         const handlePointerMove = (e: PointerEvent) => {
             const clampedWidth = Math.min(MAX_PANEL_WIDTH, Math.max(MIN_PANEL_WIDTH, e.clientX));
+            latestWidthRef.current = clampedWidth;
             setPanelWidth(clampedWidth);
         };
 
         const handlePointerEnd = () => {
+            savePanelWidth(latestWidthRef.current);
             setIsResizing(false);
         };
 
@@ -62,15 +87,26 @@ const App = () => {
         <div style={{...panelStyle, width: `${panelWidth}px`}}>
             <div style={headerStyle}>
                 <div style={titleLabelStyle}>Performance Monitor</div>
-                <button
-                    onClick={() => {
-                        setIsResizing(false);
-                        setUseDebugPanel(false);
-                    }}
-                    style={closeBtnStyle}
-                >
-                    CLOSE
-                </button>
+                <div style={{display: 'flex', alignItems: 'center', gap: '6px'}}>
+                    <button
+                        type="button"
+                        onClick={handleExportSnapshot}
+                        title="Export 1-frame diagnostic snapshot (JSON)"
+                        style={exportBtnStyle}
+                    >
+                        EXPORT
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setIsResizing(false);
+                            setUseDebugPanel(false);
+                        }}
+                        style={closeBtnStyle}
+                    >
+                        CLOSE
+                    </button>
+                </div>
             </div>
             <FPS/>
             <Tabs tabs={INSPECTOR_TABS} activeTab={currentTab} onTabChange={setCurrentTab}>
@@ -136,6 +172,18 @@ const titleLabelStyle: React.CSSProperties = {
     fontSize: '14px',
     fontWeight: 'bold',
     color: '#fdb48d'
+};
+
+const exportBtnStyle: React.CSSProperties = {
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    color: '#ddd',
+    border: '1px solid rgba(255, 255, 255, 0.2)',
+    padding: '4px 8px',
+    cursor: 'pointer',
+    fontSize: '10px',
+    fontWeight: 'bold',
+    borderRadius: '4px',
+    fontFamily: 'monospace'
 };
 
 const closeBtnStyle: React.CSSProperties = {

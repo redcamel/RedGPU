@@ -3,8 +3,9 @@ import {ResourceStatusSummary, useInspectorStore} from '../../../store';
 import Section from '../../common/Section';
 import formatBytes from '@redgpu/src/utils/formatBytes';
 import {formatNumber, formatTextureUsage} from '../../../utils/format';
-import RedGPUContext from '@redgpu/src/context/RedGPUContext';
+import type RedGPUContext from '@redgpu/src/context/RedGPUContext';
 import {ResourceSummary} from '../common/ResourceSummary';
+import {getVramWarningLevel, sortByMemoryDesc} from '../../../utils/inspectorWave2Utils';
 
 interface ManagedTextureEntry {
     uuid?: string;
@@ -25,6 +26,7 @@ const TextureResourcesView = ({onPreview}: { onPreview: (item: ManagedTextureEnt
     const resourceStats = useInspectorStore(state => state.resourceStats);
     const redGPUContext = useInspectorStore(state => state.redGPUContext);
     const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+    const [sortByVram, setSortByVram] = useState(true);
 
     const toggleExpanded = (key: string) => {
         setExpanded(prev => ({...prev, [key]: !prev[key]}));
@@ -45,16 +47,39 @@ const TextureResourcesView = ({onPreview}: { onPreview: (item: ManagedTextureEnt
                 onToggle={() => toggleExpanded(type)}
             />
             {expanded[type] && (
-                <TextureDetailList type={type} redGPUContext={redGPUContext} onPreview={onPreview}/>
+                <TextureDetailList
+                    type={type}
+                    redGPUContext={redGPUContext}
+                    onPreview={onPreview}
+                    sortByVram={sortByVram}
+                />
             )}
         </React.Fragment>
     );
 
     return (
         <Section title={
-            <div style={{display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center'}}>
+                     <div style={{
+                         display: 'flex',
+                         justifyContent: 'space-between',
+                         width: '100%',
+                         alignItems: 'center',
+                         gap: '8px'
+                     }}>
                 <span>Texture Resources</span>
-                <span style={{fontSize: '11px', color: '#fdb48d'}}>{formatBytes(totalMemory)}</span>
+                         <div style={{display: 'flex', alignItems: 'center', gap: '6px'}}>
+                             <button
+                                 type="button"
+                                 onClick={(e) => {
+                                     e.stopPropagation();
+                                     setSortByVram((prev) => !prev);
+                                 }}
+                                 style={sortBtnStyle}
+                             >
+                                 {sortByVram ? 'VRAM ↓' : 'Default'}
+                             </button>
+                             <span style={{fontSize: '11px', color: '#fdb48d'}}>{formatBytes(totalMemory)}</span>
+                         </div>
             </div>
         }>
             {renderTextureSection('bitmapTexture', 'Bitmap Textures', resourceStats.bitmapTexture)}
@@ -64,10 +89,11 @@ const TextureResourcesView = ({onPreview}: { onPreview: (item: ManagedTextureEnt
     );
 };
 
-const TextureDetailList = ({type, redGPUContext, onPreview}: {
+const TextureDetailList = ({type, redGPUContext, onPreview, sortByVram}: {
     type: string,
     redGPUContext: RedGPUContext,
-    onPreview: (item: ManagedTextureEntry, type: string) => void
+    onPreview: (item: ManagedTextureEntry, type: string) => void,
+    sortByVram: boolean
 }) => {
     const rm = redGPUContext.resourceManager;
     let items: ManagedTextureEntry[] = [];
@@ -85,11 +111,16 @@ const TextureDetailList = ({type, redGPUContext, onPreview}: {
     }
 
     if (items.length === 0) return <div style={noItemStyle}>No textures found.</div>;
+    const displayItems = sortByVram
+        ? sortByMemoryDesc(items, (entry) => entry.texture?.videoMemorySize || 0)
+        : items;
 
     return (
         <div style={detailListStyle}>
-            {items.map((item, idx) => {
+            {displayItems.map((item, idx) => {
                 const tex = item.texture;
+                const memBytes = tex?.videoMemorySize || 0;
+                const warnLevel = getVramWarningLevel(memBytes);
                 const gpuTex = tex?.gpuTexture;
                 const isBlob = (item.src && item.src.startsWith('blob:')) || (item.srcList && item.srcList[0]?.startsWith('blob:'));
                 const fileName = isBlob ? 'BLOB' : (item.src ? item.src.split('/').pop() : (item.srcList?.[0]?.split('/').pop() || null));
@@ -127,8 +158,16 @@ const TextureDetailList = ({type, redGPUContext, onPreview}: {
                             </div>
                             <div style={detailRightContainerStyle}>
                                 <div style={{display: 'flex', gap: '4px', alignItems: 'center', marginBottom: '2px'}}>
+                                    {warnLevel !== 'normal' && (
+                                        <span style={{
+                                            ...vramWarnBadgeStyle,
+                                            background: warnLevel === 'critical' ? '#ef4444' : '#f59e0b'
+                                        }}>
+                                            {warnLevel === 'critical' ? 'HIGH' : 'WARN'}
+                                        </span>
+                                    )}
                                     <span style={useNumStyle}>Use: {formatNumber(item.useNum, 0)}</span>
-                                    <span style={detailMemoryStyle}>{formatBytes(tex?.videoMemorySize || 0)}</span>
+                                    <span style={detailMemoryStyle}>{formatBytes(memBytes)}</span>
                                 </div>
                                 {gpuTex && (
                                     <div style={{
@@ -157,6 +196,26 @@ const TextureDetailList = ({type, redGPUContext, onPreview}: {
 };
 
 // Styles (unified with G-Buffer Resources)
+const sortBtnStyle: React.CSSProperties = {
+    background: 'rgba(255,255,255,0.08)',
+    border: '1px solid rgba(255,255,255,0.18)',
+    color: '#ddd',
+    fontSize: '9px',
+    fontFamily: 'monospace',
+    padding: '1px 5px',
+    borderRadius: '3px',
+    cursor: 'pointer'
+};
+
+const vramWarnBadgeStyle: React.CSSProperties = {
+    color: '#000',
+    fontSize: '8px',
+    fontWeight: 'bold',
+    padding: '1px 4px',
+    borderRadius: '3px',
+    lineHeight: '1.2'
+};
+
 const detailListStyle: React.CSSProperties = {
     padding: '4px 0 4px 12px',
     display: 'flex',

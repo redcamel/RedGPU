@@ -7,6 +7,13 @@ import {
     getGPUTimestampProfiler,
     makePassTimingKey
 } from '../../../inspector/src/utils/gpuProfilerUtils';
+import {
+    buildInspectorSnapshot,
+    FilterableHierarchyNode,
+    filterHierarchyTree,
+    getVramWarningLevel,
+    sortByMemoryDesc
+} from '../../../inspector/src/utils/inspectorWave2Utils';
 
 describe('Inspector FPSMeter', () => {
     it('returns null for timestamp 0 and the very first frame', () => {
@@ -160,5 +167,111 @@ describe('Inspector gpuProfilerUtils', () => {
         expect(formatGpuTimeMs(0)).toBe('0.00 ms');
         expect(formatGpuTimeMs(-1)).toBe('0.00 ms');
         expect(formatGpuTimeMs(Number.NaN)).toBe('0.00 ms');
+    });
+});
+
+describe('Inspector Wave 2 Utils', () => {
+    const sampleTree: FilterableHierarchyNode = {
+        id: 'scene',
+        name: 'MainScene',
+        type: 'Scene',
+        pathIndices: [],
+        visible: true,
+        children: [
+            {
+                id: 'group-1',
+                name: 'HeroGroup',
+                type: 'Group',
+                pathIndices: [0],
+                visible: true,
+                children: [
+                    {
+                        id: 'mesh-1',
+                        name: 'PlayerMesh',
+                        type: 'Mesh',
+                        pathIndices: [0, 0],
+                        visible: true,
+                        children: []
+                    },
+                    {
+                        id: 'text-1',
+                        name: 'PlayerLabel',
+                        type: 'TextField',
+                        pathIndices: [0, 1],
+                        visible: false,
+                        children: []
+                    }
+                ]
+            },
+            {
+                id: 'mesh-2',
+                name: 'FloorBox',
+                type: 'Mesh',
+                pathIndices: [1],
+                visible: true,
+                children: []
+            }
+        ]
+    };
+
+    it('filters hierarchy tree by query while preserving matching ancestor paths', () => {
+        const result = filterHierarchyTree(sampleTree, 'player', 'ALL');
+        expect(result).not.toBeNull();
+        expect(result!.children.length).toBe(1);
+        expect(result!.children[0].id).toBe('group-1');
+        expect(result!.children[0].children.map((c) => c.id)).toEqual(['mesh-1', 'text-1']);
+    });
+
+    it('filters hierarchy tree by node type and returns null when nothing matches', () => {
+        const textOnly = filterHierarchyTree(sampleTree, '', 'TextField');
+        expect(textOnly).not.toBeNull();
+        expect(textOnly!.children[0].children.map((c) => c.id)).toEqual(['text-1']);
+
+        expect(filterHierarchyTree(sampleTree, 'nonexistent', 'ALL')).toBeNull();
+    });
+
+    it('sorts resources by memory descending without mutating original array', () => {
+        const items = [{name: 'A', bytes: 1024}, {name: 'B', bytes: 8192}, {name: 'C', bytes: 2048}];
+        const sorted = sortByMemoryDesc(items, (x) => x.bytes);
+
+        expect(sorted).not.toBe(items);
+        expect(items.map((x) => x.name)).toEqual(['A', 'B', 'C']);
+        expect(sorted.map((x) => x.name)).toEqual(['B', 'C', 'A']);
+    });
+
+    it('classifies VRAM warning thresholds at 4MB and 16MB', () => {
+        expect(getVramWarningLevel(1024)).toBe('normal');
+        expect(getVramWarningLevel(4 * 1024 * 1024)).toBe('warn');
+        expect(getVramWarningLevel(16 * 1024 * 1024)).toBe('critical');
+    });
+
+    it('builds a JSON-serializable single-frame diagnostic snapshot', () => {
+        const snapshot = buildInspectorSnapshot({
+            fps: 60,
+            avgFps: 59,
+            low1Fps: 55,
+            low01Fps: 50,
+            frameTime: '16.67ms',
+            totalNum3DGroups: 2,
+            totalNum3DObjects: 10,
+            totalNumInstances: 0,
+            totalNumDrawCalls: 12,
+            totalNumTriangles: 5000,
+            totalNumPoints: 0,
+            totalUsedVideoMemory: 12_582_912,
+            pixelRectArray: [0, 0, 1280, 720],
+            gpuProfilerSupported: true,
+            gpuProfilerEnabled: true,
+            totalGPUTimeMs: 1.5,
+            emaTotalGPUTimeMs: 1.4,
+            gpuPassTimings: [{label: 'MainPass', phase: 'MAIN', type: 'render', durationMs: 1.5}],
+            resourceStats: {bitmapTexture: {count: 3, videoMemory: 4_194_304}}
+        }, '2026-12-23T00:00:00.000Z');
+
+        const parsed = JSON.parse(JSON.stringify(snapshot));
+        expect(parsed.schemaVersion).toBe(1);
+        expect(parsed.capturedAt).toBe('2026-12-23T00:00:00.000Z');
+        expect(parsed.performance.fps).toBe(60);
+        expect(parsed.gpuProfiler.passTimings[0].label).toBe('MainPass');
     });
 });

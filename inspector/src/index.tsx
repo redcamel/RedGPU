@@ -1,8 +1,9 @@
-import RedGPUContext from "@redgpu/src/context/RedGPUContext";
+import type RedGPUContext from "@redgpu/src/context/RedGPUContext";
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import {useInspectorStore} from './store';
+import {createInspectorStore, InspectorStoreApi, InspectorStoreContext} from './store';
 import App from './App';
+import InspectorErrorBoundary from './components/common/InspectorErrorBoundary';
 import {collectStats} from './utils/collectStats';
 import {FPSMeter} from './utils/FPSMeter';
 import {getGPUTimestampProfiler} from './utils/gpuProfilerUtils';
@@ -19,6 +20,7 @@ class RedGPUInspector {
     #domRoot: HTMLElement | null = null;
     #rafId: number | null = null;
     #redGPUContext: RedGPUContext | null = null;
+    readonly #store: InspectorStoreApi = createInspectorStore();
     #fpsMeter: FPSMeter = new FPSMeter();
     #unsubscribe: (() => void) | null = null;
     #isDisposed: boolean = false;
@@ -29,14 +31,14 @@ class RedGPUInspector {
     constructor(redGPUContext: RedGPUContext) {
         this.#redGPUContext = redGPUContext;
 
-        // [KO] 스토어에 redGPUContext 저장
-        // [EN] Store redGPUContext in the store
-        useInspectorStore.getState().setRedGPUContext(redGPUContext);
-        this.#lastTab = useInspectorStore.getState().currentTab;
+        // [KO] 인스턴스 전용 스토어에 redGPUContext 저장 (멀티컨텍스트 완전 격리)
+        // [EN] Store redGPUContext in the per-instance store (full multi-context isolation)
+        this.#store.getState().setRedGPUContext(redGPUContext);
+        this.#lastTab = this.#store.getState().currentTab;
 
         // [KO] Zustand 스토어 상태 변화 구독 (패널 활성화/비활성화 및 탭 전환 감지)
         // [EN] Subscribe to Zustand store state changes (Detect panel activation/deactivation and tab changes)
-        this.#unsubscribe = useInspectorStore.subscribe((state) => {
+        this.#unsubscribe = this.#store.subscribe((state) => {
             if (state.currentTab !== this.#lastTab) {
                 this.#lastTab = state.currentTab;
                 this.#lastStatsUpdateTime = 0;
@@ -60,6 +62,24 @@ class RedGPUInspector {
         window.addEventListener('pagehide', this.#handleUnload);
     }
 
+    get useDebugPanel(): boolean {
+        return this.#store.getState().useDebugPanel;
+    }
+
+    /**
+     * 엔진의 렌더 루프에서 호출됩니다.
+     */
+    render() {
+        if (this.useDebugPanel) {
+            this.#ensureMounted();
+            this.#startLoop();
+        }
+    }
+
+    set useDebugPanel(value: boolean) {
+        this.#store.getState().setUseDebugPanel(value);
+    }
+
     dispose() {
         if (this.#isDisposed) return;
         this.#isDisposed = true;
@@ -78,33 +98,16 @@ class RedGPUInspector {
 
         // [KO] Zustand 스토어 초기화 및 Context 참조 제거
         // [EN] Reset Zustand store and remove Context reference
-        useInspectorStore.getState().reset();
+        this.#store.getState().reset();
 
         this.#redGPUContext = null;
 
-        // [KO] 전역 변수 참조 제거
-        // [EN] Remove global variable reference
-        if ((window as any).redGPUInspector === this) {
-            (window as any).redGPUInspector = null;
+        // [KO] 전역 변수 참조 제거 (exampleHelper 호환 유지)
+        // [EN] Remove global variable reference (preserve exampleHelper compatibility)
+        const globalWindow = window as unknown as { redGPUInspector?: unknown };
+        if (globalWindow.redGPUInspector === this) {
+            globalWindow.redGPUInspector = null;
         }
-    }
-
-    /**
-     * 엔진의 렌더 루프에서 호출됩니다.
-     */
-    render() {
-        if (this.useDebugPanel) {
-            this.#ensureMounted();
-            this.#startLoop();
-        }
-    }
-
-    get useDebugPanel(): boolean {
-        return useInspectorStore.getState().useDebugPanel;
-    }
-
-    set useDebugPanel(value: boolean) {
-        useInspectorStore.getState().setUseDebugPanel(value);
     }
 
     #handleUnload = () => {
@@ -155,7 +158,7 @@ class RedGPUInspector {
 
         let stats: Partial<ReturnType<typeof collectStats>> | null = null;
         if (shouldUpdateStats) {
-            const isHierarchyTab = useInspectorStore.getState().currentTab === 'HIERARCHY';
+            const isHierarchyTab = this.#store.getState().currentTab === 'HIERARCHY';
             const includeHierarchy =
                 isHierarchyTab &&
                 (this.#lastHierarchyUpdateTime === 0 || (time - this.#lastHierarchyUpdateTime) >= HIERARCHY_UPDATE_INTERVAL_MS);
@@ -168,7 +171,7 @@ class RedGPUInspector {
         }
 
         if (stats || fpsStats) {
-            useInspectorStore.getState().setStats({
+            this.#store.getState().setStats({
                 ...(stats || {}),
                 ...(fpsStats || {})
             });
@@ -184,7 +187,11 @@ class RedGPUInspector {
             this.#root = ReactDOM.createRoot(this.#domRoot);
             this.#root.render(
                 <React.StrictMode>
-                    <App/>
+                    <InspectorStoreContext.Provider value={this.#store}>
+                        <InspectorErrorBoundary>
+                            <App/>
+                        </InspectorErrorBoundary>
+                    </InspectorStoreContext.Provider>
                 </React.StrictMode>
             );
         }

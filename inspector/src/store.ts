@@ -1,6 +1,7 @@
-import {create} from 'zustand';
-import RedGPUContext from "@redgpu/src/context/RedGPUContext";
-import {CommandBatchStats} from "@redgpu/src/commandEncoderManager/CommandEncoderManager";
+import {createContext, useContext} from 'react';
+import {createStore, StoreApi, useStore} from 'zustand';
+import type RedGPUContext from "@redgpu/src/context/RedGPUContext";
+import type {CommandBatchStats} from "@redgpu/src/commandEncoderManager/CommandEncoderManager";
 import {appendHistory} from "./utils/historyUtils";
 import {GPUPassTiming} from "./utils/gpuProfilerUtils";
 
@@ -13,6 +14,8 @@ export interface HierarchyNode {
     id: string;
     name: string;
     type: string;
+    pathIndices: number[];
+    visible: boolean;
     children: HierarchyNode[];
 }
 
@@ -70,7 +73,13 @@ export interface InspectorState {
     reset: () => void;
 }
 
-export const useInspectorStore = create<InspectorState>((set) => ({
+export type InspectorStoreApi = StoreApi<InspectorState>;
+
+/**
+ * [KO] 멀티컨텍스트 격리를 위해 RedGPUInspector 인스턴스별 독립 Zustand 스토어를 생성합니다.
+ * [EN] Creates an isolated Zustand store per RedGPUInspector instance for multi-context safety.
+ */
+export const createInspectorStore = (): InspectorStoreApi => createStore<InspectorState>((set) => ({
     useDebugPanel: false,
     redGPUContext: null,
     lastUpdateTime: 0,
@@ -175,3 +184,16 @@ export const useInspectorStore = create<InspectorState>((set) => ({
         gpuTimeHistory: [],
     }),
 }));
+
+const fallbackInspectorStore = createInspectorStore();
+
+export const InspectorStoreContext = createContext<InspectorStoreApi | null>(null);
+
+export const useInspectorStoreApi = (): InspectorStoreApi => {
+    return useContext(InspectorStoreContext) ?? fallbackInspectorStore;
+};
+
+export function useInspectorStore<T>(selector: (state: InspectorState) => T): T {
+    const store = useInspectorStoreApi();
+    return useStore(store, selector);
+}
