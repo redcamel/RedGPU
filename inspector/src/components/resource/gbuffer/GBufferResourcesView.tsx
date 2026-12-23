@@ -162,12 +162,14 @@ const msaaBadgeStyle: React.CSSProperties = {
 
 const viewHeaderStyle: React.CSSProperties = {
     padding: '8px 12px',
-    background: '#222',
+    background: THEME.colors.surfaceElevated,
     cursor: 'pointer',
-    fontSize: '13px',
+    fontSize: THEME.fontSize.content,
     display: 'flex',
     alignItems: 'center',
-    borderLeft: `2px solid ${THEME.colors.primary}`,
+    border: `1px solid ${THEME.colors.border}`,
+    borderLeft: `3px solid ${THEME.colors.primary}`,
+    borderRadius: '6px',
 };
 
 const detailListStyle: React.CSSProperties = {
@@ -175,17 +177,18 @@ const detailListStyle: React.CSSProperties = {
     display: 'flex',
     flexDirection: 'column',
     gap: '4px',
-    borderLeft: '1px solid #333',
+    borderLeft: `1px solid ${THEME.colors.borderStrong}`,
     marginLeft: '6px'
 };
 
 const textureItemStyle: React.CSSProperties = {
     padding: '8px 12px',
-    background: '#1a1a1a',
+    background: THEME.colors.surfaceElevated,
     cursor: 'pointer',
-    fontSize: '12px',
+    fontSize: THEME.fontSize.content,
     transition: 'background 0.2s',
-    borderBottom: '1px solid #222',
+    borderRadius: '5px',
+    border: `1px solid ${THEME.colors.border}`,
 };
 
 const detailHeaderStyle: React.CSSProperties = {

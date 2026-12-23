@@ -3,13 +3,14 @@ import {useInspectorStore} from '../../store';
 import MiniGraph from "../common/MiniGraph";
 import formatBytes from "@redgpu/src/utils/formatBytes";
 import ToggleButton from "../common/ToggleButton";
+import {THEME} from "../common/Theme";
 import {formatGpuTimeMs, getGPUTimestampProfiler} from "../../utils/gpuProfilerUtils";
 
 /**
- * [KO] FPS 및 프레임 타임 통계를 표시하는 컴포넌트입니다.
+ * [KO] FPS 및 GPU 프레임 타임 통계를 2단 KPI 스트립으로 표시하는 컴포넌트입니다.
+ * [EN] Component displaying FPS and GPU frame time telemetry in a 2-row KPI strip.
  */
 const FPS = memo(() => {
-    // [KO] 특정 필드만 선택하여 구독함으로써 불필요한 리렌더링 방지
     const fps = useInspectorStore(state => state.fps);
     const avgFps = useInspectorStore(state => state.avgFps);
     const low1Fps = useInspectorStore(state => state.low1Fps);
@@ -46,25 +47,16 @@ const FPS = memo(() => {
 
     return (
         <div style={containerStyle}>
-            <div style={statsContainerStyle}>
-                <ToggleButton
-                    isExpanded={isExpanded}
-                    onClick={() => setIsExpanded(!isExpanded)}
-                    style={{paddingRight: '4px'}}
-                />
-
-                <div style={fpsValueStyle}>{fps} FPS</div>
-                <div style={frameTimeValueStyle}>({frameTime})</div>
-
-                <div style={{flex: 1}}/>
-
-                <div style={avgFpsStyle}>Avg: {avgFps}</div>
-                <div style={miniDividerStyle}/>
-                <div style={low1FpsStyle}>1%: {low1Fps}</div>
-                <div style={miniDividerStyle}/>
-                <div style={low01FpsStyle}>0.1%: {low01Fps}</div>
+            <div style={primaryRowStyle}>
+                <div style={fpsLeftGroupStyle} onClick={() => setIsExpanded(!isExpanded)}>
+                    <ToggleButton isExpanded={isExpanded}/>
+                    <span style={fpsValueStyle}>{fps}</span>
+                    <span style={fpsUnitStyle}>FPS</span>
+                    <span style={frameTimeValueStyle}>{frameTime}</span>
+                </div>
                 <button
                     type="button"
+                    className="rg-btn"
                     disabled={!gpuProfilerSupported}
                     onClick={handleToggleGpuProfiler}
                     title={gpuProfilerSupported ? 'Toggle GPU Timestamp Profiler' : 'timestamp-query not supported'}
@@ -72,30 +64,52 @@ const FPS = memo(() => {
                         ...gpuToggleButtonStyle,
                         opacity: gpuProfilerSupported ? 1 : 0.45,
                         cursor: gpuProfilerSupported ? 'pointer' : 'not-allowed',
-                        borderColor: gpuProfilerEnabled ? '#c084fc' : 'rgba(255,255,255,0.2)',
-                        color: gpuProfilerEnabled ? '#e9d5ff' : '#aaa',
-                        background: gpuProfilerEnabled ? 'rgba(192, 132, 252, 0.2)' : 'rgba(255,255,255,0.05)'
+                        borderColor: gpuProfilerEnabled ? THEME.colors.gpuBorder : THEME.colors.borderStrong,
+                        color: gpuProfilerEnabled ? '#e9d5ff' : THEME.colors.label,
+                        background: gpuProfilerEnabled ? THEME.colors.gpuBg : 'rgba(255,255,255,0.04)'
                     }}
                 >
+                    <span style={{
+                        ...gpuDotStyle,
+                        backgroundColor: gpuProfilerEnabled ? THEME.colors.gpu : '#525b68'
+                    }}/>
                     {gpuToggleLabel}
                 </button>
             </div>
 
+            <div style={subMetricsRowStyle}>
+                <span style={subMetricItemStyle}>
+                    <span style={subMetricLabelStyle}>Avg</span>
+                    <span style={{...subMetricValueStyle, color: THEME.colors.info}}>{avgFps}</span>
+                </span>
+                <span style={miniDividerStyle}/>
+                <span style={subMetricItemStyle}>
+                    <span style={subMetricLabelStyle}>1% Low</span>
+                    <span style={{...subMetricValueStyle, color: THEME.colors.warning}}>{low1Fps}</span>
+                </span>
+                <span style={miniDividerStyle}/>
+                <span style={subMetricItemStyle}>
+                    <span style={subMetricLabelStyle}>0.1% Low</span>
+                    <span style={{...subMetricValueStyle, color: THEME.colors.danger}}>{low01Fps}</span>
+                </span>
+            </div>
+
             {isExpanded && (
                 <div style={graphColumnStyle}>
-                    <MiniGraph data={fpsHistory} height={20} color="#0f0" label="FPS" valueDisplay={`${fps} FPS`}/>
+                    <MiniGraph data={fpsHistory} height={22} color={THEME.colors.success} label="FPS"
+                               valueDisplay={`${fps} FPS`}/>
                     {gpuProfilerEnabled && (
                         <MiniGraph
                             data={gpuTimeHistory}
-                            height={20}
-                            color="#c084fc"
+                            height={22}
+                            color={THEME.colors.gpu}
                             label="GPU"
                             valueDisplay={formatGpuTimeMs(emaTotalGPUTimeMs)}
                         />
                     )}
-                    <MiniGraph data={drawCallHistory} height={20} color="#4af" label="Draws"
+                    <MiniGraph data={drawCallHistory} height={22} color={THEME.colors.info} label="Draws"
                                valueDisplay={totalNumDrawCalls.toString()}/>
-                    <MiniGraph data={memoryHistory} height={20} color="#fdb48d" label="VRAM"
+                    <MiniGraph data={memoryHistory} height={22} color={THEME.colors.primary} label="VRAM"
                                valueDisplay={formatBytes(totalUsedVideoMemory)}/>
                 </div>
             )}
@@ -103,75 +117,110 @@ const FPS = memo(() => {
     );
 });
 
-// Styles
 const containerStyle: React.CSSProperties = {
-    borderBottom: '1px solid rgba(255,255,255,0.1)',
-    background: '#000'
+    borderBottom: `1px solid ${THEME.colors.border}`,
+    background: THEME.colors.surface
 };
 
-const statsContainerStyle: React.CSSProperties = {
-    padding: '8px 12px',
+const primaryRowStyle: React.CSSProperties = {
+    padding: '8px 12px 4px 12px',
     display: 'flex',
     alignItems: 'center',
-    gap: '8px',
-    fontSize: '11px',
-    justifyContent: 'flex-start',
-    flexWrap: 'wrap',
-    fontFamily: 'monospace, "Courier New", courier',
-    fontVariantNumeric: 'tabular-nums'
+    justifyContent: 'space-between',
+    gap: '8px'
+};
+
+const fpsLeftGroupStyle: React.CSSProperties = {
+    display: 'flex',
+    alignItems: 'baseline',
+    gap: '6px',
+    cursor: 'pointer',
+    userSelect: 'none'
+};
+
+const fpsValueStyle: React.CSSProperties = {
+    color: THEME.colors.success,
+    fontFamily: THEME.monoFontFamily,
+    fontVariantNumeric: 'tabular-nums',
+    fontWeight: 700,
+    fontSize: '15px',
+    lineHeight: 1
+};
+
+const fpsUnitStyle: React.CSSProperties = {
+    color: THEME.colors.label,
+    fontSize: '10px',
+    fontWeight: 600,
+    letterSpacing: '0.04em'
+};
+
+const frameTimeValueStyle: React.CSSProperties = {
+    color: '#9ca3af',
+    fontFamily: THEME.monoFontFamily,
+    fontVariantNumeric: 'tabular-nums',
+    fontSize: '10.5px',
+    marginLeft: '2px'
+};
+
+const subMetricsRowStyle: React.CSSProperties = {
+    padding: '2px 12px 8px 28px',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '10px',
+    fontSize: '10px'
+};
+
+const subMetricItemStyle: React.CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '4px'
+};
+
+const subMetricLabelStyle: React.CSSProperties = {
+    color: '#6b7280',
+    fontFamily: THEME.fontFamily
+};
+
+const subMetricValueStyle: React.CSSProperties = {
+    fontFamily: THEME.monoFontFamily,
+    fontVariantNumeric: 'tabular-nums',
+    fontWeight: 600
 };
 
 const gpuToggleButtonStyle: React.CSSProperties = {
-    fontSize: '9px',
-    fontFamily: 'monospace',
-    fontWeight: 'bold',
-    padding: '2px 6px',
-    borderRadius: '3px',
-    border: '1px solid rgba(255,255,255,0.2)',
-    lineHeight: '1.2',
-    whiteSpace: 'nowrap'
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '5px',
+    fontSize: '10px',
+    fontFamily: THEME.monoFontFamily,
+    fontVariantNumeric: 'tabular-nums',
+    fontWeight: 600,
+    padding: '3px 8px',
+    borderRadius: '999px',
+    border: `1px solid ${THEME.colors.borderStrong}`,
+    lineHeight: 1.2,
+    whiteSpace: 'nowrap',
+    transition: 'all 0.15s ease'
+};
+
+const gpuDotStyle: React.CSSProperties = {
+    width: '6px',
+    height: '6px',
+    borderRadius: '50%',
+    flexShrink: 0
 };
 
 const graphColumnStyle: React.CSSProperties = {
     display: 'flex',
     flexDirection: 'column',
-    padding: '0 12px 8px 12px',
+    padding: '4px 12px 8px 12px',
     gap: '4px'
 };
 
 const miniDividerStyle: React.CSSProperties = {
     width: '1px',
-    height: '10px',
-    background: 'rgba(255,255,255,0.2)',
-    margin: '0 2px'
-};
-
-const fpsValueStyle: React.CSSProperties = {
-    color: '#0f0',
-    fontWeight: 'bold',
-    fontSize: '12px',
-    textAlign: 'left'
-};
-
-const frameTimeValueStyle: React.CSSProperties = {
-    color: '#888',
-    fontSize: '10px',
-    minWidth: '65px',
-    textAlign: 'left'
-};
-
-const avgFpsStyle: React.CSSProperties = {
-    color: '#4af',
-    minWidth: '50px'
-};
-
-const low1FpsStyle: React.CSSProperties = {
-    color: '#fa0',
-    minWidth: '45px'
-};
-
-const low01FpsStyle: React.CSSProperties = {
-    color: '#f50',
+    height: '9px',
+    background: 'rgba(255,255,255,0.12)'
 };
 
 export default FPS;

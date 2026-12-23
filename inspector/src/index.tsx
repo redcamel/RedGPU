@@ -27,6 +27,7 @@ class RedGPUInspector {
     #lastStatsUpdateTime: number = 0;
     #lastHierarchyUpdateTime: number = 0;
     #lastTab: string = '';
+    #wasPanelOpen: boolean = false;
 
     constructor(redGPUContext: RedGPUContext) {
         this.#redGPUContext = redGPUContext;
@@ -47,9 +48,14 @@ class RedGPUInspector {
                 }
             }
             if (state.useDebugPanel) {
+                if (!this.#wasPanelOpen) {
+                    this.#wasPanelOpen = true;
+                    this.#enableGpuProfilerIfSupported();
+                }
                 this.#ensureMounted();
                 this.#startLoop();
             } else {
+                this.#wasPanelOpen = false;
                 this.#disableGpuProfiler();
                 this.#stopLoop();
                 this.#unmount();
@@ -113,6 +119,14 @@ class RedGPUInspector {
     #handleUnload = () => {
         this.dispose();
     };
+
+    #enableGpuProfilerIfSupported() {
+        const profiler = getGPUTimestampProfiler(this.#redGPUContext);
+        if (profiler && profiler.isSupported && !profiler.enabled) {
+            profiler.enabled = true;
+            this.#store.getState().setGpuProfilerEnabled(true);
+        }
+    }
 
     #disableGpuProfiler() {
         const profiler = getGPUTimestampProfiler(this.#redGPUContext);

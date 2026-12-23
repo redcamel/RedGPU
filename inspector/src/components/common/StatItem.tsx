@@ -11,14 +11,15 @@ const StatItem = memo(({label, value, color = THEME.colors.value, isBold = false
     isBold?: boolean
 }) => {
     const isZero = value === 0 || value === '0';
+    const resolvedColor = isZero ? THEME.colors.mutedValue : color;
 
     return (
-        <div style={{...statItemStyle, opacity: isZero ? 0.3 : 1}}>
+        <div className="rg-stat-row" style={statItemStyle}>
             <span style={COMMON_STYLES.label}>{label}</span>
             <span style={{
                 ...COMMON_STYLES.value,
-                color,
-                fontWeight: isBold ? 'bold' : 'normal'
+                color: resolvedColor,
+                fontWeight: isBold ? 600 : 500
             }}>
                 {value !== undefined && value !== null ? value : 'N/A'}
             </span>
@@ -29,8 +30,12 @@ const StatItem = memo(({label, value, color = THEME.colors.value, isBold = false
 const statItemStyle: React.CSSProperties = {
     display: 'flex',
     justifyContent: 'space-between',
-    marginBottom: '4px',
+    alignItems: 'center',
+    padding: '4px 6px',
+    borderBottom: `1px solid ${THEME.colors.rowDivider}`,
+    borderRadius: '3px',
     fontSize: THEME.fontSize.content,
     fontFamily: THEME.fontFamily
 };
+
 export default StatItem;

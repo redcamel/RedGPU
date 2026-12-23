@@ -105,7 +105,7 @@ const visibilityBtnStyle: React.CSSProperties = {
     border: '1px solid rgba(255,255,255,0.12)',
     borderRadius: '3px',
     fontSize: '9px',
-    fontFamily: 'monospace',
+    fontFamily: THEME.fontFamily,
     padding: '1px 5px',
     cursor: 'pointer',
     marginLeft: '6px',

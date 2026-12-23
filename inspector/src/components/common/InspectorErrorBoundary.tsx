@@ -1,4 +1,5 @@
 import React from 'react';
+import {THEME} from './Theme';
 
 interface InspectorErrorBoundaryProps {
     children: React.ReactNode;
@@ -66,7 +67,7 @@ const fallbackContainerStyle: React.CSSProperties = {
     padding: '14px',
     backgroundColor: 'rgba(15, 15, 15, 0.95)',
     color: '#eee',
-    fontFamily: 'monospace',
+    fontFamily: THEME.fontFamily,
     zIndex: 100000,
     borderBottomRightRadius: '8px',
     border: '1px solid rgba(239, 68, 68, 0.5)'
@@ -94,7 +95,7 @@ const retryBtnStyle: React.CSSProperties = {
     borderRadius: '4px',
     cursor: 'pointer',
     fontSize: '11px',
-    fontFamily: 'monospace'
+    fontFamily: THEME.fontFamily
 };
 
 export default InspectorErrorBoundary;

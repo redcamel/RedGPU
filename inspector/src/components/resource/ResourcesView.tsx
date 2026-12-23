@@ -35,10 +35,11 @@ const ResourcesView = () => {
                     activeTab={activeSubTab}
                     onTabChange={setActiveSubTab}
                     isSticky={false}
+                    variant="segmented"
                 />
             </div>
 
-            <div style={{padding: '12px 0'}}>
+            <div style={{padding: '12px'}}>
                 {activeSubTab === 'GBUFFER' && (
                     <GBufferResourcesView onPreview={handlePreview}/>
                 )}
@@ -72,9 +73,9 @@ const ResourcesView = () => {
 
 const stickyHeaderStyle: React.CSSProperties = {
     position: 'sticky',
-    top: 0, // Offset container padding
+    top: 0,
     zIndex: 10,
-    background: '#111',
+    background: '#0e1116',
 };
 
 export default ResourcesView;

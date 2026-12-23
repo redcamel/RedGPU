@@ -1,6 +1,7 @@
 import React from 'react';
 import {formatNumber} from '../../../utils/format';
 import {InterleavedStructInfo} from '../../../types/resourceTypes';
+import {THEME} from '../../common/Theme';
 
 export type BufferDataTab = 'dataViewF32' | 'dataViewU32' | 'data';
 
@@ -251,7 +252,8 @@ const indexLabelStyle: React.CSSProperties = {
 
 const valueLabelStyle: React.CSSProperties = {
     color: '#eee',
-    fontFamily: 'monospace'
+    fontFamily: THEME.fontFamily,
+    fontVariantNumeric: 'tabular-nums'
 };
 
 const moreStyle: React.CSSProperties = {

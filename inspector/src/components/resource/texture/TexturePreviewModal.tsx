@@ -265,7 +265,7 @@ const mipTabButtonStyle: React.CSSProperties = {
     borderRadius: '4px',
     padding: '4px 8px',
     cursor: 'pointer',
-    fontFamily: 'monospace',
+    fontFamily: THEME.fontFamily,
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',

@@ -4,7 +4,8 @@ import ToggleButton from "./ToggleButton";
 
 /**
  * [KO] 인스펙터 내의 그룹화된 섹션을 표시하는 컴포넌트입니다.
- * 접고 펼치기 기능을 지원합니다.
+ * 일반 섹션과 접고 펼칠 수 있는 폴더(아코디언) 섹션을 시각적으로 구분합니다.
+ * [EN] Grouped section component with distinct styling for static vs. collapsible folder sections.
  */
 const Section = memo(({title, subTitle, children, isExpanded, onToggle}: {
     title: React.ReactNode,
@@ -12,46 +13,142 @@ const Section = memo(({title, subTitle, children, isExpanded, onToggle}: {
     children: React.ReactNode,
     isExpanded?: boolean,
     onToggle?: () => void
-}) => (
-    <div style={sectionStyle}>
-        <div
-            style={{...sectionTitleContainerStyle, cursor: onToggle ? 'pointer' : 'default'}}
-            onClick={onToggle}
-        >
-            <div style={{display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1}}>
-                {onToggle && (
-                    <ToggleButton isExpanded={!!isExpanded}/>
+}) => {
+    const isCollapsible = Boolean(onToggle);
+    const expanded = !isCollapsible || Boolean(isExpanded);
+
+    if (isCollapsible) {
+        return (
+            <div style={collapsibleCardStyle}>
+                <div
+                    className="rg-folder-header"
+                    onClick={onToggle}
+                    style={{
+                        ...collapsibleHeaderStyle,
+                        background: expanded ? 'rgba(253, 180, 141, 0.08)' : 'rgba(255, 255, 255, 0.035)',
+                        borderLeft: expanded
+                            ? `3px solid ${THEME.colors.primary}`
+                            : '3px solid rgba(255, 255, 255, 0.22)',
+                        borderBottom: expanded ? `1px solid ${THEME.colors.border}` : 'none'
+                    }}
+                >
+                    <div style={titleLeftWrapperStyle}>
+                        <ToggleButton isExpanded={expanded}/>
+                        <div style={{
+                            ...collapsibleTitleStyle,
+                            color: expanded ? '#f8fafc' : '#cbd5e1'
+                        }}>
+                            {title}
+                        </div>
+                    </div>
+                    {subTitle && <span style={subTitlePillStyle}>{subTitle}</span>}
+                </div>
+                {expanded && (
+                    <div style={collapsibleBodyStyle}>
+                        {children}
+                    </div>
                 )}
-                <div style={sectionTitleStyle}>{title}</div>
             </div>
-            {subTitle && <div style={sectionSubTitleStyle}>{subTitle}</div>}
-        </div>
-        {(!onToggle || isExpanded) && (
+        );
+    }
+
+    return (
+        <div style={sectionStyle}>
+            <div style={sectionTitleContainerStyle}>
+                <div style={titleLeftWrapperStyle}>
+                    <div style={sectionTitleStyle}>{title}</div>
+                </div>
+                {subTitle && <div style={sectionSubTitleStyle}>{subTitle}</div>}
+            </div>
             <div style={contentAreaStyle}>
                 {children}
             </div>
-        )}
-    </div>
-));
+        </div>
+    );
+});
 
 const sectionStyle: React.CSSProperties = {
-    marginBottom: '16px'
+    marginBottom: '12px',
+    background: THEME.colors.surfaceCard,
+    border: `1px solid ${THEME.colors.border}`,
+    borderRadius: '7px',
+    padding: '8px 10px'
 };
 
 const sectionTitleContainerStyle: React.CSSProperties = {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    borderBottom: `1px solid ${THEME.colors.primary}33`,
-    marginBottom: '8px',
-    paddingBottom: '4px',
-    userSelect: 'none'
+    borderBottom: `1px solid ${THEME.colors.border}`,
+    marginBottom: '6px',
+    padding: '0 2px 6px 2px',
+    userSelect: 'none',
+    gap: '8px'
+};
+
+const collapsibleCardStyle: React.CSSProperties = {
+    marginBottom: '10px',
+    background: THEME.colors.surfaceCard,
+    border: `1px solid ${THEME.colors.border}`,
+    borderRadius: '7px',
+    overflow: 'hidden'
+};
+
+const collapsibleHeaderStyle: React.CSSProperties = {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: '8px 10px',
+    cursor: 'pointer',
+    userSelect: 'none',
+    gap: '8px',
+    transition: 'background-color 0.15s ease, border-color 0.15s ease'
+};
+
+const collapsibleTitleStyle: React.CSSProperties = {
+    flex: 1,
+    minWidth: 0,
+    fontSize: THEME.fontSize.title,
+    fontWeight: 600,
+    letterSpacing: '0.01em',
+    fontFamily: THEME.fontFamily,
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis'
+};
+
+const subTitlePillStyle: React.CSSProperties = {
+    fontSize: '10.5px',
+    color: THEME.colors.label,
+    background: 'rgba(255, 255, 255, 0.06)',
+    border: `1px solid ${THEME.colors.border}`,
+    borderRadius: '999px',
+    padding: '2px 7px',
+    fontFamily: THEME.monoFontFamily,
+    fontVariantNumeric: 'tabular-nums',
+    whiteSpace: 'nowrap',
+    flexShrink: 0
+};
+
+const collapsibleBodyStyle: React.CSSProperties = {
+    padding: '6px 10px 8px 10px'
+};
+
+const titleLeftWrapperStyle: React.CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '7px',
+    minWidth: 0,
+    flex: 1
 };
 
 const sectionTitleStyle: React.CSSProperties = {
+    flex: 1,
+    minWidth: 0,
     fontSize: THEME.fontSize.title,
     color: THEME.colors.primary,
-    fontWeight: 'bold',
+    fontWeight: 600,
+    letterSpacing: '0.01em',
     fontFamily: THEME.fontFamily,
     whiteSpace: 'nowrap',
     overflow: 'hidden',
@@ -60,10 +157,10 @@ const sectionTitleStyle: React.CSSProperties = {
 
 const sectionSubTitleStyle: React.CSSProperties = {
     fontSize: '11px',
-    color: '#888',
-    fontStyle: 'italic',
-    fontWeight: 'normal',
-    marginLeft: '8px',
+    color: THEME.colors.label,
+    fontFamily: THEME.monoFontFamily,
+    fontWeight: 400,
+    marginLeft: '4px',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -71,7 +168,7 @@ const sectionSubTitleStyle: React.CSSProperties = {
 };
 
 const contentAreaStyle: React.CSSProperties = {
-    padding: '0 2px'
+    padding: '0'
 };
 
 export default Section;

@@ -1,4 +1,5 @@
 import React, {useEffect} from 'react';
+import {THEME} from './Theme';
 
 interface ModalFrameProps {
     onClose: () => void;
@@ -67,14 +68,14 @@ const overlayStyle: React.CSSProperties = {
 };
 
 const modalStyle: React.CSSProperties = {
-    backgroundColor: '#1a1a1a',
-    border: '1px solid rgba(255, 255, 255, 0.15)',
+    backgroundColor: THEME.colors.background,
+    border: `1px solid ${THEME.colors.borderStrong}`,
     borderRadius: '8px',
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden',
     boxShadow: '0 20px 50px rgba(0, 0, 0, 0.8)',
-    fontFamily: 'monospace',
+    fontFamily: THEME.fontFamily,
     color: '#eee',
     animation: 'redgpuInspectorScaleUp 0.2s ease-out'
 };

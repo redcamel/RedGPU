@@ -6,17 +6,52 @@ export interface TabItem {
     label: string;
 }
 
+export type TabVariant = 'underline' | 'segmented';
+
 /**
- * [KO] 탭 메뉴 바만 렌더링하는 컴포넌트입니다.
- * [EN] Component that renders only the tab menu bar.
+ * [KO] 탭 메뉴 바만 렌더링하는 컴포넌트입니다. (1차 Underline / 2차 Segmented Pill 지원)
+ * [EN] Component that renders only the tab menu bar (supports primary underline & secondary segmented pill).
  */
 export const TabBar: React.FC<{
     tabs: TabItem[],
     activeTab: string,
     onTabChange: (id: string) => void,
     isSticky?: boolean,
+    variant?: TabVariant,
     style?: React.CSSProperties
-}> = ({tabs, activeTab, onTabChange, isSticky = true, style}) => {
+}> = ({tabs, activeTab, onTabChange, isSticky = true, variant = 'underline', style}) => {
+    if (variant === 'segmented') {
+        return (
+            <div style={{
+                ...segmentedOuterStyle,
+                position: isSticky ? 'sticky' : 'relative',
+                top: isSticky ? 0 : 'auto',
+                ...style
+            }}>
+                <div style={segmentedTrackStyle}>
+                    {tabs.map((tab) => {
+                        const isActive = activeTab === tab.id;
+                        return (
+                            <div
+                                key={tab.id}
+                                className="rg-tab-item"
+                                onClick={() => onTabChange(tab.id)}
+                                style={{
+                                    ...segmentedItemStyle,
+                                    color: isActive ? THEME.colors.primary : THEME.colors.label,
+                                    backgroundColor: isActive ? THEME.colors.surfaceElevated : 'transparent',
+                                    boxShadow: isActive ? '0 1px 3px rgba(0,0,0,0.35), inset 0 0 0 1px rgba(253,180,141,0.22)' : 'none'
+                                }}
+                            >
+                                {tab.label}
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div style={{
             ...tabBarStyle,
@@ -24,20 +59,24 @@ export const TabBar: React.FC<{
             top: isSticky ? 0 : 'auto',
             ...style
         }}>
-            {tabs.map(tab => (
-                <div
-                    key={tab.id}
-                    onClick={() => onTabChange(tab.id)}
-                    style={{
-                        ...tabItemStyle,
-                        borderBottom: activeTab === tab.id ? `2px solid ${THEME.colors.primary}` : '2px solid transparent',
-                        color: activeTab === tab.id ? THEME.colors.primary : THEME.colors.label,
-                        backgroundColor: activeTab === tab.id ? THEME.colors.activeBg : 'transparent'
-                    }}
-                >
-                    {tab.label}
-                </div>
-            ))}
+            {tabs.map(tab => {
+                const isActive = activeTab === tab.id;
+                return (
+                    <div
+                        key={tab.id}
+                        className="rg-tab-item"
+                        onClick={() => onTabChange(tab.id)}
+                        style={{
+                            ...tabItemStyle,
+                            borderBottom: isActive ? `2px solid ${THEME.colors.primary}` : '2px solid transparent',
+                            color: isActive ? THEME.colors.primary : THEME.colors.label,
+                            backgroundColor: isActive ? THEME.colors.activeBg : 'transparent'
+                        }}
+                    >
+                        {tab.label}
+                    </div>
+                );
+            })}
         </div>
     );
 };
@@ -53,7 +92,6 @@ const Tabs: React.FC<{
     children: React.ReactNode,
     scrollable?: boolean
 }> = ({tabs, activeTab, onTabChange, children, scrollable = true}) => {
-
     return (
         <div style={{
             ...tabsContainerStyle,
@@ -70,11 +108,11 @@ const Tabs: React.FC<{
     );
 };
 
-// Styles
 const tabsContainerStyle: React.CSSProperties = {
     display: 'flex',
     flexDirection: 'column',
-    flex: 1
+    flex: 1,
+    minHeight: 0
 };
 
 const tabBarStyle: React.CSSProperties = {
@@ -88,21 +126,50 @@ const tabBarStyle: React.CSSProperties = {
 };
 
 const tabItemStyle: React.CSSProperties = {
-    padding: '8px 4px',
+    padding: '8px 6px',
     fontSize: THEME.fontSize.small,
-    fontWeight: 'bold',
+    fontWeight: 600,
     cursor: 'pointer',
-    transition: 'all 0.2s',
+    transition: 'color 0.15s ease, background-color 0.15s ease',
     flex: 1,
     textAlign: 'center',
     whiteSpace: 'nowrap',
     fontFamily: THEME.fontFamily
 };
 
+const segmentedOuterStyle: React.CSSProperties = {
+    padding: '8px 12px',
+    background: THEME.colors.surface,
+    borderBottom: `1px solid ${THEME.colors.border}`,
+    zIndex: 10
+};
+
+const segmentedTrackStyle: React.CSSProperties = {
+    display: 'flex',
+    gap: '3px',
+    padding: '3px',
+    background: 'rgba(255, 255, 255, 0.04)',
+    borderRadius: '6px',
+    border: `1px solid ${THEME.colors.border}`
+};
+
+const segmentedItemStyle: React.CSSProperties = {
+    flex: 1,
+    textAlign: 'center',
+    padding: '6px 8px',
+    fontSize: '11.5px',
+    fontWeight: 600,
+    borderRadius: '4px',
+    cursor: 'pointer',
+    whiteSpace: 'nowrap',
+    fontFamily: THEME.fontFamily,
+    transition: 'all 0.15s ease'
+};
+
 const contentAreaStyle: React.CSSProperties = {
     flex: 1,
     overflowY: 'auto',
-    background: 'rgba(0,0,0,0.2)'
+    background: 'transparent'
 };
 
 export default Tabs;

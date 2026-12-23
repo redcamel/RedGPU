@@ -50,7 +50,7 @@ const ViewListView = () => {
                     activeTab={activeDetailTab}
                     onTabChange={setActiveDetailTab}
                     isSticky={false}
-                    style={{borderTop: 'none'}}
+                    variant="segmented"
                 />
             </div>
 
@@ -73,7 +73,7 @@ const stickyHeaderStyle: React.CSSProperties = {
     position: 'sticky',
     top: 0,
     zIndex: 100,
-    background: '#111'
+    background: '#0e1116'
 };
 
 const contentAreaStyle: React.CSSProperties = {

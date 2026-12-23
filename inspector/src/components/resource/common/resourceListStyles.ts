@@ -1,11 +1,12 @@
 import React from 'react';
+import {THEME} from '../../common/Theme';
 
 export const resourceSortBtnStyle: React.CSSProperties = {
     background: 'rgba(255,255,255,0.08)',
     border: '1px solid rgba(255,255,255,0.18)',
     color: '#ddd',
     fontSize: '9px',
-    fontFamily: 'monospace',
+    fontFamily: THEME.fontFamily,
     padding: '1px 5px',
     borderRadius: '3px',
     cursor: 'pointer'

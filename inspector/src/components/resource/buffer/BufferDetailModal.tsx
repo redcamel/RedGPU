@@ -203,7 +203,7 @@ const TabButton = ({label, active, onClick}: { label: string, active: boolean, o
             borderRadius: '3px',
             padding: '2px 6px',
             cursor: 'pointer',
-            fontFamily: 'monospace',
+            fontFamily: THEME.fontFamily,
             background: active ? THEME.colors.primary : 'transparent',
             color: active ? '#000' : '#888',
             fontSize: '9px'

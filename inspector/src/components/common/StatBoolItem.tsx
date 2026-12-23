@@ -2,8 +2,8 @@ import React, {memo} from 'react';
 import {COMMON_STYLES, THEME} from './Theme';
 
 /**
- * [KO] 불린(boolean) 값을 배경색이 있는 뱃지 형태로 표시하는 컴포넌트입니다.
- * [EN] Component that displays a boolean value as a badge with a background color.
+ * [KO] 불린(boolean) 값을 모던 Soft Pill 뱃지 형태로 표시하는 컴포넌트입니다.
+ * [EN] Component that displays a boolean value as a modern soft pill badge.
  */
 const StatBoolItem = memo(({
                                label,
@@ -17,17 +17,13 @@ const StatBoolItem = memo(({
     falseLabel?: string
 }) => {
     return (
-        <div style={statItemStyle}>
+        <div className="rg-stat-row" style={statItemStyle}>
             <span style={COMMON_STYLES.label}>{label}</span>
             <span style={{
-                ...COMMON_STYLES.value,
-                backgroundColor: value ? '#008000' : '#cc0000',
-                color: 'white',
-                padding: '2px 4px',
-                borderRadius: '4px',
-                fontSize: '10px',
-                fontWeight: 'bold',
-                lineHeight: 1
+                ...badgeStyle,
+                backgroundColor: value ? THEME.colors.successBg : THEME.colors.dangerBg,
+                borderColor: value ? THEME.colors.successBorder : THEME.colors.dangerBorder,
+                color: value ? THEME.colors.success : THEME.colors.danger
             }}>
                 {value ? trueLabel : falseLabel}
             </span>
@@ -38,10 +34,23 @@ const StatBoolItem = memo(({
 const statItemStyle: React.CSSProperties = {
     display: 'flex',
     justifyContent: 'space-between',
-    marginBottom: '4px',
+    alignItems: 'center',
+    padding: '4px 6px',
+    borderBottom: `1px solid ${THEME.colors.rowDivider}`,
+    borderRadius: '3px',
     fontSize: THEME.fontSize.content,
-    fontFamily: THEME.fontFamily,
-    alignItems: 'center'
+    fontFamily: THEME.fontFamily
+};
+
+const badgeStyle: React.CSSProperties = {
+    fontFamily: THEME.monoFontFamily,
+    fontSize: '10px',
+    fontWeight: 600,
+    letterSpacing: '0.03em',
+    padding: '2px 7px',
+    borderRadius: '999px',
+    border: '1px solid transparent',
+    lineHeight: 1.25
 };
 
 export default StatBoolItem;

@@ -2,22 +2,18 @@ import React, {memo} from 'react';
 import {COMMON_STYLES, THEME} from './Theme';
 
 /**
- * [KO] RGBA 색상 값을 배경색과 보색 텍스트로 표시하는 컴포넌트입니다.
+ * [KO] RGBA 색상 값을 컬러 스와치 칩과 모노스페이스 수치로 표시하는 컴포넌트입니다.
+ * [EN] Component displaying an RGBA color with a swatch chip and monospace values.
  */
 const StatRGBAItem = memo(({label, value}: { label: string, value: number[] }) => {
-    const [r, g, b] = value;
-    const compColor = `rgb(${255 - r}, ${255 - g}, ${255 - b})`;
+    const rgbaStr = `rgba(${value.join(', ')})`;
 
     return (
-        <div style={statItemStyle}>
+        <div className="rg-stat-row" style={statItemStyle}>
             <span style={COMMON_STYLES.label}>{label}</span>
-            <span style={{
-                ...COMMON_STYLES.value,
-                backgroundColor: `rgba(${value.join(', ')})`,
-                color: compColor,
-                padding: '2px 4px'
-            }}>
-                {value.join(', ')}
+            <span style={valueGroupStyle}>
+                <span style={{...swatchStyle, backgroundColor: rgbaStr}} title={rgbaStr}/>
+                <span style={rgbaTextStyle}>{value.join(', ')}</span>
             </span>
         </div>
     );
@@ -26,8 +22,33 @@ const StatRGBAItem = memo(({label, value}: { label: string, value: number[] }) =
 const statItemStyle: React.CSSProperties = {
     display: 'flex',
     justifyContent: 'space-between',
-    marginBottom: '4px',
+    alignItems: 'center',
+    padding: '4px 6px',
+    borderBottom: `1px solid ${THEME.colors.rowDivider}`,
+    borderRadius: '3px',
     fontSize: THEME.fontSize.content,
     fontFamily: THEME.fontFamily
 };
+
+const valueGroupStyle: React.CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px'
+};
+
+const swatchStyle: React.CSSProperties = {
+    width: '11px',
+    height: '11px',
+    borderRadius: '3px',
+    border: '1px solid rgba(255, 255, 255, 0.25)',
+    boxShadow: 'inset 0 0 0 1px rgba(0, 0, 0, 0.25)',
+    flexShrink: 0
+};
+
+const rgbaTextStyle: React.CSSProperties = {
+    ...COMMON_STYLES.value,
+    marginLeft: 0,
+    fontSize: '10.5px'
+};
+
 export default StatRGBAItem;

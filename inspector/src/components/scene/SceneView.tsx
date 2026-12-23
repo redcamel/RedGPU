@@ -5,6 +5,7 @@ import {TabBar, TabItem} from '../common/Tabs';
 import HierarchyItem from './HierarchyItem';
 import SceneInfoView from './SceneInfoView';
 import type View3D from "@redgpu/src/display/view/View3D";
+import {THEME} from '../common/Theme';
 import {filterHierarchyTree} from '../../utils/inspectorWave2Utils';
 
 const NODE_TYPE_FILTERS = ['ALL', 'Mesh', 'Group', 'TextField', 'SpriteSheet'] as const;
@@ -81,6 +82,7 @@ const SceneView = () => {
                         activeTab={effectiveViewName}
                         onTabChange={setActiveViewName}
                         isSticky={false}
+                        variant="segmented"
                     />
                 </div>
             )}
@@ -156,7 +158,7 @@ const searchInputStyle: React.CSSProperties = {
     color: '#eee',
     padding: '4px 8px',
     fontSize: '11px',
-    fontFamily: 'monospace',
+    fontFamily: THEME.fontFamily,
     outline: 'none'
 };
 
@@ -167,7 +169,7 @@ const typeSelectStyle: React.CSSProperties = {
     color: '#ddd',
     padding: '4px 6px',
     fontSize: '11px',
-    fontFamily: 'monospace',
+    fontFamily: THEME.fontFamily,
     outline: 'none'
 };
 

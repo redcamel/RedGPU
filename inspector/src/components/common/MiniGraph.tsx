@@ -134,7 +134,7 @@ const headerStyle: React.CSSProperties = {
     justifyContent: 'space-between',
     fontSize: '10px',
     marginBottom: '4px',
-    fontFamily: 'monospace, "Courier New", courier',
+    fontFamily: THEME.fontFamily,
     fontVariantNumeric: 'tabular-nums'
 };
 

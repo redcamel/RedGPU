@@ -5,6 +5,7 @@ import formatBytes from '@redgpu/src/utils/formatBytes';
 import {formatNumber, formatTextureUsage} from '../../../utils/format';
 import type RedGPUContext from '@redgpu/src/context/RedGPUContext';
 import {ResourceSummary} from '../common/ResourceSummary';
+import {THEME} from '../../common/Theme';
 import {getVramWarningLevel, sortByMemoryDesc} from '../../../utils/inspectorWave2Utils';
 import {TextureResourceItem} from '../../../types/resourceTypes';
 import {resourceSortBtnStyle, resourceVramWarnBadgeStyle} from '../common/resourceListStyles';
@@ -191,7 +192,7 @@ const detailListStyle: React.CSSProperties = {
     display: 'flex',
     flexDirection: 'column',
     gap: '4px',
-    borderLeft: '1px solid #333',
+    borderLeft: `1px solid ${THEME.colors.borderStrong}`,
     marginLeft: '6px',
     marginBottom: '8px'
 };
@@ -199,11 +200,11 @@ const detailListStyle: React.CSSProperties = {
 const textureItemStyle: React.CSSProperties = {
     fontSize: '11px',
     color: '#888',
-    background: '#1a1a1a',
+    background: THEME.colors.surfaceElevated,
     padding: '8px 12px',
-    borderRadius: '2px',
+    borderRadius: '5px',
     lineHeight: '1.4',
-    borderBottom: '1px solid #222',
+    border: `1px solid ${THEME.colors.border}`,
     cursor: 'pointer',
     transition: 'background 0.2s'
 };

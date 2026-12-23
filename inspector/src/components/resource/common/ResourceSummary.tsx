@@ -1,73 +1,85 @@
 import React from 'react';
-import {ResourceStatusSummary} from '../../../store';
 import formatBytes from '@redgpu/src/utils/formatBytes';
-import {formatNumber} from '../../../utils/format';
 import {THEME} from "../../common/Theme";
 import ToggleButton from "../../common/ToggleButton";
 
 /**
- * [KO] 리소스 유형별 요약 정보를 표시하는 컴포넌트입니다.
+ * [KO] 리소스 카테고리별 폴더형 요약 헤더 컴포넌트입니다.
+ * [EN] Collapsible folder summary header component for resource categories.
  */
-export const ResourceSummary = ({
-                                    label,
-                                    stats,
-                                    isExpanded,
-                                    onToggle
-                                }: {
+export const ResourceSummary = ({label, stats, isExpanded, onToggle}: {
     label: string,
-    stats: ResourceStatusSummary,
+    stats: { count: number, videoMemory: number },
     isExpanded: boolean,
     onToggle: () => void
 }) => (
-    <div style={{marginBottom: '4px'}}>
-        <div
-            style={headerStyle}
-            onClick={onToggle}
-        >
-            <ToggleButton
-                isExpanded={isExpanded}
-                style={{paddingRight: '8px'}}
-            />
-            <div style={labelWrapperStyle}>
-                <span style={labelStyle}>{label} <small
-                    style={countStyle}>({formatNumber(stats.count, 0)})</small></span>
-                <span style={memoryStyle}>{formatBytes(stats.videoMemory)}</span>
-            </div>
+    <div
+        className="rg-folder-header"
+        style={{
+            ...summaryHeaderStyle,
+            background: isExpanded ? 'rgba(253, 180, 141, 0.08)' : THEME.colors.surfaceElevated,
+            borderLeft: isExpanded
+                ? `3px solid ${THEME.colors.primary}`
+                : '3px solid rgba(255, 255, 255, 0.22)'
+        }}
+        onClick={onToggle}
+    >
+        <ToggleButton isExpanded={isExpanded} style={{marginRight: '8px'}}/>
+        <div style={labelWrapperStyle}>
+            <span style={labelGroupStyle}>
+                <span style={{...labelStyle, color: isExpanded ? '#f8fafc' : '#cbd5e1'}}>{label}</span>
+                <span style={countPillStyle}>{stats?.count || 0}</span>
+            </span>
+            <span style={memoryStyle}>{formatBytes(stats?.videoMemory || 0)}</span>
         </div>
     </div>
 );
 
-const headerStyle: React.CSSProperties = {
-    padding: '8px 12px',
-    background: '#222',
+const summaryHeaderStyle: React.CSSProperties = {
+    padding: '8px 10px',
+    marginBottom: '6px',
     cursor: 'pointer',
-    fontSize: '13px',
+    fontSize: THEME.fontSize.content,
+    fontFamily: THEME.fontFamily,
     display: 'flex',
     alignItems: 'center',
-    borderLeft: `2px solid ${THEME.colors.primary}`,
-    transition: 'background 0.2s',
+    border: `1px solid ${THEME.colors.border}`,
+    borderRadius: '6px',
+    userSelect: 'none',
+    transition: 'background-color 0.15s ease, border-color 0.15s ease'
 };
 
 const labelWrapperStyle: React.CSSProperties = {
     display: 'flex',
     justifyContent: 'space-between',
     flex: 1,
-    alignItems: 'center'
+    alignItems: 'center',
+    gap: '8px'
+};
+
+const labelGroupStyle: React.CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px'
 };
 
 const labelStyle: React.CSSProperties = {
-    fontWeight: 'bold',
-    color: '#eee'
+    fontWeight: 600
 };
 
-const countStyle: React.CSSProperties = {
-    color: '#888',
-    fontWeight: 'normal',
-    marginLeft: '4px'
+const countPillStyle: React.CSSProperties = {
+    fontSize: '10.5px',
+    color: THEME.colors.label,
+    background: 'rgba(255, 255, 255, 0.06)',
+    border: `1px solid ${THEME.colors.border}`,
+    borderRadius: '999px',
+    padding: '1px 6px',
+    fontVariantNumeric: 'tabular-nums'
 };
 
 const memoryStyle: React.CSSProperties = {
-    fontSize: '11px',
-    color: THEME.colors.primary,
-    fontWeight: 'bold'
+    fontSize: '11.5px',
+    fontWeight: 600,
+    fontVariantNumeric: 'tabular-nums',
+    color: THEME.colors.primary
 };

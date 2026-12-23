@@ -6,6 +6,7 @@ import StatRGBAItem from "../common/StatRGBAItem";
 import StatBoolItem from "../common/StatBoolItem";
 import {formatNumber} from "../../utils/format";
 import formatBytes from "@redgpu/src/utils/formatBytes";
+import {THEME} from "../common/Theme";
 
 
 /**
@@ -14,13 +15,15 @@ import formatBytes from "@redgpu/src/utils/formatBytes";
  */
 const RedGPUContextView = () => {
     const redGPUContext = useInspectorStore(state => state.redGPUContext);
-    const pixelRectArray = useInspectorStore(state => state.pixelRectArray);
+    // [KO] 150ms 주기 통계 틱을 구독하여 리사이즈·renderScale·backgroundColor·AA 변경을 실시간 반영
+    useInspectorStore(state => state.lastUpdateTime);
 
     if (!redGPUContext) {
         return <div style={placeholderStyle}>RedGPUContext not initialized</div>;
     }
 
-    const {detector, htmlCanvas, width, height, backgroundColor, antialiasingManager} = redGPUContext;
+    const {detector, htmlCanvas, width, height, backgroundColor, antialiasingManager, sizeManager} = redGPUContext;
+    const pixelRectArray = sizeManager.pixelRectArray;
     const adapterInfo = detector.adapterInfo;
 
     return (
@@ -34,7 +37,7 @@ const RedGPUContextView = () => {
                 <StatItem label="Device Pixel Ratio" value={formatNumber(window.devicePixelRatio)}/>
                 <StatItem label="renderScale" value={formatNumber(redGPUContext.renderScale)}/>
                 <StatItem label="Alpha Mode" value={redGPUContext.alphaMode}/>
-                <StatRGBAItem label="backgroundColor" value={backgroundColor.rgba}/>
+                <StatRGBAItem label="backgroundColor" value={[...backgroundColor.rgba]}/>
             </Section>
 
             <Section title="Antialiasing">
@@ -66,9 +69,9 @@ const RedGPUContextView = () => {
                 <table style={tableStyle}>
                     <thead>
                     <tr>
-                        <th style={{...thStyle, width: '100%'}}>Feature Name</th>
-                        <th style={{...thStyle, textAlign: 'right',width:'66px'}}>Supported</th>
-                        <th style={{...thStyle, textAlign: 'right',width:'70px'}}>Active</th>
+                        <th style={thStyle}>Feature Name</th>
+                        <th style={{...thStyle, textAlign: 'center', width: '64px'}}>Support</th>
+                        <th style={{...thStyle, textAlign: 'center', width: '54px'}}>Active</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -93,27 +96,35 @@ const RedGPUContextView = () => {
 
                             return (
                                 <tr key={feature}>
-                                    <td style={{...tdStyle, color: supported ? '#aaa' : '#555', whiteSpace: 'nowrap'}}>{feature}</td>
-                                    <td style={{...tdStyle,  textAlign: 'center',}}>
-                                        <div style={{
+                                    <td style={{
+                                        ...tdStyle,
+                                        color: supported ? THEME.colors.label : THEME.colors.mutedValue,
+                                        whiteSpace: 'nowrap',
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis'
+                                    }} title={feature}>{feature}</td>
+                                    <td style={{...tdStyle, textAlign: 'center'}}>
+                                        <span style={{
                                             ...badgeBaseStyle,
-                                            backgroundColor: supported ? '#008000' : '#cc0000',
-                                            opacity: supported ? 1 : 0.5
+                                            backgroundColor: supported ? THEME.colors.successBg : THEME.colors.dangerBg,
+                                            borderColor: supported ? THEME.colors.successBorder : THEME.colors.dangerBorder,
+                                            color: supported ? THEME.colors.success : THEME.colors.danger,
+                                            opacity: supported ? 1 : 0.7
                                         }}>
                                             {supported ? 'YES' : 'NO'}
-                                        </div>
+                                        </span>
                                     </td>
-                                    <td style={{...tdStyle,  textAlign: 'center',}}>
+                                    <td style={{...tdStyle, textAlign: 'center'}}>
                                         {supported ? (
-                                            <div style={{
+                                            <span style={{
                                                 ...badgeBaseStyle,
-
-                                                backgroundColor: active ? '#75e24a' : '#444',
-                                                color: active ? '#000' : '#888'
+                                                backgroundColor: active ? THEME.colors.successBg : 'rgba(255,255,255,0.05)',
+                                                borderColor: active ? THEME.colors.successBorder : THEME.colors.border,
+                                                color: active ? THEME.colors.success : THEME.colors.mutedValue
                                             }}>
                                                 {active ? 'YES' : 'NO'}
-                                            </div>
-                                        ) : <span style={{color: '#444', fontSize: '9px'}}>-</span>}
+                                            </span>
+                                        ) : <span style={{color: THEME.colors.mutedValue, fontSize: '10px'}}>-</span>}
                                     </td>
                                 </tr>
                             );
@@ -127,9 +138,9 @@ const RedGPUContextView = () => {
                 <table style={tableStyle}>
                     <thead>
                     <tr>
-                        <th style={{...thStyle, width: '100%'}}>Name</th>
-                        <th style={{...thStyle, textAlign: 'right'}}>Max</th>
-                        <th style={{...thStyle, textAlign: 'right'}}>Active</th>
+                        <th style={thStyle}>Name</th>
+                        <th style={{...thStyle, textAlign: 'right', width: '86px'}}>Max</th>
+                        <th style={{...thStyle, textAlign: 'right', width: '86px'}}>Active</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -156,9 +167,14 @@ const RedGPUContextView = () => {
                                     if (val === null) return 'N/A';
                                     const formatted = formatNumber(val, 0);
                                     return isSize ? (
-                                        <div style={{display: 'flex', flexDirection: 'column', alignItems: 'flex-end',lineHeight:1.2}}>
-                                            <span style={{opacity:0.8}}>{formatted}</span>
-                                            <span style={{fontSize: '12px'}}>{formatBytes(val)}</span>
+                                        <div style={{
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            alignItems: 'flex-end',
+                                            lineHeight: 1.25
+                                        }}>
+                                            <span style={{fontSize: '10px', opacity: 0.75}}>{formatted}</span>
+                                            <span style={{fontSize: '11px', fontWeight: 600}}>{formatBytes(val)}</span>
                                         </div>
                                     ) : <span>{formatted}</span>;
                                 };
@@ -169,23 +185,27 @@ const RedGPUContextView = () => {
                                     <tr key={key}>
                                         <td style={{
                                             ...tdStyle,
-                                            color: '#aaa',
+                                            color: THEME.colors.label,
                                             whiteSpace: 'nowrap',
+                                            overflow: 'hidden',
+                                            textOverflow: 'ellipsis',
+                                            paddingRight: '6px'
                                         }} title={key}>{key}</td>
                                         <td style={{
-                                            ...tdStyle, 
-                                            textAlign: 'right', 
-                                            color: isRestricted ? '#fdb48d' : '#eee', 
-                                            fontStyle: 'italic',
-                                            fontWeight: isRestricted ? 'bold' : 'normal'
+                                            ...tdStyle,
+                                            textAlign: 'right',
+                                            fontVariantNumeric: 'tabular-nums',
+                                            color: isRestricted ? THEME.colors.primary : THEME.colors.value,
+                                            fontWeight: isRestricted ? 600 : 400
                                         }}>
                                             {format(sVal)}
                                         </td>
                                         <td style={{
-                                            ...tdStyle, 
+                                            ...tdStyle,
                                             textAlign: 'right',
-                                            color: isRestricted ? '#75e24a' : '#eee', 
-                                            fontWeight: isRestricted ? 'bold' : 'normal'
+                                            fontVariantNumeric: 'tabular-nums',
+                                            color: isRestricted ? THEME.colors.success : THEME.colors.value,
+                                            fontWeight: isRestricted ? 600 : 400
                                         }}>
                                             {format(aVal)}
                                         </td>
@@ -221,36 +241,39 @@ const userAgentValueStyle: React.CSSProperties = {
 
 const tableStyle: React.CSSProperties = {
     width: '100%',
+    tableLayout: 'fixed',
     borderCollapse: 'collapse',
-    fontSize: '11px',
+    fontSize: '11.5px',
     marginTop: '4px',
 };
 
 const thStyle: React.CSSProperties = {
     textAlign: 'left',
-    padding: '4px 2px',
-    color: '#888',
-    borderBottom: '1px solid rgba(255,255,255,0.1)',
-    fontWeight: 'bold',
+    padding: '4px 3px 6px 3px',
+    color: THEME.colors.label,
+    borderBottom: `1px solid ${THEME.colors.border}`,
+    fontWeight: 600,
     textTransform: 'uppercase',
-    fontSize: '10px'
+    fontSize: '10px',
+    letterSpacing: '0.04em'
 };
 
 const tdStyle: React.CSSProperties = {
-    padding: '6px 2px',
-    borderBottom: '1px solid rgba(255,255,255,0.05)',
-    verticalAlign: 'top',
-    lineHeight: '1.2',
-    fontSize: '11px'
+    padding: '5px 3px',
+    borderBottom: `1px solid ${THEME.colors.rowDivider}`,
+    verticalAlign: 'middle',
+    lineHeight: '1.3',
+    fontSize: '11.5px'
 };
 
 const badgeBaseStyle: React.CSSProperties = {
-    color: 'white',
     height: '18px',
-    width:'30px',
-    borderRadius: '4px',
-    fontSize: '10px',
-    fontWeight: 'bold',
+    minWidth: '34px',
+    padding: '0 6px',
+    borderRadius: '999px',
+    border: '1px solid transparent',
+    fontSize: '9.5px',
+    fontWeight: 600,
     textTransform: 'uppercase',
     display: 'inline-flex',
     alignItems: 'center',

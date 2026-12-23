@@ -13,7 +13,7 @@ const SceneInfoView = ({scene}: { scene: Scene }) => {
     return (
         <Section title={'Scene'} subTitle={name}>
             <StatBoolItem label="useBackgroundColor" value={useBackgroundColor}/>
-            <StatRGBAItem label="backgroundColor" value={backgroundColor.rgba}/>
+            <StatRGBAItem label="backgroundColor" value={[...backgroundColor.rgba]}/>
         </Section>
     );
 };

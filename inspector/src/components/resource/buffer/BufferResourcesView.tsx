@@ -230,7 +230,7 @@ const detailListStyle: React.CSSProperties = {
     display: 'flex',
     flexDirection: 'column',
     gap: '4px',
-    borderLeft: '1px solid #333',
+    borderLeft: `1px solid ${THEME.colors.borderStrong}`,
     marginLeft: '6px',
     marginBottom: '8px'
 };
@@ -238,11 +238,11 @@ const detailListStyle: React.CSSProperties = {
 const detailItemStyle: React.CSSProperties = {
     fontSize: '11px',
     color: '#888',
-    background: '#1a1a1a',
+    background: THEME.colors.surfaceElevated,
     padding: '8px 12px',
-    borderRadius: '2px',
+    borderRadius: '5px',
     lineHeight: '1.4',
-    borderBottom: '1px solid #222',
+    border: `1px solid ${THEME.colors.border}`,
 };
 
 const detailHeaderStyle: React.CSSProperties = {
