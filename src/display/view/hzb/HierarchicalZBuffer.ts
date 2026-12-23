@@ -61,6 +61,8 @@ class HierarchicalZBuffer extends RedGPUObject {
     #lastSrcWidth: number = -1;
     #lastSrcHeight: number = -1;
     #cachedMip0Params: Uint32Array = new Uint32Array(4);
+    #activePipelineMip0: GPUComputePipeline | null = null;
+    #activeBgMip0: GPUBindGroup | null = null;
 
     #isInitialized = false;
 
@@ -117,9 +119,6 @@ class HierarchicalZBuffer extends RedGPUObject {
      * [KO] 소스 깊이 텍스처 뷰로부터 8단계 HZB 밉맵 피라미드를 SPD(Single-Pass Downsampler)로 생성합니다.
      * [EN] Generates an 8-level HZB mipmap pyramid from the source depth texture view using Single-Pass Downsampler (SPD).
      *
-     * @param commandEncoder -
-     * [KO] 컴퓨트 패스를 기록할 `GPUCommandEncoder`
-     * [EN] `GPUCommandEncoder` to record the compute pass
      * @param sourceDepthTextureView -
      * [KO] 원본 깊이 텍스처 뷰
      * [EN] Source depth texture view
@@ -134,7 +133,6 @@ class HierarchicalZBuffer extends RedGPUObject {
      * [EN] Whether the depth texture is multisampled (MSAA) (default: `false`)
      */
     generate(
-        commandEncoder: GPUCommandEncoder,
         sourceDepthTextureView: GPUTextureView,
         srcWidth: number,
         srcHeight: number,
@@ -143,9 +141,7 @@ class HierarchicalZBuffer extends RedGPUObject {
         if (!this.#isInitialized || !this.#pipelineMip0 || !this.#pipelineMip0MSAA || !this.#pipelineDownsampleSPD5 || !this.#pipelineDownsampleTail) return;
         const uniformBufferMip0 = this.#uniformBufferMip0;
         const layout = isMSAA ? this.#bglMip0MSAA : this.#bglMip0;
-        const bindGroupDownsampleSPD5 = this.#bindGroupDownsampleSPD5;
-        const bindGroupDownsampleTail = this.#bindGroupDownsampleTail;
-        if (!uniformBufferMip0 || !layout || !bindGroupDownsampleSPD5 || !bindGroupDownsampleTail) return;
+        if (!uniformBufferMip0 || !layout || !this.#bindGroupDownsampleSPD5 || !this.#bindGroupDownsampleTail) return;
         const gpuDevice = this.gpuDevice;
 
         if (this.#lastSrcWidth !== srcWidth || this.#lastSrcHeight !== srcHeight) {
@@ -174,27 +170,14 @@ class HierarchicalZBuffer extends RedGPUObject {
             this.#bindGroupsMip0.set(sourceDepthTextureView, bgMip0);
         }
 
-        const pass = commandEncoder.beginComputePass({
-            label: 'HierarchicalZBuffer_Generation_Pass',
-        });
-
-        const pipelineMip0 = isMSAA ? this.#pipelineMip0MSAA : this.#pipelineMip0;
-        pass.setPipeline(pipelineMip0);
-        pass.setBindGroup(0, bgMip0);
-        pass.dispatchWorkgroups(
-            Math.ceil(HierarchicalZBuffer.HZB_WIDTH / 8),
-            Math.ceil(HierarchicalZBuffer.HZB_HEIGHT / 8)
+        this.#activePipelineMip0 = isMSAA ? this.#pipelineMip0MSAA : this.#pipelineMip0;
+        this.#activeBgMip0 = bgMip0;
+        this.redGPUContext.commandEncoderManager.addMainComputePass(
+            'HierarchicalZBuffer_Generation_Pass',
+            this.#executeGeneratePass
         );
-
-        pass.setPipeline(this.#pipelineDownsampleSPD5);
-        pass.setBindGroup(0, bindGroupDownsampleSPD5);
-        pass.dispatchWorkgroups(16, 8);
-
-        pass.setPipeline(this.#pipelineDownsampleTail);
-        pass.setBindGroup(0, bindGroupDownsampleTail);
-        pass.dispatchWorkgroups(1, 1);
-
-        pass.end();
+        this.#activePipelineMip0 = null;
+        this.#activeBgMip0 = null;
     }
 
     /**
@@ -211,6 +194,8 @@ class HierarchicalZBuffer extends RedGPUObject {
         this.#bindGroupsMip0.clear();
         this.#bindGroupDownsampleSPD5 = null;
         this.#bindGroupDownsampleTail = null;
+        this.#activePipelineMip0 = null;
+        this.#activeBgMip0 = null;
         this.#pipelineMip0 = null;
         this.#pipelineMip0MSAA = null;
         this.#pipelineDownsampleSPD5 = null;
@@ -221,6 +206,25 @@ class HierarchicalZBuffer extends RedGPUObject {
         this.#bglDownsampleTail = null;
         this.#isInitialized = false;
     }
+
+    #executeGeneratePass = (pass: GPUComputePassEncoder): void => {
+        if (!this.#activePipelineMip0 || !this.#activeBgMip0 || !this.#pipelineDownsampleSPD5 || !this.#bindGroupDownsampleSPD5 || !this.#pipelineDownsampleTail || !this.#bindGroupDownsampleTail) return;
+
+        pass.setPipeline(this.#activePipelineMip0);
+        pass.setBindGroup(0, this.#activeBgMip0);
+        pass.dispatchWorkgroups(
+            Math.ceil(HierarchicalZBuffer.HZB_WIDTH / 8),
+            Math.ceil(HierarchicalZBuffer.HZB_HEIGHT / 8)
+        );
+
+        pass.setPipeline(this.#pipelineDownsampleSPD5);
+        pass.setBindGroup(0, this.#bindGroupDownsampleSPD5);
+        pass.dispatchWorkgroups(16, 8);
+
+        pass.setPipeline(this.#pipelineDownsampleTail);
+        pass.setBindGroup(0, this.#bindGroupDownsampleTail);
+        pass.dispatchWorkgroups(1, 1);
+    };
 
     #init(): void {
         const gpuDevice = this.gpuDevice;

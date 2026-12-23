@@ -1,4 +1,4 @@
-import React, {useMemo, useState} from 'react';
+import React, {useMemo, useRef, useState} from 'react';
 import {useInspectorStore} from '../../store';
 import Section from '../common/Section';
 import StatItem from '../common/StatItem';
@@ -16,6 +16,40 @@ const getBarColor = (level: GPUBottleneckLevel): string => {
     if (level === 'critical') return THEME.colors.danger;
     if (level === 'warn') return THEME.colors.warning;
     return THEME.colors.gpu;
+};
+
+const RAW_USAGE_HOLD_MS = 3000;
+
+interface RawUsageDisplayEntry {
+    label: string;
+    count: number;
+    active: boolean;
+}
+
+const buildHeldRawUsageEntries = (
+    labels: string[],
+    heldMap: Map<string, number>,
+    now: number
+): RawUsageDisplayEntry[] => {
+    const currentCounts = new Map<string, number>();
+    for (let i = 0; i < labels.length; i++) {
+        const label = labels[i];
+        currentCounts.set(label, (currentCounts.get(label) || 0) + 1);
+        heldMap.set(label, now);
+    }
+
+    heldMap.forEach((lastSeen, label) => {
+        if (now - lastSeen > RAW_USAGE_HOLD_MS) {
+            heldMap.delete(label);
+        }
+    });
+
+    const result: RawUsageDisplayEntry[] = [];
+    heldMap.forEach((_lastSeen, label) => {
+        const count = currentCounts.get(label) || 0;
+        result.push({label, count, active: count > 0});
+    });
+    return result;
 };
 
 const PassTimingRow = ({name, timing}: { name: string, timing?: AggregatedPassTiming }) => {
@@ -60,12 +94,14 @@ const PassTimingRow = ({name, timing}: { name: string, timing?: AggregatedPassTi
  */
 const CommandBatchStatsView = ({statsProp}: { statsProp?: CommandBatchStats | null }) => {
     const storeStats = useInspectorStore(state => state.commandBatchStats);
+    const lastUpdateTime = useInspectorStore(state => state.lastUpdateTime);
     const gpuProfilerEnabled = useInspectorStore(state => state.gpuProfilerEnabled);
     const totalGPUTimeMs = useInspectorStore(state => state.totalGPUTimeMs);
     const gpuPassTimings = useInspectorStore(state => state.gpuPassTimings);
 
     const commandBatchStats = statsProp !== undefined ? statsProp : storeStats;
     const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+    const recentRawUsagesRef = useRef<Map<string, Map<string, number>>>(new Map());
 
     const {aggregatedTimings, phaseTotals} = useMemo(() => {
         if (!gpuProfilerEnabled) {
@@ -102,13 +138,22 @@ const CommandBatchStatsView = ({statsProp}: { statsProp?: CommandBatchStats | nu
                 const defaultExpanded = totalPasses > 0;
                 const isExpanded = expanded[phase] !== undefined ? expanded[phase] : defaultExpanded;
                 const phaseDurationMs = phaseTotals?.get(phase);
+                let heldMap = recentRawUsagesRef.current.get(phase);
+                if (!heldMap) {
+                    heldMap = new Map<string, number>();
+                    recentRawUsagesRef.current.set(phase, heldMap);
+                }
+                const now = lastUpdateTime || performance.now();
+                const rawUsageEntries = buildHeldRawUsageEntries(stats['Raw Usages'].list, heldMap, now);
                 return (
                     <Section
                         key={phase}
                         title={`Batch: ${phase}`}
                         subTitle={
                             <span style={subTitleContentStyle}>
-                                <span>{stats['Command Buffers']} Buffers, {totalPasses} Passes</span>
+                                <span>
+                                    {stats['Command Buffers']} {stats['Command Buffers'] === 1 ? 'Buffer' : 'Buffers'}, {totalPasses} {totalPasses === 1 ? 'Pass' : 'Passes'}
+                                </span>
                                 {phaseDurationMs !== undefined && (
                                     <span style={phaseTimeStyle}>{formatGpuTimeMs(phaseDurationMs)}</span>
                                 )}
@@ -142,7 +187,36 @@ const CommandBatchStatsView = ({statsProp}: { statsProp?: CommandBatchStats | nu
                                 ))}
                             </div>
                         )}
-                        <StatItem label="Raw Usages" value={stats['Raw Usages']}/>
+                        <StatItem label="Encoder Commands" value={stats['Raw Usages'].count}/>
+                        {rawUsageEntries.length > 0 && (
+                            <div style={listStyle}>
+                                {rawUsageEntries.map((entry) => (
+                                    <div
+                                        key={entry.label}
+                                        style={{
+                                            ...plainPassRowStyle,
+                                            opacity: entry.active ? 1 : 0.45,
+                                            transition: 'opacity 0.2s ease'
+                                        }}
+                                        title={entry.active ? entry.label : `${entry.label} (async/periodic idle)`}
+                                    >
+                                        <span style={{
+                                            ...plainDotStyle,
+                                            backgroundColor: entry.active ? THEME.colors.primary : THEME.colors.mutedValue
+                                        }}/>
+                                        <span style={{
+                                            ...listItemStyle,
+                                            color: entry.active ? THEME.colors.value : THEME.colors.mutedValue
+                                        }}>
+                                            {entry.label}{entry.count > 1 ? ` (×${entry.count})` : ''}
+                                        </span>
+                                        {!entry.active && (
+                                            <span style={idleTagStyle}>idle</span>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </Section>
                 )
             })}
@@ -188,6 +262,14 @@ const plainDotStyle: React.CSSProperties = {
     height: '4px',
     borderRadius: '50%',
     backgroundColor: THEME.colors.mutedValue,
+    flexShrink: 0
+};
+
+const idleTagStyle: React.CSSProperties = {
+    marginLeft: 'auto',
+    fontSize: THEME.fontSize.xs,
+    color: THEME.colors.mutedValue,
+    fontStyle: 'italic',
     flexShrink: 0
 };
 

@@ -327,15 +327,12 @@ class Renderer {
 
                 const currentDepthView = view.viewRenderTextureManager.depthTextureView;
                 if (currentDepthView && view.hierarchicalZBuffer) {
-                    redGPUContext.commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.MAIN, encoder => {
-                        view.hierarchicalZBuffer.generate(
-                            encoder,
-                            currentDepthView,
-                            pixelRectObject.width,
-                            pixelRectObject.height,
-                            view.antialiasingManager.useMSAA
-                        );
-                    }, 'HiZ Depth Generate');
+                    view.hierarchicalZBuffer.generate(
+                        currentDepthView,
+                        pixelRectObject.width,
+                        pixelRectObject.height,
+                        view.antialiasingManager.useMSAA
+                    );
                 }
 
                 this.#renderPassViewBasicLayer(view, renderPassDescriptor)

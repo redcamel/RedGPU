@@ -131,7 +131,7 @@ export const collectStats = (
                         'Command Buffers': 0,
                         'Render Passes': {count: 0, list: []},
                         'Compute Passes': {count: 0, list: []},
-                        'Raw Usages': 0
+                        'Raw Usages': {count: 0, list: []}
                     };
                 }
                 const agg = aggregatedBatchStats.phases[phase];
@@ -152,7 +152,12 @@ export const collectStats = (
                     if (aggComputeList.indexOf(computeList[j]) === -1) aggComputeList.push(computeList[j]);
                 }
 
-                agg['Raw Usages'] += phaseStats['Raw Usages'];
+                agg['Raw Usages'].count += phaseStats['Raw Usages'].count;
+                const rawList = phaseStats['Raw Usages'].list;
+                const aggRawList = agg['Raw Usages'].list;
+                for (let j = 0; j < rawList.length; j++) {
+                    aggRawList.push(rawList[j]);
+                }
             }
         }
     }
