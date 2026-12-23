@@ -8,20 +8,32 @@ import {Object3DContainer} from "@redgpu/src/display/mesh/core";
 /**
  * [KO] Object3DContainer의 계층 구조를 재귀적으로 탐색하여 HierarchyNode로 변환합니다.
  */
-const getHierarchy = (container: Object3DContainer): HierarchyNode => {
+const getHierarchy = (container: Object3DContainer, pathKey: string): HierarchyNode => {
     const children = (container as any).children || [];
+    const stableId = (container as any).uuid || (container as any).instanceId || pathKey;
+    const displayName = (container as any).name || container.constructor.name;
     return {
-        id: (container as any).uuid || (container as any).instanceId || Math.random().toString(),
-        name: (container as any).name || container.constructor.name,
+        id: String(stableId),
+        name: displayName,
         type: container.constructor.name,
-        children: children.map((child: any) => getHierarchy(child))
+        children: children.map((child: any, idx: number) => getHierarchy(child, `${pathKey}/${idx}`))
     };
 };
+
+export interface CollectStatsOptions {
+    includeHierarchy?: boolean;
+}
 
 /**
  * [KO] 엔진의 실시간 통계를 수집하여 반환합니다.
  */
-export const collectStats = (redGPUContext: RedGPUContext, time: number): Partial<InspectorState> => {
+export const collectStats = (
+    redGPUContext: RedGPUContext,
+    time: number,
+    options: CollectStatsOptions = {}
+): Partial<InspectorState> => {
+    if (redGPUContext.destroyed) return {};
+    const includeHierarchy = Boolean(options.includeHierarchy);
     let totalNum3DGroups = 0;
     let totalNum3DObjects = 0;
     let totalNumInstances = 0;
@@ -52,9 +64,10 @@ export const collectStats = (redGPUContext: RedGPUContext, time: number): Partia
         totalNumPoints += renderResults.numPoints;
         totalUsedVideoMemory += state.usedVideoMemory;
 
-        // 계층 구조 수집
-        if (view.scene) {
-            hierarchy[view.name || `View ${i}`] = getHierarchy(view.scene);
+        // 계층 구조 수집 (HIERARCHY 탭 활성 시에만 수행)
+        if (includeHierarchy && view.scene) {
+            const viewKey = view.name || `View ${i}`;
+            hierarchy[viewKey] = getHierarchy(view.scene, viewKey);
         }
 
         if (state.commandBatchStats) {
@@ -138,7 +151,7 @@ export const collectStats = (redGPUContext: RedGPUContext, time: number): Partia
         totalUsedVideoMemory += resourceStats.gpuBuffer.videoMemory;
     }
 
-    return {
+    const result: Partial<InspectorState> = {
         lastUpdateTime: time,
         totalNum3DGroups,
         totalNum3DObjects,
@@ -147,9 +160,12 @@ export const collectStats = (redGPUContext: RedGPUContext, time: number): Partia
         totalNumTriangles,
         totalNumPoints,
         totalUsedVideoMemory,
-        pixelRectArray: redGPUContext.sizeManager.pixelRectArray, // Use reference if possible
+        pixelRectArray: redGPUContext.sizeManager.pixelRectArray,
         commandBatchStats: aggregatedBatchStats,
-        hierarchy,
         resourceStats
     };
+    if (includeHierarchy) {
+        result.hierarchy = hierarchy;
+    }
+    return result;
 };

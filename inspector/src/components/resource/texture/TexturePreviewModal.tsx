@@ -8,7 +8,7 @@ import {readGPUTextureToCanvas} from '../../../utils/textureReadback';
  * [KO] 텍스처 리소스의 미리보기를 표시하는 모달 컴포넌트입니다.
  */
 const TexturePreviewModal = ({item, onClose}: { item: any, onClose: () => void }) => {
-    const {redGPUContext} = useInspectorStore();
+    const redGPUContext = useInspectorStore(state => state.redGPUContext);
     const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
     const [activeMipLevel, setActiveMipLevel] = useState(0);
     const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);

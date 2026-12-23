@@ -10,7 +10,8 @@ import {ResourceSummary} from '../common/ResourceSummary';
  * [KO] 텍스처 리소스 목록을 표시하는 컴포넌트입니다.
  */
 const TextureResourcesView = ({onPreview}: { onPreview: (item: any, type: string) => void }) => {
-    const {resourceStats, redGPUContext} = useInspectorStore();
+    const resourceStats = useInspectorStore(state => state.resourceStats);
+    const redGPUContext = useInspectorStore(state => state.redGPUContext);
     const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
     const toggleExpanded = (key: string) => {

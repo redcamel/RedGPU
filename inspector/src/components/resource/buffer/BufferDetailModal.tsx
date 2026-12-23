@@ -10,7 +10,7 @@ type DataTab = 'dataViewF32' | 'dataViewU32' | 'data';
  * [KO] 버퍼 리소스의 상세 정보를 표시하는 모달 컴포넌트입니다.
  */
 const BufferDetailModal = ({item, type, onClose}: { item: any, type: string, onClose: () => void }) => {
-    const {redGPUContext} = useInspectorStore();
+    const redGPUContext = useInspectorStore(state => state.redGPUContext);
     const [liveData, setLiveData] = useState<ArrayBuffer | null>(null);
     const [isLive, setIsLive] = useState(false);
     const [isLoading, setIsLoading] = useState(true);

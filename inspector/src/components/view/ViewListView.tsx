@@ -11,7 +11,8 @@ import ViewPostEffectsTab from "./ViewPostEffectsTab";
  * [EN] Component that displays the state of all views (View3D) in the engine.
  */
 const ViewListView = () => {
-    const {redGPUContext, lastUpdateTime} = useInspectorStore();
+    const redGPUContext = useInspectorStore(state => state.redGPUContext);
+    const lastUpdateTime = useInspectorStore(state => state.lastUpdateTime);
     const [activeViewIndex, setActiveViewIndex] = useState('0');
     const [activeDetailTab, setActiveDetailTab] = useState('STATE');
 

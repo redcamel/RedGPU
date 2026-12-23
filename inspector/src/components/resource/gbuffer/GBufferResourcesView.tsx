@@ -13,7 +13,7 @@ import ToggleButton from "../../common/ToggleButton";
  * [EN] Component that displays the list of G-Buffer resources.
  */
 const GBufferResourcesView = ({onPreview}: { onPreview: (item: any, type: string) => void }) => {
-    const {redGPUContext} = useInspectorStore();
+    const redGPUContext = useInspectorStore(state => state.redGPUContext);
     const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
     if (!redGPUContext) return null;

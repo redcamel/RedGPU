@@ -15,7 +15,7 @@ import ToneMappingView from "./ToneMappingView";
  * [EN] Tab component that displays the post-processing effect settings of a view.
  */
 const ViewPostEffectsTab = ({view, lastUpdateTime}: { view: View3D, lastUpdateTime: number }) => {
-    const {redGPUContext} = useInspectorStore();
+    const redGPUContext = useInspectorStore(state => state.redGPUContext);
     const {postEffectManager, builtInEffectManager, rawCamera} = view;
 
     if (!postEffectManager) {

@@ -6,11 +6,15 @@ export async function readGPUBufferToCPU(
     device: GPUDevice,
     gpuBuffer: GPUBuffer
 ): Promise<ArrayBuffer | null> {
-    try {
-        const size = gpuBuffer.size;
+    const size = gpuBuffer.size;
+    if (size === 0 || (gpuBuffer.usage & GPUBufferUsage.COPY_SRC) === 0) {
+        return null;
+    }
 
+    let stagingBuffer: GPUBuffer | null = null;
+    try {
         // 1. Create a staging buffer with MAP_READ and COPY_DST usage
-        const stagingBuffer = device.createBuffer({
+        stagingBuffer = device.createBuffer({
             size,
             usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ
         });
@@ -26,15 +30,16 @@ export async function readGPUBufferToCPU(
         await stagingBuffer.mapAsync(GPUMapMode.READ);
 
         // 5. Get a copy of the data
-        const copy = stagingBuffer.getMappedRange().slice(0);
-
-        // 6. Cleanup
-        stagingBuffer.unmap();
-        stagingBuffer.destroy();
-
-        return copy;
+        return stagingBuffer.getMappedRange().slice(0);
     } catch (e) {
         console.error('Failed to read GPU buffer:', e);
         return null;
+    } finally {
+        if (stagingBuffer) {
+            if (stagingBuffer.mapState === 'mapped') {
+                stagingBuffer.unmap();
+            }
+            stagingBuffer.destroy();
+        }
     }
 }

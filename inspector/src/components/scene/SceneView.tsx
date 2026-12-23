@@ -11,7 +11,9 @@ import View3D from "@redgpu/src/display/view/View3D";
  * [EN] Component that displays integrated Scene information and hierarchy.
  */
 const SceneView = () => {
-    const {hierarchy, redGPUContext, lastUpdateTime} = useInspectorStore();
+    const hierarchy = useInspectorStore(state => state.hierarchy);
+    const redGPUContext = useInspectorStore(state => state.redGPUContext);
+    useInspectorStore(state => state.lastUpdateTime);
     const viewNames = Object.keys(hierarchy);
     const [activeViewName, setActiveViewName] = useState(viewNames[0] || '');
 

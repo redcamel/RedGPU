@@ -57,6 +57,7 @@ export interface InspectorState {
     setUseDebugPanel: (value: boolean) => void;
     setRedGPUContext: (value: RedGPUContext | null) => void;
     setCurrentTab: (tab: string) => void;
+    reset: () => void;
 }
 
 export const useInspectorStore = create<InspectorState>((set) => ({
@@ -95,24 +96,26 @@ export const useInspectorStore = create<InspectorState>((set) => ({
     setStats: (stats) => set((state) => {
         const nextState = {...state, ...stats};
 
-        // [KO] 히스토리 업데이트 최적화: 매 프레임 배열을 생성하는 대신, 데이터가 변경되었을 때만 업데이트하거나
-        // 렌더링 부하를 줄이기 위해 전략적으로 처리합니다.
+        // [KO] StrictMode 안전성을 위해 기존 히스토리 배열을 직접 변이하지 않고 불변 복사본 생성
         if (stats.fps !== undefined) {
-            state.fpsHistory.push(stats.fps);
-            if (state.fpsHistory.length > 100) state.fpsHistory.shift();
-            nextState.fpsHistory = [...state.fpsHistory];
+            const prev = state.fpsHistory;
+            const next = prev.length >= 100 ? prev.slice(prev.length - 99) : prev.slice();
+            next.push(stats.fps);
+            nextState.fpsHistory = next;
         }
 
         if (stats.totalUsedVideoMemory !== undefined) {
-            state.memoryHistory.push(stats.totalUsedVideoMemory);
-            if (state.memoryHistory.length > 100) state.memoryHistory.shift();
-            nextState.memoryHistory = [...state.memoryHistory];
+            const prev = state.memoryHistory;
+            const next = prev.length >= 100 ? prev.slice(prev.length - 99) : prev.slice();
+            next.push(stats.totalUsedVideoMemory);
+            nextState.memoryHistory = next;
         }
 
         if (stats.totalNumDrawCalls !== undefined) {
-            state.drawCallHistory.push(stats.totalNumDrawCalls);
-            if (state.drawCallHistory.length > 100) state.drawCallHistory.shift();
-            nextState.drawCallHistory = [...state.drawCallHistory];
+            const prev = state.drawCallHistory;
+            const next = prev.length >= 100 ? prev.slice(prev.length - 99) : prev.slice();
+            next.push(stats.totalNumDrawCalls);
+            nextState.drawCallHistory = next;
         }
 
         return nextState;
@@ -120,4 +123,27 @@ export const useInspectorStore = create<InspectorState>((set) => ({
     setUseDebugPanel: (value) => set({useDebugPanel: value}),
     setRedGPUContext: (value) => set({redGPUContext: value}),
     setCurrentTab: (tab) => set({currentTab: tab}),
+    reset: () => set({
+        useDebugPanel: false,
+        redGPUContext: null,
+        lastUpdateTime: 0,
+        fps: 0,
+        avgFps: 0,
+        low1Fps: 0,
+        low01Fps: 0,
+        frameTime: '0ms',
+        totalNum3DGroups: 0,
+        totalNum3DObjects: 0,
+        totalNumInstances: 0,
+        totalNumDrawCalls: 0,
+        totalNumTriangles: 0,
+        totalNumPoints: 0,
+        totalUsedVideoMemory: 0,
+        pixelRectArray: [0, 0, 0, 0],
+        commandBatchStats: null,
+        hierarchy: {},
+        fpsHistory: [],
+        memoryHistory: [],
+        drawCallHistory: [],
+    }),
 }));

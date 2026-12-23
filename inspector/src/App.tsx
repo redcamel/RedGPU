@@ -4,6 +4,14 @@ import FPS from './components/monitor/FPS';
 import TabContent from './components/TabContent';
 import Tabs, {TabItem} from "./components/common/Tabs";
 
+const INSPECTOR_TABS: TabItem[] = [
+    {id: 'STATE', label: 'State'},
+    {id: 'CONTEXT', label: 'RedGPUContext'},
+    {id: 'VIEWS', label: 'View'},
+    {id: 'HIERARCHY', label: 'Scene'},
+    {id: 'RESOURCES', label: 'Resources'}
+];
+
 /**
  * [KO] 인스펙터의 메인 애플리케이션 컴포넌트입니다.
  * [EN] Main application component of the inspector.
@@ -11,18 +19,10 @@ import Tabs, {TabItem} from "./components/common/Tabs";
 const App = () => {
     const useDebugPanel = useInspectorStore(state => state.useDebugPanel);
     const setUseDebugPanel = useInspectorStore(state => state.setUseDebugPanel);
-
-    const {currentTab, setCurrentTab} = useInspectorStore();
+    const currentTab = useInspectorStore(state => state.currentTab);
+    const setCurrentTab = useInspectorStore(state => state.setCurrentTab);
 
     if (!useDebugPanel) return null;
-
-    const tabs: TabItem[] = [
-        {id: 'STATE', label: 'State'},
-        {id: 'CONTEXT', label: 'RedGPUContext'},
-        {id: 'VIEWS', label: 'View'},
-        {id: 'HIERARCHY', label: 'Scene'},
-        {id: 'RESOURCES', label: 'Resources'}
-    ];
 
     return (
         <div style={panelStyle}>
@@ -31,7 +31,7 @@ const App = () => {
                 <button onClick={() => setUseDebugPanel(false)} style={closeBtnStyle}>CLOSE</button>
             </div>
             <FPS/>
-            <Tabs tabs={tabs} activeTab={currentTab} onTabChange={setCurrentTab}>
+            <Tabs tabs={INSPECTOR_TABS} activeTab={currentTab} onTabChange={setCurrentTab}>
                 <TabContent/>
             </Tabs>
         </div>

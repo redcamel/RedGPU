@@ -14,6 +14,28 @@ export async function readGPUTextureToCanvas(
     const format = gpuTexture.format;
     const isDepth = format.startsWith('depth');
 
+    const drawNotice = (message: string) => {
+        canvas.width = Math.max(240, Math.min(width, 512));
+        canvas.height = Math.max(80, Math.min(height, 256));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.fillStyle = '#222';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#fdb48d';
+        ctx.font = '12px monospace';
+        ctx.fillText(message, 12, 28);
+    };
+
+    if (gpuTexture.sampleCount > 1) {
+        drawNotice(`MSAA (${gpuTexture.sampleCount}x) texture cannot be directly read back`);
+        return;
+    }
+
+    if ((gpuTexture.usage & GPUTextureUsage.COPY_SRC) === 0) {
+        drawNotice('Texture lacks COPY_SRC usage');
+        return;
+    }
+
     // 1. Calculate buffer size and row alignment
     const bytesPerPixel = getBytesPerPixel(format);
     const unpaddedBytesPerRow = width * bytesPerPixel;
@@ -116,16 +138,19 @@ export async function readGPUTextureToCanvas(
                 }
             }
         } else {
-            // Fallback for other formats - just fill with something visible
+            // Fallback for other formats - return immediately so putImageData does not overwrite the notice
             ctx.fillStyle = '#333';
             ctx.fillRect(0, 0, width, height);
             ctx.fillStyle = '#fff';
             ctx.fillText(`Unsupported format: ${format}`, 10, 20);
+            return;
         }
 
         ctx.putImageData(imageData, 0, 0);
     } finally {
-        stagingBuffer.unmap();
+        if (stagingBuffer.mapState === 'mapped') {
+            stagingBuffer.unmap();
+        }
         stagingBuffer.destroy();
     }
 }
