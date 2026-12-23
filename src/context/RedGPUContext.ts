@@ -614,13 +614,14 @@ class RedGPUContext extends RedGPUContextViewContainer {
 
         device.lost.then((info: GPUDeviceLostInfo) => {
             console.warn(info);
-            console.warn(`Device lost occurred: ${info.message}`);
+            console.warn(`Device lost occurred (${info.reason}): ${info.message}`);
             this.#deviceEventController.abort();
-            if (info.reason === 'destroyed') {
-                const onDestroy = this.#onDestroy;
-                this.#onDestroy = null;
-                onDestroy?.(info);
+            if (!this.#destroyed) {
+                this.#destroyInternal(false);
             }
+            const onDestroy = this.#onDestroy;
+            this.#onDestroy = null;
+            onDestroy?.(info);
         });
 
         const pageShowHandler = (event: PageTransitionEvent) => {
