@@ -70,13 +70,13 @@ const overlayStyle: React.CSSProperties = {
 const modalStyle: React.CSSProperties = {
     backgroundColor: THEME.colors.background,
     border: `1px solid ${THEME.colors.borderStrong}`,
-    borderRadius: '8px',
+    borderRadius: THEME.radius.xl,
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden',
-    boxShadow: '0 20px 50px rgba(0, 0, 0, 0.8)',
+    boxShadow: '0 24px 60px rgba(0, 0, 0, 0.72)',
     fontFamily: THEME.fontFamily,
-    color: '#eee',
+    color: THEME.colors.value,
     animation: 'redgpuInspectorScaleUp 0.2s ease-out'
 };
 

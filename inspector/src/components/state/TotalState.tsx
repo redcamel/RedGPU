@@ -3,6 +3,7 @@ import {useInspectorStore} from '../../store';
 import formatBytes from '@redgpu/src/utils/formatBytes';
 import Section from "../common/Section";
 import StatItem from "../common/StatItem";
+import {THEME} from "../common/Theme";
 import {formatGpuTimeMs} from "../../utils/gpuProfilerUtils";
 
 /**
@@ -24,18 +25,19 @@ const TotalState = memo(() => {
         ? 'Not Supported'
         : (gpuProfilerEnabled ? formatGpuTimeMs(emaTotalGPUTimeMs) : 'OFF');
     const gpuTimeColor = !gpuProfilerSupported
-        ? '#666'
-        : (gpuProfilerEnabled ? '#c084fc' : '#888');
+        ? THEME.colors.mutedValue
+        : (gpuProfilerEnabled ? THEME.colors.gpu : THEME.colors.label);
 
     return (
         <Section title="Total State">
             <StatItem label="Groups" value={totalNum3DGroups}/>
             <StatItem label="Objects" value={totalNum3DObjects}/>
             <StatItem label="Instances" value={totalNumInstances}/>
-            <StatItem label="Draw Calls" value={totalNumDrawCalls} color="#fdb48d" isBold/>
+            <StatItem label="Draw Calls" value={totalNumDrawCalls} color={THEME.colors.primary} isBold/>
             <StatItem label="Triangles" value={totalNumTriangles.toLocaleString()}/>
             <StatItem label="Points" value={totalNumPoints.toLocaleString()}/>
-            <StatItem label="Video Memory" value={formatBytes(totalUsedVideoMemory)} color="#fdb48d" isBold/>
+            <StatItem label="Video Memory" value={formatBytes(totalUsedVideoMemory)} color={THEME.colors.primary}
+                      isBold/>
             <StatItem label="GPU Time" value={gpuTimeDisplay} color={gpuTimeColor} isBold={gpuProfilerEnabled}/>
         </Section>
     );

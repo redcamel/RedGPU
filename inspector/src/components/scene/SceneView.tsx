@@ -323,23 +323,23 @@ const filterBarStyle: React.CSSProperties = {
 const searchInputStyle: React.CSSProperties = {
     flex: 1,
     minWidth: 0,
-    background: 'rgba(255,255,255,0.06)',
-    border: '1px solid rgba(255,255,255,0.15)',
-    borderRadius: '4px',
-    color: '#eee',
-    padding: '4px 8px',
-    fontSize: '11px',
+    background: THEME.colors.surfaceElevated,
+    border: `1px solid ${THEME.colors.borderStrong}`,
+    borderRadius: THEME.radius.sm,
+    color: THEME.colors.value,
+    padding: '6px 10px',
+    fontSize: THEME.fontSize.small,
     fontFamily: THEME.fontFamily,
     outline: 'none'
 };
 
 const typeSelectStyle: React.CSSProperties = {
-    background: '#1a1a1a',
-    border: '1px solid rgba(255,255,255,0.15)',
-    borderRadius: '4px',
-    color: '#ddd',
-    padding: '4px 6px',
-    fontSize: '11px',
+    background: THEME.colors.surfaceElevated,
+    border: `1px solid ${THEME.colors.borderStrong}`,
+    borderRadius: THEME.radius.sm,
+    color: THEME.colors.value,
+    padding: '6px 8px',
+    fontSize: THEME.fontSize.small,
     fontFamily: THEME.fontFamily,
     outline: 'none'
 };
@@ -352,16 +352,16 @@ const virtualListStyle: React.CSSProperties = {
 
 const emptyFilterStyle: React.CSSProperties = {
     padding: '10px 4px',
-    color: '#666',
-    fontSize: '11px',
+    color: THEME.colors.mutedValue,
+    fontSize: THEME.fontSize.small,
     fontStyle: 'italic'
 };
 
 const placeholderStyle: React.CSSProperties = {
     padding: '20px',
     textAlign: 'center',
-    color: '#666',
-    fontSize: '12px',
+    color: THEME.colors.mutedValue,
+    fontSize: THEME.fontSize.content,
     fontStyle: 'italic'
 };
 

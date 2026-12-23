@@ -104,18 +104,19 @@ const cubePreviewImageStyle: React.CSSProperties = {
     height: '100%',
     objectFit: 'contain',
     display: 'block',
-    backgroundColor: '#000'
+    backgroundColor: '#0b0e14'
 };
 
 const faceLabelStyle: React.CSSProperties = {
     position: 'absolute',
-    top: '2px',
+    top: '4px',
     left: '4px',
-    fontSize: '9px',
-    color: '#fff',
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    padding: '1px 4px',
-    borderRadius: '2px',
+    fontSize: '10px',
+    fontWeight: 600,
+    color: '#f8fafc',
+    backgroundColor: 'rgba(15, 19, 26, 0.78)',
+    padding: '1px 5px',
+    borderRadius: '4px',
     zIndex: 1,
     pointerEvents: 'none'
 };
@@ -124,13 +125,13 @@ const faceCopyButtonStyle: React.CSSProperties = {
     position: 'absolute',
     bottom: '4px',
     right: '4px',
-    background: 'rgba(0,0,0,0.6)',
-    border: '1px solid rgba(255,255,255,0.2)',
-    borderRadius: '3px',
-    color: '#fff',
+    background: 'rgba(15, 19, 26, 0.78)',
+    border: '1px solid rgba(255, 255, 255, 0.18)',
+    borderRadius: '4px',
+    color: '#f8fafc',
     cursor: 'pointer',
     fontSize: '10px',
-    padding: '2px 4px'
+    padding: '2px 5px'
 };
 
 export default CubeMapPreviewGrid;

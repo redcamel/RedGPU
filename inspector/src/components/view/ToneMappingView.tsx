@@ -1,4 +1,5 @@
 import StatItem from "../common/StatItem";
+import {THEME} from "../common/Theme";
 import type View3D from "@redgpu/src/display/view/View3D";
 
 /**
@@ -13,11 +14,12 @@ const ToneMappingView = ({view, showLabel = true}: { view: View3D, showLabel?: b
         <>
             {showLabel && (
                 <div style={{
-                    fontSize: '10px',
-                    color: '#666',
-                    fontWeight: 'bold',
-                    marginBottom: '4px',
-                    marginTop: '4px'
+                    fontSize: THEME.fontSize.xs,
+                    color: THEME.colors.mutedValue,
+                    fontWeight: 600,
+                    letterSpacing: THEME.letterSpacing.wide,
+                    marginBottom: THEME.spacing.xs,
+                    marginTop: THEME.spacing.xs
                 }}>
                     TONE MAPPING
                 </div>

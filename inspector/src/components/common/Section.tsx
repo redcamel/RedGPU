@@ -71,8 +71,8 @@ const sectionStyle: React.CSSProperties = {
     marginBottom: '12px',
     background: THEME.colors.surfaceCard,
     border: `1px solid ${THEME.colors.border}`,
-    borderRadius: '7px',
-    padding: '8px 10px'
+    borderRadius: '8px',
+    padding: '12px'
 };
 
 const sectionTitleContainerStyle: React.CSSProperties = {
@@ -80,8 +80,8 @@ const sectionTitleContainerStyle: React.CSSProperties = {
     justifyContent: 'space-between',
     alignItems: 'center',
     borderBottom: `1px solid ${THEME.colors.border}`,
-    marginBottom: '6px',
-    padding: '0 2px 6px 2px',
+    marginBottom: '10px',
+    padding: '0 0 8px 0',
     userSelect: 'none',
     gap: '8px'
 };
@@ -90,7 +90,7 @@ const collapsibleCardStyle: React.CSSProperties = {
     marginBottom: '10px',
     background: THEME.colors.surfaceCard,
     border: `1px solid ${THEME.colors.border}`,
-    borderRadius: '7px',
+    borderRadius: '8px',
     overflow: 'hidden'
 };
 
@@ -98,7 +98,7 @@ const collapsibleHeaderStyle: React.CSSProperties = {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: '8px 10px',
+    padding: '9px 12px',
     cursor: 'pointer',
     userSelect: 'none',
     gap: '8px',

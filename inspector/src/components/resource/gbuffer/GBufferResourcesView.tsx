@@ -6,8 +6,27 @@ import formatBytes from '@redgpu/src/utils/formatBytes';
 import type View3D from '@redgpu/src/display/view/View3D';
 import {THEME} from "../../common/Theme";
 import calculateTextureByteSize from "@redgpu/src/utils/texture/calculateTextureByteSize";
-import ToggleButton from "../../common/ToggleButton";
 import {GBufferEntryInfo, TextureResourceItem} from '../../../types/resourceTypes';
+import {getVramWarningLevel} from '../../../utils/inspectorWave2Utils';
+import {ResourceSummary} from '../common/ResourceSummary';
+import {VramLegend, VramStatusDot} from '../common/VramLegend';
+import {
+    resourceCardRightMetaStyle,
+    resourceCardStyle,
+    resourceCardTitleGroupStyle,
+    resourceCardTitleStyle,
+    resourceCardTopRowStyle,
+    resourceGroupStackStyle,
+    resourceListContainerStyle,
+    resourceMemoryStyle,
+    resourceMetaFooterStyle,
+    resourceMetaKeyStyle,
+    resourceMetaRowStyle,
+    resourceMetaValueStyle,
+    resourceSpecAccentChipStyle,
+    resourceSpecChipStyle,
+    resourceSpecRowStyle
+} from '../common/resourceListStyles';
 
 /**
  * [KO] G-Buffer 리소스 목록을 표시하는 컴포넌트입니다.
@@ -33,15 +52,18 @@ const GBufferResourcesView = ({onPreview}: { onPreview: (item: TextureResourceIt
                 <span style={{fontSize: '11px', color: THEME.colors.primary}}>{formatBytes(totalMemory)}</span>
             </div>
         }>
-            {views.map((view, idx) => (
-                <ViewGBufferList
-                    key={idx}
-                    view={view}
-                    isExpanded={!!expanded[idx.toString()]}
-                    onToggle={() => toggleExpanded(idx.toString())}
-                    onPreview={onPreview}
-                />
-            ))}
+            <VramLegend/>
+            <div style={resourceGroupStackStyle}>
+                {views.map((view, idx) => (
+                    <ViewGBufferList
+                        key={idx}
+                        view={view}
+                        isExpanded={!!expanded[idx.toString()]}
+                        onToggle={() => toggleExpanded(idx.toString())}
+                        onPreview={onPreview}
+                    />
+                ))}
+            </div>
         </Section>
     );
 };
@@ -58,27 +80,15 @@ const ViewGBufferList = ({view, isExpanded, onToggle, onPreview}: {
     const viewMemory = vrm.videoMemorySize;
 
     return (
-        <div style={{marginBottom: '12px'}}>
-            <div
-                style={viewHeaderStyle}
-                onClick={onToggle}
-            >
-                <ToggleButton
-                    isExpanded={isExpanded}
-                    style={{paddingRight: '8px'}}
-                />
-                <div style={{display: 'flex', justifyContent: 'space-between', flex: 1, alignItems: 'center'}}>
-                    <span>View: <b>{view.name || 'Unnamed View'}</b> <small
-                        style={{color: '#888'}}>({items.length})</small></span>
-                    <span style={{
-                        fontSize: '11px',
-                        opacity: 0.8,
-                        color: THEME.colors.primary
-                    }}>{formatBytes(viewMemory)}</span>
-                </div>
-            </div>
+        <div>
+            <ResourceSummary
+                label={view.name || 'Unnamed View'}
+                stats={{count: items.length, videoMemory: viewMemory}}
+                isExpanded={isExpanded}
+                onToggle={onToggle}
+            />
             {isExpanded && (
-                <div style={detailListStyle}>
+                <div style={resourceListContainerStyle}>
                     {items.map(([key, info]) => (
                         <GBufferItem
                             key={key}
@@ -109,126 +119,64 @@ const GBufferItem = ({name, info, onPreview}: {
     if (info.resolveTexture) {
         itemMemory += calculateTextureByteSize(info.resolveTexture);
     }
+    const warnLevel = getVramWarningLevel(itemMemory);
+    const usageText = gpuTex.usage !== undefined ? formatTextureUsage(gpuTex.usage) : '';
+    const canPreview = !isMSAA || Boolean(info.resolveTexture);
 
     return (
         <div
-            style={textureItemStyle}
+            className="rg-resource-card"
+            style={{
+                ...resourceCardStyle,
+                cursor: canPreview ? 'pointer' : 'default'
+            }}
             onClick={() => info.resolveTexture ? onPreview({
                 texture: {gpuTexture: previewTex},
                 label: name
             }, 'bitmapTexture') : {}}
         >
-            <div style={detailHeaderStyle}>
-                <div style={detailLeftContainerStyle}>
-                    <span style={detailNameStyle}>{name} {isMSAA ?
-                        <span style={msaaBadgeStyle}>MSAA</span> : null}</span>
-                    <div style={detailInfoStyle}>
-                        <span>Format: <b style={{color: '#eee'}}>{gpuTex.format}</b></span>
-                    </div>
-                    <div style={{...detailInfoStyle, gap: '8px', marginTop: '2px', opacity: 0.9}}>
-                        <span>Dim: <b style={{color: '#eee'}}>{gpuTex.width}x{gpuTex.height}</b></span>
-                        <span>Samples: <b
-                            style={{color: isMSAA ? THEME.colors.primary : '#eee'}}>{gpuTex.sampleCount}</b></span>
-                        <span>Mips: <b style={{color: '#eee'}}>{gpuTex.mipLevelCount}</b></span>
-                    </div>
-                    {gpuTex.usage !== undefined && (
-                        <div style={{...detailInfoStyle, marginTop: '2px', opacity: 0.7}}>
-                            <span>Usage: <b style={{color: '#eee'}}>{formatTextureUsage(gpuTex.usage)}</b></span>
+            <div style={resourceCardTopRowStyle}>
+                <div style={resourceCardTitleGroupStyle}>
+                    <span style={resourceCardTitleStyle} title={name}>{name}</span>
+                </div>
+                <div style={resourceCardRightMetaStyle}>
+                    <VramStatusDot level={warnLevel}/>
+                    <span style={resourceMemoryStyle}>{formatBytes(itemMemory)}</span>
+                </div>
+            </div>
+
+            <div style={resourceSpecRowStyle}>
+                <span style={resourceSpecAccentChipStyle}>{gpuTex.format}</span>
+                <span style={resourceSpecChipStyle}>{gpuTex.width}×{gpuTex.height}</span>
+                <span style={resourceSpecChipStyle}>Mipmap {gpuTex.mipLevelCount}</span>
+                <span style={isMSAA ? resourceSpecAccentChipStyle : resourceSpecChipStyle}>
+                    {isMSAA ? `Sample ${gpuTex.sampleCount} (MSAA)` : `Sample ${gpuTex.sampleCount}`}
+                </span>
+            </div>
+
+            {(usageText || (isMSAA && !info.resolveTexture)) && (
+                <div style={resourceMetaFooterStyle}>
+                    {usageText && (
+                        <div style={resourceMetaRowStyle}>
+                            <span style={resourceMetaKeyStyle}>Usage</span>
+                            <span style={resourceMetaValueStyle} title={usageText}>{usageText}</span>
                         </div>
                     )}
                     {isMSAA && !info.resolveTexture && (
-                        <div style={{...detailInfoStyle, marginTop: '4px', color: '#f44336', fontSize: '10px'}}>
-                            <span>⚠️ Multisampled texture without resolve target cannot be previewed.</span>
+                        <div style={msaaWarningStyle}>
+                            Multisampled texture without resolve target cannot be previewed.
                         </div>
                     )}
                 </div>
-                <div style={detailRightContainerStyle}>
-                    <span style={detailMemoryStyle}>{formatBytes(itemMemory)}</span>
-                </div>
-            </div>
+            )}
         </div>
     );
 };
 
-const msaaBadgeStyle: React.CSSProperties = {
-    background: THEME.colors.primary,
-    color: '#000',
-    fontSize: '9px',
-    padding: '1px 4px',
-    borderRadius: '3px',
-    marginLeft: '6px',
-    verticalAlign: 'middle'
-};
-
-const viewHeaderStyle: React.CSSProperties = {
-    padding: '8px 12px',
-    background: THEME.colors.surfaceElevated,
-    cursor: 'pointer',
-    fontSize: THEME.fontSize.content,
-    display: 'flex',
-    alignItems: 'center',
-    border: `1px solid ${THEME.colors.border}`,
-    borderLeft: `3px solid ${THEME.colors.primary}`,
-    borderRadius: '6px',
-};
-
-const detailListStyle: React.CSSProperties = {
-    padding: '4px 0 4px 12px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '4px',
-    borderLeft: `1px solid ${THEME.colors.borderStrong}`,
-    marginLeft: '6px'
-};
-
-const textureItemStyle: React.CSSProperties = {
-    padding: '8px 12px',
-    background: THEME.colors.surfaceElevated,
-    cursor: 'pointer',
-    fontSize: THEME.fontSize.content,
-    transition: 'background 0.2s',
-    borderRadius: '5px',
-    border: `1px solid ${THEME.colors.border}`,
-};
-
-const detailHeaderStyle: React.CSSProperties = {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start'
-};
-
-const detailLeftContainerStyle: React.CSSProperties = {
-    display: 'flex',
-    flexDirection: 'column',
-    flex: 1,
-    minWidth: 0
-};
-
-const detailNameStyle: React.CSSProperties = {
-    color: THEME.colors.primary,
-    fontWeight: 'bold',
-    marginBottom: '2px',
-    fontSize: '13px'
-};
-
-const detailInfoStyle: React.CSSProperties = {
-    display: 'flex',
-    fontSize: '11px',
-    color: '#aaa',
-    gap: '12px'
-};
-
-const detailRightContainerStyle: React.CSSProperties = {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'flex-end',
-    paddingLeft: '12px'
-};
-
-const detailMemoryStyle: React.CSSProperties = {
-    color: THEME.colors.primary,
-    fontWeight: 'bold',
-    fontSize: '11px'
+const msaaWarningStyle: React.CSSProperties = {
+    fontSize: '10px',
+    color: THEME.colors.danger,
+    lineHeight: 1.35
 };
 
 export default GBufferResourcesView;

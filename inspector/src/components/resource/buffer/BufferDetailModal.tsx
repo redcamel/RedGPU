@@ -103,7 +103,9 @@ const BufferDetailModal = ({item, type, onClose}: {
                         <span style={titleStyle}>{label}</span>
                         <div style={{
                             ...statusBadgeStyle,
-                            background: isLive ? '#10b981' : '#666'
+                            background: isLive ? THEME.colors.successBg : 'rgba(255,255,255,0.06)',
+                            borderColor: isLive ? THEME.colors.successBorder : THEME.colors.borderStrong,
+                            color: isLive ? THEME.colors.success : THEME.colors.label
                         }}>
                             {isLive ? 'LIVE GPU' : 'LOCAL CACHE'}
                         </div>
@@ -140,10 +142,16 @@ const BufferDetailModal = ({item, type, onClose}: {
                             {interleavedStruct.attributes.map((attr: InterleavedAttributeInfo, i: number) => (
                                 <div key={i} style={structRowStyle}>
                                     <span style={structNameStyle}>{attr.attributeName}</span>
-                                    <div style={{display: 'flex', gap: '10px', fontSize: '9px', color: '#888'}}>
-                                        <span>Loc: <b style={{color: '#eee'}}>{formatNumber(attr.shaderLocation, 0)}</b></span>
+                                    <div style={{
+                                        display: 'flex',
+                                        gap: '10px',
+                                        fontSize: THEME.fontSize.xs,
+                                        color: THEME.colors.label
+                                    }}>
+                                        <span>Loc: <b
+                                            style={{color: THEME.colors.value}}>{formatNumber(attr.shaderLocation, 0)}</b></span>
                                         <span>Offset: <b
-                                            style={{color: '#eee'}}>{formatNumber(attr.offset, 0)}</b></span>
+                                            style={{color: THEME.colors.value}}>{formatNumber(attr.offset, 0)}</b></span>
                                         <span>Format: <b style={{color: THEME.colors.primary}}>{attr.format}</b></span>
                                     </div>
                                 </div>
@@ -199,14 +207,15 @@ const TabButton = ({label, active, onClick}: { label: string, active: boolean, o
     <button
         type="button"
         style={{
-            border: '1px solid rgba(255,255,255,0.15)',
-            borderRadius: '3px',
-            padding: '2px 6px',
+            border: `1px solid ${active ? THEME.colors.primary : THEME.colors.borderStrong}`,
+            borderRadius: THEME.radius.sm,
+            padding: '3px 8px',
             cursor: 'pointer',
             fontFamily: THEME.fontFamily,
-            background: active ? THEME.colors.primary : 'transparent',
-            color: active ? '#000' : '#888',
-            fontSize: '9px'
+            fontWeight: 600,
+            background: active ? THEME.colors.primary : THEME.colors.surfaceElevated,
+            color: active ? '#0f131a' : THEME.colors.label,
+            fontSize: THEME.fontSize.xs
         }}
         onClick={onClick}
     >
@@ -221,7 +230,7 @@ const PropertyItem = ({label, value, highlight}: {
 }) => (
     <div style={propertyItemStyle}>
         <span style={propertyLabelStyle}>{label}</span>
-        <span style={{...propertyValueStyle, color: highlight ? THEME.colors.primary : '#eee'}}>
+        <span style={{...propertyValueStyle, color: highlight ? THEME.colors.primary : THEME.colors.value}}>
             {value}
         </span>
     </div>
@@ -229,17 +238,17 @@ const PropertyItem = ({label, value, highlight}: {
 
 const headerStyle: React.CSSProperties = {
     padding: '12px 16px',
-    borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
+    borderBottom: `1px solid ${THEME.colors.border}`,
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
-    gap: '12px'
+    backgroundColor: THEME.colors.surface,
+    gap: THEME.spacing.lg
 };
 
 const titleStyle: React.CSSProperties = {
-    fontSize: '13px',
-    fontWeight: 'bold',
+    fontSize: THEME.fontSize.title,
+    fontWeight: 700,
     color: THEME.colors.primary,
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -247,24 +256,26 @@ const titleStyle: React.CSSProperties = {
 };
 
 const statusBadgeStyle: React.CSSProperties = {
-    fontSize: '8px',
-    fontWeight: 'bold',
-    color: '#fff',
-    padding: '2px 5px',
-    borderRadius: '3px',
+    fontSize: THEME.fontSize.xs,
+    fontWeight: 600,
+    letterSpacing: THEME.letterSpacing.wide,
+    padding: '2px 7px',
+    borderRadius: THEME.radius.pill,
+    border: '1px solid transparent',
     flexShrink: 0
 };
 
 const typeStyle: React.CSSProperties = {
-    fontSize: '10px',
-    color: '#888',
-    marginTop: '2px'
+    fontSize: THEME.fontSize.xs,
+    color: THEME.colors.mutedValue,
+    marginTop: '2px',
+    letterSpacing: THEME.letterSpacing.wide
 };
 
 const closeButtonStyle: React.CSSProperties = {
     background: 'none',
     border: 'none',
-    color: '#888',
+    color: THEME.colors.label,
     fontSize: '20px',
     cursor: 'pointer',
     padding: '0 4px',
@@ -272,52 +283,54 @@ const closeButtonStyle: React.CSSProperties = {
 };
 
 const contentStyle: React.CSSProperties = {
-    padding: '16px',
+    padding: THEME.spacing.xl,
     overflow: 'auto',
     display: 'flex',
     flexDirection: 'column',
-    gap: '14px',
+    gap: THEME.spacing.lg,
     flex: 1
 };
 
 const sectionStyle: React.CSSProperties = {
-    background: 'rgba(255, 255, 255, 0.02)',
-    border: '1px solid rgba(255, 255, 255, 0.06)',
-    borderRadius: '6px',
-    padding: '10px 12px'
+    background: THEME.colors.surfaceCard,
+    border: `1px solid ${THEME.colors.border}`,
+    borderRadius: THEME.radius.lg,
+    padding: THEME.spacing.lg
 };
 
 const sectionTitleStyle: React.CSSProperties = {
-    fontSize: '10px',
-    fontWeight: 'bold',
-    color: '#888',
+    fontSize: THEME.fontSize.xs,
+    fontWeight: 700,
+    letterSpacing: THEME.letterSpacing.wide,
+    color: THEME.colors.label,
     textTransform: 'uppercase',
-    marginBottom: '8px'
+    marginBottom: THEME.spacing.md
 };
 
 const propertyGridStyle: React.CSSProperties = {
     display: 'grid',
     gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
-    gap: '8px'
+    gap: THEME.spacing.md
 };
 
 const propertyItemStyle: React.CSSProperties = {
     display: 'flex',
     flexDirection: 'column',
-    gap: '2px',
-    background: 'rgba(0, 0, 0, 0.25)',
-    padding: '6px 8px',
-    borderRadius: '4px'
+    gap: '3px',
+    background: THEME.colors.surfaceElevated,
+    border: `1px solid ${THEME.colors.border}`,
+    padding: '8px 10px',
+    borderRadius: THEME.radius.sm
 };
 
 const propertyLabelStyle: React.CSSProperties = {
-    fontSize: '9px',
-    color: '#777'
+    fontSize: THEME.fontSize.xs,
+    color: THEME.colors.mutedValue
 };
 
 const propertyValueStyle: React.CSSProperties = {
-    fontSize: '11px',
-    fontWeight: 'bold',
+    fontSize: THEME.fontSize.small,
+    fontWeight: 600,
     wordBreak: 'break-all'
 };
 
@@ -325,30 +338,32 @@ const structRowStyle: React.CSSProperties = {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    background: 'rgba(0, 0, 0, 0.2)',
-    padding: '4px 8px',
-    borderRadius: '4px'
+    background: THEME.colors.surfaceElevated,
+    border: `1px solid ${THEME.colors.border}`,
+    padding: '6px 10px',
+    borderRadius: THEME.radius.sm
 };
 
 const structNameStyle: React.CSSProperties = {
-    fontSize: '10px',
-    color: '#ddd',
-    fontWeight: 'bold'
+    fontSize: THEME.fontSize.small,
+    color: THEME.colors.value,
+    fontWeight: 600
 };
 
 const dataContainerStyle: React.CSSProperties = {
     maxHeight: '300px',
     overflow: 'auto',
-    background: 'rgba(0, 0, 0, 0.3)',
-    borderRadius: '4px',
-    padding: '8px'
+    background: '#0b0e14',
+    border: `1px solid ${THEME.colors.border}`,
+    borderRadius: THEME.radius.sm,
+    padding: THEME.spacing.md
 };
 
 const loadingStyle: React.CSSProperties = {
     padding: '20px',
     textAlign: 'center',
-    color: '#888',
-    fontSize: '11px'
+    color: THEME.colors.mutedValue,
+    fontSize: THEME.fontSize.small
 };
 
 export default BufferDetailModal;

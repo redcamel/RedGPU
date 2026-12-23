@@ -206,7 +206,8 @@ const BufferDataContent = ({
                     }}>
                         <span style={wordOffsetStyle}>+{formatNumber(i * 4, 0)}</span>
                         <span style={wordValueStyle}>{formatNumber(f32View[i])}</span>
-                        <span style={{...wordValueStyle, color: '#aaa'}}>{formatNumber(u32View[i], 0)}</span>
+                        <span
+                            style={{...wordValueStyle, color: THEME.colors.label}}>{formatNumber(u32View[i], 0)}</span>
                     </div>
                 ))}
                 {f32View.length > WORD_DISPLAY_LIMIT && (
@@ -224,34 +225,34 @@ const BufferDataContent = ({
 const noDataStyle: React.CSSProperties = {
     padding: '20px',
     textAlign: 'center',
-    color: '#666',
-    fontSize: '11px',
+    color: THEME.colors.mutedValue,
+    fontSize: THEME.fontSize.small,
     fontStyle: 'italic'
 };
 
 const dataGridStyle: React.CSSProperties = {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(90px, 1fr))',
-    gap: '4px',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))',
+    gap: THEME.spacing.xs,
     width: '100%'
 };
 
 const dataItemStyle: React.CSSProperties = {
     display: 'flex',
     justifyContent: 'space-between',
-    background: 'rgba(255,255,255,0.03)',
-    padding: '3px 6px',
-    borderRadius: '3px',
-    fontSize: '10px'
+    background: 'rgba(255, 255, 255, 0.035)',
+    padding: '4px 7px',
+    borderRadius: THEME.radius.sm,
+    fontSize: THEME.fontSize.xs
 };
 
 const indexLabelStyle: React.CSSProperties = {
-    color: '#666',
-    fontSize: '9px'
+    color: THEME.colors.mutedValue,
+    fontSize: THEME.fontSize.xs
 };
 
 const valueLabelStyle: React.CSSProperties = {
-    color: '#eee',
+    color: THEME.colors.value,
     fontFamily: THEME.fontFamily,
     fontVariantNumeric: 'tabular-nums'
 };
@@ -259,24 +260,24 @@ const valueLabelStyle: React.CSSProperties = {
 const moreStyle: React.CSSProperties = {
     gridColumn: '1 / -1',
     textAlign: 'center',
-    color: '#666',
-    fontSize: '10px',
+    color: THEME.colors.mutedValue,
+    fontSize: THEME.fontSize.xs,
     padding: '8px 0'
 };
 
 const triangleGroupStyle: React.CSSProperties = {
     display: 'flex',
     alignItems: 'center',
-    gap: '6px',
-    padding: '4px 6px',
-    borderRadius: '3px',
-    fontSize: '10px'
+    gap: THEME.spacing.sm,
+    padding: '4px 7px',
+    borderRadius: THEME.radius.sm,
+    fontSize: THEME.fontSize.xs
 };
 
 const triangleLabelStyle: React.CSSProperties = {
-    color: '#fdb48d',
-    fontWeight: 'bold',
-    fontSize: '9px',
+    color: THEME.colors.primary,
+    fontWeight: 600,
+    fontSize: THEME.fontSize.xs,
     minWidth: '24px'
 };
 
@@ -289,41 +290,44 @@ const attrBlockStyle: React.CSSProperties = {
     display: 'flex',
     flexDirection: 'column',
     gap: '2px',
-    background: 'rgba(0,0,0,0.2)',
-    padding: '3px 6px',
-    borderRadius: '3px'
+    background: 'rgba(255, 255, 255, 0.03)',
+    padding: '4px 7px',
+    borderRadius: THEME.radius.sm
 };
 
 const attrBlockLabelStyle: React.CSSProperties = {
-    fontSize: '8px',
-    color: '#888',
+    fontSize: THEME.fontSize.xs,
+    color: THEME.colors.mutedValue,
+    letterSpacing: THEME.letterSpacing.wide,
     textTransform: 'uppercase'
 };
 
 const wordHeaderStyle: React.CSSProperties = {
     display: 'flex',
-    padding: '4px 8px',
-    fontSize: '9px',
-    color: '#888',
-    fontWeight: 'bold',
-    borderBottom: '1px solid rgba(255,255,255,0.1)'
+    padding: '5px 8px',
+    fontSize: THEME.fontSize.xs,
+    color: THEME.colors.label,
+    fontWeight: 600,
+    letterSpacing: THEME.letterSpacing.wide,
+    borderBottom: `1px solid ${THEME.colors.border}`
 };
 
 const wordRowStyle: React.CSSProperties = {
     display: 'flex',
-    padding: '3px 8px',
-    fontSize: '10px',
-    borderRadius: '2px'
+    padding: '4px 8px',
+    fontSize: THEME.fontSize.xs,
+    borderRadius: '3px',
+    fontVariantNumeric: 'tabular-nums'
 };
 
 const wordOffsetStyle: React.CSSProperties = {
-    width: '50px',
-    color: '#666'
+    width: '52px',
+    color: THEME.colors.mutedValue
 };
 
 const wordValueStyle: React.CSSProperties = {
     flex: 1,
-    color: '#eee'
+    color: THEME.colors.value
 };
 
 export default BufferDataContent;

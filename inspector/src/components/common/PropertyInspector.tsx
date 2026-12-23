@@ -2,7 +2,7 @@ import React, {memo, useMemo, useState} from 'react';
 import StatItem from "./StatItem";
 import StatBoolItem from "./StatBoolItem";
 import {formatNumber} from "../../utils/format";
-import {COMMON_STYLES} from "./Theme";
+import {COMMON_STYLES, THEME} from "./Theme";
 import ToggleButton from "./ToggleButton";
 import {useInspectorStore} from "../../store";
 
@@ -59,7 +59,8 @@ const PropertyInspector = memo(({target, depth = 0}: { target: unknown, depth?: 
     if (!inspectableTarget) return null;
 
     if (filteredKeys.length === 0) {
-        return <div style={{fontSize: '10px', color: '#666', paddingLeft: '8px'}}>No inspectable properties.</div>;
+        return <div style={{fontSize: THEME.fontSize.small, color: THEME.colors.mutedValue, padding: '4px 8px'}}>No
+            inspectable properties.</div>;
     }
 
     return (
@@ -144,22 +145,22 @@ const CollapsibleObject = ({label, value, depth, typeLabel}: {
 const headerStyle: React.CSSProperties = {
     display: 'flex',
     alignItems: 'center',
-    gap: '6px',
+    gap: THEME.spacing.sm,
     cursor: 'pointer',
-    fontSize: '11px',
-    padding: '2px 0',
+    fontSize: THEME.fontSize.content,
+    padding: '4px 0',
     userSelect: 'none'
 };
 
 const typeHintStyle: React.CSSProperties = {
-    color: '#555',
-    fontSize: '10px',
+    color: THEME.colors.mutedValue,
+    fontSize: THEME.fontSize.xs,
     fontStyle: 'italic'
 };
 
 const contentWrapperStyle: React.CSSProperties = {
-    borderLeft: '1px solid rgba(255,255,255,0.1)',
-    marginLeft: '5px',
+    borderLeft: `1px solid ${THEME.colors.border}`,
+    marginLeft: '6px',
     marginTop: '2px'
 };
 

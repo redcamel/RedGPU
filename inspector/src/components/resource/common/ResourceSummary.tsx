@@ -36,15 +36,14 @@ export const ResourceSummary = ({label, stats, isExpanded, onToggle}: {
 );
 
 const summaryHeaderStyle: React.CSSProperties = {
-    padding: '8px 10px',
-    marginBottom: '6px',
+    padding: '9px 11px',
     cursor: 'pointer',
     fontSize: THEME.fontSize.content,
     fontFamily: THEME.fontFamily,
     display: 'flex',
     alignItems: 'center',
     border: `1px solid ${THEME.colors.border}`,
-    borderRadius: '6px',
+    borderRadius: '7px',
     userSelect: 'none',
     transition: 'background-color 0.15s ease, border-color 0.15s ease'
 };

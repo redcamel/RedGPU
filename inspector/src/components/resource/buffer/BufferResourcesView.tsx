@@ -8,7 +8,24 @@ import {ResourceSummary} from '../common/ResourceSummary';
 import {THEME} from "../../common/Theme";
 import {getVramWarningLevel, sortByMemoryDesc} from '../../../utils/inspectorWave2Utils';
 import {BufferResourceItem} from '../../../types/resourceTypes';
-import {resourceSortBtnStyle, resourceVramWarnBadgeStyle} from '../common/resourceListStyles';
+import {
+    resourceCardRightMetaStyle,
+    resourceCardStyle,
+    resourceCardTitleGroupStyle,
+    resourceCardTitleStyle,
+    resourceCardTopRowStyle,
+    resourceEmptyStyle,
+    resourceGroupStackStyle,
+    resourceListContainerStyle,
+    resourceMemoryStyle,
+    resourceMetaFooterStyle,
+    resourceMetaKeyStyle,
+    resourceMetaRowStyle,
+    resourceMetaValueStyle,
+    resourceSortBtnStyle,
+    resourceUsePillStyle
+} from '../common/resourceListStyles';
+import {VramLegend, VramStatusDot} from '../common/VramLegend';
 
 /**
  * [KO] 버퍼 리소스 목록을 표시하는 컴포넌트입니다.
@@ -78,11 +95,14 @@ const BufferResourcesView = ({onPreview}: { onPreview: (item: BufferResourceItem
                          </div>
             </div>
         }>
-            {renderBufferSection('uniformBuffer', 'Uniform Buffers', resourceStats.uniformBuffer)}
-            {renderBufferSection('vertexBuffer', 'Vertex Buffers', resourceStats.vertexBuffer)}
-            {renderBufferSection('indexBuffer', 'Index Buffers', resourceStats.indexBuffer)}
-            {renderBufferSection('storageBuffer', 'Storage Buffers', resourceStats.storageBuffer)}
-            {renderBufferSection('gpuBuffer', 'Raw GPU Buffers', resourceStats.gpuBuffer)}
+            <VramLegend/>
+            <div style={resourceGroupStackStyle}>
+                {renderBufferSection('uniformBuffer', 'Uniform Buffers', resourceStats.uniformBuffer)}
+                {renderBufferSection('vertexBuffer', 'Vertex Buffers', resourceStats.vertexBuffer)}
+                {renderBufferSection('indexBuffer', 'Index Buffers', resourceStats.indexBuffer)}
+                {renderBufferSection('storageBuffer', 'Storage Buffers', resourceStats.storageBuffer)}
+                {renderBufferSection('gpuBuffer', 'Raw GPU Buffers', resourceStats.gpuBuffer)}
+            </div>
         </Section>
     );
 };
@@ -125,176 +145,64 @@ const BufferDetailList = ({type, redGPUContext, onPreview, sortByVram}: {
         }
     }
 
-    if (items.length === 0) return <div style={noItemStyle}>No buffers found.</div>;
+    if (items.length === 0) return <div style={resourceEmptyStyle}>No buffers found.</div>;
     const displayItems = sortByVram
         ? sortByMemoryDesc(items, (entry) => (entry.isRaw ? (entry.size || 0) : (entry.buffer?.size || 0)))
         : items;
 
     return (
-        <div style={detailListStyle}>
+        <div style={resourceListContainerStyle}>
             {displayItems.map((item, idx) => {
                 const memBytes = item.isRaw ? (item.size || 0) : (item.buffer?.size || 0);
                 const warnLevel = getVramWarningLevel(memBytes);
-                if (item.isRaw) {
-                    return (
-                        <div
-                            key={item.uuid || idx}
-                            style={detailItemStyle}
-                            onClick={() => onPreview(item, type)}
-                        >
-                            <div style={detailHeaderStyle}>
-                                <div style={detailLeftContainerStyle}>
-                                    <span style={detailNameStyle}>{item.label}</span>
-                                    <div style={detailInfoStyle}>
-                                        <span>UUID: {item.uuid}</span>
-                                    </div>
-                                    {item.usage !== undefined && (
-                                        <div style={{...detailInfoStyle, marginTop: '2px', opacity: 0.7}}>
-                                            <span>Usage: <b style={{color: '#eee'}}>{formatBufferUsage(item.usage)}</b></span>
-                                        </div>
-                                    )}
-                                </div>
-                                <div style={detailRightContainerStyle}>
-                                    <div style={{display: 'flex', gap: '4px', alignItems: 'center'}}>
-                                        {warnLevel !== 'normal' && (
-                                            <span style={{
-                                                ...resourceVramWarnBadgeStyle,
-                                                background: warnLevel === 'critical' ? '#ef4444' : '#f59e0b'
-                                            }}>
-                                                {warnLevel === 'critical' ? 'HIGH' : 'WARN'}
-                                            </span>
-                                        )}
-                                        <span style={detailMemoryStyle}>{formatBytes(memBytes)}</span>
-                                    </div>
-                                </div>
+                const buf = item.isRaw ? undefined : item.buffer;
+                const displayTitle = item.isRaw
+                    ? (item.label || item.uuid || 'Raw GPUBuffer')
+                    : (item.label || buf?.label || buf?.name || 'Unnamed');
+                const rawUsage = item.isRaw ? item.usage : buf?.usage;
+                const usageText = rawUsage !== undefined ? formatBufferUsage(rawUsage) : '';
+
+                return (
+                    <div
+                        key={item.uuid || idx}
+                        className="rg-resource-card"
+                        style={{
+                            ...resourceCardStyle,
+                            borderLeft: !item.isRaw && type === 'uniformBuffer'
+                                ? `3px solid ${THEME.colors.primary}`
+                                : resourceCardStyle.border
+                        }}
+                        onClick={() => onPreview(item, type)}
+                    >
+                        <div style={resourceCardTopRowStyle}>
+                            <div style={resourceCardTitleGroupStyle}>
+                                <span style={resourceCardTitleStyle} title={displayTitle}>{displayTitle}</span>
+                            </div>
+                            <div style={resourceCardRightMetaStyle}>
+                                <VramStatusDot level={warnLevel}/>
+                                {!item.isRaw && (
+                                    <span style={resourceUsePillStyle}>Use {formatNumber(item.useNum, 0)}</span>
+                                )}
+                                <span style={resourceMemoryStyle}>{formatBytes(memBytes)}</span>
                             </div>
                         </div>
-                    );
-                } else {
-                    const buf = item.buffer;
-                    return (
-                        <div
-                            key={item.uuid || idx}
-                            style={{
-                                ...detailItemStyle,
-                                borderLeft: type === 'uniformBuffer' ? `2px solid ${THEME.colors.primary}` : 'none',
-                                cursor: 'pointer'
-                            }}
-                            onClick={() => onPreview(item, type)}
-                        >
-                            <div style={detailHeaderStyle}>
-                                <div style={detailLeftContainerStyle}>
-                                    <span
-                                        style={detailNameStyle}>{item.label || buf?.label || buf?.name || 'Unnamed'}</span>
-                                    <div style={detailInfoStyle}>
-                                        <span>UUID: {item.uuid}</span>
-                                    </div>
-                                    {buf?.usage !== undefined && (
-                                        <div style={{...detailInfoStyle, marginTop: '2px', opacity: 0.7}}>
-                                            <span>Usage: <b
-                                                style={{color: '#eee'}}>{formatBufferUsage(buf.usage)}</b></span>
-                                        </div>
-                                    )}
-                                </div>
-                                <div style={detailRightContainerStyle}>
-                                    <div style={{
-                                        display: 'flex',
-                                        gap: '4px',
-                                        alignItems: 'center',
-                                        marginBottom: '2px'
-                                    }}>
-                                        {warnLevel !== 'normal' && (
-                                            <span style={{
-                                                ...resourceVramWarnBadgeStyle,
-                                                background: warnLevel === 'critical' ? '#ef4444' : '#f59e0b'
-                                            }}>
-                                                {warnLevel === 'critical' ? 'HIGH' : 'WARN'}
-                                            </span>
-                                        )}
-                                        <span style={useNumStyle}>Use: {formatNumber(item.useNum, 0)}</span>
-                                        <span style={detailMemoryStyle}>{formatBytes(memBytes)}</span>
-                                    </div>
-                                </div>
+                        <div style={resourceMetaFooterStyle}>
+                            <div style={resourceMetaRowStyle}>
+                                <span style={resourceMetaKeyStyle}>UUID</span>
+                                <span style={resourceMetaValueStyle} title={item.uuid}>{item.uuid}</span>
                             </div>
+                            {usageText && (
+                                <div style={resourceMetaRowStyle}>
+                                    <span style={resourceMetaKeyStyle}>Usage</span>
+                                    <span style={resourceMetaValueStyle} title={usageText}>{usageText}</span>
+                                </div>
+                            )}
                         </div>
-                    );
-                }
+                    </div>
+                );
             })}
         </div>
     );
-};
-
-// Styles (unified with G-Buffer Resources)
-const detailListStyle: React.CSSProperties = {
-    padding: '4px 0 4px 12px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '4px',
-    borderLeft: `1px solid ${THEME.colors.borderStrong}`,
-    marginLeft: '6px',
-    marginBottom: '8px'
-};
-
-const detailItemStyle: React.CSSProperties = {
-    fontSize: '11px',
-    color: '#888',
-    background: THEME.colors.surfaceElevated,
-    padding: '8px 12px',
-    borderRadius: '5px',
-    lineHeight: '1.4',
-    border: `1px solid ${THEME.colors.border}`,
-};
-
-const detailHeaderStyle: React.CSSProperties = {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: '8px'
-};
-
-const detailLeftContainerStyle: React.CSSProperties = {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '2px',
-    flex: 1,
-    minWidth: 0
-};
-
-const detailNameStyle: React.CSSProperties = {
-    color: '#ddd',
-    whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    fontWeight: '600',
-    fontSize: '12px',
-    marginBottom: '2px'
-};
-
-const detailInfoStyle: React.CSSProperties = {
-    display: 'flex', gap: '12px', opacity: 0.6, fontSize: '9px'
-};
-
-const detailRightContainerStyle: React.CSSProperties = {
-    display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px', minWidth: '90px', flexShrink: 0
-};
-
-const detailMemoryStyle: React.CSSProperties = {
-    color: THEME.colors.primary, fontWeight: 'bold', whiteSpace: 'nowrap', fontSize: '12px'
-};
-
-const useNumStyle: React.CSSProperties = {
-    fontSize: '10px',
-    opacity: 0.8,
-    color: THEME.colors.primary,
-    background: 'rgba(255,255,255,0.1)',
-    padding: '2px 6px',
-    borderRadius: '3px',
-    whiteSpace: 'nowrap',
-    fontWeight: 'bold'
-};
-
-const noItemStyle: React.CSSProperties = {
-    padding: '8px 16px', fontSize: '10px', color: '#666', fontStyle: 'italic'
 };
 
 export default BufferResourcesView;

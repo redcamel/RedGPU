@@ -5,10 +5,30 @@ import formatBytes from '@redgpu/src/utils/formatBytes';
 import {formatNumber, formatTextureUsage} from '../../../utils/format';
 import type RedGPUContext from '@redgpu/src/context/RedGPUContext';
 import {ResourceSummary} from '../common/ResourceSummary';
-import {THEME} from '../../common/Theme';
 import {getVramWarningLevel, sortByMemoryDesc} from '../../../utils/inspectorWave2Utils';
 import {TextureResourceItem} from '../../../types/resourceTypes';
-import {resourceSortBtnStyle, resourceVramWarnBadgeStyle} from '../common/resourceListStyles';
+import {
+    resourceCardRightMetaStyle,
+    resourceCardStyle,
+    resourceCardSubtitleStyle,
+    resourceCardTitleGroupStyle,
+    resourceCardTitleStyle,
+    resourceCardTopRowStyle,
+    resourceEmptyStyle,
+    resourceGroupStackStyle,
+    resourceListContainerStyle,
+    resourceMemoryStyle,
+    resourceMetaFooterStyle,
+    resourceMetaKeyStyle,
+    resourceMetaRowStyle,
+    resourceMetaValueStyle,
+    resourceSortBtnStyle,
+    resourceSpecAccentChipStyle,
+    resourceSpecChipStyle,
+    resourceSpecRowStyle,
+    resourceUsePillStyle
+} from '../common/resourceListStyles';
+import {VramLegend, VramStatusDot} from '../common/VramLegend';
 
 /**
  * [KO] 텍스처 리소스 목록을 표시하는 컴포넌트입니다.
@@ -73,9 +93,12 @@ const TextureResourcesView = ({onPreview}: { onPreview: (item: TextureResourceIt
                          </div>
             </div>
         }>
-            {renderTextureSection('bitmapTexture', 'Bitmap Textures', resourceStats.bitmapTexture)}
-            {renderTextureSection('cubeTexture', 'Cube Textures', resourceStats.cubeTexture)}
-            {renderTextureSection('hdrTexture', 'HDR Textures', resourceStats.hdrTexture)}
+            <VramLegend/>
+            <div style={resourceGroupStackStyle}>
+                {renderTextureSection('bitmapTexture', 'Bitmap Textures', resourceStats.bitmapTexture)}
+                {renderTextureSection('cubeTexture', 'Cube Textures', resourceStats.cubeTexture)}
+                {renderTextureSection('hdrTexture', 'HDR Textures', resourceStats.hdrTexture)}
+            </div>
         </Section>
     );
 };
@@ -101,13 +124,13 @@ const TextureDetailList = ({type, redGPUContext, onPreview, sortByVram}: {
             break;
     }
 
-    if (items.length === 0) return <div style={noItemStyle}>No textures found.</div>;
+    if (items.length === 0) return <div style={resourceEmptyStyle}>No textures found.</div>;
     const displayItems = sortByVram
         ? sortByMemoryDesc(items, (entry) => entry.texture?.videoMemorySize || 0)
         : items;
 
     return (
-        <div style={detailListStyle}>
+        <div style={resourceListContainerStyle}>
             {displayItems.map((item, idx) => {
                 const tex = item.texture;
                 const memBytes = tex?.videoMemorySize || 0;
@@ -116,173 +139,67 @@ const TextureDetailList = ({type, redGPUContext, onPreview, sortByVram}: {
                 const isBlob = (item.src && item.src.startsWith('blob:')) || (item.srcList && item.srcList[0]?.startsWith('blob:'));
                 const fileName = isBlob ? 'BLOB' : (item.src ? item.src.split('/').pop() : (item.srcList?.[0]?.split('/').pop() || null));
                 const originalPath = item.src || (item.srcList?.[0] ? item.srcList[0] + '...' : item.cacheKey);
+                const displayTitle = fileName || originalPath || 'Unnamed Texture';
+                const usageText = gpuTex?.usage !== undefined ? formatTextureUsage(gpuTex.usage) : '';
 
                 return (
                     <div
                         key={item.uuid || idx}
-                        style={textureItemStyle}
+                        className="rg-resource-card"
+                        style={resourceCardStyle}
                         onClick={() => onPreview(item, type)}
                     >
-                        <div style={detailHeaderStyle}>
-                            <div style={detailLeftContainerStyle}>
-                                {fileName && <span style={detailNameStyle}>{fileName}</span>}
-                                <span style={pathStyle} title={originalPath}>{originalPath}</span>
-                                <div style={detailInfoStyle}>
-                                    <span>UUID: {item.uuid}</span>
-                                </div>
-                                {gpuTex && (
-                                    <>
-                                        <div style={{...detailInfoStyle, gap: '8px', marginTop: '2px', opacity: 0.9}}>
-                                            <span>Dim: <b style={{color: '#eee'}}>{gpuTex.dimension}</b></span>
-                                            <span>Layers: <b
-                                                style={{color: '#eee'}}>{formatNumber(gpuTex.depthOrArrayLayers, 0)}</b></span>
-                                            <span>Samples: <b style={{color: '#eee'}}>{gpuTex.sampleCount}</b></span>
-                                        </div>
-                                        {gpuTex.usage !== undefined && (
-                                            <div style={{...detailInfoStyle, marginTop: '2px', opacity: 0.7}}>
-                                                <span>Usage: <b
-                                                    style={{color: '#eee'}}>{formatTextureUsage(gpuTex.usage)}</b></span>
-                                            </div>
-                                        )}
-                                    </>
+                        <div style={resourceCardTopRowStyle}>
+                            <div style={resourceCardTitleGroupStyle}>
+                                <span style={resourceCardTitleStyle} title={displayTitle}>{displayTitle}</span>
+                                {originalPath && originalPath !== displayTitle && (
+                                    <span style={resourceCardSubtitleStyle} title={originalPath}>{originalPath}</span>
                                 )}
                             </div>
-                            <div style={detailRightContainerStyle}>
-                                <div style={{display: 'flex', gap: '4px', alignItems: 'center', marginBottom: '2px'}}>
-                                    {warnLevel !== 'normal' && (
-                                        <span style={{
-                                            ...resourceVramWarnBadgeStyle,
-                                            background: warnLevel === 'critical' ? '#ef4444' : '#f59e0b'
-                                        }}>
-                                            {warnLevel === 'critical' ? 'HIGH' : 'WARN'}
-                                        </span>
-                                    )}
-                                    <span style={useNumStyle}>Use: {formatNumber(item.useNum, 0)}</span>
-                                    <span style={detailMemoryStyle}>{formatBytes(memBytes)}</span>
-                                </div>
-                                {gpuTex && (
-                                    <div style={{
-                                        ...detailInfoStyle,
-                                        flexDirection: 'column',
-                                        alignItems: 'flex-end',
-                                        gap: '0',
-                                        opacity: 0.9
-                                    }}>
-                                        <b style={{color: '#fdb48d'}}>{gpuTex.format}</b>
-                                        <span style={{
-                                            color: '#eee',
-                                            fontWeight: 'bold'
-                                        }}>{formatNumber(gpuTex.width, 0)}x{formatNumber(gpuTex.height, 0)}</span>
-                                        <span
-                                            style={{fontWeight: 'bold'}}>Mip: {formatNumber(gpuTex.mipLevelCount, 0)}</span>
-                                    </div>
-                                )}
+                            <div style={resourceCardRightMetaStyle}>
+                                <VramStatusDot level={warnLevel}/>
+                                <span style={resourceUsePillStyle}>Use {formatNumber(item.useNum, 0)}</span>
+                                <span style={resourceMemoryStyle}>{formatBytes(memBytes)}</span>
                             </div>
+                        </div>
+
+                        {gpuTex && (
+                            <div style={resourceSpecRowStyle}>
+                                <span style={resourceSpecAccentChipStyle}>{gpuTex.format}</span>
+                                <span style={resourceSpecChipStyle}>
+                                    {formatNumber(gpuTex.width, 0)}×{formatNumber(gpuTex.height, 0)}
+                                </span>
+                                <span style={resourceSpecChipStyle}>{gpuTex.dimension}</span>
+                                <span
+                                    style={resourceSpecChipStyle}>Mipmap {formatNumber(gpuTex.mipLevelCount, 0)}</span>
+                                {gpuTex.depthOrArrayLayers > 1 && (
+                                    <span
+                                        style={resourceSpecChipStyle}>Layers {formatNumber(gpuTex.depthOrArrayLayers, 0)}</span>
+                                )}
+                                <span
+                                    style={gpuTex.sampleCount > 1 ? resourceSpecAccentChipStyle : resourceSpecChipStyle}>
+                                    {gpuTex.sampleCount > 1 ? `Sample ${gpuTex.sampleCount} (MSAA)` : `Sample ${gpuTex.sampleCount}`}
+                                </span>
+                            </div>
+                        )}
+
+                        <div style={resourceMetaFooterStyle}>
+                            <div style={resourceMetaRowStyle}>
+                                <span style={resourceMetaKeyStyle}>UUID</span>
+                                <span style={resourceMetaValueStyle} title={item.uuid}>{item.uuid}</span>
+                            </div>
+                            {usageText && (
+                                <div style={resourceMetaRowStyle}>
+                                    <span style={resourceMetaKeyStyle}>Usage</span>
+                                    <span style={resourceMetaValueStyle} title={usageText}>{usageText}</span>
+                                </div>
+                            )}
                         </div>
                     </div>
                 );
             })}
         </div>
     );
-};
-
-// Styles (unified with G-Buffer Resources)
-const detailListStyle: React.CSSProperties = {
-    padding: '4px 0 4px 12px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '4px',
-    borderLeft: `1px solid ${THEME.colors.borderStrong}`,
-    marginLeft: '6px',
-    marginBottom: '8px'
-};
-
-const textureItemStyle: React.CSSProperties = {
-    fontSize: '11px',
-    color: '#888',
-    background: THEME.colors.surfaceElevated,
-    padding: '8px 12px',
-    borderRadius: '5px',
-    lineHeight: '1.4',
-    border: `1px solid ${THEME.colors.border}`,
-    cursor: 'pointer',
-    transition: 'background 0.2s'
-};
-
-const detailHeaderStyle: React.CSSProperties = {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: '8px'
-};
-
-const detailLeftContainerStyle: React.CSSProperties = {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '2px',
-    flex: 1,
-    minWidth: 0
-};
-
-const detailNameStyle: React.CSSProperties = {
-    color: '#ddd',
-    whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    fontWeight: '600',
-    fontSize: '12px',
-    marginBottom: '2px'
-};
-
-const pathStyle: React.CSSProperties = {
-    fontSize: '9px',
-    color: '#888',
-    display: 'block',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-    marginBottom: '4px'
-};
-
-const detailInfoStyle: React.CSSProperties = {
-    display: 'flex',
-    gap: '12px',
-    opacity: 0.6,
-    fontSize: '9px'
-};
-
-const detailRightContainerStyle: React.CSSProperties = {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'flex-end',
-    gap: '4px',
-    minWidth: '90px',
-    flexShrink: 0
-};
-
-const useNumStyle: React.CSSProperties = {
-    fontSize: '10px',
-    opacity: 0.8,
-    color: '#fdb48d',
-    background: 'rgba(255,255,255,0.1)',
-    padding: '2px 6px',
-    borderRadius: '3px',
-    whiteSpace: 'nowrap',
-    fontWeight: 'bold'
-};
-
-const detailMemoryStyle: React.CSSProperties = {
-    color: '#fdb48d',
-    fontWeight: 'bold',
-    whiteSpace: 'nowrap',
-    fontSize: '12px'
-};
-
-const noItemStyle: React.CSSProperties = {
-    padding: '8px 16px',
-    fontSize: '10px',
-    color: '#666',
-    fontStyle: 'italic'
 };
 
 export default TextureResourcesView;

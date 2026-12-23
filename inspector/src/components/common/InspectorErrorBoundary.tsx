@@ -64,37 +64,40 @@ const fallbackContainerStyle: React.CSSProperties = {
     top: 0,
     width: '340px',
     maxWidth: '100vw',
-    padding: '14px',
-    backgroundColor: 'rgba(15, 15, 15, 0.95)',
-    color: '#eee',
+    padding: THEME.spacing.xl,
+    backgroundColor: THEME.colors.surface,
+    color: THEME.colors.value,
     fontFamily: THEME.fontFamily,
     zIndex: 100000,
-    borderBottomRightRadius: '8px',
-    border: '1px solid rgba(239, 68, 68, 0.5)'
+    borderBottomRightRadius: THEME.radius.lg,
+    border: `1px solid ${THEME.colors.dangerBorder}`,
+    boxShadow: '0 12px 32px rgba(0, 0, 0, 0.55)'
 };
 
 const fallbackTitleStyle: React.CSSProperties = {
-    color: '#ef4444',
-    fontWeight: 'bold',
-    fontSize: '12px',
-    marginBottom: '6px'
+    color: THEME.colors.danger,
+    fontWeight: 700,
+    fontSize: THEME.fontSize.title,
+    marginBottom: THEME.spacing.sm
 };
 
 const fallbackMsgStyle: React.CSSProperties = {
-    color: '#bbb',
-    fontSize: '11px',
-    marginBottom: '10px',
+    color: THEME.colors.label,
+    fontSize: THEME.fontSize.small,
+    lineHeight: 1.45,
+    marginBottom: THEME.spacing.lg,
     wordBreak: 'break-word'
 };
 
 const retryBtnStyle: React.CSSProperties = {
-    backgroundColor: '#333',
-    color: '#fff',
-    border: '1px solid rgba(255,255,255,0.2)',
-    padding: '4px 10px',
-    borderRadius: '4px',
+    backgroundColor: THEME.colors.surfaceElevated,
+    color: THEME.colors.value,
+    border: `1px solid ${THEME.colors.borderStrong}`,
+    padding: '6px 12px',
+    borderRadius: THEME.radius.sm,
     cursor: 'pointer',
-    fontSize: '11px',
+    fontSize: THEME.fontSize.small,
+    fontWeight: 600,
     fontFamily: THEME.fontFamily
 };
 

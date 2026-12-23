@@ -132,14 +132,14 @@ const hexToRgba = (hex: string, alpha: number) => {
 const headerStyle: React.CSSProperties = {
     display: 'flex',
     justifyContent: 'space-between',
-    fontSize: '10px',
-    marginBottom: '4px',
+    fontSize: THEME.fontSize.xs,
+    marginBottom: THEME.spacing.xs,
     fontFamily: THEME.fontFamily,
     fontVariantNumeric: 'tabular-nums'
 };
 
 const labelStyle: React.CSSProperties = {
-    color: '#888'
+    color: THEME.colors.label
 };
 
 const valueStyle: React.CSSProperties = {

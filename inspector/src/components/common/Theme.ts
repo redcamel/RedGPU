@@ -13,8 +13,27 @@ export const THEME = {
     fontSize: {
         title: '12.5px',
         content: '12px',
-        small: '12px',
-        xs: '11px'
+        small: '11px',
+        xs: '10px'
+    },
+    spacing: {
+        xs: '4px',
+        sm: '6px',
+        md: '8px',
+        lg: '12px',
+        xl: '16px'
+    },
+    radius: {
+        sm: '5px',
+        md: '7px',
+        lg: '8px',
+        xl: '10px',
+        pill: '999px'
+    },
+    letterSpacing: {
+        tight: '-0.01em',
+        normal: '0',
+        wide: '0.03em'
     },
     colors: {
         primary: '#fdb48d',

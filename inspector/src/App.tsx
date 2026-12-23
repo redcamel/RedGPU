@@ -29,6 +29,7 @@ const SCOPED_INSPECTOR_CSS = `
 .redgpu-inspector-root .rg-folder-header:hover { background: rgba(255, 255, 255, 0.08) !important; }
 .redgpu-inspector-root .rg-tab-item:hover { color: #e6edf3 !important; background: rgba(255, 255, 255, 0.04); }
 .redgpu-inspector-root .rg-btn:hover:not(:disabled) { filter: brightness(1.15); }
+.redgpu-inspector-root .rg-resource-card:hover { background: rgba(255, 255, 255, 0.055) !important; border-color: rgba(253, 180, 141, 0.35) !important; }
 .redgpu-inspector-root .rg-resize-handle:hover .rg-resize-grip { background: rgba(253, 180, 141, 0.75) !important; height: 48px !important; }
 `;
 

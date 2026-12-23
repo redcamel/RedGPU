@@ -114,13 +114,26 @@ const TexturePreviewModal = ({item, onClose}: { item: TextureResourceItem, onClo
 
             {showMipTabs && gpuTex && (
                 <div style={mipTabContainerStyle}>
-                    <span style={{fontSize: '9px', color: '#666', fontWeight: 'bold', marginRight: '8px'}}>
-                        MIP LEVEL:
+                    <span style={{
+                        fontSize: THEME.fontSize.xs,
+                        color: THEME.colors.mutedValue,
+                        fontWeight: 600,
+                        letterSpacing: THEME.letterSpacing.wide,
+                        marginRight: THEME.spacing.md
+                    }}>
+                        MIP LEVEL
                     </span>
-                    <div style={{display: 'flex', gap: '4px', overflowX: 'auto', flex: 1, paddingBottom: '4px'}}>
+                    <div style={{
+                        display: 'flex',
+                        gap: THEME.spacing.sm,
+                        overflowX: 'auto',
+                        flex: 1,
+                        paddingBottom: '2px'
+                    }}>
                         {Array.from({length: gpuTex.mipLevelCount}).map((_, i) => {
                             const mipW = Math.max(1, gpuTex.width >> i);
                             const mipH = Math.max(1, gpuTex.height >> i);
+                            const isSelected = activeMipLevel === i;
                             return (
                                 <button
                                     key={i}
@@ -128,13 +141,14 @@ const TexturePreviewModal = ({item, onClose}: { item: TextureResourceItem, onClo
                                     onClick={() => setActiveMipLevel(i)}
                                     style={{
                                         ...mipTabButtonStyle,
-                                        background: activeMipLevel === i ? THEME.colors.primary : 'rgba(255,255,255,0.05)',
-                                        color: activeMipLevel === i ? '#000' : '#888'
+                                        background: isSelected ? THEME.colors.primary : THEME.colors.surfaceElevated,
+                                        borderColor: isSelected ? THEME.colors.primary : THEME.colors.border,
+                                        color: isSelected ? '#0f131a' : THEME.colors.label
                                     }}
                                 >
-                                    <span style={{fontSize: '9px'}}>Level {i}</span>
-                                    <span style={{fontSize: '8px', opacity: 0.8}}>
-                                        {formatNumber(mipW, 0)}x{formatNumber(mipH, 0)}
+                                    <span style={{fontSize: THEME.fontSize.xs, fontWeight: 600}}>L{i}</span>
+                                    <span style={{fontSize: THEME.fontSize.xs, opacity: isSelected ? 0.85 : 0.75}}>
+                                        {formatNumber(mipW, 0)}×{formatNumber(mipH, 0)}
                                     </span>
                                 </button>
                             );
@@ -171,7 +185,7 @@ const TexturePreviewModal = ({item, onClose}: { item: TextureResourceItem, onClo
                                 <div style={{textAlign: 'center'}}>
                                     <div style={{fontSize: '40px', marginBottom: '10px'}}>🖼️</div>
                                     No direct image preview available.<br/>
-                                    <span style={{opacity: 0.5, fontSize: '10px'}}>
+                                    <span style={{color: THEME.colors.mutedValue, fontSize: THEME.fontSize.small}}>
                                         (Generated or Direct Texture)
                                     </span>
                                 </div>
@@ -188,27 +202,29 @@ const TexturePreviewModal = ({item, onClose}: { item: TextureResourceItem, onClo
             <div style={footerStyle}>
                 <div style={infoRowStyle}>
                     <span>Format: <b style={{color: THEME.colors.primary}}>{gpuTex?.format}</b></span>
-                    <span>Size: <b style={{color: '#eee'}}>
-                        {formatNumber(gpuTex?.width, 0)}x{formatNumber(gpuTex?.height, 0)}
+                    <span>Size: <b style={{color: THEME.colors.value}}>
+                        {formatNumber(gpuTex?.width, 0)}×{formatNumber(gpuTex?.height, 0)}
                     </b></span>
                 </div>
                 <div style={infoRowStyle}>
-                    <div style={{display: 'flex', gap: '12px'}}>
-                        <span>Dim: <b style={{color: '#eee'}}>{gpuTex?.dimension}</b></span>
+                    <div style={{display: 'flex', gap: THEME.spacing.lg}}>
+                        <span>Dim: <b style={{color: THEME.colors.value}}>{gpuTex?.dimension}</b></span>
                         <span>Layers: <b
-                            style={{color: '#eee'}}>{formatNumber(gpuTex?.depthOrArrayLayers, 0)}</b></span>
-                        <span>Mipmaps: <b style={{color: '#eee'}}>{formatNumber(gpuTex?.mipLevelCount, 0)}</b></span>
-                        <span>Samples: <b style={{color: '#eee'}}>{formatNumber(gpuTex?.sampleCount, 0)}</b></span>
+                            style={{color: THEME.colors.value}}>{formatNumber(gpuTex?.depthOrArrayLayers, 0)}</b></span>
+                        <span>Mipmaps: <b
+                            style={{color: THEME.colors.value}}>{formatNumber(gpuTex?.mipLevelCount, 0)}</b></span>
+                        <span>Samples: <b style={{color: THEME.colors.value}}>{formatNumber(gpuTex?.sampleCount, 0)}</b></span>
                     </div>
                 </div>
                 {gpuTex?.usage !== undefined && (
-                    <div style={{...infoRowStyle, fontSize: '10px', opacity: 0.8}}>
-                        <span>Usage: <b style={{color: '#eee'}}>{formatTextureUsage(gpuTex.usage)}</b></span>
+                    <div style={{...infoRowStyle, fontSize: THEME.fontSize.xs}}>
+                        <span>Usage: <b
+                            style={{color: THEME.colors.value}}>{formatTextureUsage(gpuTex.usage)}</b></span>
                     </div>
                 )}
                 <div style={infoRowStyle}>
                     <span>Memory: <b style={{color: THEME.colors.primary}}>{formatBytes(tex?.videoMemorySize || 0)}</b></span>
-                    <span>UUID: <small style={{opacity: 0.5}}>{item.uuid}</small></span>
+                    <span>UUID: <small style={{color: THEME.colors.mutedValue}}>{item.uuid}</small></span>
                 </div>
             </div>
         </ModalFrame>
@@ -217,17 +233,17 @@ const TexturePreviewModal = ({item, onClose}: { item: TextureResourceItem, onClo
 
 const headerStyle: React.CSSProperties = {
     padding: '12px 16px',
-    borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
+    borderBottom: `1px solid ${THEME.colors.border}`,
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
-    gap: '12px'
+    backgroundColor: THEME.colors.surface,
+    gap: THEME.spacing.lg
 };
 
 const titleStyle: React.CSSProperties = {
-    fontSize: '13px',
-    fontWeight: 'bold',
+    fontSize: THEME.fontSize.title,
+    fontWeight: 700,
     color: THEME.colors.primary,
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -235,8 +251,8 @@ const titleStyle: React.CSSProperties = {
 };
 
 const pathStyle: React.CSSProperties = {
-    fontSize: '10px',
-    color: '#888',
+    fontSize: THEME.fontSize.xs,
+    color: THEME.colors.mutedValue,
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap'
@@ -245,7 +261,7 @@ const pathStyle: React.CSSProperties = {
 const closeButtonStyle: React.CSSProperties = {
     background: 'none',
     border: 'none',
-    color: '#888',
+    color: THEME.colors.label,
     fontSize: '20px',
     cursor: 'pointer',
     padding: '0 4px',
@@ -257,29 +273,30 @@ const mipTabContainerStyle: React.CSSProperties = {
     alignItems: 'center',
     padding: '8px 16px',
     background: 'rgba(0, 0, 0, 0.25)',
-    borderBottom: '1px solid rgba(255, 255, 255, 0.08)'
+    borderBottom: `1px solid ${THEME.colors.border}`
 };
 
 const mipTabButtonStyle: React.CSSProperties = {
-    border: 'none',
-    borderRadius: '4px',
+    border: `1px solid ${THEME.colors.border}`,
+    borderRadius: THEME.radius.sm,
     padding: '4px 8px',
     cursor: 'pointer',
     fontFamily: THEME.fontFamily,
+    fontVariantNumeric: 'tabular-nums',
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
-    minWidth: '60px'
+    minWidth: '64px'
 };
 
 const contentStyle: React.CSSProperties = {
-    padding: '16px',
+    padding: THEME.spacing.xl,
     overflow: 'auto',
     display: 'flex',
     justifyContent: 'center',
     alignItems: 'center',
     flex: 1,
-    backgroundColor: '#111',
+    backgroundColor: '#0b0e14',
     minHeight: '220px'
 };
 
@@ -297,8 +314,8 @@ const singleCanvasWrapperStyle: React.CSSProperties = {
 
 const noPreviewStyle: React.CSSProperties = {
     padding: '30px',
-    color: '#888',
-    fontSize: '12px'
+    color: THEME.colors.label,
+    fontSize: THEME.fontSize.content
 };
 
 const toastStyle: React.CSSProperties = {
@@ -307,24 +324,24 @@ const toastStyle: React.CSSProperties = {
     left: '50%',
     transform: 'translateX(-50%)',
     backgroundColor: THEME.colors.primary,
-    color: '#000',
+    color: '#0f131a',
     padding: '6px 14px',
-    borderRadius: '4px',
-    fontSize: '11px',
-    fontWeight: 'bold',
+    borderRadius: THEME.radius.sm,
+    fontSize: THEME.fontSize.small,
+    fontWeight: 700,
     animation: 'redgpuInspectorSlideUp 0.2s ease-out',
     zIndex: 200001
 };
 
 const footerStyle: React.CSSProperties = {
-    padding: '10px 16px',
-    borderTop: '1px solid rgba(255, 255, 255, 0.1)',
-    backgroundColor: 'rgba(255, 255, 255, 0.02)',
+    padding: '12px 16px',
+    borderTop: `1px solid ${THEME.colors.border}`,
+    backgroundColor: THEME.colors.surface,
     display: 'flex',
     flexDirection: 'column',
-    gap: '4px',
-    fontSize: '11px',
-    color: '#aaa'
+    gap: THEME.spacing.xs,
+    fontSize: THEME.fontSize.small,
+    color: THEME.colors.label
 };
 
 const infoRowStyle: React.CSSProperties = {

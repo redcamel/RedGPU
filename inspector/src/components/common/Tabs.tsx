@@ -138,9 +138,8 @@ const tabItemStyle: React.CSSProperties = {
 };
 
 const segmentedOuterStyle: React.CSSProperties = {
-    padding: '8px 12px',
-    background: THEME.colors.surface,
-    borderBottom: `1px solid ${THEME.colors.border}`,
+    padding: '10px 12px 6px 12px',
+    background: THEME.colors.background,
     zIndex: 10
 };
 
@@ -149,7 +148,7 @@ const segmentedTrackStyle: React.CSSProperties = {
     gap: '3px',
     padding: '3px',
     background: 'rgba(255, 255, 255, 0.04)',
-    borderRadius: '6px',
+    borderRadius: '8px',
     border: `1px solid ${THEME.colors.border}`
 };
 
@@ -159,7 +158,7 @@ const segmentedItemStyle: React.CSSProperties = {
     padding: '6px 8px',
     fontSize: '11.5px',
     fontWeight: 600,
-    borderRadius: '4px',
+    borderRadius: '6px',
     cursor: 'pointer',
     whiteSpace: 'nowrap',
     fontFamily: THEME.fontFamily,

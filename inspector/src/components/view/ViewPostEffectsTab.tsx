@@ -7,6 +7,7 @@ import formatBytes from "@redgpu/src/utils/formatBytes";
 import type View3D from "@redgpu/src/display/view/View3D";
 import PropertyInspector from "../common/PropertyInspector";
 import ToggleButton from "../common/ToggleButton";
+import {THEME} from "../common/Theme";
 import Divider from "../common/Divider";
 import ToneMappingView from "./ToneMappingView";
 
@@ -36,20 +37,11 @@ const ViewPostEffectsTab = ({view}: { view: View3D, lastUpdateTime?: number }) =
                 <StatItem label="Total Allocations" value={texturePool.allocationCount}/>
                 <StatItem label="Peak Concurrent" value={texturePool.peakActiveCount}/>
                 <Divider/>
-                <div style={{fontSize: '11px', color: '#888', marginBottom: '4px', paddingLeft: '4px'}}>Pool Breakdown</div>
+                <div style={poolHeadingStyle}>Pool Breakdown</div>
                 {texturePool.getDetails().map((detail, index) => (
-                    <div key={index} style={{
-                        padding: '4px 8px',
-                        background: 'rgba(255,255,255,0.03)',
-                        borderRadius: '4px',
-                        marginBottom: '4px',
-                        fontSize: '11px',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center'
-                    }}>
-                        <div style={{color: '#ddd', fontWeight: 'bold'}}>{detail.key}</div>
-                        <div style={{color: '#aaa'}}>
+                    <div key={index} style={poolRowStyle}>
+                        <div style={{color: THEME.colors.value, fontWeight: 600}}>{detail.key}</div>
+                        <div style={{color: THEME.colors.label, fontVariantNumeric: 'tabular-nums'}}>
                             <span>Total: {detail.total}</span>
                         </div>
                     </div>
@@ -117,36 +109,60 @@ const CollapsibleEffect = ({effect, index}: { effect: PostEffectInspectable, ind
 };
 
 // Styles
+const poolHeadingStyle: React.CSSProperties = {
+    fontSize: THEME.fontSize.xs,
+    fontWeight: 600,
+    letterSpacing: THEME.letterSpacing.wide,
+    textTransform: 'uppercase',
+    color: THEME.colors.mutedValue,
+    marginBottom: THEME.spacing.sm,
+    paddingLeft: '2px'
+};
+
+const poolRowStyle: React.CSSProperties = {
+    padding: '6px 10px',
+    background: THEME.colors.surfaceElevated,
+    border: `1px solid ${THEME.colors.border}`,
+    borderRadius: THEME.radius.sm,
+    marginBottom: THEME.spacing.sm,
+    fontSize: THEME.fontSize.small,
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center'
+};
+
 const placeholderStyle: React.CSSProperties = {
-    fontSize: '11px',
-    color: '#666',
+    fontSize: THEME.fontSize.small,
+    color: THEME.colors.mutedValue,
     fontStyle: 'italic'
 };
 
 const effectContainerStyle: React.CSSProperties = {
-    marginBottom: '8px',
-    background: 'rgba(255,255,255,0.02)',
-    borderRadius: '4px'
+    marginBottom: THEME.spacing.md,
+    background: THEME.colors.surfaceElevated,
+    border: `1px solid ${THEME.colors.border}`,
+    borderRadius: THEME.radius.md,
+    overflow: 'hidden'
 };
 
 const effectHeaderStyle: React.CSSProperties = {
     display: 'flex',
     alignItems: 'center',
-    gap: '8px',
-    padding: '6px 8px',
+    gap: THEME.spacing.md,
+    padding: '8px 10px',
     cursor: 'pointer',
     userSelect: 'none',
-    fontSize: '12px'
+    fontSize: THEME.fontSize.content
 };
 
 const effectNameStyle: React.CSSProperties = {
-    fontWeight: 'bold',
-    color: '#ddd'
+    fontWeight: 600,
+    color: THEME.colors.value
 };
 
 const effectContentStyle: React.CSSProperties = {
-    padding: '8px',
-    borderTop: '1px solid rgba(255,255,255,0.05)'
+    padding: '8px 10px',
+    borderTop: `1px solid ${THEME.colors.border}`
 };
 
 export default ViewPostEffectsTab;

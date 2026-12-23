@@ -173,8 +173,14 @@ const RedGPUContextView = () => {
                                             alignItems: 'flex-end',
                                             lineHeight: 1.25
                                         }}>
-                                            <span style={{fontSize: '10px', opacity: 0.75}}>{formatted}</span>
-                                            <span style={{fontSize: '11px', fontWeight: 600}}>{formatBytes(val)}</span>
+                                            <span style={{
+                                                fontSize: THEME.fontSize.xs,
+                                                color: THEME.colors.mutedValue
+                                            }}>{formatted}</span>
+                                            <span style={{
+                                                fontSize: THEME.fontSize.small,
+                                                fontWeight: 600
+                                            }}>{formatBytes(val)}</span>
                                         </div>
                                     ) : <span>{formatted}</span>;
                                 };
@@ -224,18 +230,19 @@ const RedGPUContextView = () => {
 const containerStyle: React.CSSProperties = {};
 
 const labelStyle: React.CSSProperties = {
-    color: '#888'
+    color: THEME.colors.label,
+    fontWeight: 600
 };
 
 const userAgentStyle: React.CSSProperties = {
-    marginTop: '8px',
-    fontSize: '11px'
+    marginTop: THEME.spacing.md,
+    fontSize: THEME.fontSize.small
 };
 
 const userAgentValueStyle: React.CSSProperties = {
-    color: '#666',
-    marginTop: '4px',
-    lineHeight: '1.4',
+    color: THEME.colors.mutedValue,
+    marginTop: THEME.spacing.xs,
+    lineHeight: 1.45,
     wordBreak: 'break-all'
 };
 
@@ -270,10 +277,11 @@ const badgeBaseStyle: React.CSSProperties = {
     height: '18px',
     minWidth: '34px',
     padding: '0 6px',
-    borderRadius: '999px',
+    borderRadius: THEME.radius.pill,
     border: '1px solid transparent',
-    fontSize: '9.5px',
+    fontSize: THEME.fontSize.xs,
     fontWeight: 600,
+    letterSpacing: THEME.letterSpacing.wide,
     textTransform: 'uppercase',
     display: 'inline-flex',
     alignItems: 'center',
@@ -284,8 +292,8 @@ const badgeBaseStyle: React.CSSProperties = {
 const placeholderStyle: React.CSSProperties = {
     padding: '20px',
     textAlign: 'center',
-    color: '#666',
-    fontSize: '12px',
+    color: THEME.colors.mutedValue,
+    fontSize: THEME.fontSize.content,
     fontStyle: 'italic'
 };
 

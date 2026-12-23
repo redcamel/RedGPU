@@ -81,9 +81,11 @@ const CommandBatchStatsView = ({statsProp}: { statsProp?: CommandBatchStats | nu
         return {aggregatedTimings: aggregated, phaseTotals: totals};
     }, [gpuProfilerEnabled, gpuPassTimings, totalGPUTimeMs]);
 
-    const toggleExpanded = (phase: string) => {
-        // [KO] 값이 없으면(기본상태) true이므로, 반전시키기 위해 undefined/null 체크 후 처리
-        setExpanded(prev => ({...prev, [phase]: prev[phase] === false}));
+    const toggleExpanded = (phase: string, defaultExpanded: boolean) => {
+        setExpanded(prev => {
+            const current = prev[phase] !== undefined ? prev[phase] : defaultExpanded;
+            return {...prev, [phase]: !current};
+        });
     };
 
     if (!commandBatchStats || (Object.keys(commandBatchStats.phases).length === 0 && commandBatchStats.deferredDestroyCount === 0)) {
@@ -97,8 +99,8 @@ const CommandBatchStatsView = ({statsProp}: { statsProp?: CommandBatchStats | nu
             </Section>
             {Object.entries(commandBatchStats.phases).map(([phase, stats]) => {
                 const totalPasses = stats['Render Passes'].count + stats['Compute Passes'].count;
-                // [KO] 기본값을 true(펼침)로 설정하기 위해 명시적으로 false인 경우만 체크
-                const isExpanded = expanded[phase] !== false;
+                const defaultExpanded = totalPasses > 0;
+                const isExpanded = expanded[phase] !== undefined ? expanded[phase] : defaultExpanded;
                 const phaseDurationMs = phaseTotals?.get(phase);
                 return (
                     <Section
@@ -113,7 +115,7 @@ const CommandBatchStatsView = ({statsProp}: { statsProp?: CommandBatchStats | nu
                             </span>
                         }
                         isExpanded={isExpanded}
-                        onToggle={() => toggleExpanded(phase)}
+                        onToggle={() => toggleExpanded(phase, defaultExpanded)}
                     >
                         <StatItem label="Command Buffers" value={stats['Command Buffers']}/>
                         <StatItem label="Render Passes" value={stats['Render Passes'].count}/>
@@ -259,9 +261,9 @@ const barFillStyle: React.CSSProperties = {
 };
 
 const noItemStyle: React.CSSProperties = {
-    padding: '8px 16px',
-    fontSize: '10px',
-    color: '#666',
+    padding: '10px 14px',
+    fontSize: THEME.fontSize.small,
+    color: THEME.colors.mutedValue,
     fontStyle: 'italic'
 };
 

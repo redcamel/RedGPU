@@ -2,6 +2,7 @@ import React, {useState} from 'react';
 import {useInspectorStore} from '../../store';
 import type View3D from "@redgpu/src/display/view/View3D";
 import {TabBar, TabItem} from "../common/Tabs";
+import {THEME} from "../common/Theme";
 import ViewStateTab from "./ViewStateTab";
 import ViewCommandsTab from "./ViewCommandsTab";
 import ViewPostEffectsTab from "./ViewPostEffectsTab";
@@ -73,18 +74,18 @@ const stickyHeaderStyle: React.CSSProperties = {
     position: 'sticky',
     top: 0,
     zIndex: 100,
-    background: '#0e1116'
+    background: THEME.colors.background
 };
 
 const contentAreaStyle: React.CSSProperties = {
-    padding: '12px'
+    padding: '6px 12px 12px 12px'
 };
 
 const placeholderStyle: React.CSSProperties = {
     padding: '20px',
     textAlign: 'center',
-    color: '#666',
-    fontSize: '12px',
+    color: THEME.colors.mutedValue,
+    fontSize: THEME.fontSize.content,
     fontStyle: 'italic'
 };
 
