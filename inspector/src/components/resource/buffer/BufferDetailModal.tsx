@@ -6,10 +6,46 @@ import {readGPUBufferToCPU} from '../../../utils/bufferReadback';
 
 type DataTab = 'dataViewF32' | 'dataViewU32' | 'data';
 
+interface InterleavedAttributeInfo {
+    attributeName: string;
+    shaderLocation: number;
+    offset: number;
+    format: string;
+}
+
+interface InterleavedStructInfo {
+    arrayStride: number;
+    attributes: InterleavedAttributeInfo[];
+}
+
+interface BufferLike {
+    gpuBuffer?: GPUBuffer;
+    data?: ArrayBuffer | ArrayBufferView;
+    label?: string;
+    name?: string;
+    size?: number;
+    usage?: number;
+    vertexCount?: number;
+    stride?: number;
+    triangleCount?: number;
+    interleavedStruct?: InterleavedStructInfo;
+}
+
+interface BufferDetailItem extends BufferLike {
+    buffer?: BufferLike;
+    isRaw?: boolean;
+    uuid?: string;
+}
+
+const getDataObjectType = (data: ArrayBuffer | ArrayBufferView | undefined): string => {
+    if (data == null) return 'Unknown';
+    return Object.prototype.toString.call(data).slice(8, -1) || 'Unknown';
+};
+
 /**
  * [KO] 버퍼 리소스의 상세 정보를 표시하는 모달 컴포넌트입니다.
  */
-const BufferDetailModal = ({item, type, onClose}: { item: any, type: string, onClose: () => void }) => {
+const BufferDetailModal = ({item, type, onClose}: { item: BufferDetailItem, type: string, onClose: () => void }) => {
     const redGPUContext = useInspectorStore(state => state.redGPUContext);
     const [liveData, setLiveData] = useState<ArrayBuffer | null>(null);
     const [isLive, setIsLive] = useState(false);
@@ -69,7 +105,7 @@ const BufferDetailModal = ({item, type, onClose}: { item: any, type: string, onC
     const stride = buf?.stride;
     const triangleCount = buf?.triangleCount;
     const interleavedStruct = buf?.interleavedStruct;
-    const dataObjectType = isRaw ? 'GPUBuffer' : (buf?.data?.constructor.name || 'Unknown');
+    const dataObjectType = isRaw ? 'GPUBuffer' : getDataObjectType(buf?.data);
 
     const dataViewF32 = liveData ? new Float32Array(liveData) : null;
     const dataViewU32 = liveData ? new Uint32Array(liveData) : null;
@@ -119,7 +155,7 @@ const BufferDetailModal = ({item, type, onClose}: { item: any, type: string, onC
                         <div style={sectionStyle}>
                             <div style={sectionTitleStyle}>Interleaved Structure</div>
                             <div style={{display: 'flex', flexDirection: 'column', gap: '4px'}}>
-                                {interleavedStruct.attributes.map((attr: any, i: number) => (
+                                {interleavedStruct.attributes.map((attr: InterleavedAttributeInfo, i: number) => (
                                     <div key={i} style={structRowStyle}>
                                         <span style={structNameStyle}>{attr.attributeName}</span>
                                         <div style={{display: 'flex', gap: '10px', fontSize: '9px', color: '#888'}}>
@@ -204,20 +240,20 @@ const TabButton = ({label, active, onClick}: { label: string, active: boolean, o
 const DataContent = ({type, tab, f32, u32, raw, stride, interleavedStruct}: {
     type: string,
     tab: DataTab,
-    f32: any,
-    u32: any,
-    raw: any,
+    f32: Float32Array | null,
+    u32: Uint32Array | null,
+    raw: ArrayBuffer | null,
     stride?: number,
-    interleavedStruct?: any
+    interleavedStruct?: InterleavedStructInfo
 }) => {
     const limit = 300;
 
     if (tab === 'dataViewF32') {
         if (!f32) return <div style={noDataStyle}>dataViewF32 not available</div>;
-        const items = Array.from(f32.subarray(0, limit)) as number[];
+        const items = Array.from(f32.subarray(0, limit));
 
         if (type === 'vertexBuffer' && stride) {
-            const attrInfo = interleavedStruct ? interleavedStruct.attributes.map((attr: any, idx: number, arr: any[]) => {
+            const attrInfo = interleavedStruct ? interleavedStruct.attributes.map((attr, idx, arr) => {
                 const nextOffset = arr[idx + 1] ? arr[idx + 1].offset : interleavedStruct.arrayStride;
                 return {
                     name: attr.attributeName.replace('vertex', ''),
@@ -249,7 +285,7 @@ const DataContent = ({type, tab, f32, u32, raw, stride, interleavedStruct}: {
                                     marginTop: '14px'
                                 }}>V{formatNumber(groupIdx, 0)}</div>
                                 <div style={{display: 'flex', gap: '12px', flex: 1, flexWrap: 'wrap'}}>
-                                    {attrInfo ? attrInfo.map((info: any) => (
+                                    {attrInfo ? attrInfo.map((info) => (
                                         <div key={info.name} style={attrBlockStyle}>
                                             <div style={attrBlockLabelStyle}>{info.name}</div>
                                             <div style={{display: 'flex', gap: '6px'}}>
@@ -386,7 +422,7 @@ const DataContent = ({type, tab, f32, u32, raw, stride, interleavedStruct}: {
     return null;
 };
 
-const PropertyItem = ({label, value, highlight}: { label: string, value: any, highlight?: boolean }) => (
+const PropertyItem = ({label, value, highlight}: { label: string, value: React.ReactNode, highlight?: boolean }) => (
     <div style={propertyItemStyle}>
         <span style={propertyLabelStyle}>{label}</span>
         <span style={{...propertyValueStyle, color: highlight ? '#fdb48d' : '#eee'}}>{value}</span>

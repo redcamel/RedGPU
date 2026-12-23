@@ -70,8 +70,8 @@ const ViewPostEffectsTab = ({view, lastUpdateTime}: { view: View3D, lastUpdateTi
             </Section>
 
             <Section title={`Custom Effects (${postEffectManager.effectList.length})`}>
-                {postEffectManager.effectList.map((effect: any, i: number) => (
-                    <CollapsibleEffect key={i} effect={effect}/>
+                {postEffectManager.effectList.map((effect, i: number) => (
+                    <CollapsibleEffect key={i} effect={effect} index={i}/>
                 ))}
                 {postEffectManager.effectList.length === 0 && (
                     <div style={placeholderStyle}>No custom effects added.</div>
@@ -81,11 +81,21 @@ const ViewPostEffectsTab = ({view, lastUpdateTime}: { view: View3D, lastUpdateTi
     );
 };
 
+interface PostEffectInspectable {
+    name?: string;
+    effectName?: string;
+    label?: string;
+}
+
+const resolveEffectLabel = (effect: PostEffectInspectable, index: number): string => {
+    return effect.name || effect.effectName || effect.label || `Effect #${index + 1}`;
+};
+
 /**
  * [KO] 개별 효과를 접고 펼칠 수 있는 컴포넌트입니다.
  * [EN] Component that can expand and collapse individual effects.
  */
-const CollapsibleEffect = ({effect}: { effect: any }) => {
+const CollapsibleEffect = ({effect, index}: { effect: PostEffectInspectable, index: number }) => {
     const [isExpanded, setIsExpanded] = useState(false);
 
     return (
@@ -95,7 +105,7 @@ const CollapsibleEffect = ({effect}: { effect: any }) => {
                 style={effectHeaderStyle}
             >
                 <ToggleButton isExpanded={isExpanded} style={{marginRight: '8px'}}/>
-                <span style={effectNameStyle}>{effect.constructor.name || 'Unknown Effect'}</span>
+                <span style={effectNameStyle}>{resolveEffectLabel(effect, index)}</span>
             </div>
             {isExpanded && (
                 <div style={effectContentStyle}>

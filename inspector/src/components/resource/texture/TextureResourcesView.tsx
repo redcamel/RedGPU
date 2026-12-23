@@ -1,15 +1,27 @@
 import React, {useState} from 'react';
-import {useInspectorStore} from '../../../store';
+import {ResourceStatusSummary, useInspectorStore} from '../../../store';
 import Section from '../../common/Section';
 import formatBytes from '@redgpu/src/utils/formatBytes';
 import {formatNumber, formatTextureUsage} from '../../../utils/format';
 import RedGPUContext from '@redgpu/src/context/RedGPUContext';
 import {ResourceSummary} from '../common/ResourceSummary';
 
+interface ManagedTextureEntry {
+    uuid?: string;
+    src?: string;
+    srcList?: string[];
+    cacheKey?: string;
+    useNum?: number;
+    texture?: {
+        gpuTexture?: GPUTexture;
+        videoMemorySize?: number;
+    };
+}
+
 /**
  * [KO] 텍스처 리소스 목록을 표시하는 컴포넌트입니다.
  */
-const TextureResourcesView = ({onPreview}: { onPreview: (item: any, type: string) => void }) => {
+const TextureResourcesView = ({onPreview}: { onPreview: (item: ManagedTextureEntry, type: string) => void }) => {
     const resourceStats = useInspectorStore(state => state.resourceStats);
     const redGPUContext = useInspectorStore(state => state.redGPUContext);
     const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -24,7 +36,7 @@ const TextureResourcesView = ({onPreview}: { onPreview: (item: any, type: string
         (resourceStats.cubeTexture?.videoMemory || 0) +
         (resourceStats.hdrTexture?.videoMemory || 0);
 
-    const renderTextureSection = (type: string, label: string, stats: any) => (
+    const renderTextureSection = (type: string, label: string, stats: ResourceStatusSummary) => (
         <React.Fragment key={type}>
             <ResourceSummary
                 label={label}
@@ -55,20 +67,20 @@ const TextureResourcesView = ({onPreview}: { onPreview: (item: any, type: string
 const TextureDetailList = ({type, redGPUContext, onPreview}: {
     type: string,
     redGPUContext: RedGPUContext,
-    onPreview: (item: any, type: string) => void
+    onPreview: (item: ManagedTextureEntry, type: string) => void
 }) => {
     const rm = redGPUContext.resourceManager;
-    let items: any[] = [];
+    let items: ManagedTextureEntry[] = [];
 
     switch (type) {
         case 'bitmapTexture':
-            items = Array.from(rm.managedBitmapTextureState.table.values());
+            items = Array.from(rm.managedBitmapTextureState.table.values()) as ManagedTextureEntry[];
             break;
         case 'cubeTexture':
-            items = Array.from(rm.managedCubeTextureState.table.values());
+            items = Array.from(rm.managedCubeTextureState.table.values()) as ManagedTextureEntry[];
             break;
         case 'hdrTexture':
-            items = Array.from(rm.managedHDRTextureState.table.values());
+            items = Array.from(rm.managedHDRTextureState.table.values()) as ManagedTextureEntry[];
             break;
     }
 
@@ -104,10 +116,10 @@ const TextureDetailList = ({type, redGPUContext, onPreview}: {
                                                 style={{color: '#eee'}}>{formatNumber(gpuTex.depthOrArrayLayers, 0)}</b></span>
                                             <span>Samples: <b style={{color: '#eee'}}>{gpuTex.sampleCount}</b></span>
                                         </div>
-                                        {(gpuTex as any).usage !== undefined && (
+                                        {gpuTex.usage !== undefined && (
                                             <div style={{...detailInfoStyle, marginTop: '2px', opacity: 0.7}}>
                                                 <span>Usage: <b
-                                                    style={{color: '#eee'}}>{formatTextureUsage((gpuTex as any).usage)}</b></span>
+                                                    style={{color: '#eee'}}>{formatTextureUsage(gpuTex.usage)}</b></span>
                                             </div>
                                         )}
                                     </>

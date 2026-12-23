@@ -1,6 +1,7 @@
 import {create} from 'zustand';
 import RedGPUContext from "@redgpu/src/context/RedGPUContext";
 import {CommandBatchStats} from "@redgpu/src/commandEncoderManager/CommandEncoderManager";
+import {appendHistory} from "./utils/historyUtils";
 
 export interface ResourceStatusSummary {
     count: number;
@@ -98,24 +99,15 @@ export const useInspectorStore = create<InspectorState>((set) => ({
 
         // [KO] StrictMode 안전성을 위해 기존 히스토리 배열을 직접 변이하지 않고 불변 복사본 생성
         if (stats.fps !== undefined) {
-            const prev = state.fpsHistory;
-            const next = prev.length >= 100 ? prev.slice(prev.length - 99) : prev.slice();
-            next.push(stats.fps);
-            nextState.fpsHistory = next;
+            nextState.fpsHistory = appendHistory(state.fpsHistory, stats.fps);
         }
 
         if (stats.totalUsedVideoMemory !== undefined) {
-            const prev = state.memoryHistory;
-            const next = prev.length >= 100 ? prev.slice(prev.length - 99) : prev.slice();
-            next.push(stats.totalUsedVideoMemory);
-            nextState.memoryHistory = next;
+            nextState.memoryHistory = appendHistory(state.memoryHistory, stats.totalUsedVideoMemory);
         }
 
         if (stats.totalNumDrawCalls !== undefined) {
-            const prev = state.drawCallHistory;
-            const next = prev.length >= 100 ? prev.slice(prev.length - 99) : prev.slice();
-            next.push(stats.totalNumDrawCalls);
-            nextState.drawCallHistory = next;
+            nextState.drawCallHistory = appendHistory(state.drawCallHistory, stats.totalNumDrawCalls);
         }
 
         return nextState;

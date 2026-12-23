@@ -4,7 +4,7 @@ import ReactDOM from 'react-dom/client';
 import {useInspectorStore} from './store';
 import App from './App';
 import {collectStats} from './utils/collectStats';
-import {FPSMeter} from './components/monitor/FPS';
+import {FPSMeter} from './utils/FPSMeter';
 
 const STATS_UPDATE_INTERVAL_MS = 150;
 const HIERARCHY_UPDATE_INTERVAL_MS = 500;

@@ -1,22 +1,50 @@
-import RedGPUContext from "@redgpu/src/context/RedGPUContext";
+import type RedGPUContext from "@redgpu/src/context/RedGPUContext";
 import {HierarchyNode, InspectorState} from "../store";
-import {CommandBatchStats} from "@redgpu/src/commandEncoderManager/CommandEncoderManager";
-import View3D from "@redgpu/src/display/view/View3D";
-import RenderViewStateData from "@redgpu/src/display/view/core/RenderViewStateData";
-import {Object3DContainer} from "@redgpu/src/display/mesh/core";
+import type {CommandBatchStats} from "@redgpu/src/commandEncoderManager/CommandEncoderManager";
+import type View3D from "@redgpu/src/display/view/View3D";
+import type RenderViewStateData from "@redgpu/src/display/view/core/RenderViewStateData";
+
+interface HierarchySourceNode {
+    uuid?: string;
+    instanceId?: string | number;
+    name?: string;
+    children?: HierarchySourceNode[];
+    lightManager?: unknown;
+    shadowManager?: unknown;
+    geometry?: unknown;
+    material?: unknown;
+    text?: unknown;
+    fontSize?: unknown;
+    spriteSheetInfo?: unknown;
+}
+
+interface ManagedGPUBufferState {
+    size: number;
+    videoMemory?: number;
+}
+
+const resolveNodeType = (node: HierarchySourceNode): string => {
+    if (node.lightManager !== undefined && node.shadowManager !== undefined) return 'Scene';
+    if (node.text !== undefined && node.fontSize !== undefined) return 'TextField';
+    if (node.spriteSheetInfo !== undefined) return 'SpriteSheet';
+    if (node.geometry !== undefined || node.material !== undefined) return 'Mesh';
+    if (Array.isArray(node.children)) return 'Group';
+    return 'Node';
+};
 
 /**
  * [KO] Object3DContainer의 계층 구조를 재귀적으로 탐색하여 HierarchyNode로 변환합니다.
  */
-const getHierarchy = (container: Object3DContainer, pathKey: string): HierarchyNode => {
-    const children = (container as any).children || [];
-    const stableId = (container as any).uuid || (container as any).instanceId || pathKey;
-    const displayName = (container as any).name || container.constructor.name;
+const getHierarchy = (container: HierarchySourceNode, pathKey: string): HierarchyNode => {
+    const children = Array.isArray(container.children) ? container.children : [];
+    const stableId = container.uuid ?? container.instanceId ?? pathKey;
+    const nodeType = resolveNodeType(container);
+    const displayName = container.name || nodeType;
     return {
         id: String(stableId),
         name: displayName,
-        type: container.constructor.name,
-        children: children.map((child: any, idx: number) => getHierarchy(child, `${pathKey}/${idx}`))
+        type: nodeType,
+        children: children.map((child, idx) => getHierarchy(child, `${pathKey}/${idx}`))
     };
 };
 
@@ -144,7 +172,7 @@ export const collectStats = (
     totalUsedVideoMemory += resourceStats.indexBuffer.videoMemory;
     totalUsedVideoMemory += resourceStats.storageBuffer.videoMemory;
 
-    const gpuBufferMap = rm.resources.get('GPUBuffer') as any;
+    const gpuBufferMap = rm.resources.get('GPUBuffer') as ManagedGPUBufferState | undefined;
     if (gpuBufferMap) {
         resourceStats.gpuBuffer.count = gpuBufferMap.size;
         resourceStats.gpuBuffer.videoMemory = gpuBufferMap.videoMemory || 0;

@@ -70,7 +70,9 @@ const ViewStateTab = ({view, lastUpdateTime}: { view: View3D, lastUpdateTime: nu
                 <ToneMappingView view={view} showLabel={false}/>
             </Section>
 
-            {camera && (camera instanceof AController || camera.constructor.name.includes('Controller') || ('camera' in camera && (camera as any).camera !== camera)) && (
+            {camera && (camera instanceof AController || ('camera' in camera && (camera as {
+                camera?: unknown
+            }).camera !== camera)) && (
                 <Section title={'Controller'} subTitle={camera.name}>
                     {camera['distance'] !== undefined &&
                         <StatItem label="distance" value={formatNumber(camera['distance'])}/>}
