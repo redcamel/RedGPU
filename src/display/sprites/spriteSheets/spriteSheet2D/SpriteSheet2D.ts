@@ -145,6 +145,21 @@ class SpriteSheet2D extends BaseSpriteSheet2D {
         const UNIFORM_STRUCT = SHADER_INFO.uniforms.vertexUniforms;
         return this.createMeshVertexShaderModuleBASIC(VERTEX_SHADER_MODULE_NAME, SHADER_INFO, UNIFORM_STRUCT, vertexModuleSource)
     }
+
+    /**
+     * [KO] 현재 `SpriteSheet2D` 인스턴스를 복제합니다. `spriteSheetInfo`는 참조를 공유합니다.
+     * [EN] Clones this `SpriteSheet2D` instance. The `spriteSheetInfo` reference is shared.
+     *
+     * @param recursive -
+     * [KO] 하위 자식 객체까지 재귀 복제할지 여부 (기본값: `true`)
+     * [EN] Whether to recursively clone child objects (default: `true`)
+     * @returns
+     * [KO] 복제된 `SpriteSheet2D` 인스턴스
+     * [EN] Cloned `SpriteSheet2D` instance
+     */
+    override clone(recursive: boolean = true): SpriteSheet2D {
+        return new SpriteSheet2D(this.redGPUContext, this.spriteSheetInfo).copy(this, recursive);
+    }
 }
 
 Object.freeze(SpriteSheet2D)

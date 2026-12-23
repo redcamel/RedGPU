@@ -398,6 +398,52 @@ class Line3D extends Mesh {
     };
 
     /**
+     * [KO] 다른 `Line3D` 인스턴스의 변환·보간 설정·원본 정점·하위 계층을 현재 인스턴스로 복사합니다.
+     * [EN] Copies transform, curve interpolation settings, original points, and optionally child hierarchy from another `Line3D` instance.
+     *
+     * @param source -
+     * [KO] 복사 원본 `Line3D` 인스턴스
+     * [EN] Source `Line3D` instance to copy from
+     * @param recursive -
+     * [KO] 하위 자식 객체까지 재귀 복제할지 여부 (기본값: `true`)
+     * [EN] Whether to recursively clone child objects (default: `true`)
+     * @returns
+     * [KO] 현재 `Line3D` 인스턴스
+     * [EN] This `Line3D` instance
+     */
+    override copy(source: this, recursive: boolean = true): this {
+        if (source === this) return this;
+        super.copy(source, recursive);
+        this.baseColor = source.baseColor;
+        this.#type = source.#type;
+        this.#tension = source.#tension;
+        this.#tolerance = source.#tolerance;
+        this.#distance = source.#distance;
+        this.#originalPoints.length = 0;
+        const srcPoints = source.#originalPoints;
+        for (let i = 0, len = srcPoints.length; i < len; i++) {
+            this.#originalPoints.push(srcPoints[i].clone());
+        }
+        this.#parsePointsByType();
+        return this;
+    }
+
+    /**
+     * [KO] 현재 `Line3D` 인스턴스를 복제합니다. 독립된 라인 정점과 지오메트리가 생성됩니다.
+     * [EN] Clones this `Line3D` instance with independent line points and geometry.
+     *
+     * @param recursive -
+     * [KO] 하위 자식 객체까지 재귀 복제할지 여부 (기본값: `true`)
+     * [EN] Whether to recursively clone child objects (default: `true`)
+     * @returns
+     * [KO] 복제된 `Line3D` 인스턴스
+     * [EN] Cloned `Line3D` instance
+     */
+    override clone(recursive: boolean = true): Line3D {
+        return new Line3D(this.redGPUContext, this.#type, this.baseColor).copy(this, recursive);
+    }
+
+    /**
      * [KO] Line3D 인스턴스를 파기하고 할당된 내부 지오메트리 및 정점 버퍼를 해제합니다.
      * [EN] Destroys the Line3D instance and releases the allocated internal geometry and vertex buffer.
      */

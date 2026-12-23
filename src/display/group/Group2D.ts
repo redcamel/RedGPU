@@ -115,6 +115,42 @@ class Group2D extends Group3D {
     setRotation(value: number) {
         this.rotation = value;
     }
+
+    /**
+     * [KO] 다른 `Group2D` 인스턴스의 변환·가시성 속성 및 하위 계층을 현재 인스턴스로 복사합니다.
+     * [EN] Copies transform, visibility properties, and optionally child hierarchy from another `Group2D` instance.
+     *
+     * @param source -
+     * [KO] 복사 원본 `Group2D` 인스턴스
+     * [EN] Source `Group2D` instance to copy from
+     * @param recursive -
+     * [KO] 하위 자식 객체까지 재귀 복제할지 여부 (기본값: `true`)
+     * [EN] Whether to recursively clone child objects (default: `true`)
+     * @returns
+     * [KO] 현재 `Group2D` 인스턴스
+     * [EN] This `Group2D` instance
+     */
+    override copy(source: this, recursive: boolean = true): this {
+        super.copy(source, recursive);
+        this.rotation = source.rotation;
+        return this;
+    }
+
+    /**
+     * [KO] 현재 `Group2D` 인스턴스를 복제합니다.
+     * [EN] Clones this `Group2D` instance.
+     *
+     * @param recursive -
+     * [KO] 하위 자식 객체까지 재귀 복제할지 여부 (기본값: `true`)
+     * [EN] Whether to recursively clone child objects (default: `true`)
+     * @returns
+     * [KO] 복제된 `Group2D` 인스턴스
+     * [EN] Cloned `Group2D` instance
+     */
+    // @ts-expect-error Group2D intentionally overrides Group3D's rotation (number vs number[]), so Group2D return type is incompatible with Group3D
+    override clone(recursive: boolean = true): Group2D {
+        return new Group2D().copy(this, recursive);
+    }
 }
 
 Object.defineProperty(Group2D.prototype, 'is2DMeshType', {

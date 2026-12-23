@@ -64,6 +64,19 @@ interface Mesh2DBase {
      * [EN] Z-axis coordinate
      */
     setPosition(x: number, y?: number, z?: number): void;
+
+    /**
+     * [KO] 다른 인스턴스의 속성을 현재 인스턴스로 복사합니다.
+     * [EN] Copies properties from another instance into this instance.
+     *
+     * @param source -
+     * [KO] 복사 원본 인스턴스
+     * [EN] Source instance to copy from
+     * @param recursive -
+     * [KO] 하위 자식 객체까지 재귀 복제할지 여부
+     * [EN] Whether to recursively clone child objects
+     */
+    copy(source: any, recursive?: boolean): this;
 }
 
 /**
@@ -185,6 +198,29 @@ function mixInMesh2D<TBase extends new (...args: any[]) => Mesh2DBase>(Base: TBa
          */
         setRotation(value: number) {
             this.rotation = value;
+        }
+
+        /**
+         * [KO] 다른 2D 메쉬 인스턴스의 변환·블렌드 모드·하위 계층을 현재 인스턴스로 복사합니다.
+         * [EN] Copies transform, blend mode, and optionally child hierarchy from another 2D mesh instance.
+         *
+         * @param source -
+         * [KO] 복사 원본 인스턴스
+         * [EN] Source instance to copy from
+         * @param recursive -
+         * [KO] 하위 자식 객체까지 재귀 복제할지 여부 (기본값: `true`)
+         * [EN] Whether to recursively clone child objects (default: `true`)
+         * @returns
+         * [KO] 현재 인스턴스
+         * [EN] This instance
+         */
+        override copy(source: this, recursive: boolean = true): this {
+            if (source === this) return this;
+            super.copy(source, recursive);
+            this.rotation = source.rotation;
+            this.#blendMode = source.#blendMode;
+            this.#setBlendFactor(source.#blendMode);
+            return this;
         }
 
         #setBlendFactor(mode: number) {

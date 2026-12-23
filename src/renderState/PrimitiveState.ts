@@ -154,6 +154,27 @@ class PrimitiveState {
         } else consoleAndThrowError(`Invalid type for unclippedDepth. Received ${typeof state}. Expected type: boolean.`);
     }
 
+    /**
+     * [KO] 다른 `PrimitiveState` 인스턴스의 설정 값을 현재 인스턴스로 복사합니다.
+     * [EN] Copies state settings from another `PrimitiveState` instance into this instance.
+     *
+     * @param source -
+     * [KO] 복사 원본 `PrimitiveState` 인스턴스
+     * [EN] Source `PrimitiveState` instance to copy from
+     * @returns
+     * [KO] 현재 `PrimitiveState` 인스턴스
+     * [EN] This `PrimitiveState` instance
+     */
+    copy(source: PrimitiveState): this {
+        if (source === this) return this;
+        this.topology = source.topology;
+        this.stripIndexFormat = source.stripIndexFormat;
+        this.frontFace = source.frontFace;
+        this.cullMode = source.cullMode;
+        this.unclippedDepth = source.unclippedDepth;
+        return this;
+    }
+
     #update() {
         this.state = {
             topology: this.#topology,

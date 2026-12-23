@@ -194,6 +194,45 @@ class Sprite3D extends Mesh {
         this.#billboard.updateRatios();
         return shaderModule;
     }
+
+    /**
+     * [KO] 다른 `Sprite3D` 인스턴스의 변환·빌보드·크기 모드·렌더 상태·하위 계층을 현재 인스턴스로 복사합니다.
+     * [EN] Copies transform, billboard, size mode, render states, and optionally child hierarchy from another `Sprite3D` instance.
+     *
+     * @param source -
+     * [KO] 복사 원본 `Sprite3D` 인스턴스
+     * [EN] Source `Sprite3D` instance to copy from
+     * @param recursive -
+     * [KO] 하위 자식 객체까지 재귀 복제할지 여부 (기본값: `true`)
+     * [EN] Whether to recursively clone child objects (default: `true`)
+     * @returns
+     * [KO] 현재 `Sprite3D` 인스턴스
+     * [EN] This `Sprite3D` instance
+     */
+    override copy(source: this, recursive: boolean = true): this {
+        if (source === this) return this;
+        super.copy(source, recursive);
+        this.useBillboard = source.useBillboard;
+        this.worldSize = source.worldSize;
+        this.usePixelSize = source.usePixelSize;
+        this.pixelSize = source.pixelSize;
+        return this;
+    }
+
+    /**
+     * [KO] 현재 `Sprite3D` 인스턴스를 복제합니다. `geometry`와 `material`은 참조를 공유합니다.
+     * [EN] Clones this `Sprite3D` instance. `geometry` and `material` references are shared.
+     *
+     * @param recursive -
+     * [KO] 하위 자식 객체까지 재귀 복제할지 여부 (기본값: `true`)
+     * [EN] Whether to recursively clone child objects (default: `true`)
+     * @returns
+     * [KO] 복제된 `Sprite3D` 인스턴스
+     * [EN] Cloned `Sprite3D` instance
+     */
+    override clone(recursive: boolean = true): Sprite3D {
+        return new Sprite3D(this.redGPUContext, this.material, this.geometry ?? undefined).copy(this, recursive);
+    }
 }
 
 Object.freeze(Sprite3D)

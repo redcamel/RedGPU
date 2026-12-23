@@ -80,6 +80,37 @@ class LinePointWithInOut {
         this.linePoint = new LinePoint(x, y, z, t0);
         this.outLinePoint = new LinePoint(outX, outY, outZ, t0);
     }
+
+    /**
+     * [KO] 현재 정점과 입·출력 제어점 데이터를 독립적으로 복제합니다.
+     * [EN] Clones this point along with its in/out control point data independently.
+     *
+     * @returns
+     * [KO] 복제된 `LinePointWithInOut` 인스턴스
+     * [EN] Cloned `LinePointWithInOut` instance
+     */
+    clone(): LinePointWithInOut {
+        const p = this.linePoint.position;
+        const inP = this.inLinePoint.position;
+        const outP = this.outLinePoint.position;
+        const rgba: [number, number, number, number] = [
+            this.linePoint.colorRGBA[0],
+            this.linePoint.colorRGBA[1],
+            this.linePoint.colorRGBA[2],
+            this.linePoint.colorRGBA[3],
+        ];
+        const cloned = new LinePointWithInOut(
+            p[0], p[1], p[2],
+            inP[0], inP[1], inP[2],
+            outP[0], outP[1], outP[2],
+            '#000000',
+            rgba[3]
+        );
+        cloned.inLinePoint.colorRGBA = rgba;
+        cloned.linePoint.colorRGBA = rgba;
+        cloned.outLinePoint.colorRGBA = rgba;
+        return cloned;
+    }
 }
 
 Object.freeze(LinePointWithInOut);

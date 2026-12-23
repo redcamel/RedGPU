@@ -224,6 +224,32 @@ class DepthStencilState {
     }
 
     /**
+     * [KO] 다른 `DepthStencilState` 인스턴스의 설정 값을 현재 인스턴스로 복사합니다.
+     * [EN] Copies state settings from another `DepthStencilState` instance into this instance.
+     *
+     * @param source -
+     * [KO] 복사 원본 `DepthStencilState` 인스턴스
+     * [EN] Source `DepthStencilState` instance to copy from
+     * @returns
+     * [KO] 현재 `DepthStencilState` 인스턴스
+     * [EN] This `DepthStencilState` instance
+     */
+    copy(source: DepthStencilState): this {
+        if (source === this) return this;
+        this.format = source.format;
+        this.depthWriteEnabled = source.depthWriteEnabled;
+        if (source.depthCompare !== undefined) this.depthCompare = source.depthCompare;
+        if (source.stencilFront !== undefined) this.stencilFront = {...source.stencilFront};
+        if (source.stencilBack !== undefined) this.stencilBack = {...source.stencilBack};
+        if (source.stencilReadMask !== undefined) this.stencilReadMask = source.stencilReadMask;
+        if (source.stencilWriteMask !== undefined) this.stencilWriteMask = source.stencilWriteMask;
+        if (source.depthBias !== undefined) this.depthBias = source.depthBias;
+        if (source.depthBiasSlopeScale !== undefined) this.depthBiasSlopeScale = source.depthBiasSlopeScale;
+        if (source.depthBiasClamp !== undefined) this.depthBiasClamp = source.depthBiasClamp;
+        return this;
+    }
+
+    /**
      * [KO] 현재 설정된 값들을 기반으로 `GPUDepthStencilState` 형식의 상태 객체를 반환합니다.
      * [EN] Returns a state object in `GPUDepthStencilState` format based on the current settings.
      *

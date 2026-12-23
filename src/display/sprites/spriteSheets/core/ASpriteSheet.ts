@@ -308,6 +308,42 @@ class ASpriteSheet extends Mesh {
     };
 
     /**
+     * [KO] 다른 스프라이트 시트 인스턴스의 재생 설정·상태 및 하위 계층을 현재 인스턴스로 복사합니다.
+     * [EN] Copies playback settings, state, and optionally child hierarchy from another sprite sheet instance.
+     *
+     * @param source -
+     * [KO] 복사 원본 인스턴스
+     * [EN] Source instance to copy from
+     * @param recursive -
+     * [KO] 하위 자식 객체까지 재귀 복제할지 여부 (기본값: `true`)
+     * [EN] Whether to recursively clone child objects (default: `true`)
+     * @returns
+     * [KO] 현재 인스턴스
+     * [EN] This instance
+     */
+    override copy(source: this, recursive: boolean = true): this {
+        if (source === this) return this;
+        super.copy(source, recursive);
+        this.loop = source.loop;
+        this.frameRate = source.frameRate;
+        this.segmentW = source.segmentW;
+        this.segmentH = source.segmentH;
+        this.startIndex = source.startIndex;
+        this.endIndex = source.endIndex;
+        this.currentIndex = source.currentIndex;
+        if (source.state === 'pause') {
+            this.pause();
+        } else if (source.state === 'stop') {
+            this.stop();
+        } else {
+            this.#playYn = true;
+            this.#state = 'play';
+            this.#nextFrameTime = 0;
+        }
+        return this;
+    }
+
+    /**
      * [KO] 경과 시간에 따라 현재 프레임 인덱스를 갱신하고 스프라이트 시트를 렌더링합니다.
      * [EN] Updates the current frame index based on elapsed time and renders the sprite sheet.
      *

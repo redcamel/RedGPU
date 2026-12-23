@@ -16,6 +16,7 @@ import calculateMeshCombinedAABB from "../../bound/math/calculateMeshCombinedAAB
 import calculateMeshOBB from "../../bound/math/calculateMeshOBB";
 import OBB from "../../bound/OBB";
 import mat4ToEuler from "../../math/mat4ToEuler";
+import consoleAndThrowError from "../../utils/consoleAndThrowError";
 import uuidToUint from "../../utils/uuid/uuidToUint";
 import DrawDebuggerMesh from "../drawDebugger/DrawDebuggerMesh";
 import RenderViewStateData from "../view/core/RenderViewStateData";
@@ -1026,24 +1027,83 @@ class Mesh extends MeshBase {
     }
 
     /**
-     * [KO] 메시를 복제합니다.
-     * [EN] Clones the mesh.
+     * [KO] 다른 `Mesh` 인스턴스의 변환·렌더 상태·LOD·하위 계층을 현재 인스턴스로 복사합니다.
+     * [EN] Copies transform, render states, LOD entries, and optionally child hierarchy from another `Mesh` instance.
      *
-     * @experimental
+     * @param source -
+     * [KO] 복사 원본 `Mesh` 인스턴스
+     * [EN] Source `Mesh` instance to copy from
+     * @param recursive -
+     * [KO] 하위 자식 객체까지 재귀 복제할지 여부 (기본값: `true`)
+     * [EN] Whether to recursively clone child objects (default: `true`)
      * @returns
-     * [KO] 복제된 Mesh 인스턴스
-     * [EN] Cloned Mesh instance
+     * [KO] 현재 `Mesh` 인스턴스
+     * [EN] This `Mesh` instance
      */
-    clone() {
-        const cloneMesh = new Mesh(this.redGPUContext, this.#geometry, this.#material);
-        cloneMesh.setPosition(this.#x, this.#y, this.#z);
-        cloneMesh.setRotation(this.#rotationX, this.#rotationY, this.#rotationZ);
-        cloneMesh.setScale(this.#scaleX, this.#scaleY, this.#scaleZ);
-        let i = this.children.length;
-        while (i--) {
-            cloneMesh.addChild(this.children[i].clone());
+    copy(source: this, recursive: boolean = true): this {
+        if (source === this) return this;
+        this.name = source.name;
+        this.visible = source.visible;
+        this.opacity = source.opacity;
+        this.x = source.x;
+        this.y = source.y;
+        this.z = source.z;
+        this.rotationX = source.rotationX;
+        this.rotationY = source.rotationY;
+        this.rotationZ = source.rotationZ;
+        this.scaleX = source.scaleX;
+        this.scaleY = source.scaleY;
+        this.scaleZ = source.scaleZ;
+        this.pivotX = source.pivotX;
+        this.pivotY = source.pivotY;
+        this.pivotZ = source.pivotZ;
+        this.castShadow = source.castShadow;
+        this.receiveShadow = source.receiveShadow;
+        this.ignoreFrustumCulling = source.ignoreFrustumCulling;
+        this.useScreenSpaceSizeCulling = source.useScreenSpaceSizeCulling;
+        this.minScreenSpaceSize = source.minScreenSpaceSize;
+        this.enableWaterInteraction = source.enableWaterInteraction;
+        this.waterWaveStrength = source.waterWaveStrength;
+        this.primitiveState.copy(source.primitiveState);
+        this.depthStencilState.copy(source.depthStencilState);
+
+        this.#LODManager.clearLOD();
+        const lodList = source.#LODManager.LODList;
+        for (let i = 0, len = lodList.length; i < len; i++) {
+            const entry = lodList[i];
+            if (entry.material !== undefined) {
+                this.#LODManager.addLOD(entry.distance, entry.geometry, entry.material);
+            }
         }
-        return cloneMesh;
+
+        if (recursive) {
+            const {children} = source;
+            for (let i = 0, len = children.length; i < len; i++) {
+                const child = children[i];
+                if (child && 'clone' in child && typeof child.clone === 'function') {
+                    this.addChild(child.clone(true));
+                }
+            }
+        }
+        return this;
+    }
+
+    /**
+     * [KO] 메시를 복제합니다. `geometry`와 `material`은 참조를 공유하며 변환·렌더 상태·LOD·하위 계층은 독립적으로 복제됩니다.
+     * [EN] Clones the mesh. `geometry` and `material` references are shared while transform, render states, LOD entries, and child hierarchy are cloned independently.
+     *
+     * @param recursive -
+     * [KO] 하위 자식 객체까지 재귀 복제할지 여부 (기본값: `true`)
+     * [EN] Whether to recursively clone child objects (default: `true`)
+     * @returns
+     * [KO] 복제된 `Mesh` 인스턴스
+     * [EN] Cloned `Mesh` instance
+     */
+    clone(recursive: boolean = true): Mesh {
+        if (this.constructor !== Mesh) {
+            consoleAndThrowError('Subclasses of Mesh must override clone() instead of relying on Mesh.clone().');
+        }
+        return new Mesh(this.redGPUContext, this.#geometry, this.#material).copy(this, recursive);
     }
 
     /**

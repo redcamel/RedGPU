@@ -190,6 +190,22 @@ class Line2D extends Line3D {
     ) {
         super.addPointAt(index, x, y, 0, color, colorAlpha, inX, inY, 0, outX, outY, 0)
     }
+
+    /**
+     * [KO] 현재 `Line2D` 인스턴스를 복제합니다. 독립된 라인 정점과 지오메트리가 생성됩니다.
+     * [EN] Clones this `Line2D` instance with independent line points and geometry.
+     *
+     * @param recursive -
+     * [KO] 하위 자식 객체까지 재귀 복제할지 여부 (기본값: `true`)
+     * [EN] Whether to recursively clone child objects (default: `true`)
+     * @returns
+     * [KO] 복제된 `Line2D` 인스턴스
+     * [EN] Cloned `Line2D` instance
+     */
+    // @ts-expect-error Line2D intentionally narrows Line3D.addPoint/addPointAt to 2D coordinates, so Line2D return type is incompatible with Line3D
+    override clone(recursive: boolean = true): Line2D {
+        return new Line2D(this.redGPUContext, this.type, this.baseColor).copy(this, recursive);
+    }
 }
 
 Object.freeze(Line2D);

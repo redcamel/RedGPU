@@ -436,6 +436,63 @@ class Group3D extends Object3DContainer {
     }
 
     /**
+     * [KO] 다른 `Group3D` 인스턴스의 변환·가시성 속성 및 하위 계층을 현재 인스턴스로 복사합니다.
+     * [EN] Copies transform, visibility properties, and optionally child hierarchy from another `Group3D` instance.
+     *
+     * @param source -
+     * [KO] 복사 원본 `Group3D` 인스턴스
+     * [EN] Source `Group3D` instance to copy from
+     * @param recursive -
+     * [KO] 하위 자식 객체까지 재귀 복제할지 여부 (기본값: `true`)
+     * [EN] Whether to recursively clone child objects (default: `true`)
+     * @returns
+     * [KO] 현재 `Group3D` 인스턴스
+     * [EN] This `Group3D` instance
+     */
+    copy(source: this, recursive: boolean = true): this {
+        if (source === this) return this;
+        this.name = source.name;
+        this.visible = source.visible;
+        this.x = source.x;
+        this.y = source.y;
+        this.z = source.z;
+        this.rotationX = source.rotationX;
+        this.rotationY = source.rotationY;
+        this.rotationZ = source.rotationZ;
+        this.scaleX = source.scaleX;
+        this.scaleY = source.scaleY;
+        this.scaleZ = source.scaleZ;
+        this.pivotX = source.pivotX;
+        this.pivotY = source.pivotY;
+        this.pivotZ = source.pivotZ;
+        if (recursive) {
+            const {children} = source;
+            for (let i = 0, len = children.length; i < len; i++) {
+                const child = children[i];
+                if (child && 'clone' in child && typeof child.clone === 'function') {
+                    this.addChild(child.clone(true));
+                }
+            }
+        }
+        return this;
+    }
+
+    /**
+     * [KO] 현재 `Group3D` 인스턴스를 복제합니다.
+     * [EN] Clones this `Group3D` instance.
+     *
+     * @param recursive -
+     * [KO] 하위 자식 객체까지 재귀 복제할지 여부 (기본값: `true`)
+     * [EN] Whether to recursively clone child objects (default: `true`)
+     * @returns
+     * [KO] 복제된 `Group3D` 인스턴스
+     * [EN] Cloned `Group3D` instance
+     */
+    clone(recursive: boolean = true): Group3D {
+        return new Group3D().copy(this, recursive);
+    }
+
+    /**
      * [KO] 그룹의 변환 행렬을 갱신하고 하위 자식 객체들을 순회하며 렌더링합니다.
      * [EN] Updates the group's transformation matrix and traverses child objects to render them.
      *

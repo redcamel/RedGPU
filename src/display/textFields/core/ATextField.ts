@@ -123,6 +123,7 @@ const BASE_STYLES = {
     boxSizing: 'border-box',
     filter: '',
 }
+const BASE_STYLE_KEYS = Object.keys(BASE_STYLES);
 const isValidNumber = (value: any) => typeof value === 'number';
 const isPixelNeeded = (key: string) => !['lineHeight', 'fontWeight'].includes(key);
 
@@ -224,6 +225,31 @@ class ATextField extends Mesh {
         if (htmlContainer) htmlContainer.innerHTML = processedText;
         this.#needsUpdate = true;
         this.#updateVersion++;
+    }
+
+    /**
+     * [KO] 다른 텍스트 필드 인스턴스의 텍스트·스타일 및 하위 계층을 현재 인스턴스로 복사합니다.
+     * [EN] Copies text, CSS styles, and optionally child hierarchy from another text field instance.
+     *
+     * @param source -
+     * [KO] 복사 원본 인스턴스
+     * [EN] Source instance to copy from
+     * @param recursive -
+     * [KO] 하위 자식 객체까지 재귀 복제할지 여부 (기본값: `true`)
+     * [EN] Whether to recursively clone child objects (default: `true`)
+     * @returns
+     * [KO] 현재 인스턴스
+     * [EN] This instance
+     */
+    override copy(source: this, recursive: boolean = true): this {
+        if (source === this) return this;
+        super.copy(source, recursive);
+        for (let i = 0, len = BASE_STYLE_KEYS.length; i < len; i++) {
+            const key = BASE_STYLE_KEYS[i];
+            Reflect.set(this, key, Reflect.get(source, key));
+        }
+        this.text = source.text;
+        return this;
     }
 
     /**

@@ -227,6 +227,45 @@ class SpriteSheet3D extends ASpriteSheet {
         this.#billboard.updateRatios();
         return shaderModule;
     }
+
+    /**
+     * [KO] 다른 `SpriteSheet3D` 인스턴스의 변환·재생 상태·빌보드·크기 모드·하위 계층을 현재 인스턴스로 복사합니다.
+     * [EN] Copies transform, playback state, billboard, size mode, and optionally child hierarchy from another `SpriteSheet3D` instance.
+     *
+     * @param source -
+     * [KO] 복사 원본 `SpriteSheet3D` 인스턴스
+     * [EN] Source `SpriteSheet3D` instance to copy from
+     * @param recursive -
+     * [KO] 하위 자식 객체까지 재귀 복제할지 여부 (기본값: `true`)
+     * [EN] Whether to recursively clone child objects (default: `true`)
+     * @returns
+     * [KO] 현재 `SpriteSheet3D` 인스턴스
+     * [EN] This `SpriteSheet3D` instance
+     */
+    override copy(source: this, recursive: boolean = true): this {
+        if (source === this) return this;
+        super.copy(source, recursive);
+        this.useBillboard = source.useBillboard;
+        this.worldSize = source.worldSize;
+        this.usePixelSize = source.usePixelSize;
+        this.pixelSize = source.pixelSize;
+        return this;
+    }
+
+    /**
+     * [KO] 현재 `SpriteSheet3D` 인스턴스를 복제합니다. `spriteSheetInfo`는 참조를 공유합니다.
+     * [EN] Clones this `SpriteSheet3D` instance. The `spriteSheetInfo` reference is shared.
+     *
+     * @param recursive -
+     * [KO] 하위 자식 객체까지 재귀 복제할지 여부 (기본값: `true`)
+     * [EN] Whether to recursively clone child objects (default: `true`)
+     * @returns
+     * [KO] 복제된 `SpriteSheet3D` 인스턴스
+     * [EN] Cloned `SpriteSheet3D` instance
+     */
+    override clone(recursive: boolean = true): SpriteSheet3D {
+        return new SpriteSheet3D(this.redGPUContext, this.spriteSheetInfo).copy(this, recursive);
+    }
 }
 
 Object.freeze(SpriteSheet3D)

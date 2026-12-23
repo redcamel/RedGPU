@@ -117,6 +117,42 @@ class Sprite2D extends BaseSprite2D {
         this.width = width;
         this.height = height !== undefined ? height : width;
     }
+
+    /**
+     * [KO] 다른 `Sprite2D` 인스턴스의 변환·크기·블렌드 모드·하위 계층을 현재 인스턴스로 복사합니다.
+     * [EN] Copies transform, size, blend mode, and optionally child hierarchy from another `Sprite2D` instance.
+     *
+     * @param source -
+     * [KO] 복사 원본 `Sprite2D` 인스턴스
+     * [EN] Source `Sprite2D` instance to copy from
+     * @param recursive -
+     * [KO] 하위 자식 객체까지 재귀 복제할지 여부 (기본값: `true`)
+     * [EN] Whether to recursively clone child objects (default: `true`)
+     * @returns
+     * [KO] 현재 `Sprite2D` 인스턴스
+     * [EN] This `Sprite2D` instance
+     */
+    override copy(source: this, recursive: boolean = true): this {
+        if (source === this) return this;
+        super.copy(source, recursive);
+        this.setSize(source.width, source.height);
+        return this;
+    }
+
+    /**
+     * [KO] 현재 `Sprite2D` 인스턴스를 복제합니다. `material`은 참조를 공유합니다.
+     * [EN] Clones this `Sprite2D` instance. The `material` reference is shared.
+     *
+     * @param recursive -
+     * [KO] 하위 자식 객체까지 재귀 복제할지 여부 (기본값: `true`)
+     * [EN] Whether to recursively clone child objects (default: `true`)
+     * @returns
+     * [KO] 복제된 `Sprite2D` 인스턴스
+     * [EN] Cloned `Sprite2D` instance
+     */
+    override clone(recursive: boolean = true): Sprite2D {
+        return new Sprite2D(this.redGPUContext, this.material).copy(this, recursive);
+    }
 }
 
 Object.freeze(Sprite2D)
