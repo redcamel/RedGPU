@@ -27,8 +27,8 @@ const renderListForLayer = (list: any[], renderViewStateData: RenderViewStateDat
     for (i; i < len; i++) {
         const target = list[i]
         if (target.passFrustumCulling && target.gpuRenderInfo) {
-            const currentGeometry = target._geometry
-            const currentMaterial = target._material
+            const currentGeometry = target.geometry
+            const currentMaterial = target.material
             if (currentGeometry) renderResults.num3DObjects++
             else renderResults.num3DGroups++
             const {gpuRenderInfo} = target

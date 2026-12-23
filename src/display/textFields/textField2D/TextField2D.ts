@@ -61,8 +61,7 @@ class TextField2D extends BaseTextField2D {
             }
             this.#width = width;
             this.#height = height;
-        }, false);
-        this._geometry = new Plane(redGPUContext, 1, 1, 1, 1, true);
+        }, false, new Plane(redGPUContext, 1, 1, 1, 1, true));
         this.useSmoothing = useSmoothing;
         this.primitiveState.cullMode = GPU_CULL_MODE.FRONT;
     }
@@ -81,7 +80,7 @@ class TextField2D extends BaseTextField2D {
 
     set useSmoothing(value: boolean) {
         this.#useSmoothing = value;
-        const {diffuseTextureSampler} = this._material;
+        const {diffuseTextureSampler} = this.material;
         if (this.useSmoothing) {
             diffuseTextureSampler.minFilter = GPU_FILTER_MODE.LINEAR;
             diffuseTextureSampler.magFilter = GPU_FILTER_MODE.LINEAR;
@@ -126,7 +125,7 @@ class TextField2D extends BaseTextField2D {
      * [EN] Geometry instance
      */
     get geometry(): Geometry | Primitive | null {
-        return this._geometry;
+        return super.geometry;
     }
 
     set geometry(value: Geometry | Primitive | null) {
@@ -142,7 +141,7 @@ class TextField2D extends BaseTextField2D {
      * [EN] Material instance
      */
     get material() {
-        return this._material;
+        return super.material;
     }
 
     set material(value) {

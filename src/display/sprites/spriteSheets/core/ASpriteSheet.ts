@@ -78,18 +78,17 @@ class ASpriteSheet extends Mesh {
      * [KO] 세그먼트 크기 갱신 콜백 함수
      * [EN] Callback function to update segment render size
      */
-    constructor(redGPUContext: RedGPUContext, spriteSheetInfo: SpriteSheetInfo, setRenderSize: (texture: BitmapTexture, segmentW: number, segmentH: number) => void) {
-        super(redGPUContext);
+    constructor(redGPUContext: RedGPUContext, spriteSheetInfo: SpriteSheetInfo, setRenderSize: (texture: BitmapTexture, segmentW: number, segmentH: number) => void, geometry?: Geometry | Primitive | null) {
+        super(redGPUContext, geometry, new BitmapMaterial(redGPUContext));
         this.#setRenderSize = setRenderSize
-        this._material = new BitmapMaterial(redGPUContext)
-        this._material.transparent = true
+        this.material.transparent = true
         this.dirtyPipeline = true
         this.dirtyTransform = true
         this.#spriteSheetInfo = spriteSheetInfo;
         this.spriteSheetInfo = spriteSheetInfo;
-        this._material.diffuseTextureSampler = new Sampler(redGPUContext)
-        this._material.diffuseTextureSampler.addressModeU = GPU_ADDRESS_MODE.REPEAT
-        this._material.diffuseTextureSampler.addressModeV = GPU_ADDRESS_MODE.REPEAT
+        this.material.diffuseTextureSampler = new Sampler(redGPUContext)
+        this.material.diffuseTextureSampler.addressModeU = GPU_ADDRESS_MODE.REPEAT
+        this.material.diffuseTextureSampler.addressModeV = GPU_ADDRESS_MODE.REPEAT
     }
 
     /**
@@ -198,7 +197,7 @@ class ASpriteSheet extends Mesh {
      * [EN] Geometry instance
      */
     get geometry(): Geometry | Primitive | null {
-        return this._geometry;
+        return super.geometry;
     }
 
     set geometry(value: Geometry | Primitive | null) {
@@ -214,7 +213,7 @@ class ASpriteSheet extends Mesh {
      * [EN] Material instance
      */
     get material() {
-        return this._material
+        return super.material
     }
 
     set material(value) {
@@ -243,7 +242,7 @@ class ASpriteSheet extends Mesh {
         this.currentIndex = this.#startIndex;
         this.#loop = value.loop;
         this.#nextFrameTime = 0;
-        this._material.diffuseTexture = value.texture;
+        this.material.diffuseTexture = value.texture;
     }
 
     /**
@@ -317,7 +316,7 @@ class ASpriteSheet extends Mesh {
      * [EN] View rendering state data
      */
     render(renderViewStateData: RenderViewStateData) {
-        const {diffuseTexture} = this._material;
+        const {diffuseTexture} = this.material;
         this.#setRenderSize(diffuseTexture, this.segmentW, this.segmentH)
         const {timestamp} = renderViewStateData;
         if (!this.#nextFrameTime) this.#nextFrameTime = this.#perFrameTime + timestamp;

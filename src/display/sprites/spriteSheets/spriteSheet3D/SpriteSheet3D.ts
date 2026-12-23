@@ -69,9 +69,8 @@ class SpriteSheet3D extends ASpriteSheet {
             } else {
                 this.#billboard.updateNativeSize(1, 1);
             }
-        });
+        }, new Plane(redGPUContext));
         this.#billboard = new Billboard3DController(this);
-        this._geometry = new Plane(redGPUContext);
     }
 
     /**
@@ -175,7 +174,7 @@ class SpriteSheet3D extends ASpriteSheet {
      * [EN] Throws an error if a new geometry is assigned.
      */
     get geometry(): Geometry | Primitive | null {
-        return this._geometry;
+        return super.geometry;
     }
 
     set geometry(value: Geometry | Primitive | null) {
@@ -194,7 +193,7 @@ class SpriteSheet3D extends ASpriteSheet {
      * [EN] Throws an error if a new material is assigned.
      */
     get material() {
-        return this._material;
+        return super.material;
     }
 
     set material(value) {

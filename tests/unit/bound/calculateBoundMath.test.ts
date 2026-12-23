@@ -43,7 +43,7 @@ describe('Bound math utilities (Geometry/Mesh/Combined AABB & Mesh OBB)', () => 
         mat4.scale(modelMatrix, modelMatrix, [2, 3, 4]);
 
         const mesh = {
-            _geometry: {volume: new AABB(-1, 1, -1, 1, -1, 1)},
+            geometry: {volume: new AABB(-1, 1, -1, 1, -1, 1)},
             modelMatrix,
         } as any;
 
@@ -59,7 +59,7 @@ describe('Bound math utilities (Geometry/Mesh/Combined AABB & Mesh OBB)', () => 
 
         // 지오메트리 없는 빈 노드는 modelMatrix 위치의 점 AABB 반환
         const emptyMesh = {
-            _geometry: null,
+            geometry: null,
             modelMatrix: mat4.fromTranslation(mat4.create(), [4, 5, 6]),
         } as any;
         const emptyAABB = calculateMeshAABB(emptyMesh);
@@ -72,28 +72,28 @@ describe('Bound math utilities (Geometry/Mesh/Combined AABB & Mesh OBB)', () => 
         const visibleChild = {
             visible: true,
             isInstanceofMesh: true,
-            _geometry: {},
+            geometry: {},
             boundingAABB: new AABB(0, 2, 0, 2, 0, 2),
             children: [] as any[],
         };
         const hiddenChild = {
             visible: false,
             isInstanceofMesh: true,
-            _geometry: {},
+            geometry: {},
             boundingAABB: new AABB(100, 200, 100, 200, 100, 200),
             children: [] as any[],
         };
         const secondVisibleChild = {
             visible: true,
             isInstanceofMesh: true,
-            _geometry: {},
+            geometry: {},
             boundingAABB: new AABB(-5, -1, 1, 6, -3, 0),
             children: [] as any[],
         };
         const root = {
             visible: true,
             isInstanceofMesh: true,
-            _geometry: null,
+            geometry: null,
             children: [visibleChild, hiddenChild, secondVisibleChild],
         } as any;
 
@@ -120,7 +120,7 @@ describe('Bound math utilities (Geometry/Mesh/Combined AABB & Mesh OBB)', () => 
         mat4.scale(modelMatrix, modelMatrix, [2, 4, 6]);
 
         const mesh = {
-            _geometry: {volume: new AABB(-1, 1, -1, 1, -1, 1)},
+            geometry: {volume: new AABB(-1, 1, -1, 1, -1, 1)},
             modelMatrix,
         } as any;
 

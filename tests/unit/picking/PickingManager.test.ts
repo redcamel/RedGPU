@@ -85,7 +85,7 @@ describe('Picking.PickingManager', () => {
             const detachedMesh: any = {
                 pickingId: 1,
                 parent: null,
-                _material: null,
+                material: null,
                 events: {[PICKING_EVENT_TYPE.CLICK]: onClick},
                 gpuRenderInfo: null,
             };

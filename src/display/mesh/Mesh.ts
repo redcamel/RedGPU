@@ -192,38 +192,7 @@ class Mesh extends MeshBase {
     #globalVertexSlotIndex: number = -1;
     #prevLodIDX: number = -1;
 
-    /**
-     * [KO] Mesh 인스턴스를 생성합니다.
-     * [EN] Creates an instance of Mesh.
-     *
-     * @param redGPUContext -
-     * [KO] RedGPUContext 인스턴스
-     * [EN] RedGPUContext instance
-     * @param geometry -
-     * [KO] geometry 또는 primitive 객체(선택)
-     * [EN] geometry or primitive object (optional)
-     * @param material -
-     * [KO] 머티리얼(선택)
-     * [EN] Material (optional)
-     * @param name -
-     * [KO] 메시 이름(선택)
-     * [EN] Mesh name (optional)
-     */
-    constructor(redGPUContext: RedGPUContext, geometry?: Geometry | Primitive | null, material?: any, name?: string) {
-        super(redGPUContext);
-        if (name) this.name = name;
-        this._geometry = geometry ?? null;
-        this._material = material;
-        this.#pickingId = uuidToUint(this.uuid);
-        this.#drawBufferManager = redGPUContext.drawBufferManager;
-        this.#checkDrawCommandSlot();
-        this.#LODManager = new LODManager(this, () => {
-            this.dirtyLOD = true;
-            this.#prevLodIDX = -1
-        });
-        const slot = redGPUContext.globalVertexSSBO.allocateSlot();
-        this.#globalVertexSlotIndex = slot.index;
-    }
+    #material: any;
 
     /**
      * [KO] 글로벌 버퍼 슬롯 인덱스를 반환합니다.
@@ -301,8 +270,40 @@ class Mesh extends MeshBase {
     get drawDebugger(): DrawDebuggerMesh | null {
         return this.#drawDebugger;
     }
+    #geometry: Geometry | Primitive | null;
 
-    _material;
+    /**
+     * [KO] Mesh 인스턴스를 생성합니다.
+     * [EN] Creates an instance of Mesh.
+     *
+     * @param redGPUContext -
+     * [KO] RedGPUContext 인스턴스
+     * [EN] RedGPUContext instance
+     * @param geometry -
+     * [KO] geometry 또는 primitive 객체(선택)
+     * [EN] geometry or primitive object (optional)
+     * @param material -
+     * [KO] 머티리얼(선택)
+     * [EN] Material (optional)
+     * @param name -
+     * [KO] 메시 이름(선택)
+     * [EN] Mesh name (optional)
+     */
+    constructor(redGPUContext: RedGPUContext, geometry?: Geometry | Primitive | null, material?: any, name?: string) {
+        super(redGPUContext);
+        if (name) this.name = name;
+        this.#geometry = geometry ?? null;
+        this.#material = material;
+        this.#pickingId = uuidToUint(this.uuid);
+        this.#drawBufferManager = redGPUContext.drawBufferManager;
+        this.#checkDrawCommandSlot();
+        this.#LODManager = new LODManager(this, () => {
+            this.dirtyLOD = true;
+            this.#prevLodIDX = -1
+        });
+        const slot = redGPUContext.globalVertexSSBO.allocateSlot();
+        this.#globalVertexSlotIndex = slot.index;
+    }
 
     /**
      * [KO] 머티리얼을 가져오거나 설정합니다.
@@ -313,18 +314,16 @@ class Mesh extends MeshBase {
      * [EN] Configured material instance
      */
     get material() {
-        return this._material;
+        return this.#material;
     }
 
     set material(value) {
-        this._material = value;
+        this.#material = value;
         this.dirtyPipeline = true;
         if ("blendMode" in this) {
             this.blendMode = this.blendMode;
         }
     }
-
-    _geometry: Geometry | Primitive | null;
 
     /**
      * [KO] 지오메트리를 가져오거나 설정합니다.
@@ -335,11 +334,11 @@ class Mesh extends MeshBase {
      * [EN] Geometry or Primitive instance (or `null`)
      */
     get geometry(): Geometry | Primitive | null {
-        return this._geometry;
+        return this.#geometry;
     }
 
     set geometry(value: Geometry | Primitive | null) {
-        this._geometry = value;
+        this.#geometry = value;
         this.dirtyPipeline = true;
         this.dirtyTransform = true;
     }
@@ -443,7 +442,7 @@ class Mesh extends MeshBase {
      * [EN] Array of GPUVertexBufferLayout
      */
     get vertexStateBuffers(): GPUVertexBufferLayout[] {
-        return this._geometry?.gpuRenderInfo?.buffers ?? [];
+        return this.#geometry?.gpuRenderInfo?.buffers ?? [];
     }
 
     /**
@@ -1036,7 +1035,7 @@ class Mesh extends MeshBase {
      * [EN] Cloned Mesh instance
      */
     clone() {
-        const cloneMesh = new Mesh(this.redGPUContext, this._geometry, this._material);
+        const cloneMesh = new Mesh(this.redGPUContext, this.#geometry, this.#material);
         cloneMesh.setPosition(this.#x, this.#y, this.#z);
         cloneMesh.setRotation(this.#rotationX, this.#rotationY, this.#rotationZ);
         cloneMesh.setScale(this.#scaleX, this.#scaleY, this.#scaleZ);
@@ -1070,8 +1069,8 @@ class Mesh extends MeshBase {
         const {interleavedCullingCheckFrameIndex} = interleavedCullingInfo
         const {antialiasingManager} = redGPUContext
         const {castingList} = view.scene.shadowManager.directionalShadowManager
-        const currentGeometry = this._geometry
-        const currentMaterial = this._material
+        const currentGeometry = this.#geometry
+        const currentMaterial = this.#material
         const currentMaterialUUID = currentMaterial?.uuid
         let dirtyTransformForChildren = false
         let dirtyOpacityForChildren = false
@@ -1213,17 +1212,17 @@ class Mesh extends MeshBase {
         this.#cachedBoundingAABB = null;
         this.#cachedBoundingOBB = null;
 
-        if (this._geometry) {
-            if (hasDestroyMethod(this._geometry)) {
-                this._geometry.destroy();
+        if (this.#geometry) {
+            if (hasDestroyMethod(this.#geometry)) {
+                this.#geometry.destroy();
             }
-            this._geometry = null;
+            this.#geometry = null;
         }
-        if (this._material) {
-            if (hasDestroyMethod(this._material)) {
-                this._material.destroy();
+        if (this.#material) {
+            if (hasDestroyMethod(this.#material)) {
+                this.#material.destroy();
             }
-            this._material = null;
+            this.#material = null;
         }
 
         if (this.animationInfo) {
@@ -1261,7 +1260,7 @@ class Mesh extends MeshBase {
         } = renderViewStateData
         let passFrustumCulling = true
 
-        if (useDistanceCulling && this._geometry && aabb) {
+        if (useDistanceCulling && this.#geometry && aabb) {
             const geometryRadius = aabb.geometryRadius;
             const cullingDistanceWithRadius = cullingDistanceSquared + (geometryRadius * geometryRadius);
             if (distanceSquared > cullingDistanceWithRadius) {
@@ -1636,7 +1635,7 @@ class Mesh extends MeshBase {
         const {redGPUContext} = this
         const {antialiasingManager, resourceManager} = redGPUContext
         const {dirtyVertexUniformFromMaterial} = renderViewStateData
-        const currentMaterial = this._material
+        const currentMaterial = this.#material
 
         renderViewStateData.renderResults.num3DObjects++
         if (this.#lastUpdateMSAAID !== antialiasingManager.msaaID) {
@@ -1712,8 +1711,8 @@ class Mesh extends MeshBase {
         const {redGPUContext} = this
         const {resourceManager} = redGPUContext
         const {members: vertexUniformInfoMembers} = resourceManager.GLOBAL_VERTEX_STRUCT
-        const currentGeometry = this._geometry
-        const currentMaterial = this._material
+        const currentGeometry = this.#geometry
+        const currentMaterial = this.#material
         const displacementScale = currentMaterial.displacementScale
         let dirtyOpacityForChildren = false
 
@@ -1825,7 +1824,7 @@ class Mesh extends MeshBase {
         const {redGPUContext} = this
         const {resourceManager} = redGPUContext
         const {viewIndex} = renderViewStateData
-        const currentMaterial = this._material
+        const currentMaterial = this.#material
         const lodList = this.#LODManager.LODList
         const lodLen = lodList.length
         const viewLODBundleList = this.#renderBundle_LODList[viewIndex];
@@ -1934,7 +1933,7 @@ class Mesh extends MeshBase {
         const {view, viewIndex} = renderViewStateData
         const {redGPUContext} = this
         const {resourceManager} = redGPUContext
-        const currentMaterial = this._material
+        const currentMaterial = this.#material
         if (currentMaterial.globalFragmentSlotIndex !== undefined && currentMaterial.globalFragmentSlotIndex > -1) {
             tempUint32_1[0] = currentMaterial.globalFragmentSlotIndex;
             redGPUContext.globalVertexSSBO.updateUintData(
@@ -1949,8 +1948,8 @@ class Mesh extends MeshBase {
             this.#updateLODPipeline()
             this.dirtyLOD = false
         }
-        if (this._geometry) {
-            this.#renderBundleList[viewIndex] = this.#createRenderBundle(view, this._geometry, this._material)
+        if (this.#geometry) {
+            this.#renderBundleList[viewIndex] = this.#createRenderBundle(view, this.#geometry, this.#material)
         }
         let viewLODBundleList = this.#renderBundle_LODList[viewIndex]
         if (!viewLODBundleList) {
@@ -1959,7 +1958,7 @@ class Mesh extends MeshBase {
             viewLODBundleList.length = 0
         }
         this.LODManager.LODList.forEach((lod, index) => {
-            const currentMaterial = lod.material || this._material
+            const currentMaterial = lod.material || this.#material
             viewLODBundleList[index] = this.#createRenderBundle(view, lod.geometry, currentMaterial, index)
         });
     }

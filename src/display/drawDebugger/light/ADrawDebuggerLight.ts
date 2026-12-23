@@ -85,7 +85,7 @@ abstract class ADrawDebuggerLight<T extends ABaseLight> extends RedGPUObject {
         const debuggerLabelMaterial = new DebuggerTextFieldMaterial(redGPUContext, prevLabelMaterial.diffuseTexture);
         debuggerLabelMaterial.transparent = true;
         debuggerLabelMaterial.diffuseTextureSampler = prevLabelMaterial.diffuseTextureSampler;
-        this.#label['_material'] = debuggerLabelMaterial;
+        this.#label.material = debuggerLabelMaterial;
         prevLabelMaterial?.destroy();
         this.#label.usePixelSize = true
         this.#label.fontSize = 40

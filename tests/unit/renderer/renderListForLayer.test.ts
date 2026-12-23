@@ -3,7 +3,7 @@ import renderListForLayer from '../../../src/renderer/renderLayers/core/renderLi
 
 describe('Renderer.renderListForLayer', () => {
     // 파이프라인이 초기화된 객체의 _material이 런타임에 null로 해제되어도 크래시 없이 드로우를 건너뛰는지 검증
-    it('safely skips draw calls when target._material is cleared to null', () => {
+    it('safely skips draw calls when target.material is cleared to null', () => {
         const setPipeline = vi.fn();
         const renderViewStateData: any = {
             currentRenderPassEncoder: {
@@ -24,8 +24,8 @@ describe('Renderer.renderListForLayer', () => {
 
         const targetWithNullMaterial = {
             passFrustumCulling: true,
-            _geometry: {vertexBuffer: {gpuBuffer: {}, vertexCount: 3, triangleCount: 1}},
-            _material: null as any,
+            geometry: {vertexBuffer: {gpuBuffer: {}, vertexCount: 3, triangleCount: 1}},
+            material: null as any,
             gpuRenderInfo: {
                 pipeline: {},
                 vertexUniformBindGroup: {},

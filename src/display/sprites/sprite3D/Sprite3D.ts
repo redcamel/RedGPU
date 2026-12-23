@@ -56,11 +56,9 @@ class Sprite3D extends Mesh {
      * [EN] Geometry or Primitive instance (defaults to `Plane` if omitted)
      */
     constructor(redGPUContext: RedGPUContext, material?: any, geometry?: Geometry | Primitive,) {
-        super(redGPUContext);
+        super(redGPUContext, geometry || new Plane(redGPUContext), material);
         this.#billboard = new Billboard3DController(this);
-        this._geometry = geometry || new Plane(redGPUContext);
-        this._material = material
-        if (this._material) this._material.transparent = true
+        if (this.material) this.material.transparent = true
         this.dirtyPipeline = true
         this.dirtyTransform = true
         this.primitiveState.cullMode = GPU_CULL_MODE.NONE
@@ -164,8 +162,8 @@ class Sprite3D extends Mesh {
      * [EN] Render state data of the current view
      */
     render(renderViewStateData: RenderViewStateData) {
-        if (this._material instanceof BitmapMaterial && this._material.diffuseTexture) {
-            const {gpuTexture} = this._material.diffuseTexture;
+        if (this.material instanceof BitmapMaterial && this.material.diffuseTexture) {
+            const {gpuTexture} = this.material.diffuseTexture;
             if (gpuTexture) {
                 const tW = gpuTexture.width
                 const tH = gpuTexture.height

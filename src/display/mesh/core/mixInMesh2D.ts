@@ -28,7 +28,7 @@ interface Mesh2DBase {
      * [KO] 내부 머티리얼 참조 (블렌드 상태 제어용)
      * [EN] Internal material reference (for blend state control)
      */
-    _material?: {
+    material?: {
         blendColorState: BlendState;
         blendAlphaState: BlendState;
     } | null;
@@ -188,8 +188,8 @@ function mixInMesh2D<TBase extends new (...args: any[]) => Mesh2DBase>(Base: TBa
         }
 
         #setBlendFactor(mode: number) {
-            if (!this._material) return;
-            const {blendColorState, blendAlphaState} = this._material
+            if (!this.material) return;
+            const {blendColorState, blendAlphaState} = this.material
             blendAlphaState.operation = GPU_BLEND_OPERATION.ADD;
             blendAlphaState.srcFactor = GPU_BLEND_FACTOR.ONE;
             blendAlphaState.dstFactor = GPU_BLEND_FACTOR.ONE_MINUS_SRC_ALPHA;

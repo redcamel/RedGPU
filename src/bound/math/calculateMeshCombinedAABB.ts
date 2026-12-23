@@ -37,7 +37,7 @@ const calculateMeshCombinedAABB = (mesh: Mesh): AABB => {
  */
 const collectRecursive = (mesh: Mesh, aabbs: AABB[]) => {
     if (!mesh.visible) return;
-    if (mesh._geometry) {
+    if (mesh.geometry) {
         const aabb = mesh.boundingAABB
         aabbs.push(aabb);
     }

@@ -1,3 +1,4 @@
+import DebuggerTextFieldMaterial from "../../drawDebugger/core/debuggerTextFieldMaterial/DebuggerTextFieldMaterial";
 import RedGPUContext from "../../../context/RedGPUContext";
 import Geometry from "../../../geometry/Geometry";
 import Primitive from "../../../primitive/core/Primitive";
@@ -59,9 +60,8 @@ class TextField3D extends ATextField {
                     this.#billboard.writePixelSize(height);
                 }
             }
-        });
+        }, true, new Plane(redGPUContext));
         this.#billboard = new Billboard3DController(this);
-        this._geometry = new Plane(redGPUContext);
         if (text) this.text = text;
     }
 
@@ -159,7 +159,7 @@ class TextField3D extends ATextField {
      * [EN] Geometry instance
      */
     get geometry(): Geometry | Primitive | null {
-        return this._geometry;
+        return super.geometry;
     }
 
     set geometry(value: Geometry | Primitive | null) {
@@ -175,10 +175,14 @@ class TextField3D extends ATextField {
      * [EN] Material instance
      */
     get material() {
-        return this._material;
+        return super.material;
     }
 
     set material(value) {
+        if (value instanceof DebuggerTextFieldMaterial) {
+            super.material = value;
+            return;
+        }
         console.error('TextField3D can not change material');
     }
 

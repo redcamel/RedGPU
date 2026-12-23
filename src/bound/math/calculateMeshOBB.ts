@@ -23,7 +23,7 @@ import OBB from "../OBB";
  * @category Bound
  */
 const calculateMeshOBB = (mesh: Mesh): OBB => {
-    if (!mesh || !mesh._geometry) {
+    if (!mesh || !mesh.geometry) {
         const identityMatrix = mat4.create();
         if (mesh && mesh.modelMatrix) {
             const m = mesh.modelMatrix;
@@ -31,7 +31,7 @@ const calculateMeshOBB = (mesh: Mesh): OBB => {
         }
         return new OBB([0, 0, 0], [0, 0, 0], identityMatrix);
     }
-    const geometryVolume = mesh._geometry.volume;
+    const geometryVolume = mesh.geometry.volume;
     if (geometryVolume.minX === 0 && geometryVolume.maxX === 0 &&
         geometryVolume.minY === 0 && geometryVolume.maxY === 0 &&
         geometryVolume.minZ === 0 && geometryVolume.maxZ === 0) {

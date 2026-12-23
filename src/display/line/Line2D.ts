@@ -62,7 +62,7 @@ class Line2D extends Line3D {
      * [EN] Line geometry object
      */
     get geometry(): Geometry | Primitive | null {
-        return this._geometry;
+        return super.geometry;
     }
 
     set geometry(value: Geometry | Primitive | null) {
@@ -78,7 +78,7 @@ class Line2D extends Line3D {
      * [EN] Line material object
      */
     get material() {
-        return this._material
+        return super.material
     }
 
     set material(value) {

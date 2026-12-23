@@ -72,8 +72,7 @@ class SpriteSheet2D extends BaseSpriteSheet2D {
                 this.#width = 1
                 this.#height = 1
             }
-        });
-        this._geometry = new Plane(redGPUContext, 1, 1, 1, 1, true);
+        }, new Plane(redGPUContext, 1, 1, 1, 1, true));
         this.primitiveState.cullMode = GPU_CULL_MODE.FRONT
     }
 
@@ -110,7 +109,7 @@ class SpriteSheet2D extends BaseSpriteSheet2D {
      * [EN] Geometry instance
      */
     get geometry(): Geometry | Primitive | null {
-        return this._geometry;
+        return super.geometry;
     }
 
     set geometry(value: Geometry | Primitive | null) {
@@ -126,7 +125,7 @@ class SpriteSheet2D extends BaseSpriteSheet2D {
      * [EN] Material instance
      */
     get material() {
-        return this._material
+        return super.material
     }
 
     set material(value) {

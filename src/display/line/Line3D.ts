@@ -84,12 +84,10 @@ class Line3D extends Mesh {
      * [EN] Base line color (HEX string, default: `'#fff'`)
      */
     constructor(redGPUContext: RedGPUContext, type: LINE_TYPE = LINE_TYPE.LINEAR, baseColor: string = '#fff') {
-        super(redGPUContext);
+        super(redGPUContext, null, new LineMaterial(redGPUContext));
         this.primitiveState.topology = GPU_PRIMITIVE_TOPOLOGY.LINE_STRIP
         this.baseColor = baseColor
         this.#type = type;
-        this._geometry = null;
-        this._material = new LineMaterial(redGPUContext)
     }
 
     /**
@@ -208,7 +206,7 @@ class Line3D extends Mesh {
      * [EN] Line geometry object
      */
     get geometry(): Geometry | Primitive | null {
-        return this._geometry;
+        return super.geometry;
     }
 
     set geometry(value: Geometry | Primitive | null) {
@@ -224,7 +222,7 @@ class Line3D extends Mesh {
      * [EN] Line material object
      */
     get material() {
-        return this._material
+        return super.material
     }
 
     set material(value) {
@@ -407,7 +405,7 @@ class Line3D extends Mesh {
         const lineGeo = this.#lineGeometry;
         this.#lineGeometry = null;
         this.#lineVertexBuffer = null;
-        if (lineGeo && lineGeo !== this._geometry) {
+        if (lineGeo && lineGeo !== this.geometry) {
             lineGeo.destroy();
         }
         super.destroy();
@@ -428,9 +426,9 @@ class Line3D extends Mesh {
             } else {
                 this.#lineVertexBuffer.changeData(this.#interleaveData);
             }
-            this._geometry = this.#lineGeometry;
+            super.geometry = this.#lineGeometry;
         } else {
-            this._geometry = null;
+            super.geometry = null;
         }
         this.dirtyPipeline = true
     }

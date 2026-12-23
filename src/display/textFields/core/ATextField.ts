@@ -172,20 +172,19 @@ class ATextField extends Mesh {
      * [KO] 3D 모드 여부 (`true`일 경우 선형 필터링 적용, 기본값: `true`)
      * [EN] Whether in 3D mode (applies linear filtering if `true`, default: `true`)
      */
-    constructor(redGPUContext: RedGPUContext, imgOnload: (width: number, height: number) => void, mode3dYn: boolean = true) {
-        super(redGPUContext);
+    constructor(redGPUContext: RedGPUContext, imgOnload: (width: number, height: number) => void, mode3dYn: boolean = true, geometry?: any) {
+        super(redGPUContext, geometry, new TextFieldMaterial(redGPUContext));
         this.#redGPUContext = redGPUContext
         this.#textureImgOnload = imgOnload
-        this._material = new TextFieldMaterial(redGPUContext)
-        this._material.transparent = true
+        this.material.transparent = true
         if (mode3dYn) {
-            this._material.diffuseTextureSampler = new Sampler(redGPUContext, {
+            this.material.diffuseTextureSampler = new Sampler(redGPUContext, {
                 minFilter: GPU_FILTER_MODE.LINEAR,
                 magFilter: GPU_FILTER_MODE.LINEAR,
                 mipmapFilter: GPU_MIPMAP_FILTER_MODE.LINEAR
             })
         } else {
-            this._material.diffuseTextureSampler = new Sampler(redGPUContext, {
+            this.material.diffuseTextureSampler = new Sampler(redGPUContext, {
                 minFilter: GPU_FILTER_MODE.NEAREST,
                 magFilter: GPU_FILTER_MODE.NEAREST,
                 mipmapFilter: undefined

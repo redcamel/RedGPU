@@ -22,7 +22,7 @@ import AABB from "../AABB";
  * @category Bound
  */
 const calculateMeshAABB = (mesh: Mesh, targetAABB?: AABB): AABB => {
-    if (!mesh || !mesh._geometry) {
+    if (!mesh || !mesh.geometry) {
         if (mesh && mesh.modelMatrix) {
             const m = mesh.modelMatrix;
             const worldX = m[12];
@@ -40,7 +40,7 @@ const calculateMeshAABB = (mesh: Mesh, targetAABB?: AABB): AABB => {
         return new AABB(0, 0, 0, 0, 0, 0);
     }
 
-    const geometryVolume = mesh._geometry.volume;
+    const geometryVolume = mesh.geometry.volume;
     const {minX, maxX, minY, maxY, minZ, maxZ} = geometryVolume;
 
     let worldMinX = Infinity, worldMinY = Infinity, worldMinZ = Infinity;
