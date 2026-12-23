@@ -1,4 +1,4 @@
-import React, {memo} from 'react';
+import {memo} from 'react';
 import {useInspectorStore} from '../../store';
 import formatBytes from '@redgpu/src/utils/formatBytes';
 import Section from "../common/Section";

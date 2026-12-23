@@ -4,7 +4,7 @@ import Section from "../common/Section";
 import StatItem from "../common/StatItem";
 import StatBoolItem from "../common/StatBoolItem";
 import formatBytes from "@redgpu/src/utils/formatBytes";
-import View3D from "@redgpu/src/display/view/View3D";
+import type View3D from "@redgpu/src/display/view/View3D";
 import PropertyInspector from "../common/PropertyInspector";
 import ToggleButton from "../common/ToggleButton";
 import Divider from "../common/Divider";
@@ -14,11 +14,11 @@ import ToneMappingView from "./ToneMappingView";
  * [KO] 뷰의 후처리 효과 설정을 표시하는 탭 컴포넌트입니다.
  * [EN] Tab component that displays the post-processing effect settings of a view.
  */
-const ViewPostEffectsTab = ({view, lastUpdateTime}: { view: View3D, lastUpdateTime: number }) => {
+const ViewPostEffectsTab = ({view}: { view: View3D, lastUpdateTime?: number }) => {
     const redGPUContext = useInspectorStore(state => state.redGPUContext);
     const {postEffectManager, builtInEffectManager, rawCamera} = view;
 
-    if (!postEffectManager) {
+    if (!redGPUContext || !postEffectManager) {
         return <div style={placeholderStyle}>PostEffectManager not available</div>;
     }
 

@@ -48,12 +48,6 @@ const headerStyle: React.CSSProperties = {
     transition: 'background 0.2s',
 };
 
-const toggleWrapperStyle: React.CSSProperties = {
-    display: 'flex',
-    alignItems: 'center',
-    paddingRight: '8px'
-};
-
 const labelWrapperStyle: React.CSSProperties = {
     display: 'flex',
     justifyContent: 'space-between',

@@ -1,6 +1,6 @@
 import React, {useState} from 'react';
 import {useInspectorStore} from '../../store';
-import View3D from "@redgpu/src/display/view/View3D";
+import type View3D from "@redgpu/src/display/view/View3D";
 import {TabBar, TabItem} from "../common/Tabs";
 import ViewStateTab from "./ViewStateTab";
 import ViewCommandsTab from "./ViewCommandsTab";

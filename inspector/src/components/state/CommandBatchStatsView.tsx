@@ -2,7 +2,7 @@ import React, {useMemo, useState} from 'react';
 import {useInspectorStore} from '../../store';
 import Section from '../common/Section';
 import StatItem from '../common/StatItem';
-import {CommandBatchStats} from "@redgpu/src/commandEncoderManager/CommandEncoderManager";
+import type {CommandBatchStats} from "@redgpu/src/commandEncoderManager/CommandEncoderManager";
 import {
     AggregatedPassTiming,
     aggregatePassTimings,

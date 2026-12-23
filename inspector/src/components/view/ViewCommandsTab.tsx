@@ -1,5 +1,4 @@
-import React from 'react';
-import View3D from "@redgpu/src/display/view/View3D";
+import type View3D from "@redgpu/src/display/view/View3D";
 import CommandBatchStatsView from "../state/CommandBatchStatsView";
 
 /**

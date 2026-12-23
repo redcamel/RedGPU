@@ -6,7 +6,7 @@ import {COMMON_STYLES, THEME} from './Theme';
  */
 const StatItem = memo(({label, value, color = THEME.colors.value, isBold = false}: {
     label: string,
-    value: any,
+    value: React.ReactNode,
     color?: string,
     isBold?: boolean
 }) => {

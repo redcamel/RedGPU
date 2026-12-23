@@ -138,15 +138,18 @@ const RedGPUContextView = () => {
                         const aLimits = detector.activeLimits;
                         if (!sLimits) return <tr><td colSpan={3} style={tdStyle}>Limits not available</td></tr>;
 
+                        const sLimitsRecord = sLimits as unknown as Record<string, unknown>;
+                        const aLimitsRecord = aLimits as unknown as Record<string, unknown> | null;
                         const proto = Object.getPrototypeOf(sLimits);
                         const allKeys = Object.getOwnPropertyNames(proto);
 
                         return allKeys
-                            .filter(key => typeof (sLimits as any)[key] === 'number')
+                            .filter(key => typeof sLimitsRecord[key] === 'number')
                             .sort()
                             .map(key => {
-                                const sVal = (sLimits as any)[key];
-                                const aVal = aLimits ? (aLimits as any)[key] : null;
+                                const sVal = sLimitsRecord[key] as number;
+                                const rawAVal = aLimitsRecord ? aLimitsRecord[key] : null;
+                                const aVal = typeof rawAVal === 'number' ? rawAVal : null;
                                 const isSize = key.toLowerCase().endsWith('size');
 
                                 const format = (val: number | null) => {

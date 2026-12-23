@@ -3,16 +3,17 @@ import {useInspectorStore} from '../../../store';
 import Section from '../../common/Section';
 import {formatTextureUsage} from '../../../utils/format';
 import formatBytes from '@redgpu/src/utils/formatBytes';
-import View3D from '@redgpu/src/display/view/View3D';
+import type View3D from '@redgpu/src/display/view/View3D';
 import {THEME} from "../../common/Theme";
 import calculateTextureByteSize from "@redgpu/src/utils/texture/calculateTextureByteSize";
 import ToggleButton from "../../common/ToggleButton";
+import {GBufferEntryInfo, TextureResourceItem} from '../../../types/resourceTypes';
 
 /**
  * [KO] G-Buffer 리소스 목록을 표시하는 컴포넌트입니다.
  * [EN] Component that displays the list of G-Buffer resources.
  */
-const GBufferResourcesView = ({onPreview}: { onPreview: (item: any, type: string) => void }) => {
+const GBufferResourcesView = ({onPreview}: { onPreview: (item: TextureResourceItem, type: string) => void }) => {
     const redGPUContext = useInspectorStore(state => state.redGPUContext);
     const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
@@ -49,7 +50,7 @@ const ViewGBufferList = ({view, isExpanded, onToggle, onPreview}: {
     view: View3D,
     isExpanded: boolean,
     onToggle: () => void,
-    onPreview: (item: any, type: string) => void
+    onPreview: (item: TextureResourceItem, type: string) => void
 }) => {
     const vrm = view.viewRenderTextureManager;
     const gBuffers = vrm.gBuffers;
@@ -94,8 +95,8 @@ const ViewGBufferList = ({view, isExpanded, onToggle, onPreview}: {
 
 const GBufferItem = ({name, info, onPreview}: {
     name: string,
-    info: any,
-    onPreview: (item: any, type: string) => void
+    info: GBufferEntryInfo,
+    onPreview: (item: TextureResourceItem, type: string) => void
 }) => {
     const gpuTex = info.texture;
     if (!gpuTex) return null;
@@ -167,13 +168,6 @@ const viewHeaderStyle: React.CSSProperties = {
     display: 'flex',
     alignItems: 'center',
     borderLeft: `2px solid ${THEME.colors.primary}`,
-};
-
-const toggleWrapperStyle: React.CSSProperties = {
-    cursor: 'pointer',
-    display: 'flex',
-    alignItems: 'center',
-    paddingRight: '8px'
 };
 
 const detailListStyle: React.CSSProperties = {

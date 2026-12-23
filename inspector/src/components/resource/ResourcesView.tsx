@@ -5,6 +5,13 @@ import {TabBar, TabItem} from '../common/Tabs';
 import TextureResourcesView from './texture/TextureResourcesView';
 import BufferResourcesView from './buffer/BufferResourcesView';
 import GBufferResourcesView from './gbuffer/GBufferResourcesView';
+import {BufferResourceItem, ResourcePreviewItem, TextureResourceItem} from '../../types/resourceTypes';
+
+const RESOURCE_SUB_TABS: TabItem[] = [
+    {id: 'GBUFFER', label: 'G-Buffer'},
+    {id: 'TEXTURES', label: 'Textures'},
+    {id: 'BUFFERS', label: 'Buffers'}
+];
 
 /**
  * [KO] 엔진에서 관리하는 리소스 현황을 표시하는 메인 컴포넌트입니다.
@@ -12,17 +19,11 @@ import GBufferResourcesView from './gbuffer/GBufferResourcesView';
  */
 const ResourcesView = () => {
     const [activeSubTab, setActiveSubTab] = useState('GBUFFER');
-    const [previewData, setPreviewData] = useState<{ item: any, type: string } | null>(null);
+    const [previewData, setPreviewData] = useState<{ item: ResourcePreviewItem, type: string } | null>(null);
 
-    const handlePreview = (item: any, type: string) => {
+    const handlePreview = (item: ResourcePreviewItem, type: string) => {
         setPreviewData({item, type});
     };
-
-    const subTabs: TabItem[] = [
-        {id: 'GBUFFER', label: 'G-Buffer'},
-        {id: 'TEXTURES', label: 'Textures'},
-        {id: 'BUFFERS', label: 'Buffers'}
-    ];
 
     const isTextureType = previewData && ['bitmapTexture', 'cubeTexture', 'hdrTexture'].includes(previewData.type);
 
@@ -30,7 +31,7 @@ const ResourcesView = () => {
         <div style={{display: 'flex', flexDirection: 'column'}}>
             <div style={stickyHeaderStyle}>
                 <TabBar
-                    tabs={subTabs}
+                    tabs={RESOURCE_SUB_TABS}
                     activeTab={activeSubTab}
                     onTabChange={setActiveSubTab}
                     isSticky={false}
@@ -53,14 +54,14 @@ const ResourcesView = () => {
 
             {previewData && isTextureType && (
                 <TexturePreviewModal
-                    item={previewData.item}
+                    item={previewData.item as TextureResourceItem}
                     onClose={() => setPreviewData(null)}
                 />
             )}
 
             {previewData && !isTextureType && (
                 <BufferDetailModal
-                    item={previewData.item}
+                    item={previewData.item as BufferResourceItem}
                     type={previewData.type}
                     onClose={() => setPreviewData(null)}
                 />

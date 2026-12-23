@@ -1,8 +1,7 @@
-import React from 'react';
 import Section from "../common/Section";
 import StatBoolItem from "../common/StatBoolItem";
 import StatRGBAItem from "../common/StatRGBAItem";
-import Scene from "@redgpu/src/display/scene/Scene";
+import type Scene from "@redgpu/src/display/scene/Scene";
 
 /**
  * [KO] Scene의 기본 정보 및 설정을 표시하는 컴포넌트입니다.

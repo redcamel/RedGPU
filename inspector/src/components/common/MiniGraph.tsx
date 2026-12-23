@@ -28,17 +28,20 @@ const MiniGraph = memo(({
         const ctx = canvas.getContext('2d', {alpha: false}); // Performance optimization: disable alpha if possible
         if (!ctx) return;
 
-        // DPI 대응
+        // DPI 대응 (비정수 DPR 예: 1.25/1.5 환경에서 매 프레임 캔버스 재할당 방지)
         const dpr = window.devicePixelRatio || 1;
         const rect = canvas.getBoundingClientRect();
         const w = rect.width;
         const h = rect.height;
+        if (w <= 0 || h <= 0) return;
 
-        if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
-            canvas.width = w * dpr;
-            canvas.height = h * dpr;
-            ctx.scale(dpr, dpr);
+        const targetW = Math.max(1, Math.round(w * dpr));
+        const targetH = Math.max(1, Math.round(h * dpr));
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+            canvas.width = targetW;
+            canvas.height = targetH;
         }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
         // 배경 초기화
         ctx.fillStyle = '#050505';

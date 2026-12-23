@@ -1,11 +1,9 @@
-import React from 'react';
 import Section from "../common/Section";
 import StatItem from "../common/StatItem";
 import StatBoolItem from "../common/StatBoolItem";
 import Divider from "../common/Divider";
 import formatBytes from "@redgpu/src/utils/formatBytes";
-import View3D from "@redgpu/src/display/view/View3D";
-import AController from "@redgpu/src/camera/core/AController";
+import type View3D from "@redgpu/src/display/view/View3D";
 import {formatNumber} from "../../utils/format";
 import SceneInfoView from "../scene/SceneInfoView";
 import ToneMappingView from "./ToneMappingView";
@@ -14,7 +12,7 @@ import ToneMappingView from "./ToneMappingView";
  * [KO] 뷰의 렌더링 상태 및 기본 설정을 표시하는 탭 컴포넌트입니다.
  * [EN] Tab component that displays the rendering state and basic settings of a view.
  */
-const ViewStateTab = ({view, lastUpdateTime}: { view: View3D, lastUpdateTime: number }) => {
+const ViewStateTab = ({view}: { view: View3D, lastUpdateTime?: number }) => {
     const {
         renderViewStateData,
         rawCamera,
@@ -70,9 +68,9 @@ const ViewStateTab = ({view, lastUpdateTime}: { view: View3D, lastUpdateTime: nu
                 <ToneMappingView view={view} showLabel={false}/>
             </Section>
 
-            {camera && (camera instanceof AController || ('camera' in camera && (camera as {
+            {camera && ('camera' in camera && (camera as {
                 camera?: unknown
-            }).camera !== camera)) && (
+            }).camera !== camera) && (
                 <Section title={'Controller'} subTitle={camera.name}>
                     {camera['distance'] !== undefined &&
                         <StatItem label="distance" value={formatNumber(camera['distance'])}/>}

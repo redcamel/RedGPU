@@ -4,7 +4,7 @@
  * [EN] Formats a number and returns it as a string.
  * Includes thousand-separator commas, and preserves units like percent (%) or pixel (px).
  */
-export const formatNumber = (val: any, decimals: number = 2): string => {
+export const formatNumber = (val: number | string | null | undefined, decimals: number = 2): string => {
     if (val === undefined || val === null) return '';
     const str = String(val);
 
