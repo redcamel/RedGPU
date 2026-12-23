@@ -1,7 +1,7 @@
-import { defineConfig } from 'vite';
+import {defineConfig} from 'vite';
 import react from '@vitejs/plugin-react';
 import cssInjectedByJsPlugin from 'vite-plugin-css-injected-by-js';
-import { fileURLToPath } from 'url';
+import {fileURLToPath} from 'url';
 import * as path from 'path';
 import * as fs from 'fs';
 
@@ -31,6 +31,7 @@ export default defineConfig({
     injectModulePreload()
   ],
   resolve: {
+    extensions: ['.ts', '.tsx', '.mts', '.js', '.jsx', '.mjs', '.json'],
     alias: {
       '@redgpu/src': path.resolve(__dirname, '../../src')
     }

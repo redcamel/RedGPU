@@ -257,6 +257,14 @@ export const ExampleList: ExampleListType = [
                                     en: 'Orients an object toward a target point using the lookAt method.'
                                 },
                             },
+                            {
+                                name: 'Clone (3D Display)',
+                                path: '3d/mesh/clone',
+                                description: {
+                                    ko: 'Mesh, Group3D, Sprite3D, SpriteSheet3D, TextField3D, Line3D의 copy()/clone() 복제와 리소스 참조 공유·상태 격리를 테스트합니다.',
+                                    en: 'Demonstrates copy()/clone() across Mesh, Group3D, Sprite3D, SpriteSheet3D, TextField3D, and Line3D with shared resources and isolated state.'
+                                },
+                            },
 
                             {
                                 name: 'BoundingBox',
@@ -2965,6 +2973,19 @@ export const ExampleList: ExampleListType = [
                                 description: {
                                     ko: `2D 객체들을 그룹화하여 관리하는 Group2D 예제입니다.`,
                                     en: `Group2D example managing 2D objects by grouping them.`
+                                },
+                            },
+                        ]
+                    },
+                    {
+                        name: 'Clone',
+                        list: [
+                            {
+                                name: 'Clone (2D Display)',
+                                path: '2d/clone',
+                                description: {
+                                    ko: 'Group2D, Sprite2D, SpriteSheet2D, TextField2D, Line2D의 copy()/clone() 복제와 2D 속성 격리를 테스트합니다.',
+                                    en: 'Demonstrates copy()/clone() across Group2D, Sprite2D, SpriteSheet2D, TextField2D, and Line2D with isolated 2D properties.'
                                 },
                             },
                         ]
