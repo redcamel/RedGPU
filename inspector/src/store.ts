@@ -2,6 +2,7 @@ import {create} from 'zustand';
 import RedGPUContext from "@redgpu/src/context/RedGPUContext";
 import {CommandBatchStats} from "@redgpu/src/commandEncoderManager/CommandEncoderManager";
 import {appendHistory} from "./utils/historyUtils";
+import {GPUPassTiming} from "./utils/gpuProfilerUtils";
 
 export interface ResourceStatusSummary {
     count: number;
@@ -54,10 +55,18 @@ export interface InspectorState {
     fpsHistory: number[];
     memoryHistory: number[];
     drawCallHistory: number[];
+    // GPU Timestamp Profiler 상태
+    gpuProfilerSupported: boolean;
+    gpuProfilerEnabled: boolean;
+    totalGPUTimeMs: number;
+    emaTotalGPUTimeMs: number;
+    gpuPassTimings: GPUPassTiming[];
+    gpuTimeHistory: number[];
     setStats: (stats: Partial<InspectorState>) => void;
     setUseDebugPanel: (value: boolean) => void;
     setRedGPUContext: (value: RedGPUContext | null) => void;
     setCurrentTab: (tab: string) => void;
+    setGpuProfilerEnabled: (enabled: boolean) => void;
     reset: () => void;
 }
 
@@ -94,6 +103,12 @@ export const useInspectorStore = create<InspectorState>((set) => ({
     fpsHistory: [],
     memoryHistory: [],
     drawCallHistory: [],
+    gpuProfilerSupported: false,
+    gpuProfilerEnabled: false,
+    totalGPUTimeMs: 0,
+    emaTotalGPUTimeMs: 0,
+    gpuPassTimings: [],
+    gpuTimeHistory: [],
     setStats: (stats) => set((state) => {
         const nextState = {...state, ...stats};
 
@@ -110,11 +125,26 @@ export const useInspectorStore = create<InspectorState>((set) => ({
             nextState.drawCallHistory = appendHistory(state.drawCallHistory, stats.totalNumDrawCalls);
         }
 
+        const isGpuEnabled = stats.gpuProfilerEnabled ?? state.gpuProfilerEnabled;
+        if (isGpuEnabled && stats.emaTotalGPUTimeMs !== undefined) {
+            nextState.gpuTimeHistory = appendHistory(state.gpuTimeHistory, stats.emaTotalGPUTimeMs);
+        }
+
         return nextState;
     }),
     setUseDebugPanel: (value) => set({useDebugPanel: value}),
     setRedGPUContext: (value) => set({redGPUContext: value}),
     setCurrentTab: (tab) => set({currentTab: tab}),
+    setGpuProfilerEnabled: (enabled) => set(
+        enabled
+            ? {gpuProfilerEnabled: true}
+            : {
+                gpuProfilerEnabled: false,
+                totalGPUTimeMs: 0,
+                emaTotalGPUTimeMs: 0,
+                gpuPassTimings: []
+            }
+    ),
     reset: () => set({
         useDebugPanel: false,
         redGPUContext: null,
@@ -137,5 +167,11 @@ export const useInspectorStore = create<InspectorState>((set) => ({
         fpsHistory: [],
         memoryHistory: [],
         drawCallHistory: [],
+        gpuProfilerSupported: false,
+        gpuProfilerEnabled: false,
+        totalGPUTimeMs: 0,
+        emaTotalGPUTimeMs: 0,
+        gpuPassTimings: [],
+        gpuTimeHistory: [],
     }),
 }));

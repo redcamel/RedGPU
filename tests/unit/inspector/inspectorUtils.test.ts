@@ -1,6 +1,12 @@
 import {describe, expect, it} from 'vitest';
 import {FPSMeter} from '../../../inspector/src/utils/FPSMeter';
 import {appendHistory, DEFAULT_HISTORY_LIMIT} from '../../../inspector/src/utils/historyUtils';
+import {
+    aggregatePassTimings,
+    formatGpuTimeMs,
+    getGPUTimestampProfiler,
+    makePassTimingKey
+} from '../../../inspector/src/utils/gpuProfilerUtils';
 
 describe('Inspector FPSMeter', () => {
     it('returns null for timestamp 0 and the very first frame', () => {
@@ -91,5 +97,68 @@ describe('Inspector appendHistory', () => {
         expect(appendHistory([1, 2, 3], 4, 1)).toEqual([4]);
         expect(appendHistory([1, 2, 3], 4, 0)).toEqual([]);
         expect(appendHistory([1, 2, 3], 4, -5)).toEqual([]);
+    });
+});
+
+describe('Inspector gpuProfilerUtils', () => {
+    it('safely extracts commandEncoderManager.timestampProfiler or returns null when absent', () => {
+        expect(getGPUTimestampProfiler(null)).toBeNull();
+        expect(getGPUTimestampProfiler({})).toBeNull();
+        expect(getGPUTimestampProfiler({commandEncoderManager: {timestampProfiler: {isSupported: 'bad'}}})).toBeNull();
+
+        const mockProfiler = {
+            isSupported: true,
+            enabled: false,
+            passTimings: [],
+            totalGPUTimeMs: 0,
+            emaTotalGPUTimeMs: 0
+        };
+        expect(getGPUTimestampProfiler({commandEncoderManager: {timestampProfiler: mockProfiler}})).toBe(mockProfiler);
+    });
+
+    it('aggregates duplicate pass labels and classifies bottleneck levels', () => {
+        const timings = [
+            {label: 'ShadowPass', phase: 'SHADOW', type: 'render' as const, durationMs: 1.5},
+            {label: 'ShadowPass', phase: 'SHADOW', type: 'render' as const, durationMs: 0.5},
+            {label: 'MainOpaque', phase: 'MAIN', type: 'render' as const, durationMs: 5.0},
+            {label: 'BloomCompute', phase: 'POST_PROCESS', type: 'compute' as const, durationMs: 1.0},
+        ];
+        const map = aggregatePassTimings(timings, 8.0);
+
+        const shadow = map.get(makePassTimingKey('SHADOW', 'render', 'ShadowPass'));
+        const main = map.get(makePassTimingKey('MAIN', 'render', 'MainOpaque'));
+        const bloom = map.get(makePassTimingKey('POST_PROCESS', 'compute', 'BloomCompute'));
+
+        expect(shadow).toBeDefined();
+        expect(shadow!.durationMs).toBeCloseTo(2.0);
+        expect(shadow!.count).toBe(2);
+        expect(shadow!.sharePercent).toBeCloseTo(25);
+        expect(shadow!.level).toBe('warn');
+
+        expect(main).toBeDefined();
+        expect(main!.sharePercent).toBeCloseTo(62.5);
+        expect(main!.level).toBe('critical');
+
+        expect(bloom).toBeDefined();
+        expect(bloom!.sharePercent).toBeCloseTo(12.5);
+        expect(bloom!.level).toBe('normal');
+    });
+
+    it('handles negative/NaN durations and falls back to computed sum when total is 0', () => {
+        const map = aggregatePassTimings([
+            {label: 'BadPass', phase: 'MAIN', type: 'render', durationMs: -2},
+            {label: 'GoodPass', phase: 'MAIN', type: 'render', durationMs: 4},
+        ], 0);
+
+        expect(map.get(makePassTimingKey('MAIN', 'render', 'BadPass'))!.durationMs).toBe(0);
+        expect(map.get(makePassTimingKey('MAIN', 'render', 'GoodPass'))!.sharePercent).toBe(100);
+        expect(map.get(makePassTimingKey('MAIN', 'render', 'GoodPass'))!.level).toBe('critical');
+    });
+
+    it('formats GPU time safely', () => {
+        expect(formatGpuTimeMs(3.456)).toBe('3.46 ms');
+        expect(formatGpuTimeMs(0)).toBe('0.00 ms');
+        expect(formatGpuTimeMs(-1)).toBe('0.00 ms');
+        expect(formatGpuTimeMs(Number.NaN)).toBe('0.00 ms');
     });
 });

@@ -71,3 +71,23 @@ jobs:
               process.exit(1);
             }
           "
+
+      - name: Install inspector dependencies
+        working-directory: inspector
+        run: npm ci
+
+      - name: Build inspector standalone bundle
+        working-directory: inspector
+        run: npm run build
+
+      - name: Verify inspector bundle output
+        run: |
+          node -e "
+            const fs = require('fs');
+            const file = 'inspector/dist/index.js';
+            if (!fs.existsSync(file) || fs.statSync(file).size === 0) {
+              console.error('Missing or empty inspector artifact:', file);
+              process.exit(1);
+            }
+            console.log('inspector/dist/index.js size:', (fs.statSync(file).size / 1024).toFixed(2), 'KB');
+          "

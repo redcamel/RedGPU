@@ -9,6 +9,7 @@ import CommandEncoderManager, {
     ComputePassDescriptorInput
 } from "./CommandEncoderManager";
 import {COMMAND_ENCODER_TYPE, CommandEncoderType} from "./COMMAND_ENCODER_TYPE";
+import GPUTimestampProfiler, {GPUPassTiming} from "./GPUTimestampProfiler";
 
 export {
     CommandEncoderManager,
@@ -16,5 +17,7 @@ export {
     CommandEncoderType,
     ComputePassDescriptorInput,
     CommandPhaseStats,
-    CommandBatchStats
+    CommandBatchStats,
+    GPUTimestampProfiler,
+    GPUPassTiming
 };

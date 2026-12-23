@@ -3,6 +3,7 @@ import {HierarchyNode, InspectorState} from "../store";
 import type {CommandBatchStats} from "@redgpu/src/commandEncoderManager/CommandEncoderManager";
 import type View3D from "@redgpu/src/display/view/View3D";
 import type RenderViewStateData from "@redgpu/src/display/view/core/RenderViewStateData";
+import {getGPUTimestampProfiler, GPUPassTiming} from "./gpuProfilerUtils";
 
 interface HierarchySourceNode {
     uuid?: string;
@@ -179,6 +180,29 @@ export const collectStats = (
         totalUsedVideoMemory += resourceStats.gpuBuffer.videoMemory;
     }
 
+    const gpuProfiler = getGPUTimestampProfiler(redGPUContext);
+    const gpuProfilerSupported = gpuProfiler ? gpuProfiler.isSupported : false;
+    const gpuProfilerEnabled = gpuProfiler ? gpuProfiler.enabled : false;
+    let totalGPUTimeMs = 0;
+    let emaTotalGPUTimeMs = 0;
+    let gpuPassTimings: GPUPassTiming[] = [];
+
+    if (gpuProfiler && gpuProfilerEnabled) {
+        totalGPUTimeMs = gpuProfiler.totalGPUTimeMs;
+        emaTotalGPUTimeMs = gpuProfiler.emaTotalGPUTimeMs;
+        const rawTimings = gpuProfiler.passTimings;
+        gpuPassTimings = new Array<GPUPassTiming>(rawTimings.length);
+        for (let i = 0; i < rawTimings.length; i++) {
+            const t = rawTimings[i];
+            gpuPassTimings[i] = {
+                label: t.label,
+                phase: t.phase,
+                type: t.type,
+                durationMs: t.durationMs
+            };
+        }
+    }
+
     const result: Partial<InspectorState> = {
         lastUpdateTime: time,
         totalNum3DGroups,
@@ -190,7 +214,12 @@ export const collectStats = (
         totalUsedVideoMemory,
         pixelRectArray: redGPUContext.sizeManager.pixelRectArray,
         commandBatchStats: aggregatedBatchStats,
-        resourceStats
+        resourceStats,
+        gpuProfilerSupported,
+        gpuProfilerEnabled,
+        totalGPUTimeMs,
+        emaTotalGPUTimeMs,
+        gpuPassTimings
     };
     if (includeHierarchy) {
         result.hierarchy = hierarchy;

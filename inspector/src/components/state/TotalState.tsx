@@ -3,6 +3,7 @@ import {useInspectorStore} from '../../store';
 import formatBytes from '@redgpu/src/utils/formatBytes';
 import Section from "../common/Section";
 import StatItem from "../common/StatItem";
+import {formatGpuTimeMs} from "../../utils/gpuProfilerUtils";
 
 /**
  * [KO] 엔진의 전반적인 상태 통계를 표시하는 컴포넌트입니다.
@@ -15,6 +16,16 @@ const TotalState = memo(() => {
     const totalNumTriangles = useInspectorStore(state => state.totalNumTriangles);
     const totalNumPoints = useInspectorStore(state => state.totalNumPoints);
     const totalUsedVideoMemory = useInspectorStore(state => state.totalUsedVideoMemory);
+    const gpuProfilerSupported = useInspectorStore(state => state.gpuProfilerSupported);
+    const gpuProfilerEnabled = useInspectorStore(state => state.gpuProfilerEnabled);
+    const emaTotalGPUTimeMs = useInspectorStore(state => state.emaTotalGPUTimeMs);
+
+    const gpuTimeDisplay = !gpuProfilerSupported
+        ? 'Not Supported'
+        : (gpuProfilerEnabled ? formatGpuTimeMs(emaTotalGPUTimeMs) : 'OFF');
+    const gpuTimeColor = !gpuProfilerSupported
+        ? '#666'
+        : (gpuProfilerEnabled ? '#c084fc' : '#888');
 
     return (
         <Section title="Total State">
@@ -25,6 +36,7 @@ const TotalState = memo(() => {
             <StatItem label="Triangles" value={totalNumTriangles.toLocaleString()}/>
             <StatItem label="Points" value={totalNumPoints.toLocaleString()}/>
             <StatItem label="Video Memory" value={formatBytes(totalUsedVideoMemory)} color="#fdb48d" isBold/>
+            <StatItem label="GPU Time" value={gpuTimeDisplay} color={gpuTimeColor} isBold={gpuProfilerEnabled}/>
         </Section>
     );
 });

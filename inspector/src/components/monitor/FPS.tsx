@@ -3,6 +3,7 @@ import {useInspectorStore} from '../../store';
 import MiniGraph from "../common/MiniGraph";
 import formatBytes from "@redgpu/src/utils/formatBytes";
 import ToggleButton from "../common/ToggleButton";
+import {formatGpuTimeMs, getGPUTimestampProfiler} from "../../utils/gpuProfilerUtils";
 
 /**
  * [KO] FPS 및 프레임 타임 통계를 표시하는 컴포넌트입니다.
@@ -18,11 +19,30 @@ const FPS = memo(() => {
     const fpsHistory = useInspectorStore(state => state.fpsHistory);
     const drawCallHistory = useInspectorStore(state => state.drawCallHistory);
     const memoryHistory = useInspectorStore(state => state.memoryHistory);
+    const gpuTimeHistory = useInspectorStore(state => state.gpuTimeHistory);
 
     const totalNumDrawCalls = useInspectorStore(state => state.totalNumDrawCalls);
     const totalUsedVideoMemory = useInspectorStore(state => state.totalUsedVideoMemory);
 
+    const redGPUContext = useInspectorStore(state => state.redGPUContext);
+    const gpuProfilerSupported = useInspectorStore(state => state.gpuProfilerSupported);
+    const gpuProfilerEnabled = useInspectorStore(state => state.gpuProfilerEnabled);
+    const emaTotalGPUTimeMs = useInspectorStore(state => state.emaTotalGPUTimeMs);
+    const setGpuProfilerEnabled = useInspectorStore(state => state.setGpuProfilerEnabled);
+
     const [isExpanded, setIsExpanded] = useState(false);
+
+    const handleToggleGpuProfiler = () => {
+        const profiler = getGPUTimestampProfiler(redGPUContext);
+        if (!profiler || !profiler.isSupported) return;
+        const nextEnabled = !profiler.enabled;
+        profiler.enabled = nextEnabled;
+        setGpuProfilerEnabled(nextEnabled);
+    };
+
+    const gpuToggleLabel = !gpuProfilerSupported
+        ? 'GPU N/A'
+        : (gpuProfilerEnabled ? `GPU ${formatGpuTimeMs(emaTotalGPUTimeMs)}` : 'GPU OFF');
 
     return (
         <div style={containerStyle}>
@@ -43,16 +63,40 @@ const FPS = memo(() => {
                 <div style={low1FpsStyle}>1%: {low1Fps}</div>
                 <div style={miniDividerStyle}/>
                 <div style={low01FpsStyle}>0.1%: {low01Fps}</div>
+                <button
+                    type="button"
+                    disabled={!gpuProfilerSupported}
+                    onClick={handleToggleGpuProfiler}
+                    title={gpuProfilerSupported ? 'Toggle GPU Timestamp Profiler' : 'timestamp-query not supported'}
+                    style={{
+                        ...gpuToggleButtonStyle,
+                        opacity: gpuProfilerSupported ? 1 : 0.45,
+                        cursor: gpuProfilerSupported ? 'pointer' : 'not-allowed',
+                        borderColor: gpuProfilerEnabled ? '#c084fc' : 'rgba(255,255,255,0.2)',
+                        color: gpuProfilerEnabled ? '#e9d5ff' : '#aaa',
+                        background: gpuProfilerEnabled ? 'rgba(192, 132, 252, 0.2)' : 'rgba(255,255,255,0.05)'
+                    }}
+                >
+                    {gpuToggleLabel}
+                </button>
             </div>
 
             {isExpanded && (
                 <div style={graphColumnStyle}>
                     <MiniGraph data={fpsHistory} height={20} color="#0f0" label="FPS" valueDisplay={`${fps} FPS`}/>
+                    {gpuProfilerEnabled && (
+                        <MiniGraph
+                            data={gpuTimeHistory}
+                            height={20}
+                            color="#c084fc"
+                            label="GPU"
+                            valueDisplay={formatGpuTimeMs(emaTotalGPUTimeMs)}
+                        />
+                    )}
                     <MiniGraph data={drawCallHistory} height={20} color="#4af" label="Draws"
                                valueDisplay={totalNumDrawCalls.toString()}/>
                     <MiniGraph data={memoryHistory} height={20} color="#fdb48d" label="VRAM"
                                valueDisplay={formatBytes(totalUsedVideoMemory)}/>
-                    <div>TODO - bundleCall</div>
                 </div>
             )}
         </div>
@@ -77,11 +121,15 @@ const statsContainerStyle: React.CSSProperties = {
     fontVariantNumeric: 'tabular-nums'
 };
 
-const toggleWrapperStyle: React.CSSProperties = {
-    cursor: 'pointer',
-    display: 'flex',
-    alignItems: 'center',
-    paddingRight: '4px'
+const gpuToggleButtonStyle: React.CSSProperties = {
+    fontSize: '9px',
+    fontFamily: 'monospace',
+    fontWeight: 'bold',
+    padding: '2px 6px',
+    borderRadius: '3px',
+    border: '1px solid rgba(255,255,255,0.2)',
+    lineHeight: '1.2',
+    whiteSpace: 'nowrap'
 };
 
 const graphColumnStyle: React.CSSProperties = {

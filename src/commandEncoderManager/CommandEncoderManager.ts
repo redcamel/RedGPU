@@ -1,6 +1,7 @@
 import RedGPUContext from "../context/RedGPUContext";
 import {COMMAND_ENCODER_TYPE, CommandEncoderType} from "./COMMAND_ENCODER_TYPE";
 import RedGPUObject from "../base/RedGPUObject";
+import GPUTimestampProfiler from "./GPUTimestampProfiler";
 
 
 /**
@@ -107,6 +108,7 @@ class CommandEncoderManager extends RedGPUObject {
         rawUsages: number
     }> = new Map();
     readonly #deferredDestroyList: { destroy(): void }[] = [];
+    readonly #timestampProfiler: GPUTimestampProfiler;
 
     /**
      * [KO] CommandEncoderManager 인스턴스를 생성합니다.
@@ -118,6 +120,25 @@ class CommandEncoderManager extends RedGPUObject {
      */
     constructor(redGPUContext: RedGPUContext) {
         super(redGPUContext);
+        this.#timestampProfiler = new GPUTimestampProfiler(this.gpuDevice);
+    }
+
+    /**
+     * [KO] GPU `timestamp-query` 기반 패스 프로파일러 인스턴스를 반환합니다.
+     * [EN] Returns the GPU `timestamp-query` pass profiler instance.
+     */
+    get timestampProfiler(): GPUTimestampProfiler {
+        return this.#timestampProfiler;
+    }
+
+    /**
+     * [KO] 현재 프레임에 기록된 GPU 타임스탬프 쿼리를 `MAIN` 커맨드 인코더에 resolve 기록합니다.
+     * [EN] Records GPU timestamp query resolution into the `MAIN` command encoder for the current frame.
+     */
+    resolveTimestampProfiler(): boolean {
+        if (!this.#timestampProfiler.canResolve()) return false;
+        const encoder = this.#getEncoder(COMMAND_ENCODER_TYPE.MAIN);
+        return this.#timestampProfiler.resolve(encoder);
     }
 
     /**
@@ -575,6 +596,7 @@ class CommandEncoderManager extends RedGPUObject {
      * [EN] Destroys the CommandEncoderManager instance and cleans up all command encoder and deferred destroy resource references.
      */
     destroy(): void {
+        this.#timestampProfiler.destroy();
         this.resetAll();
         this.#deferredDestroyList.length = 0;
     }
@@ -626,11 +648,26 @@ class CommandEncoderManager extends RedGPUObject {
         const encoder = this.#getEncoder(type);
         this.#incrementStat(type, 'renderPasses', descriptor.label);
         this.#isPassActive[type] = true;
+        let injectedTimestamp = false;
+        if (!descriptor.timestampWrites && !Object.isFrozen(descriptor)) {
+            const timestampWrites = this.#timestampProfiler.allocateTimestampWrites(
+                descriptor.label || '',
+                type,
+                'render'
+            );
+            if (timestampWrites) {
+                descriptor.timestampWrites = timestampWrites;
+                injectedTimestamp = true;
+            }
+        }
         try {
             const pass = encoder.beginRenderPass(descriptor);
             executor(pass);
             pass.end();
         } finally {
+            if (injectedTimestamp) {
+                descriptor.timestampWrites = undefined;
+            }
             this.#isPassActive[type] = false;
         }
     }
@@ -644,11 +681,26 @@ class CommandEncoderManager extends RedGPUObject {
         const descriptor = this.#checkDescriptor(labelOrDescriptor);
         this.#incrementStat(type, 'computePasses', descriptor.label);
         this.#isPassActive[type] = true;
+        let injectedTimestamp = false;
+        if (!descriptor.timestampWrites && !Object.isFrozen(descriptor)) {
+            const timestampWrites = this.#timestampProfiler.allocateTimestampWrites(
+                descriptor.label || '',
+                type,
+                'compute'
+            );
+            if (timestampWrites) {
+                descriptor.timestampWrites = timestampWrites;
+                injectedTimestamp = true;
+            }
+        }
         try {
-            const pass = encoder.beginComputePass(descriptor)
+            const pass = encoder.beginComputePass(descriptor);
             executor(pass);
             pass.end();
         } finally {
+            if (injectedTimestamp) {
+                descriptor.timestampWrites = undefined;
+            }
             this.#isPassActive[type] = false;
         }
     }

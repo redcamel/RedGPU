@@ -5,6 +5,7 @@ import {useInspectorStore} from './store';
 import App from './App';
 import {collectStats} from './utils/collectStats';
 import {FPSMeter} from './utils/FPSMeter';
+import {getGPUTimestampProfiler} from './utils/gpuProfilerUtils';
 
 const STATS_UPDATE_INTERVAL_MS = 150;
 const HIERARCHY_UPDATE_INTERVAL_MS = 500;
@@ -47,6 +48,7 @@ class RedGPUInspector {
                 this.#ensureMounted();
                 this.#startLoop();
             } else {
+                this.#disableGpuProfiler();
                 this.#stopLoop();
                 this.#unmount();
             }
@@ -65,6 +67,7 @@ class RedGPUInspector {
         window.removeEventListener('beforeunload', this.#handleUnload);
         window.removeEventListener('pagehide', this.#handleUnload);
 
+        this.#disableGpuProfiler();
         this.#stopLoop();
         this.#unmount();
 
@@ -107,6 +110,13 @@ class RedGPUInspector {
     #handleUnload = () => {
         this.dispose();
     };
+
+    #disableGpuProfiler() {
+        const profiler = getGPUTimestampProfiler(this.#redGPUContext);
+        if (profiler && profiler.enabled) {
+            profiler.enabled = false;
+        }
+    }
 
     #startLoop() {
         if (this.#rafId) return;

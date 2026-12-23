@@ -139,6 +139,8 @@ class Renderer {
         if (!this.#finalRender) this.#finalRender = new FinalRender()
 
         const {viewList, commandEncoderManager} = redGPUContext;
+        const timestampProfiler = commandEncoderManager.timestampProfiler;
+        timestampProfiler.beginFrame();
         const len = viewList.length;
 
         // 1. 오프스크린 RenderTarget 뷰 선행 렌더링 (동일 프레임 Read/Write Hazard 방지)
@@ -166,7 +168,13 @@ class Renderer {
 
         if (screenDescriptors.length > 0) {
             this.#finalRender.render(redGPUContext, screenDescriptors, screenViews);
+        }
+        const resolvedTimestamps = commandEncoderManager.resolveTimestampProfiler();
+        if (screenDescriptors.length > 0 || resolvedTimestamps) {
             commandEncoderManager.submit(COMMAND_ENCODER_TYPE.MAIN);
+        }
+        if (resolvedTimestamps) {
+            timestampProfiler.readback();
         }
 
         for (let i = 0, sLen = screenViews.length; i < sLen; i++) {
