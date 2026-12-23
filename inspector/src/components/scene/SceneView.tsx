@@ -1,8 +1,8 @@
-import React, {useCallback, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {HierarchyNode, useInspectorStore, useInspectorStoreApi} from '../../store';
 import Section from '../common/Section';
 import {TabBar, TabItem} from '../common/Tabs';
-import HierarchyItem from './HierarchyItem';
+import HierarchyItem, {HIERARCHY_ROW_HEIGHT} from './HierarchyItem';
 import SceneInfoView from './SceneInfoView';
 import SceneLightShadowView from './SceneLightShadowView';
 import type View3D from "@redgpu/src/display/view/View3D";
@@ -10,10 +10,19 @@ import {THEME} from '../common/Theme';
 import {filterHierarchyTree} from '../../utils/inspectorWave2Utils';
 
 const NODE_TYPE_FILTERS = ['ALL', 'Mesh', 'Group', 'TextField', 'SpriteSheet'] as const;
+const MAX_TREE_VIEWPORT_HEIGHT = 420;
+const VIRTUAL_OVERSCAN = 6;
 
 interface MutableSceneNode {
     visible?: boolean;
     children?: MutableSceneNode[];
+}
+
+interface FlatHierarchyRow {
+    node: HierarchyNode;
+    depth: number;
+    hasChildren: boolean;
+    isExpanded: boolean;
 }
 
 const resolveSceneNodeByPath = (
@@ -49,24 +58,56 @@ const updateHierarchyNodeVisibility = (
     return {...node, children: nextChildren};
 };
 
+const flattenHierarchy = (
+    root: HierarchyNode,
+    toggledIds: Set<string>,
+    forceExpand: boolean
+): FlatHierarchyRow[] => {
+    const rows: FlatHierarchyRow[] = [];
+    const stack: { node: HierarchyNode; depth: number }[] = [{node: root, depth: 0}];
+
+    while (stack.length > 0) {
+        const current = stack.pop()!;
+        const {node, depth} = current;
+        const hasChildren = node.children.length > 0;
+        const defaultExpanded = depth < 2;
+        const isExpanded = forceExpand
+            ? true
+            : (toggledIds.has(node.id) ? !defaultExpanded : defaultExpanded);
+
+        rows.push({node, depth, hasChildren, isExpanded});
+
+        if (hasChildren && isExpanded) {
+            for (let i = node.children.length - 1; i >= 0; i--) {
+                stack.push({node: node.children[i], depth: depth + 1});
+            }
+        }
+    }
+    return rows;
+};
+
 /**
- * [KO] Scene의 정보와 계층 구조를 통합하여 표시하는 컴포넌트입니다.
- * [EN] Component that displays integrated Scene information and hierarchy.
+ * [KO] Scene의 정보와 가상 스크롤 계층 구조를 통합하여 표시하는 컴포넌트입니다.
+ * [EN] Component that displays integrated Scene information and a virtualized hierarchy tree.
  */
 const SceneView = () => {
     const storeApi = useInspectorStoreApi();
     const hierarchy = useInspectorStore(state => state.hierarchy);
     const redGPUContext = useInspectorStore(state => state.redGPUContext);
     useInspectorStore(state => state.lastUpdateTime);
+
     const viewNames = Object.keys(hierarchy);
     const [activeViewName, setActiveViewName] = useState(viewNames[0] || '');
     const [searchQuery, setSearchQuery] = useState('');
     const [typeFilter, setTypeFilter] = useState<string>('ALL');
+    const [toggledIds, setToggledIds] = useState<Set<string>>(() => new Set());
+    const [scrollTop, setScrollTop] = useState(0);
+    const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
     const effectiveViewName = activeViewName && hierarchy[activeViewName] ? activeViewName : (viewNames[0] || '');
     const activeHierarchy = hierarchy[effectiveViewName];
+    const isFiltering = searchQuery.trim().length > 0 || typeFilter !== 'ALL';
 
-    // Find the actual View3D instance for the active view name
     const activeViewInstance = redGPUContext
         ? (redGPUContext.viewList as View3D[]).find((v, idx) => {
             const name = v.name || `View ${idx}`;
@@ -78,6 +119,31 @@ const SceneView = () => {
         if (!activeHierarchy) return null;
         return filterHierarchyTree(activeHierarchy, searchQuery, typeFilter);
     }, [activeHierarchy, searchQuery, typeFilter]);
+
+    const flatRows = useMemo(() => {
+        if (!filteredHierarchy) return [];
+        return flattenHierarchy(filteredHierarchy, toggledIds, isFiltering);
+    }, [filteredHierarchy, toggledIds, isFiltering]);
+
+    // 필터/뷰 변경 시 스크롤 위치 초기화
+    useEffect(() => {
+        setScrollTop(0);
+        if (scrollContainerRef.current) {
+            scrollContainerRef.current.scrollTop = 0;
+        }
+    }, [effectiveViewName, searchQuery, typeFilter]);
+
+    const handleToggleExpand = useCallback((nodeId: string) => {
+        setToggledIds((prev) => {
+            const next = new Set(prev);
+            if (next.has(nodeId)) {
+                next.delete(nodeId);
+            } else {
+                next.add(nodeId);
+            }
+            return next;
+        });
+    }, []);
 
     const handleToggleVisibility = useCallback((pathIndices: number[]) => {
         const sceneRoot = activeViewInstance?.scene as unknown as MutableSceneNode | undefined;
@@ -98,12 +164,24 @@ const SceneView = () => {
         }
     }, [activeViewInstance, effectiveViewName, storeApi]);
 
+    const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+        setScrollTop(e.currentTarget.scrollTop);
+    }, []);
+
     if (viewNames.length === 0 || !redGPUContext) {
         return <div style={placeholderStyle}>No scene data available.</div>;
     }
 
     const tabs: TabItem[] = viewNames.map(name => ({id: name, label: name}));
-    const isFiltering = searchQuery.trim().length > 0 || typeFilter !== 'ALL';
+    const totalRows = flatRows.length;
+    const totalHeight = totalRows * HIERARCHY_ROW_HEIGHT;
+    const viewportHeight = Math.min(MAX_TREE_VIEWPORT_HEIGHT, Math.max(HIERARCHY_ROW_HEIGHT, totalHeight));
+    const startIndex = Math.max(0, Math.floor(scrollTop / HIERARCHY_ROW_HEIGHT) - VIRTUAL_OVERSCAN);
+    const endIndex = Math.min(
+        totalRows,
+        Math.ceil((scrollTop + viewportHeight) / HIERARCHY_ROW_HEIGHT) + VIRTUAL_OVERSCAN
+    );
+    const visibleRows = flatRows.slice(startIndex, endIndex);
 
     return (
         <div style={containerStyle}>
@@ -127,7 +205,10 @@ const SceneView = () => {
                 )}
 
                 {activeHierarchy && (
-                    <Section title="Scene Tree">
+                    <Section
+                        title="Scene Tree"
+                        subTitle={`${totalRows.toLocaleString()} Nodes`}
+                    >
                         <div style={filterBarStyle}>
                             <input
                                 type="text"
@@ -148,12 +229,39 @@ const SceneView = () => {
                                 ))}
                             </select>
                         </div>
-                        {filteredHierarchy ? (
-                            <HierarchyItem
-                                node={filteredHierarchy}
-                                forceExpand={isFiltering}
-                                onToggleVisibility={handleToggleVisibility}
-                            />
+                        {totalRows > 0 ? (
+                            <div
+                                ref={scrollContainerRef}
+                                onScroll={handleScroll}
+                                style={{
+                                    ...virtualListStyle,
+                                    height: `${viewportHeight}px`
+                                }}
+                            >
+                                <div style={{height: `${totalHeight}px`, position: 'relative'}}>
+                                    <div
+                                        style={{
+                                            position: 'absolute',
+                                            top: 0,
+                                            left: 0,
+                                            right: 0,
+                                            transform: `translateY(${startIndex * HIERARCHY_ROW_HEIGHT}px)`
+                                        }}
+                                    >
+                                        {visibleRows.map((row) => (
+                                            <HierarchyItem
+                                                key={row.node.id}
+                                                node={row.node}
+                                                depth={row.depth}
+                                                hasChildren={row.hasChildren}
+                                                isExpanded={row.isExpanded}
+                                                onToggleExpand={handleToggleExpand}
+                                                onToggleVisibility={handleToggleVisibility}
+                                            />
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
                         ) : (
                             <div style={emptyFilterStyle}>No matching nodes.</div>
                         )}
@@ -206,6 +314,12 @@ const typeSelectStyle: React.CSSProperties = {
     fontSize: '11px',
     fontFamily: THEME.fontFamily,
     outline: 'none'
+};
+
+const virtualListStyle: React.CSSProperties = {
+    overflowY: 'auto',
+    overflowX: 'hidden',
+    contain: 'strict'
 };
 
 const emptyFilterStyle: React.CSSProperties = {

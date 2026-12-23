@@ -8,8 +8,8 @@ import {collectStats} from './utils/collectStats';
 import {FPSMeter} from './utils/FPSMeter';
 import {getGPUTimestampProfiler} from './utils/gpuProfilerUtils';
 
-const STATS_UPDATE_INTERVAL_MS = 150;
-const HIERARCHY_UPDATE_INTERVAL_MS = 500;
+const STATS_UPDATE_INTERVAL_MS = 200;
+const HIERARCHY_UPDATE_INTERVAL_MS = 1000;
 
 /**
  * RedGPUInspector (React Version)
@@ -166,30 +166,30 @@ class RedGPUInspector {
             return;
         }
 
-        const fpsStats = this.#fpsMeter.update(time);
+        // [KO] 매 프레임 O(1) Zero-GC 기록만 수행하고, React 스토어 갱신은 200ms 주기로 통합
+        // [EN] Record frame delta in O(1) zero-GC every frame, and batch store updates every 200ms
+        this.#fpsMeter.recordFrame(time);
         const shouldUpdateStats =
             this.#lastStatsUpdateTime === 0 || (time - this.#lastStatsUpdateTime) >= STATS_UPDATE_INTERVAL_MS;
 
-        let stats: Partial<ReturnType<typeof collectStats>> | null = null;
-        if (shouldUpdateStats) {
-            const isHierarchyTab = this.#store.getState().currentTab === 'HIERARCHY';
-            const includeHierarchy =
-                isHierarchyTab &&
-                (this.#lastHierarchyUpdateTime === 0 || (time - this.#lastHierarchyUpdateTime) >= HIERARCHY_UPDATE_INTERVAL_MS);
+        if (!shouldUpdateStats) return;
 
-            stats = collectStats(this.#redGPUContext, time, {includeHierarchy});
-            this.#lastStatsUpdateTime = time;
-            if (includeHierarchy) {
-                this.#lastHierarchyUpdateTime = time;
-            }
+        const isHierarchyTab = this.#store.getState().currentTab === 'HIERARCHY';
+        const includeHierarchy =
+            isHierarchyTab &&
+            (this.#lastHierarchyUpdateTime === 0 || (time - this.#lastHierarchyUpdateTime) >= HIERARCHY_UPDATE_INTERVAL_MS);
+
+        const stats = collectStats(this.#redGPUContext, time, {includeHierarchy});
+        const fpsStats = this.#fpsMeter.getStats();
+        this.#lastStatsUpdateTime = time;
+        if (includeHierarchy) {
+            this.#lastHierarchyUpdateTime = time;
         }
 
-        if (stats || fpsStats) {
-            this.#store.getState().setStats({
-                ...(stats || {}),
-                ...(fpsStats || {})
-            });
-        }
+        this.#store.getState().setStats({
+            ...stats,
+            ...(fpsStats || {})
+        });
     }
 
     #ensureMounted() {

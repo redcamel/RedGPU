@@ -75,6 +75,26 @@ describe('Inspector FPSMeter', () => {
         expect(tinyDelta).not.toBeNull();
         expect(tinyDelta!.frameTime).toBe('0.10ms');
     });
+
+    it('supports decoupled recordFrame() / getStats() and ring-buffer wraparound beyond 1200 frames', () => {
+        const meter = new FPSMeter();
+        let t = 1000;
+        expect(meter.recordFrame(t)).toBe(false);
+        expect(meter.getStats()).toBeNull();
+
+        const step = 1000 / 60;
+        for (let i = 0; i < 1400; i++) {
+            t += step;
+            expect(meter.recordFrame(t)).toBe(true);
+        }
+
+        const stats = meter.getStats();
+        expect(stats).not.toBeNull();
+        expect(stats!.fps).toBe(60);
+        expect(stats!.avgFps).toBe(60);
+        expect(stats!.low1Fps).toBe(60);
+        expect(stats!.low01Fps).toBe(60);
+    });
 });
 
 describe('Inspector appendHistory', () => {

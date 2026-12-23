@@ -42,20 +42,33 @@ const getHierarchy = (
     pathKey: string,
     pathIndices: number[] = []
 ): HierarchyNode => {
-    const children = Array.isArray(container.children) ? container.children : [];
+    const rawChildren = Array.isArray(container.children) ? container.children : null;
+    const childLen = rawChildren ? rawChildren.length : 0;
     const stableId = container.uuid ?? container.instanceId ?? pathKey;
     const nodeType = resolveNodeType(container);
     const displayName = container.name || nodeType;
     const visible = typeof container.visible === 'boolean' ? container.visible : true;
+
+    const children = new Array<HierarchyNode>(childLen);
+    if (rawChildren) {
+        const parentDepth = pathIndices.length;
+        for (let i = 0; i < childLen; i++) {
+            const nextPath = new Array<number>(parentDepth + 1);
+            for (let k = 0; k < parentDepth; k++) {
+                nextPath[k] = pathIndices[k];
+            }
+            nextPath[parentDepth] = i;
+            children[i] = getHierarchy(rawChildren[i], `${pathKey}/${i}`, nextPath);
+        }
+    }
+
     return {
         id: String(stableId),
         name: displayName,
         type: nodeType,
         pathIndices,
         visible,
-        children: children.map((child, idx) =>
-            getHierarchy(child, `${pathKey}/${idx}`, [...pathIndices, idx])
-        )
+        children
     };
 };
 
