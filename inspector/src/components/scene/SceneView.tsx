@@ -10,7 +10,8 @@ import {THEME} from '../common/Theme';
 import {filterHierarchyTree} from '../../utils/inspectorWave2Utils';
 
 const NODE_TYPE_FILTERS = ['ALL', 'Mesh', 'Group', 'TextField', 'SpriteSheet'] as const;
-const MAX_TREE_VIEWPORT_HEIGHT = 420;
+const MIN_TREE_VIEWPORT_HEIGHT = 180;
+const BOTTOM_PADDING_PX = 28;
 const VIRTUAL_OVERSCAN = 6;
 
 interface MutableSceneNode {
@@ -102,11 +103,38 @@ const SceneView = () => {
     const [typeFilter, setTypeFilter] = useState<string>('ALL');
     const [toggledIds, setToggledIds] = useState<Set<string>>(() => new Set());
     const [scrollTop, setScrollTop] = useState(0);
+    const [maxTreeHeight, setMaxTreeHeight] = useState(320);
+    const headerSectionsRef = useRef<HTMLDivElement | null>(null);
     const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
     const effectiveViewName = activeViewName && hierarchy[activeViewName] ? activeViewName : (viewNames[0] || '');
     const activeHierarchy = hierarchy[effectiveViewName];
+    const hasHierarchy = Boolean(activeHierarchy);
     const isFiltering = searchQuery.trim().length > 0 || typeFilter !== 'ALL';
+
+    useEffect(() => {
+        const updateHeight = () => {
+            const el = scrollContainerRef.current;
+            if (!el) return;
+            const top = el.getBoundingClientRect().top;
+            const available = Math.max(
+                MIN_TREE_VIEWPORT_HEIGHT,
+                Math.floor(window.innerHeight - top - BOTTOM_PADDING_PX)
+            );
+            setMaxTreeHeight((prev) => (prev === available ? prev : available));
+        };
+        updateHeight();
+        window.addEventListener('resize', updateHeight);
+        let observer: ResizeObserver | null = null;
+        if (typeof ResizeObserver !== 'undefined' && headerSectionsRef.current) {
+            observer = new ResizeObserver(updateHeight);
+            observer.observe(headerSectionsRef.current);
+        }
+        return () => {
+            window.removeEventListener('resize', updateHeight);
+            if (observer) observer.disconnect();
+        };
+    }, [effectiveViewName, hasHierarchy]);
 
     const activeViewInstance = redGPUContext
         ? (redGPUContext.viewList as View3D[]).find((v, idx) => {
@@ -175,7 +203,7 @@ const SceneView = () => {
     const tabs: TabItem[] = viewNames.map(name => ({id: name, label: name}));
     const totalRows = flatRows.length;
     const totalHeight = totalRows * HIERARCHY_ROW_HEIGHT;
-    const viewportHeight = Math.min(MAX_TREE_VIEWPORT_HEIGHT, Math.max(HIERARCHY_ROW_HEIGHT, totalHeight));
+    const viewportHeight = Math.min(maxTreeHeight, Math.max(HIERARCHY_ROW_HEIGHT, totalHeight));
     const startIndex = Math.max(0, Math.floor(scrollTop / HIERARCHY_ROW_HEIGHT) - VIRTUAL_OVERSCAN);
     const endIndex = Math.min(
         totalRows,
@@ -198,10 +226,10 @@ const SceneView = () => {
             )}
             <div style={contentStyle}>
                 {activeViewInstance?.scene && (
-                    <>
+                    <div ref={headerSectionsRef}>
                         <SceneInfoView scene={activeViewInstance.scene}/>
                         <SceneLightShadowView scene={activeViewInstance.scene}/>
-                    </>
+                    </div>
                 )}
 
                 {activeHierarchy && (
