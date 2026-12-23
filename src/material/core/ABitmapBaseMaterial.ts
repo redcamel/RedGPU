@@ -17,12 +17,14 @@ import ABaseMaterial from "./ABaseMaterial";
  * @category Material
  */
 abstract class ABitmapBaseMaterial extends ABaseMaterial {
-    /**
-     * [KO] 프래그먼트 상태 갱신 시 실행되는 텍스처 패킹 콜백 함수 목록
-     * [EN] List of texture packing callback functions executed when updating fragment state
-     */
-    __packingList: any[] | null = null
     #boundResources: Set<any> = new Set()
+
+    /**
+     * [KO] 프래그먼트 상태 갱신 시 패킹 텍스처를 업데이트하는 확장 훅 메서드입니다.
+     * [EN] Extension hook method to update packed textures when fragment state is refreshed.
+     */
+    updatePackingTextures(): void {
+    }
 
     /**
      * [KO] ABitmapBaseMaterial 인스턴스를 초기화합니다.
@@ -105,18 +107,12 @@ abstract class ABitmapBaseMaterial extends ABaseMaterial {
             resource.__removeDirtyPipelineListener?.(this.#updateFragmentState);
         });
         this.#boundResources.clear();
-        this.__packingList = null;
         super.destroy();
     }
 
     #updateFragmentState = () => {
         this.dirtyPipeline = true;
-        if (this.__packingList) {
-            let i = this.__packingList.length
-            while (i--) {
-                this.__packingList[i]()
-            }
-        }
+        this.updatePackingTextures();
         if (this.gpuRenderInfo?.fragmentShaderModule) this._updateFragmentState()
         else this.initGPURenderInfos();
     }

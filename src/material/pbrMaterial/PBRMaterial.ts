@@ -697,17 +697,18 @@ class PBRMaterial extends AUVTransformBaseMaterial {
             2
         )
         this.initGPURenderInfos();
+    }
 
-
-        this.__packingList = [
-            () => {
-                this.setupPackORMTexture()
-                this.setupPackedKHR_clearcoatTexture_transmission()
-                this.setupPackedKHR_diffuse_transmission()
-                this.setupPackedKHR_sheen()
-                this.setupPackedKHR_iridescence()
-            }
-        ]
+    /**
+     * [KO] 프래그먼트 상태 갱신 시 PBR 및 KHR 확장의 패킹 텍스처를 일괄 업데이트합니다.
+     * [EN] Updates all PBR and KHR extension packed textures when fragment state is refreshed.
+     */
+    override updatePackingTextures(): void {
+        this.setupPackORMTexture();
+        this.setupPackedKHR_clearcoatTexture_transmission();
+        this.setupPackedKHR_diffuse_transmission();
+        this.setupPackedKHR_sheen();
+        this.setupPackedKHR_iridescence();
     }
 
     /**
