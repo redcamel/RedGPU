@@ -114,7 +114,7 @@ const BufferDetailList = ({type, redGPUContext, onPreview, sortByVram}: {
                     uuid: key,
                     label: buffer.label || key,
                     size: buffer.size,
-                    usage: (buffer as any).usage,
+                    usage: buffer.usage,
                     isRaw: true,
                     gpuBuffer: buffer // Pass the instance for readback
                 }));
