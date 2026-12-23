@@ -25,6 +25,7 @@ export default [
 		output: {
 			file: './dist/index.js',
 			format: "es",
+			sourcemap: true,
 		},
 		plugins: [
 			stringWgsl(),
@@ -39,7 +40,8 @@ export default [
 				}
 			),
 			typescript({
-					tsconfig: 'tsconfig.json'
+				tsconfig: 'tsconfig.json',
+				sourceMap: true
 				}
 			),
 			terser(terserOptions),
@@ -51,6 +53,7 @@ export default [
 		output: {
 			file: './dist/plugins/physics/rapier/index.js',
 			format: "es",
+			sourcemap: true,
 		},
 		plugins: [
 			stringWgsl(),
@@ -58,6 +61,7 @@ export default [
 			json(),
 			typescript({
 				tsconfig: 'tsconfig.json',
+				sourceMap: true,
 				declaration: false,
 				declarationDir: null
 			}),
