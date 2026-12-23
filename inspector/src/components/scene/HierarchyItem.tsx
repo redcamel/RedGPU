@@ -38,16 +38,31 @@ const HierarchyItem = ({
                 {canToggleVisibility && (
                     <button
                         type="button"
+                        className="rg-btn"
                         onClick={() => onToggleVisibility?.(node.pathIndices)}
                         title={node.visible ? 'Hide node' : 'Show node'}
                         aria-label={`Toggle visibility of ${node.name}`}
                         style={{
                             ...visibilityBtnStyle,
-                            color: node.visible ? '#a3e635' : '#666',
-                            borderColor: node.visible ? 'rgba(163, 230, 53, 0.35)' : 'rgba(255,255,255,0.12)'
+                            color: node.visible ? '#94a3b8' : '#525b68',
+                            background: node.visible ? 'transparent' : 'rgba(255, 255, 255, 0.04)'
                         }}
                     >
-                        {node.visible ? 'VIS' : 'HID'}
+                        {node.visible ? (
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                 strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                        ) : (
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                 strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
+                                <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/>
+                                <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
+                                <line x1="2" x2="22" y1="2" y2="22"/>
+                            </svg>
+                        )}
                     </button>
                 )}
             </div>
@@ -101,15 +116,19 @@ const typeStyle: React.CSSProperties = {
 };
 
 const visibilityBtnStyle: React.CSSProperties = {
-    background: 'rgba(255,255,255,0.04)',
-    border: '1px solid rgba(255,255,255,0.12)',
-    borderRadius: '3px',
-    fontSize: '9px',
-    fontFamily: THEME.fontFamily,
-    padding: '1px 5px',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '22px',
+    height: '22px',
+    border: 'none',
+    borderRadius: '4px',
+    padding: 0,
     cursor: 'pointer',
     marginLeft: '6px',
-    flexShrink: 0
+    flexShrink: 0,
+    outline: 'none',
+    transition: 'color 0.15s ease, background-color 0.15s ease'
 };
 
 const childrenContainerStyle: React.CSSProperties = {

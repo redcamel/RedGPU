@@ -12,6 +12,7 @@ export type VramWarningLevel = 'normal' | 'warn' | 'critical';
 const VRAM_WARN_BYTES = 4 * 1024 * 1024;
 const VRAM_CRITICAL_BYTES = 16 * 1024 * 1024;
 const PANEL_WIDTH_STORAGE_KEY = 'redgpu.inspector.panelWidth';
+const COMPACT_MODE_STORAGE_KEY = 'redgpu.inspector.compactMode';
 
 /**
  * [KO] 씬 트리를 이름 검색어 및 노드 타입으로 필터링합니다. 자식이 일치하면 조상 경로를 보존합니다.
@@ -80,75 +81,6 @@ export const getVramWarningLevel = (bytes: number): VramWarningLevel => {
     return 'warn';
 };
 
-export interface InspectorSnapshotInput {
-    fps: number;
-    avgFps: number;
-    low1Fps: number;
-    low01Fps: number;
-    frameTime: string;
-    totalNum3DGroups: number;
-    totalNum3DObjects: number;
-    totalNumInstances: number;
-    totalNumDrawCalls: number;
-    totalNumTriangles: number;
-    totalNumPoints: number;
-    totalUsedVideoMemory: number;
-    pixelRectArray: [number, number, number, number];
-    gpuProfilerSupported: boolean;
-    gpuProfilerEnabled: boolean;
-    totalGPUTimeMs: number;
-    emaTotalGPUTimeMs: number;
-    gpuPassTimings: readonly {
-        label: string;
-        phase: string;
-        type: 'render' | 'compute';
-        durationMs: number;
-    }[];
-    resourceStats: Record<string, { count: number; videoMemory: number }>;
-}
-
-/**
- * [KO] 1프레임 진단 리포트 JSON 직렬화용 순수 스냅샷 객체를 생성합니다.
- * [EN] Builds a pure JSON-serializable single-frame diagnostic snapshot object.
- */
-export const buildInspectorSnapshot = (
-    state: InspectorSnapshotInput,
-    timestampIso: string = new Date().toISOString()
-) => ({
-    schemaVersion: 1,
-    capturedAt: timestampIso,
-    performance: {
-        fps: state.fps,
-        avgFps: state.avgFps,
-        low1Fps: state.low1Fps,
-        low01Fps: state.low01Fps,
-        frameTime: state.frameTime,
-    },
-    renderStats: {
-        groups: state.totalNum3DGroups,
-        objects: state.totalNum3DObjects,
-        instances: state.totalNumInstances,
-        drawCalls: state.totalNumDrawCalls,
-        triangles: state.totalNumTriangles,
-        points: state.totalNumPoints,
-        videoMemoryBytes: state.totalUsedVideoMemory,
-        pixelRectArray: [...state.pixelRectArray],
-    },
-    gpuProfiler: {
-        supported: state.gpuProfilerSupported,
-        enabled: state.gpuProfilerEnabled,
-        totalGPUTimeMs: state.totalGPUTimeMs,
-        emaTotalGPUTimeMs: state.emaTotalGPUTimeMs,
-        passTimings: state.gpuPassTimings.map((p) => ({
-            label: p.label,
-            phase: p.phase,
-            type: p.type,
-            durationMs: p.durationMs,
-        })),
-    },
-    resources: state.resourceStats,
-});
-
 /**
  * [KO] 저장된 패널 폭을 `localStorage`에서 안전하게 복원합니다.
  * [EN] Safely restores saved inspector panel width from `localStorage`.
@@ -178,6 +110,32 @@ export const savePanelWidth = (width: number): void => {
     try {
         if (typeof localStorage === 'undefined' || !Number.isFinite(width)) return;
         localStorage.setItem(PANEL_WIDTH_STORAGE_KEY, String(Math.round(width)));
+    } catch {
+        // Ignore storage quota or private browsing restrictions
+    }
+};
+
+/**
+ * [KO] 미니 플로팅 HUD 모드 여부를 `localStorage`에서 안전하게 복원합니다.
+ * [EN] Safely restores compact HUD mode preference from `localStorage`.
+ */
+export const loadSavedCompactMode = (): boolean => {
+    try {
+        if (typeof localStorage === 'undefined') return false;
+        return localStorage.getItem(COMPACT_MODE_STORAGE_KEY) === '1';
+    } catch {
+        return false;
+    }
+};
+
+/**
+ * [KO] 미니 플로팅 HUD 모드 여부를 `localStorage`에 안전하게 저장합니다.
+ * [EN] Safely persists compact HUD mode preference to `localStorage`.
+ */
+export const saveCompactMode = (compact: boolean): void => {
+    try {
+        if (typeof localStorage === 'undefined') return;
+        localStorage.setItem(COMPACT_MODE_STORAGE_KEY, compact ? '1' : '0');
     } catch {
         // Ignore storage quota or private browsing restrictions
     }

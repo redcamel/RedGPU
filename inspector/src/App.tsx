@@ -1,10 +1,11 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {useInspectorStore, useInspectorStoreApi} from './store';
+import {useInspectorStore} from './store';
 import FPS from './components/monitor/FPS';
+import CompactHUD from './components/monitor/CompactHUD';
 import TabContent from './components/TabContent';
 import Tabs, {TabItem} from "./components/common/Tabs";
 import {THEME} from './components/common/Theme';
-import {buildInspectorSnapshot, loadSavedPanelWidth, savePanelWidth} from './utils/inspectorWave2Utils';
+import {loadSavedCompactMode, loadSavedPanelWidth, saveCompactMode, savePanelWidth} from './utils/inspectorWave2Utils';
 
 const INSPECTOR_TABS: TabItem[] = [
     {id: 'STATE', label: 'State'},
@@ -36,7 +37,6 @@ const SCOPED_INSPECTOR_CSS = `
  * [EN] Main application component of the inspector.
  */
 const App = () => {
-    const storeApi = useInspectorStoreApi();
     const useDebugPanel = useInspectorStore(state => state.useDebugPanel);
     const setUseDebugPanel = useInspectorStore(state => state.setUseDebugPanel);
     const currentTab = useInspectorStore(state => state.currentTab);
@@ -45,25 +45,15 @@ const App = () => {
     const [panelWidth, setPanelWidth] = useState(() =>
         loadSavedPanelWidth(DEFAULT_PANEL_WIDTH, MIN_PANEL_WIDTH, MAX_PANEL_WIDTH)
     );
+    const [isCompact, setIsCompact] = useState(() => loadSavedCompactMode());
     const [isResizing, setIsResizing] = useState(false);
     const latestWidthRef = useRef(panelWidth);
     latestWidthRef.current = panelWidth;
 
-    const handleExportSnapshot = () => {
-        const snapshot = buildInspectorSnapshot(storeApi.getState());
-        const json = JSON.stringify(snapshot, null, 2);
-        const blob = new Blob([json], {type: 'application/json'});
-        const url = URL.createObjectURL(blob);
-        try {
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = `redgpu-inspector-snapshot-${Date.now()}.json`;
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-        } finally {
-            URL.revokeObjectURL(url);
-        }
+    const handleSetCompact = (compact: boolean) => {
+        setIsResizing(false);
+        setIsCompact(compact);
+        saveCompactMode(compact);
     };
 
     useEffect(() => {
@@ -97,6 +87,21 @@ const App = () => {
 
     if (!useDebugPanel) return null;
 
+    if (isCompact) {
+        return (
+            <>
+                <style>{SCOPED_INSPECTOR_CSS}</style>
+                <CompactHUD
+                    onExpand={() => handleSetCompact(false)}
+                    onClose={() => {
+                        setIsResizing(false);
+                        setUseDebugPanel(false);
+                    }}
+                />
+            </>
+        );
+    }
+
     return (
         <div className="redgpu-inspector-root" style={{...panelStyle, width: `${panelWidth}px`}}>
             <style>{SCOPED_INSPECTOR_CSS}</style>
@@ -109,11 +114,12 @@ const App = () => {
                     <button
                         type="button"
                         className="rg-btn"
-                        onClick={handleExportSnapshot}
-                        title="Export 1-frame diagnostic snapshot (JSON)"
-                        style={exportBtnStyle}
+                        onClick={() => handleSetCompact(true)}
+                        title="Switch to Compact Floating HUD"
+                        aria-label="Minimize to Compact HUD"
+                        style={miniBtnStyle}
                     >
-                        EXPORT
+                        MINI
                     </button>
                     <button
                         type="button"
@@ -213,7 +219,7 @@ const headerActionsStyle: React.CSSProperties = {
     gap: '6px'
 };
 
-const exportBtnStyle: React.CSSProperties = {
+const miniBtnStyle: React.CSSProperties = {
     backgroundColor: 'rgba(255, 255, 255, 0.06)',
     color: '#c9d1d9',
     border: `1px solid ${THEME.colors.borderStrong}`,

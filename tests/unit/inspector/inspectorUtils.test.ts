@@ -8,7 +8,6 @@ import {
     makePassTimingKey
 } from '../../../inspector/src/utils/gpuProfilerUtils';
 import {
-    buildInspectorSnapshot,
     FilterableHierarchyNode,
     filterHierarchyTree,
     getVramWarningLevel,
@@ -243,35 +242,5 @@ describe('Inspector Wave 2 Utils', () => {
         expect(getVramWarningLevel(1024)).toBe('normal');
         expect(getVramWarningLevel(4 * 1024 * 1024)).toBe('warn');
         expect(getVramWarningLevel(16 * 1024 * 1024)).toBe('critical');
-    });
-
-    it('builds a JSON-serializable single-frame diagnostic snapshot', () => {
-        const snapshot = buildInspectorSnapshot({
-            fps: 60,
-            avgFps: 59,
-            low1Fps: 55,
-            low01Fps: 50,
-            frameTime: '16.67ms',
-            totalNum3DGroups: 2,
-            totalNum3DObjects: 10,
-            totalNumInstances: 0,
-            totalNumDrawCalls: 12,
-            totalNumTriangles: 5000,
-            totalNumPoints: 0,
-            totalUsedVideoMemory: 12_582_912,
-            pixelRectArray: [0, 0, 1280, 720],
-            gpuProfilerSupported: true,
-            gpuProfilerEnabled: true,
-            totalGPUTimeMs: 1.5,
-            emaTotalGPUTimeMs: 1.4,
-            gpuPassTimings: [{label: 'MainPass', phase: 'MAIN', type: 'render', durationMs: 1.5}],
-            resourceStats: {bitmapTexture: {count: 3, videoMemory: 4_194_304}}
-        }, '2026-12-23T00:00:00.000Z');
-
-        const parsed = JSON.parse(JSON.stringify(snapshot));
-        expect(parsed.schemaVersion).toBe(1);
-        expect(parsed.capturedAt).toBe('2026-12-23T00:00:00.000Z');
-        expect(parsed.performance.fps).toBe(60);
-        expect(parsed.gpuProfiler.passTimings[0].label).toBe('MainPass');
     });
 });
