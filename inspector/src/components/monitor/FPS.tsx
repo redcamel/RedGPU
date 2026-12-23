@@ -48,33 +48,50 @@ const FPS = memo(() => {
     return (
         <div style={containerStyle}>
             <div style={primaryRowStyle}>
-                <div style={fpsLeftGroupStyle} onClick={() => setIsExpanded(!isExpanded)}>
+                <div style={fpsLeftGroupStyle} onClick={() => setIsExpanded(!isExpanded)}
+                     title="Toggle performance graphs">
                     <ToggleButton isExpanded={isExpanded}/>
                     <span style={fpsValueStyle}>{fps}</span>
                     <span style={fpsUnitStyle}>FPS</span>
                     <span style={frameTimeValueStyle}>{frameTime}</span>
                 </div>
-                <button
-                    type="button"
-                    className="rg-btn"
-                    disabled={!gpuProfilerSupported}
-                    onClick={handleToggleGpuProfiler}
-                    title={gpuProfilerSupported ? 'Toggle GPU Timestamp Profiler' : 'timestamp-query not supported'}
-                    style={{
-                        ...gpuToggleButtonStyle,
-                        opacity: gpuProfilerSupported ? 1 : 0.45,
-                        cursor: gpuProfilerSupported ? 'pointer' : 'not-allowed',
-                        borderColor: gpuProfilerEnabled ? THEME.colors.gpuBorder : THEME.colors.borderStrong,
-                        color: gpuProfilerEnabled ? '#e9d5ff' : THEME.colors.label,
-                        background: gpuProfilerEnabled ? THEME.colors.gpuBg : 'rgba(255,255,255,0.04)'
-                    }}
-                >
-                    <span style={{
-                        ...gpuDotStyle,
-                        backgroundColor: gpuProfilerEnabled ? THEME.colors.gpu : '#525b68'
-                    }}/>
-                    {gpuToggleLabel}
-                </button>
+                <div style={rightControlsStyle}>
+                    <button
+                        type="button"
+                        className="rg-btn"
+                        onClick={() => setIsExpanded(!isExpanded)}
+                        title="Show or hide real-time performance graphs"
+                        style={{
+                            ...graphToggleButtonStyle,
+                            borderColor: isExpanded ? 'rgba(253, 180, 141, 0.45)' : THEME.colors.borderStrong,
+                            color: isExpanded ? THEME.colors.primary : THEME.colors.label,
+                            background: isExpanded ? THEME.colors.activeBg : 'rgba(255,255,255,0.04)'
+                        }}
+                    >
+                        Graphs {isExpanded ? '▾' : '▸'}
+                    </button>
+                    <button
+                        type="button"
+                        className="rg-btn"
+                        disabled={!gpuProfilerSupported}
+                        onClick={handleToggleGpuProfiler}
+                        title={gpuProfilerSupported ? 'Toggle GPU Timestamp Profiler' : 'timestamp-query not supported'}
+                        style={{
+                            ...gpuToggleButtonStyle,
+                            opacity: gpuProfilerSupported ? 1 : 0.45,
+                            cursor: gpuProfilerSupported ? 'pointer' : 'not-allowed',
+                            borderColor: gpuProfilerEnabled ? THEME.colors.gpuBorder : THEME.colors.borderStrong,
+                            color: gpuProfilerEnabled ? '#e9d5ff' : THEME.colors.label,
+                            background: gpuProfilerEnabled ? THEME.colors.gpuBg : 'rgba(255,255,255,0.04)'
+                        }}
+                    >
+                        <span style={{
+                            ...gpuDotStyle,
+                            backgroundColor: gpuProfilerEnabled ? THEME.colors.gpu : '#525b68'
+                        }}/>
+                        {gpuToggleLabel}
+                    </button>
+                </div>
             </div>
 
             <div style={subMetricsRowStyle}>
@@ -185,6 +202,29 @@ const subMetricValueStyle: React.CSSProperties = {
     fontFamily: THEME.monoFontFamily,
     fontVariantNumeric: 'tabular-nums',
     fontWeight: 600
+};
+
+const rightControlsStyle: React.CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '5px',
+    flexShrink: 0
+};
+
+const graphToggleButtonStyle: React.CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '3px',
+    fontSize: '10px',
+    fontFamily: THEME.fontFamily,
+    fontWeight: 600,
+    padding: '3px 7px',
+    borderRadius: '999px',
+    border: `1px solid ${THEME.colors.borderStrong}`,
+    cursor: 'pointer',
+    lineHeight: 1.2,
+    whiteSpace: 'nowrap',
+    transition: 'all 0.15s ease'
 };
 
 const gpuToggleButtonStyle: React.CSSProperties = {
