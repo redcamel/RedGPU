@@ -126,7 +126,8 @@ const getRequiredFeature = (adapter: GPUAdapter): GPUFeatureName[] => {
         "texture-compression-etc2",
         "texture-formats-tier1",
         "indirect-first-instance",
-        "float32-filterable"
+        "float32-filterable",
+        "timestamp-query"
     ];
 
     featuresToRequest.forEach(feature => {
