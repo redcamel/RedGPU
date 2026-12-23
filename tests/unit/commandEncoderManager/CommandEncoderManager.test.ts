@@ -1,5 +1,6 @@
 import {describe, expect, it, vi} from 'vitest';
 import CommandEncoderManager from '../../../src/commandEncoderManager/CommandEncoderManager';
+import {COMMAND_ENCODER_TYPE} from '../../../src/commandEncoderManager/COMMAND_ENCODER_TYPE';
 
 describe('CommandEncoderManager', () => {
     // submitImmediateSync가 onSubmittedWorkDone 비동기 대기 없이 동기적으로 인코더를 기록·종료·즉시 제출하는지 검증
@@ -41,5 +42,33 @@ describe('CommandEncoderManager', () => {
         expect(submit).toHaveBeenCalledWith([commandBuffer]);
         expect(onSubmittedWorkDone).not.toHaveBeenCalled();
         expect(recordOrder).toEqual(['executed', 'after_return']);
+    });
+
+    it('tracks Raw Usages count and labels via useEncoder() symmetrically with pass stats', () => {
+        const commandBuffer = {label: 'mockCommandBuffer'};
+        const encoder = {
+            finish: vi.fn(() => commandBuffer),
+        };
+        const mockContext: any = {
+            isRedGPUContext: true,
+            gpuDevice: {
+                createCommandEncoder: vi.fn(() => encoder),
+                queue: {
+                    submit: vi.fn(),
+                },
+            },
+        };
+
+        const manager = new CommandEncoderManager(mockContext);
+        manager.useEncoder(COMMAND_ENCODER_TYPE.RESOURCE, () => {
+        }, 'SkyLight CubeMap Copy');
+        manager.useEncoder(COMMAND_ENCODER_TYPE.RESOURCE, () => {
+        });
+
+        const stats = manager.submitAll();
+        expect(stats?.phases.RESOURCE['Raw Usages']).toEqual({
+            count: 2,
+            list: ['SkyLight CubeMap Copy', 'unlabeled']
+        });
     });
 });

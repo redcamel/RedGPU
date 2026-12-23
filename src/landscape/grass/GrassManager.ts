@@ -220,7 +220,8 @@ class GrassManager extends AScatterManager<Grass, GrassOptions> {
         if (standalone) {
             this.commandEncoderManager.useEncoder(
                 COMMAND_ENCODER_TYPE.PRE_PROCESS,
-                this.#onResetMultiIndirectCommands
+                this.#onResetMultiIndirectCommands,
+                'Grass Indirect Reset'
             );
 
             this.commandEncoderManager.addPreProcessComputePass(

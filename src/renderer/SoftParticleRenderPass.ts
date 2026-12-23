@@ -49,7 +49,7 @@ class SoftParticleRenderPass {
         const {useMSAA} = antialiasingManager;
 
         this.#activeView = view;
-        commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.MAIN, this.#copyExecutor);
+        commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.MAIN, this.#copyExecutor, 'SoftParticle Depth Copy');
 
         const srcAttachments = renderPassDescriptor.colorAttachments;
         const dstAttachments = this.#colorAttachments;

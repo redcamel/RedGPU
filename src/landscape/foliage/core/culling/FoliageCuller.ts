@@ -167,7 +167,8 @@ class FoliageCuller extends AScatterCuller {
         if (computePipeline && bindGroupLayout) {
             commandEncoderManager.useEncoder(
                 COMMAND_ENCODER_TYPE.PRE_PROCESS,
-                this.#onResetMultiIndirectCommands
+                this.#onResetMultiIndirectCommands,
+                'Foliage Indirect Reset'
             );
 
             commandEncoderManager.addPreProcessComputePass(

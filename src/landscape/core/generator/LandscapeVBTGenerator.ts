@@ -369,7 +369,7 @@ class LandscapeVBTGenerator extends ALandscapeAtlasGenerator {
                 pass.dispatchWorkgroups(Math.max(1, Math.ceil(dstW / 16)), Math.max(1, Math.ceil(dstH / 16)));
                 pass.end();
             }
-        });
+        }, 'Landscape VBT Tile Mipmap');
     }
 }
 

@@ -54,10 +54,21 @@ export interface CommandPhaseStats {
         list: string[];
     };
     /**
-     * [KO] 인코더 직접 참조(`useEncoder`) 호출 횟수
-     * [EN] Number of direct encoder usages (`useEncoder` call count)
+     * [KO] 인코더 직접 참조(`useEncoder`) 실행 통계 정보
+     * [EN] Direct encoder usage (`useEncoder`) statistics
      */
-    'Raw Usages': number;
+    'Raw Usages': {
+        /**
+         * [KO] 인코더 직접 참조(`useEncoder`) 호출 총 횟수
+         * [EN] Total number of direct encoder usages (`useEncoder` calls)
+         */
+        count: number;
+        /**
+         * [KO] 실행된 인코더 직접 참조 작업들의 레이블 목록
+         * [EN] List of labels for executed direct encoder usages
+         */
+        list: string[];
+    };
 }
 
 /**
@@ -105,7 +116,7 @@ class CommandEncoderManager extends RedGPUObject {
     readonly #stats: Map<CommandEncoderType, {
         renderPasses: string[],
         computePasses: string[],
-        rawUsages: number
+        rawUsages: string[]
     }> = new Map();
     readonly #deferredDestroyList: { destroy(): void }[] = [];
     readonly #timestampProfiler: GPUTimestampProfiler;
@@ -361,10 +372,13 @@ class CommandEncoderManager extends RedGPUObject {
      * @param executor -
      * [KO] 커맨드 인코더(`GPUCommandEncoder`)를 받아 명령을 기록할 콜백 함수
      * [EN] Callback function that receives the command encoder (`GPUCommandEncoder`) to record commands
+     * @param label -
+     * [KO] 프로파일링 및 인스펙터 표시에 사용할 작업 레이블 (선택)
+     * [EN] Optional operation label for profiling and inspector display
      */
-    useEncoder(type: CommandEncoderType, executor: (encoder: GPUCommandEncoder) => void): void {
+    useEncoder(type: CommandEncoderType, executor: (encoder: GPUCommandEncoder) => void, label?: string): void {
         const encoder = this.#getEncoder(type);
-        this.#incrementStat(type, 'rawUsages');
+        this.#incrementStat(type, 'rawUsages', label);
         executor(encoder);
     }
 
@@ -710,7 +724,7 @@ class CommandEncoderManager extends RedGPUObject {
     }
 
     #createPhaseStats(type: CommandEncoderType, buffersLength: number): CommandPhaseStats {
-        const stat = this.#stats.get(type) || {renderPasses: [], computePasses: [], rawUsages: 0};
+        const stat = this.#stats.get(type) || {renderPasses: [], computePasses: [], rawUsages: []};
         return {
             'Phase': type,
             'Command Buffers': buffersLength,
@@ -722,25 +736,24 @@ class CommandEncoderManager extends RedGPUObject {
                 count: stat.computePasses.length,
                 list: stat.computePasses
             },
-            'Raw Usages': stat.rawUsages
+            'Raw Usages': {
+                count: stat.rawUsages.length,
+                list: stat.rawUsages
+            }
         };
     }
 
     #incrementStat(type: CommandEncoderType, key: 'renderPasses' | 'computePasses' | 'rawUsages', label?: string) {
         let stat = this.#stats.get(type);
         if (!stat) {
-            stat = {renderPasses: [], computePasses: [], rawUsages: 0};
+            stat = {renderPasses: [], computePasses: [], rawUsages: []};
             this.#stats.set(type, stat);
         }
-        if (key === 'rawUsages') {
-            stat.rawUsages++;
-        } else {
-            stat[key].push(label || 'unlabeled');
-        }
+        stat[key].push(label || 'unlabeled');
     }
 
     #resetStat(type: CommandEncoderType) {
-        this.#stats.set(type, {renderPasses: [], computePasses: [], rawUsages: 0});
+        this.#stats.set(type, {renderPasses: [], computePasses: [], rawUsages: []});
     }
 
     #finish(type: CommandEncoderType): GPUCommandBuffer[] {

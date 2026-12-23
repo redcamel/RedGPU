@@ -129,7 +129,7 @@ class SkyLight extends ASkyAtmosphereLUTGenerator {
             this.#irradianceTargetTexture,
             COMMAND_ENCODER_TYPE.RESOURCE
         );
-        commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.RESOURCE, this.#copyExecutor);
+        commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.RESOURCE, this.#copyExecutor, 'SkyLight CubeMap Copy');
         this.#skyLightTexture.notifyUpdate();
     }
 

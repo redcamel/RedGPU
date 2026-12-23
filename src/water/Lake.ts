@@ -380,7 +380,7 @@ class Lake extends Mesh {
         if (!this.#interactionEnabled) {
             if (this.#needsWaveClear) {
                 this.#needsWaveClear = false;
-                this.redGPUContext.commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.PRE_PROCESS, this.#encodeClearPass);
+                this.redGPUContext.commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.PRE_PROCESS, this.#encodeClearPass, 'Lake Wave Clear');
             }
             return;
         }
@@ -389,7 +389,7 @@ class Lake extends Mesh {
         if (!hasRegisteredMeshes && this.#decayFramesRemaining <= 0) {
             if (this.#needsWaveClear) {
                 this.#needsWaveClear = false;
-                this.redGPUContext.commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.PRE_PROCESS, this.#encodeClearPass);
+                this.redGPUContext.commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.PRE_PROCESS, this.#encodeClearPass, 'Lake Wave Clear');
             }
             return;
         }
@@ -462,7 +462,7 @@ class Lake extends Mesh {
         } else {
             if (this.#needsWaveClear) {
                 this.#needsWaveClear = false;
-                this.redGPUContext.commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.PRE_PROCESS, this.#encodeClearPass);
+                this.redGPUContext.commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.PRE_PROCESS, this.#encodeClearPass, 'Lake Wave Clear');
             }
             return;
         }
@@ -473,7 +473,7 @@ class Lake extends Mesh {
         this.#currentDomainSize = domainSize;
         this.#currentShiftX = shiftX;
         this.#currentShiftZ = shiftZ;
-        this.redGPUContext.commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.PRE_PROCESS, this.#encodePass);
+        this.redGPUContext.commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.PRE_PROCESS, this.#encodePass, 'Lake Wave Simulation');
     }
 }
 

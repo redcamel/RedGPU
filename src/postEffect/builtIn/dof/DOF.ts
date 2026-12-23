@@ -430,7 +430,7 @@ class DOF extends AMultiPassPostEffect {
             currFocusResult = this.#autoFocusPass.render(view, 1, 1, prevFocusResult);
             if (!this.#copySrcInfo) this.#copySrcInfo = {texture: currFocusResult.texture};
             else this.#copySrcInfo.texture = currFocusResult.texture;
-            this.commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.POST_PROCESS, this.#copyFocusStateCallback);
+            this.commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.POST_PROCESS, this.#copyFocusStateCallback, 'DOF Focus History Copy');
             this.#isAutoFocusHistoryValid = true;
             this.#hasRenderedManualFocus = false;
         } else {
@@ -464,7 +464,7 @@ class DOF extends AMultiPassPostEffect {
         if (isTAADispatched) {
             if (!this.#copyCoCSrcInfo) this.#copyCoCSrcInfo = {texture: cocMip0.texture};
             else this.#copyCoCSrcInfo.texture = cocMip0.texture;
-            this.commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.POST_PROCESS, this.#copyCoCStateCallback);
+            this.commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.POST_PROCESS, this.#copyCoCStateCallback, 'DOF CoC History Copy');
             this.#isCoCHistoryValid = true;
         }
 

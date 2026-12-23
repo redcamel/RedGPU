@@ -287,7 +287,7 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
             else this.#copyDstInfo.texture = result.texture;
             this.#copyExtent.width = width;
             this.#copyExtent.height = height;
-            this.commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.POST_PROCESS, this.#executeCopyTexture);
+            this.commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.POST_PROCESS, this.#executeCopyTexture, 'PostEffect Source Copy');
         }
 
         if (this.#prevWidth !== width || this.#prevHeight !== height) {

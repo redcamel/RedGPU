@@ -29,10 +29,10 @@ test.describe('CommandEncoderManager', () => {
             let enc2: GPUCommandEncoder | null = null;
             cem.useEncoder(COMMAND_ENCODER_TYPE.RESOURCE, (enc: GPUCommandEncoder) => {
                 enc1 = enc;
-            });
+            }, 'TestRawCopy1');
             cem.useEncoder(COMMAND_ENCODER_TYPE.RESOURCE, (enc: GPUCommandEncoder) => {
                 enc2 = enc;
-            });
+            }, 'TestRawCopy2');
 
             cem.addPreProcessComputePass('TestPreCompute', () => {
             });
@@ -44,7 +44,8 @@ test.describe('CommandEncoderManager', () => {
 
             return {
                 sameEncoderReused: enc1 !== null && enc1 === enc2,
-                resourceRawUsages: batchStats?.phases?.RESOURCE?.['Raw Usages'],
+                resourceRawUsagesCount: batchStats?.phases?.RESOURCE?.['Raw Usages']?.count,
+                resourceRawUsagesLabels: batchStats?.phases?.RESOURCE?.['Raw Usages']?.list,
                 resourceCmdBuffers: batchStats?.phases?.RESOURCE?.['Command Buffers'],
                 preComputeCount: batchStats?.phases?.PRE_PROCESS?.['Compute Passes']?.count,
                 preComputeLabels: batchStats?.phases?.PRE_PROCESS?.['Compute Passes']?.list,
@@ -55,7 +56,8 @@ test.describe('CommandEncoderManager', () => {
 
         expect(res).toEqual({
             sameEncoderReused: true,
-            resourceRawUsages: 2,
+            resourceRawUsagesCount: 2,
+            resourceRawUsagesLabels: ['TestRawCopy1', 'TestRawCopy2'],
             resourceCmdBuffers: 1,
             preComputeCount: 1,
             preComputeLabels: ['TestPreCompute'],

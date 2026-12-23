@@ -383,7 +383,7 @@ class PickingManager extends RedGPUObject {
             const bufferView = {buffer: readBuffer, bytesPerRow: 256, rowsPerImage: 1};
             const textureExtent = {width: 1, height: 1, depthOrArrayLayers: 1};
             mainRenderEncoder.copyTextureToBuffer(textureView, bufferView, textureExtent);
-        });
+        }, 'Picking Readback Copy');
     }
 
     #calcVideoMemory() {

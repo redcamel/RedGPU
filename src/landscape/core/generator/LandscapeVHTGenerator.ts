@@ -226,7 +226,8 @@ class LandscapeVHTGenerator extends ALandscapeAtlasGenerator {
                 pass.setBindGroup(0, bindGroup);
                 pass.dispatchWorkgroups(workgroupCountX, workgroupCountY);
                 pass.end();
-            }
+            },
+            'Landscape VHT Global Bake'
         );
     }
 

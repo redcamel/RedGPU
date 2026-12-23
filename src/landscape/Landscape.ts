@@ -1025,7 +1025,8 @@ class Landscape extends RedGPUObject {
 
         this.commandEncoderManager.useEncoder(
             COMMAND_ENCODER_TYPE.PRE_PROCESS,
-            this.#onResetEcosystemIndirectCommands
+            this.#onResetEcosystemIndirectCommands,
+            'Landscape Ecosystem Indirect Reset'
         );
 
         this.commandEncoderManager.addPreProcessComputePass(

@@ -470,7 +470,7 @@ class AutoExposure extends RedGPUObject {
         this.#syncVertexByteOffset = preExposureByteOffset;
         this.#syncCascadeBuffers = cascadeBuffers;
         this.#syncActiveCascadeCount = activeCascadeCount;
-        this.commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.RESOURCE, this.#executeVertexBufferSync);
+        this.commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.RESOURCE, this.#executeVertexBufferSync, 'AutoExposure Vertex Uniform Sync');
         this.#syncVertexBufferTarget = null;
         this.#syncCascadeBuffers = null;
     }
@@ -490,7 +490,7 @@ class AutoExposure extends RedGPUObject {
         if (!this.#stateBuffer) return;
         this.#syncPostEffectBufferTarget = postEffectBuffer;
         this.#syncPostEffectByteOffset = preExposureByteOffset;
-        this.commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.RESOURCE, this.#executePostEffectBufferSync);
+        this.commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.RESOURCE, this.#executePostEffectBufferSync, 'AutoExposure PostEffect Uniform Sync');
         this.#syncPostEffectBufferTarget = null;
     }
 
@@ -591,7 +591,7 @@ class AutoExposure extends RedGPUObject {
         if (!this.#isReading && this.#readBuffer) {
             this.#hasPendingReadback = true;
             this.#readbackVersion = this.#stateVersion;
-            commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.POST_PROCESS, this.#executeReadbackCopy);
+            commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.POST_PROCESS, this.#executeReadbackCopy, 'AutoExposure Readback Copy');
         }
     }
 

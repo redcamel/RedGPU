@@ -155,7 +155,7 @@ abstract class ALandscapeAtlasGenerator extends RedGPUObject {
             pass.setBindGroup(0, bindGroup);
             pass.dispatchWorkgroups(workgroupCountX, workgroupCountY);
             pass.end();
-        });
+        }, 'Landscape Atlas Generate');
     }
 
     /**

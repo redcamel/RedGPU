@@ -337,7 +337,7 @@ class MipmapGenerator extends RedGPUObject {
                 if (immediateEncoder) {
                     recordCopy(immediateEncoder);
                 } else {
-                    commandEncoderManager.useEncoder(encoderType, recordCopy);
+                    commandEncoderManager.useEncoder(encoderType, recordCopy, 'Mipmap Texture Copy');
                 }
             }
         };
