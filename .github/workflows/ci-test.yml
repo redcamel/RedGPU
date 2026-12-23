@@ -33,3 +33,41 @@ jobs:
 
       - name: Run Vitest unit tests
         run: npm run test:unit
+
+      - name: Production build & circular dependency gate
+        run: |
+          set -o pipefail
+          npm run build 2>&1 | tee build.log
+          if grep -qi "Circular dependency" build.log; then
+            echo "::error::Circular dependency detected in Rollup build!"
+            exit 1
+          fi
+
+      - name: Strict declaration (.d.ts) check
+        run: npx tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution bundler --types @webgpu/types --skipLibCheck dist/types/index.d.ts
+
+      - name: Bundle gzip budget & sourcemap verification
+        run: |
+          node -e "
+            const fs = require('fs');
+            const zlib = require('zlib');
+            const required = [
+              'dist/index.js',
+              'dist/index.js.map',
+              'dist/plugins/physics/rapier/index.js',
+              'dist/plugins/physics/rapier/index.js.map',
+            ];
+            for (const file of required) {
+              if (!fs.existsSync(file) || fs.statSync(file).size === 0) {
+                console.error('Missing or empty build artifact:', file);
+                process.exit(1);
+              }
+            }
+            const raw = fs.readFileSync('dist/index.js');
+            const gzipKB = zlib.gzipSync(raw).length / 1024;
+            console.log('dist/index.js gzip:', gzipKB.toFixed(2), 'KB (budget: 500 KB)');
+            if (gzipKB > 500) {
+              console.error('Bundle gzip budget exceeded!');
+              process.exit(1);
+            }
+          "
