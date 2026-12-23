@@ -1,9 +1,10 @@
 import React, {useCallback, useMemo, useState} from 'react';
-import {useInspectorStore} from '../../store';
+import {HierarchyNode, useInspectorStore, useInspectorStoreApi} from '../../store';
 import Section from '../common/Section';
 import {TabBar, TabItem} from '../common/Tabs';
 import HierarchyItem from './HierarchyItem';
 import SceneInfoView from './SceneInfoView';
+import SceneLightShadowView from './SceneLightShadowView';
 import type View3D from "@redgpu/src/display/view/View3D";
 import {THEME} from '../common/Theme';
 import {filterHierarchyTree} from '../../utils/inspectorWave2Utils';
@@ -27,11 +28,33 @@ const resolveSceneNodeByPath = (
     return current ?? null;
 };
 
+const updateHierarchyNodeVisibility = (
+    node: HierarchyNode,
+    pathIndices: number[],
+    nextVisible: boolean,
+    depth: number = 0
+): HierarchyNode => {
+    if (depth === pathIndices.length) {
+        return {...node, visible: nextVisible};
+    }
+    const targetIdx = pathIndices[depth];
+    if (!node.children[targetIdx]) return node;
+    const nextChildren = node.children.slice();
+    nextChildren[targetIdx] = updateHierarchyNodeVisibility(
+        node.children[targetIdx],
+        pathIndices,
+        nextVisible,
+        depth + 1
+    );
+    return {...node, children: nextChildren};
+};
+
 /**
  * [KO] Scene의 정보와 계층 구조를 통합하여 표시하는 컴포넌트입니다.
  * [EN] Component that displays integrated Scene information and hierarchy.
  */
 const SceneView = () => {
+    const storeApi = useInspectorStoreApi();
     const hierarchy = useInspectorStore(state => state.hierarchy);
     const redGPUContext = useInspectorStore(state => state.redGPUContext);
     useInspectorStore(state => state.lastUpdateTime);
@@ -39,7 +62,6 @@ const SceneView = () => {
     const [activeViewName, setActiveViewName] = useState(viewNames[0] || '');
     const [searchQuery, setSearchQuery] = useState('');
     const [typeFilter, setTypeFilter] = useState<string>('ALL');
-    const [, setToggleRevision] = useState(0);
 
     const effectiveViewName = activeViewName && hierarchy[activeViewName] ? activeViewName : (viewNames[0] || '');
     const activeHierarchy = hierarchy[effectiveViewName];
@@ -61,10 +83,20 @@ const SceneView = () => {
         const sceneRoot = activeViewInstance?.scene as unknown as MutableSceneNode | undefined;
         const targetNode = resolveSceneNodeByPath(sceneRoot, pathIndices);
         if (targetNode && typeof targetNode.visible === 'boolean') {
-            targetNode.visible = !targetNode.visible;
-            setToggleRevision((v) => v + 1);
+            const nextVisible = !targetNode.visible;
+            targetNode.visible = nextVisible;
+            const currentHierarchy = storeApi.getState().hierarchy;
+            const currentRoot = currentHierarchy[effectiveViewName];
+            if (currentRoot) {
+                storeApi.getState().setStats({
+                    hierarchy: {
+                        ...currentHierarchy,
+                        [effectiveViewName]: updateHierarchyNodeVisibility(currentRoot, pathIndices, nextVisible)
+                    }
+                });
+            }
         }
-    }, [activeViewInstance]);
+    }, [activeViewInstance, effectiveViewName, storeApi]);
 
     if (viewNames.length === 0 || !redGPUContext) {
         return <div style={placeholderStyle}>No scene data available.</div>;
@@ -88,7 +120,10 @@ const SceneView = () => {
             )}
             <div style={contentStyle}>
                 {activeViewInstance?.scene && (
-                    <SceneInfoView scene={activeViewInstance.scene}/>
+                    <>
+                        <SceneInfoView scene={activeViewInstance.scene}/>
+                        <SceneLightShadowView scene={activeViewInstance.scene}/>
+                    </>
                 )}
 
                 {activeHierarchy && (
