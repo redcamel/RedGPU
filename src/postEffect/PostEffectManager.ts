@@ -5,6 +5,7 @@ import PerspectiveCamera from "../camera/camera/PerspectiveCamera";
 import IsometricController from "../camera/controller/IsometricController";
 import type View3D from "../display/view/View3D";
 import UniformBuffer from "../resources/buffer/uniformBuffer/UniformBuffer";
+import type {WGSLUniformBufferInfo} from "../resources/wgslParser/core/WGSLParserTypes";
 import AMultiPassPostEffect from "./core/AMultiPassPostEffect";
 import ASingleComputePassPostEffect from "./core/ASingleComputePassPostEffect";
 import ASingleRenderPassPostEffect from "./core/ASingleRenderPassPostEffect";
@@ -43,7 +44,7 @@ class PostEffectManager extends RedGPUObject {
     #prevWidth: number = 0
     #prevHeight: number = 0
     #postEffectSystemUniformBuffer: UniformBuffer | null;
-    #postEffectSystemUniformBufferStructInfo: any;
+    #postEffectSystemUniformBufferStructInfo: WGSLUniformBufferInfo | null = null;
     #videoMemorySize: number = 0
     #uniformData: ArrayBuffer
     #uniformDataF32: Float32Array
@@ -544,7 +545,7 @@ class PostEffectManager extends RedGPUObject {
         } = this.#view;
         const {gpuDevice, antialiasingManager} = redGPUContext;
         const {viewMatrix} = rawCamera;
-        if (!this.#postEffectSystemUniformBuffer) return;
+        if (!this.#postEffectSystemUniformBuffer || !this.#postEffectSystemUniformBufferStructInfo) return;
         const {gpuBuffer} = this.#postEffectSystemUniformBuffer;
         const {members} = this.#postEffectSystemUniformBufferStructInfo;
         const {camera, time, projection} = members;

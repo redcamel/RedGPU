@@ -22,7 +22,7 @@ class LandscapeRenderer extends RedGPUObject {
     #cachedRenderPipeline: GPURenderPipeline | null = null;
     #lastRenderTopology: string = '';
     #lastRenderMaterialUUID: string = '';
-    #lastRenderVariantModule: any = null;
+    #lastRenderVariantModule: GPUShaderModule | null = null;
     #lastRenderMsaaID: string = '';
 
     /**

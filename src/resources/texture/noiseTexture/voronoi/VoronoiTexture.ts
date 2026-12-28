@@ -21,7 +21,7 @@ const validOutputTypes: number[] = Object.values(VORONOI_OUTPUT_TYPE);
  *
  * @category NoiseTexture
  */
-interface VoronoiSettings {
+type VoronoiSettings = {
     frequency: number;
     distanceScale: number;
     octaves: number;

@@ -7,6 +7,7 @@ import View3D from "../../display/view/View3D";
 import GPU_LOAD_OP from "../../gpuConst/GPU_LOAD_OP";
 import GPU_STORE_OP from "../../gpuConst/GPU_STORE_OP";
 import {getFragmentBindGroupLayoutDescriptorFromShaderInfo} from "../../material/core";
+import {isUniformWriteValue} from "../../resources/buffer/core/AUniformBaseBuffer";
 import UniformBuffer from "../../resources/buffer/uniformBuffer/UniformBuffer";
 import {IPostEffectResult} from "./types";
 import type {WGSLParsedResult, WGSLUniformBufferInfo} from "../../resources/wgslParser/core/WGSLParserTypes";
@@ -240,7 +241,7 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
                         this.#uniformBuffer.writeOnlyBuffer(members[k], property.rgbaNormalLinear);
                     } else if (property instanceof ColorRGB) {
                         this.#uniformBuffer.writeOnlyBuffer(members[k], property.rgbNormalLinear);
-                    } else {
+                    } else if (isUniformWriteValue(property)) {
                         this.#uniformBuffer.writeOnlyBuffer(members[k], property);
                     }
                 }

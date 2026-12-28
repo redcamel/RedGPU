@@ -4,6 +4,7 @@ import validatePositiveNumberRange from "../../../../runtimeChecker/validateFunc
 import validateUintRange from "../../../../runtimeChecker/validateFunc/validateUintRange";
 import calculateTextureByteSize from "../../../../utils/texture/calculateTextureByteSize";
 import getMipLevelCount from "../../../../utils/texture/getMipLevelCount";
+import type {UniformWriteValue} from "../../../buffer/core/AUniformBaseBuffer";
 import UniformBuffer from "../../../buffer/uniformBuffer/UniformBuffer";
 import ManagementResourceBase from "../../../core/ManagementResourceBase";
 import ResourceStateBitmapTexture from "../../../core/resourceManager/resourceState/texture/ResourceStateBitmapTexture";
@@ -15,7 +16,7 @@ const MANAGED_STATE_KEY = 'managedBitmapTextureState';
 export interface NoiseDefine {
     mainLogic: string;
     uniformStruct: string;
-    uniformDefaults: Record<string, unknown>;
+    uniformDefaults: Record<string, UniformWriteValue>;
     helperFunctions?: string;
 }
 
@@ -255,11 +256,13 @@ abstract class ANoiseTexture extends ManagementResourceBase {
      * [KO] 설정할 값
      * [EN] Value to set
      */
-    updateUniform(name: string, value: any) {
+    updateUniform(name: string, value: UniformWriteValue) {
         const memberInfo = this.#uniformInfo?.members[name];
         if (memberInfo && this.#uniformBuffer) {
             this.#uniformBuffer.writeOnlyBuffer(memberInfo, value);
-            (this.#currentEffect as Record<string, any>)[name] = value;
+            if (this.#currentEffect.uniformDefaults) {
+                this.#currentEffect.uniformDefaults[name] = value;
+            }
         }
         this.#executeComputePass();
     }
@@ -272,13 +275,15 @@ abstract class ANoiseTexture extends ManagementResourceBase {
      * [KO] 업데이트할 유니폼 키-값 레코드
      * [EN] Record of uniform key-value pairs to update
      */
-    updateUniforms(uniforms: Record<string, any>) {
+    updateUniforms(uniforms: Record<string, UniformWriteValue>) {
         if (this.#uniformBuffer && this.#uniformInfo) {
             const {members} = this.#uniformInfo;
             Object.entries(uniforms).forEach(([name, value]) => {
                 if (members[name] && this.#uniformBuffer) {
                     this.#uniformBuffer.writeOnlyBuffer(members[name], value);
-                    (this.#currentEffect as Record<string, any>)[name] = value;
+                    if (this.#currentEffect.uniformDefaults) {
+                        this.#currentEffect.uniformDefaults[name] = value;
+                    }
                 }
             });
         }

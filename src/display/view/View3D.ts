@@ -10,6 +10,7 @@ import BuiltInEffectManager from "../../postEffect/builtIn/BuiltInEffectManager"
 import PostEffectManager from "../../postEffect/PostEffectManager";
 import UniformBuffer from "../../resources/buffer/uniformBuffer/UniformBuffer";
 import ResourceManager, {GPU_ALLOCATION_CATEGORY} from "../../resources/core/resourceManager/ResourceManager";
+import type {WGSLUniformBufferInfo} from "../../resources/wgslParser/core/WGSLParserTypes";
 import Sampler from "../../resources/sampler/Sampler";
 import ShaderLibrary from "../../systemCodeManager/ShaderLibrary";
 import CubeTexture from "../../resources/texture/CubeTexture";
@@ -60,7 +61,7 @@ let temp3 = mat4.create()
  * @category View
  */
 class View3D extends AView {
-    #systemUniform_Vertex_StructInfo: any;
+    #systemUniform_Vertex_StructInfo: WGSLUniformBufferInfo;
     #systemUniform_Vertex_UniformBindGroup: GPUBindGroup | null = null;
     #systemUniform_Debugger_UniformBindGroup: GPUBindGroup | null = null;
     #systemUniform_Vertex_UniformBuffer: UniformBuffer | null;
@@ -226,7 +227,7 @@ class View3D extends AView {
      * [KO] 시스템 유니폼 구조체 정보
      * [EN] System uniform structure information
      */
-    get systemUniform_Vertex_StructInfo(): any {
+    get systemUniform_Vertex_StructInfo(): WGSLUniformBufferInfo {
         return this.#systemUniform_Vertex_StructInfo;
     }
 

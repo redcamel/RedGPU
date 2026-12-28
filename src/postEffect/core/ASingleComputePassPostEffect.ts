@@ -1,6 +1,7 @@
 import RedGPUContext from "../../context/RedGPUContext";
 import View3D from "../../display/view/View3D";
 import {getComputeBindGroupLayoutDescriptorFromShaderInfo} from "../../material/core";
+import {isUniformWriteValue} from "../../resources/buffer/core/AUniformBaseBuffer";
 import UniformBuffer from "../../resources/buffer/uniformBuffer/UniformBuffer";
 import {IPostEffectResult} from "./types";
 import RedGPUObject from "../../base/RedGPUObject";
@@ -262,7 +263,7 @@ abstract class ASingleComputePassPostEffect extends RedGPUObject {
                         this.#uniformBuffer.writeOnlyBuffer(members[k], property.rgbaNormalLinear);
                     } else if (property instanceof ColorRGB) {
                         this.#uniformBuffer.writeOnlyBuffer(members[k], property.rgbNormalLinear);
-                    } else {
+                    } else if (isUniformWriteValue(property)) {
                         this.#uniformBuffer.writeOnlyBuffer(members[k], property);
                     }
                 }

@@ -1,3 +1,5 @@
+import type {UniformWriteValue} from "../../../buffer/core/AUniformBaseBuffer";
+
 /**
  * [KO] 기본 유니폼 구조체 정의 문자열과 추가 정의 문자열을 줄바꿈으로 병합합니다.
  * [EN] Merges the base uniform struct definition string with an additional definition string using line breaks.
@@ -37,7 +39,10 @@ const mergerNoiseUniformStruct = (baseStruct: string, addStruct: string): string
  * [KO] 병합된 유니폼 기본값 객체
  * [EN] Merged uniform default object
  */
-const mergerNoiseUniformDefault = (basicOption: Record<string, any>, addOption?: Record<string, any>) => {
+const mergerNoiseUniformDefault = (
+    basicOption: Record<string, UniformWriteValue>,
+    addOption?: Record<string, UniformWriteValue>
+): Record<string, UniformWriteValue> => {
     return {
         ...basicOption,
         ...(addOption || {}),

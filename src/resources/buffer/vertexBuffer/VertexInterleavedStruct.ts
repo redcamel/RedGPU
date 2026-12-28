@@ -3,6 +3,15 @@ import VertexInterleavedStructElement from "./core/VertexInterleavedStructElemen
 import {TypeInterleave} from "./VertexInterleaveType";
 
 /**
+ * [KO] 인터리브 정점 버퍼의 개별 GPU 정점 속성 메타데이터 인터페이스입니다.
+ * [EN] Metadata interface for an individual GPU vertex attribute in an interleaved vertex buffer.
+ * @category Buffer
+ */
+export interface VertexInterleavedAttribute extends GPUVertexAttribute {
+    attributeName: string;
+}
+
+/**
  * [KO] 정점 속성을 인터리브(Interleaved) 방식으로 배치하기 위한 구조를 정의하는 클래스입니다.
  * [EN] Class that defines a structure for arranging vertex attributes in an interleaved manner.
  *
@@ -18,7 +27,7 @@ import {TypeInterleave} from "./VertexInterleaveType";
 export default class VertexInterleavedStruct {
     #define: Record<string, VertexInterleavedStructElement>;
     #name: string = ''
-    #attributes: any[] = []
+    #attributes: VertexInterleavedAttribute[] = []
     #arrayStride: number = 0
 
     /**
@@ -58,7 +67,7 @@ export default class VertexInterleavedStruct {
      * [KO] 정점 속성 배열
      * [EN] Vertex attributes array
      */
-    get attributes() {
+    get attributes(): VertexInterleavedAttribute[] {
         return this.#attributes;
     }
 

@@ -4,7 +4,7 @@
  * @packageDocumentation
  */
 import VertexBuffer from "./VertexBuffer";
-import VertexInterleavedStruct from "./VertexInterleavedStruct";
+import VertexInterleavedStruct, {type VertexInterleavedAttribute} from "./VertexInterleavedStruct";
 import VertexInterleaveType, {TypeInterleave} from "./VertexInterleaveType";
 
 export * as CoreVertexBuffer from './core/'
@@ -14,3 +14,4 @@ export {
     VertexInterleaveType,
     TypeInterleave
 }
+export type {VertexInterleavedAttribute}

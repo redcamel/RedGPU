@@ -4,6 +4,11 @@
  * @packageDocumentation
  */
 import ABaseBuffer from "./ABaseBuffer";
-import AUniformBaseBuffer from "./AUniformBaseBuffer";
+import AUniformBaseBuffer, {
+    isUniformWriteValue,
+    type UniformWriteTarget,
+    type UniformWriteValue
+} from "./AUniformBaseBuffer";
 
-export {ABaseBuffer, AUniformBaseBuffer};
+export {ABaseBuffer, AUniformBaseBuffer, isUniformWriteValue};
+export type {UniformWriteTarget, UniformWriteValue};

@@ -6,6 +6,7 @@ import GPU_LOAD_OP from "../../gpuConst/GPU_LOAD_OP";
 import GPU_STORE_OP from "../../gpuConst/GPU_STORE_OP";
 import {getFragmentBindGroupLayoutDescriptorFromShaderInfo} from "../../material/core";
 import {IPostEffectResult} from "../../postEffect/core/types";
+import {isUniformWriteValue} from "../../resources/buffer/core/AUniformBaseBuffer";
 import UniformBuffer from "../../resources/buffer/uniformBuffer/UniformBuffer";
 import type {WGSLParsedResult, WGSLUniformBufferInfo} from "../../resources/wgslParser/core/WGSLParserTypes";
 
@@ -194,7 +195,10 @@ abstract class AToneMappingEffect extends RedGPUObject {
             const {members} = this.#uniformsInfo;
             if (members) {
                 for (const k in members) {
-                    this.#uniformBuffer.writeOnlyBuffer(members[k], Reflect.get(this, k));
+                    const property: unknown = Reflect.get(this, k);
+                    if (isUniformWriteValue(property)) {
+                        this.#uniformBuffer.writeOnlyBuffer(members[k], property);
+                    }
                 }
             }
         }

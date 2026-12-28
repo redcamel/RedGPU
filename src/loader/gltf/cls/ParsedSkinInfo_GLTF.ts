@@ -3,6 +3,7 @@ import VertexBuffer from "../../../resources/buffer/vertexBuffer/VertexBuffer";
 import IndexBuffer from "../../../resources/buffer/indexBuffer/IndexBuffer";
 import Mesh from "../../../display/mesh/Mesh";
 import ResourceManager from "../../../resources/core/resourceManager/ResourceManager";
+import type {WGSLStorageBufferInfo} from "../../../resources/wgslParser/core/WGSLParserTypes";
 
 const SKIN_LAYOUT_CACHE = new WeakMap<GPUDevice, {
     skinnerBindGroupLayout: GPUBindGroupLayout;
@@ -42,7 +43,7 @@ class ParsedSkinInfo_GLTF {
      * [KO] 정점 스토리지 메타 정보
      * [EN] Vertex storage meta information
      */
-    vertexStorageInfo: any
+    vertexStorageInfo: WGSLStorageBufferInfo | undefined = undefined
     /**
      * [KO] 현재 프레임의 스키닝된 정점 데이터를 저장하는 GPU 버퍼
      * [EN] GPU buffer storing skinned vertex data for the current frame

@@ -1,11 +1,38 @@
 import RedGPUContext from "../../../context/RedGPUContext";
 import type {ResourceState} from "../../core/resourceManager/ResourceManager";
+import type {WGSLStructMemberInfo} from "../../wgslParser/core/WGSLParserTypes";
+import type {TypedArrayConstructor} from "../../wgslParser/core/WGSLUniformTypes";
 import ABaseBuffer, {
     GPU_BUFFER_DATA_SYMBOL,
     GPU_BUFFER_DATA_SYMBOL_F32,
     GPU_BUFFER_DATA_SYMBOL_U32,
     GPU_BUFFER_SYMBOL
 } from "./ABaseBuffer";
+
+/**
+ * [KO] `AUniformBaseBuffer.writeOnlyBuffer`의 대상 유니폼 레이아웃 정보 타입입니다.
+ * [EN] Target uniform layout info type for `AUniformBaseBuffer.writeOnlyBuffer`.
+ * @category Buffer
+ */
+export type UniformWriteTarget = Pick<WGSLStructMemberInfo, 'uniformOffset' | 'View'>;
+
+/**
+ * [KO] `AUniformBaseBuffer.writeOnlyBuffer`에 기록 가능한 값 타입입니다.
+ * [EN] Value types writable via `AUniformBaseBuffer.writeOnlyBuffer`.
+ * @category Buffer
+ */
+export type UniformWriteValue = number | boolean | ArrayLike<number>;
+
+/**
+ * [KO] 임의 값이 `UniformWriteValue`인지 판별하는 타입 가드입니다.
+ * [EN] Type guard checking whether an unknown value is a valid `UniformWriteValue`.
+ * @category Buffer
+ */
+export const isUniformWriteValue = (value: unknown): value is UniformWriteValue =>
+    typeof value === 'number' ||
+    typeof value === 'boolean' ||
+    Array.isArray(value) ||
+    (ArrayBuffer.isView(value) && !(value instanceof DataView));
 
 type ScratchTypedArray = Float32Array | Uint32Array | Int32Array;
 
@@ -30,7 +57,7 @@ const SCRATCH_F32_VIEWS = createScratchViews(Float32Array);
 const SCRATCH_U32_VIEWS = createScratchViews(Uint32Array);
 const SCRATCH_I32_VIEWS = createScratchViews(Int32Array);
 
-const getScratchViews = (ViewCtor: any) => {
+const getScratchViews = (ViewCtor: TypedArrayConstructor) => {
     if (ViewCtor === Float32Array) return SCRATCH_F32_VIEWS;
     if (ViewCtor === Uint32Array) return SCRATCH_U32_VIEWS;
     if (ViewCtor === Int32Array) return SCRATCH_I32_VIEWS;
@@ -215,31 +242,30 @@ abstract class AUniformBaseBuffer<T extends ResourceState = ResourceState> exten
      * [KO] 기록할 값 (number, boolean 또는 배열)
      * [EN] Value to write (number, boolean, or array)
      */
-    writeOnlyBuffer(target: any, value: any) {
+    writeOnlyBuffer(target: UniformWriteTarget, value: UniformWriteValue) {
         if (this.#destroyed || !this.gpuBuffer || this.redGPUContext?.destroyed) return;
-        if (typeof value === "boolean") {
-            value = value ? 1 : 0;
-        }
         const ViewCtor = target.View;
+        if (!ViewCtor) return;
+        const normalizedValue = typeof value === "boolean" ? (value ? 1 : 0) : value;
         let view: ArrayBufferView;
-        if (value instanceof ViewCtor) {
-            view = value;
+        if (normalizedValue instanceof ViewCtor) {
+            view = normalizedValue;
         } else {
             const scratchTable = getScratchViews(ViewCtor);
-            if (typeof value === "number") {
+            if (typeof normalizedValue === "number") {
                 if (scratchTable) {
                     const scratch = scratchTable[1];
-                    scratch[0] = value;
+                    scratch[0] = normalizedValue;
                     view = scratch;
                 } else {
-                    view = new ViewCtor([value]);
+                    view = new ViewCtor([normalizedValue]);
                 }
-            } else if (scratchTable && value && typeof value.length === "number" && scratchTable[value.length]) {
-                const scratch = scratchTable[value.length];
-                scratch.set(value);
+            } else if (scratchTable && scratchTable[normalizedValue.length]) {
+                const scratch = scratchTable[normalizedValue.length];
+                scratch.set(normalizedValue);
                 view = scratch;
             } else {
-                view = new ViewCtor(value);
+                view = new ViewCtor(normalizedValue);
             }
         }
         this.redGPUContext.gpuDevice.queue.writeBuffer(
