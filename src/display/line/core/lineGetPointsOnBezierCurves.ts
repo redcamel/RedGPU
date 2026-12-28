@@ -4,6 +4,13 @@ import LinePoint from "./LinePoint";
 const MAX_SUBDIVISION_DEPTH = 10;
 const MIN_TOLERANCE = 1e-4;
 
+const tmpQ1 = vec3.create();
+const tmpQ2 = vec3.create();
+const tmpQ3 = vec3.create();
+const tmpR1 = vec3.create();
+const tmpR2 = vec3.create();
+const tmpRed = vec3.create();
+
 const flatness = (points: LinePoint[], offset: number) => {
     let p1 = points[offset].position;
     let c1 = points[offset + 1].position;
@@ -32,39 +39,24 @@ const getPointsOnBezierCurveWithSplitting = (
     if (depth >= MAX_SUBDIVISION_DEPTH || flatness(points, offset) <= tolerance) {
         outPoints.push(points[offset], points[offset + 3]);
     } else {
-        let t = .5;
-        let p1 = points[offset];
-        let c1 = points[offset + 1];
-        let c2 = points[offset + 2];
-        let p2 = points[offset + 3];
-        let q1: any = vec3.lerp(vec3.create(), p1.position, c1.position, t);
-        let q2 = vec3.lerp(vec3.create(), c1.position, c2.position, t);
-        let q3: any = vec3.lerp(vec3.create(), c2.position, p2.position, t);
-        let r1: any = vec3.lerp(vec3.create(), q1, q2, t);
-        let r2: any = vec3.lerp(vec3.create(), q2, q3, t);
-        let red: any = vec3.lerp(vec3.create(), r1, r2, t);
-        red = new LinePoint(
-            red[0], red[1], red[2],
-            p1.colorRGBA
-        )
-        q1 = new LinePoint(
-            q1[0], q1[1], q1[2],
-            q1.colorRGBA
-        )
-        q3 = new LinePoint(
-            q3[0], q3[1], q3[2],
-            q3.colorRGBA
-        )
-        r1 = new LinePoint(
-            r1[0], r1[1], r1[2],
-            r1.colorRGBA
-        )
-        r2 = new LinePoint(
-            r2[0], r2[1], r2[2],
-            r2.colorRGBA
-        )
-        getPointsOnBezierCurveWithSplitting([p1, q1, r1, red], 0, tolerance, outPoints, depth + 1);
-        getPointsOnBezierCurveWithSplitting([red, r2, q3, p2], 0, tolerance, outPoints, depth + 1);
+        const t = 0.5;
+        const p1 = points[offset];
+        const c1 = points[offset + 1];
+        const c2 = points[offset + 2];
+        const p2 = points[offset + 3];
+        vec3.lerp(tmpQ1, p1.position, c1.position, t);
+        vec3.lerp(tmpQ2, c1.position, c2.position, t);
+        vec3.lerp(tmpQ3, c2.position, p2.position, t);
+        vec3.lerp(tmpR1, tmpQ1, tmpQ2, t);
+        vec3.lerp(tmpR2, tmpQ2, tmpQ3, t);
+        vec3.lerp(tmpRed, tmpR1, tmpR2, t);
+        const redPoint = new LinePoint(tmpRed[0], tmpRed[1], tmpRed[2], p1.colorRGBA);
+        const q1Point = new LinePoint(tmpQ1[0], tmpQ1[1], tmpQ1[2], p1.colorRGBA);
+        const q3Point = new LinePoint(tmpQ3[0], tmpQ3[1], tmpQ3[2], p2.colorRGBA);
+        const r1Point = new LinePoint(tmpR1[0], tmpR1[1], tmpR1[2], p1.colorRGBA);
+        const r2Point = new LinePoint(tmpR2[0], tmpR2[1], tmpR2[2], p2.colorRGBA);
+        getPointsOnBezierCurveWithSplitting([p1, q1Point, r1Point, redPoint], 0, tolerance, outPoints, depth + 1);
+        getPointsOnBezierCurveWithSplitting([redPoint, r2Point, q3Point, p2], 0, tolerance, outPoints, depth + 1);
     }
     return outPoints;
 };
