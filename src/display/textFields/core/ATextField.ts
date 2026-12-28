@@ -1,4 +1,6 @@
 import RedGPUContext from "../../../context/RedGPUContext";
+import type Geometry from "../../../geometry/Geometry";
+import type Primitive from "../../../primitive/core/Primitive";
 import consoleAndThrowError from "../../../utils/consoleAndThrowError";
 import GPU_FILTER_MODE from "../../../gpuConst/GPU_FILTER_MODE";
 import GPU_MIPMAP_FILTER_MODE from "../../../gpuConst/GPU_MIPMAP_FILTER_MODE";
@@ -124,7 +126,7 @@ const BASE_STYLES = {
     filter: '',
 }
 const BASE_STYLE_KEYS = Object.keys(BASE_STYLES);
-const isValidNumber = (value: any) => typeof value === 'number';
+const isValidNumber = (value: unknown): value is number => typeof value === 'number';
 const isPixelNeeded = (key: string) => !['lineHeight', 'fontWeight'].includes(key);
 
 /**
@@ -173,7 +175,7 @@ class ATextField extends Mesh {
      * [KO] 3D 모드 여부 (`true`일 경우 선형 필터링 적용, 기본값: `true`)
      * [EN] Whether in 3D mode (applies linear filtering if `true`, default: `true`)
      */
-    constructor(redGPUContext: RedGPUContext, imgOnload: (width: number, height: number) => void, mode3dYn: boolean = true, geometry?: any) {
+    constructor(redGPUContext: RedGPUContext, imgOnload: (width: number, height: number) => void, mode3dYn: boolean = true, geometry?: Geometry | Primitive | null) {
         super(redGPUContext, geometry, new TextFieldMaterial(redGPUContext));
         this.#redGPUContext = redGPUContext
         this.#textureImgOnload = imgOnload
@@ -434,8 +436,8 @@ class ATextField extends Mesh {
         if (!this.#svg || !this.#htmlElement) return;
         const svgDom = this.#svg.querySelector<HTMLElement>('foreignObject > div');
         if (!svgDom) return;
-        const tStyle: any = svgDom.style;
-        const tStyle2: any = this.#htmlElement.style;
+        const tStyle: CSSStyleDeclaration = svgDom.style;
+        const tStyle2: CSSStyleDeclaration = this.#htmlElement.style;
         const internalKey = `_${key}`;
         Reflect.set(this, internalKey, baseValue);
         Object.defineProperty(this, key, {
@@ -448,8 +450,8 @@ class ATextField extends Mesh {
                 const processedValue = (isValidNumber(value) && isPixelNeeded(key))
                     ? `${value}px`
                     : value;
-                tStyle[key] = processedValue;
-                tStyle2[key] = processedValue;
+                Reflect.set(tStyle, key, processedValue);
+                Reflect.set(tStyle2, key, processedValue);
                 if (oldValue !== value) {
                     this.#needsUpdate = true;
                     this.#updateVersion++;
