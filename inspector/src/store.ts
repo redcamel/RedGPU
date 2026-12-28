@@ -2,8 +2,26 @@ import {createContext, useContext} from 'react';
 import {createStore, StoreApi, useStore} from 'zustand';
 import type RedGPUContext from "@redgpu/src/context/RedGPUContext";
 import type {CommandBatchStats} from "@redgpu/src/commandEncoderManager/CommandEncoderManager";
+import type {GPUAllocationStats} from "@redgpu/src/resources/core/resourceManager/GPU_ALLOCATION_CATEGORY";
 import {appendHistory} from "./utils/historyUtils";
 import {GPUPassTiming} from "./utils/gpuProfilerUtils";
+
+const createEmptyGPUMemoryStats = (): GPUAllocationStats => ({
+    totalBytes: 0,
+    textureBytes: 0,
+    bufferBytes: 0,
+    byCategory: {
+        TEXTURE: 0,
+        GBUFFER: 0,
+        SHADOW: 0,
+        POST_EFFECT: 0,
+        PICKING: 0,
+        HZB: 0,
+        BUFFER: 0,
+        PROFILER: 0,
+        OTHER: 0,
+    },
+});
 
 export interface ResourceStatusSummary {
     count: number;
@@ -38,6 +56,7 @@ export interface InspectorState {
     totalNumTriangles: number;
     totalNumPoints: number;
     totalUsedVideoMemory: number;
+    gpuMemoryStats: GPUAllocationStats;
     pixelRectArray: [number, number, number, number];
     commandBatchStats: CommandBatchStats | null;
     // 계층 구조 데이터
@@ -96,6 +115,7 @@ export const createInspectorStore = (): InspectorStoreApi => createStore<Inspect
     totalNumTriangles: 0,
     totalNumPoints: 0,
     totalUsedVideoMemory: 0,
+    gpuMemoryStats: createEmptyGPUMemoryStats(),
     pixelRectArray: [0, 0, 0, 0],
     commandBatchStats: null,
     hierarchy: {},
@@ -172,6 +192,7 @@ export const createInspectorStore = (): InspectorStoreApi => createStore<Inspect
         totalNumTriangles: 0,
         totalNumPoints: 0,
         totalUsedVideoMemory: 0,
+        gpuMemoryStats: createEmptyGPUMemoryStats(),
         pixelRectArray: [0, 0, 0, 0],
         commandBatchStats: null,
         hierarchy: {},

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useState} from 'react';
 import {useInspectorStore} from '../../store';
 import Section from "../common/Section";
 import StatItem from "../common/StatItem";
@@ -15,8 +15,10 @@ import {THEME} from "../common/Theme";
  */
 const RedGPUContextView = () => {
     const redGPUContext = useInspectorStore(state => state.redGPUContext);
-    // [KO] 150ms 주기 통계 틱을 구독하여 리사이즈·renderScale·backgroundColor·AA 변경을 실시간 반영
+    // [KO] 200ms 주기 통계 틱을 구독하여 리사이즈·renderScale·backgroundColor·AA 변경을 실시간 반영
     useInspectorStore(state => state.lastUpdateTime);
+    const [showFeatures, setShowFeatures] = useState(false);
+    const [showLimits, setShowLimits] = useState(false);
 
     if (!redGPUContext) {
         return <div style={placeholderStyle}>RedGPUContext not initialized</div>;
@@ -25,25 +27,29 @@ const RedGPUContextView = () => {
     const {detector, htmlCanvas, width, height, backgroundColor, antialiasingManager, sizeManager} = redGPUContext;
     const pixelRectArray = sizeManager.pixelRectArray;
     const adapterInfo = detector.adapterInfo;
+    const activeFeatureCount = Object.values(detector.activeFeatures).filter(Boolean).length;
+    const supportedFeatureCount = Object.values(detector.supportedFeatures).filter(Boolean).length;
 
     return (
         <div style={containerStyle}>
 
-            <Section title="RedGPUContext Info">
+            <Section title="Context Info">
                 <StatItem label="Width" value={formatNumber(width)}/>
                 <StatItem label="Height" value={formatNumber(height)}/>
-                <StatItem label="pixelRectArray" value={`[${pixelRectArray.map(v => formatNumber(v, 0)).join(', ')}]`} color="#fdb48d"/>
-                <StatItem label="Canvas size" value={`${formatNumber(htmlCanvas.clientWidth, 0)} x ${formatNumber(htmlCanvas.clientHeight, 0)}`}/>
+                <StatItem label="Pixel Rect" value={`[${pixelRectArray.map(v => formatNumber(v, 0)).join(', ')}]`}
+                          color={THEME.colors.primary}/>
+                <StatItem label="Canvas Size"
+                          value={`${formatNumber(htmlCanvas.clientWidth, 0)} × ${formatNumber(htmlCanvas.clientHeight, 0)}`}/>
                 <StatItem label="Device Pixel Ratio" value={formatNumber(window.devicePixelRatio)}/>
-                <StatItem label="renderScale" value={formatNumber(redGPUContext.renderScale)}/>
+                <StatItem label="Render Scale" value={formatNumber(redGPUContext.renderScale)}/>
                 <StatItem label="Alpha Mode" value={redGPUContext.alphaMode}/>
-                <StatRGBAItem label="backgroundColor" value={[...backgroundColor.rgba]}/>
+                <StatRGBAItem label="Background Color" value={[...backgroundColor.rgba]}/>
             </Section>
 
             <Section title="Antialiasing">
-                <StatBoolItem label="useMSAA" value={antialiasingManager.useMSAA}/>
-                <StatBoolItem label="useFXAA" value={antialiasingManager.useFXAA}/>
-                <StatBoolItem label="useTAA" value={antialiasingManager.useTAA}/>
+                <StatBoolItem label="MSAA" value={antialiasingManager.useMSAA}/>
+                <StatBoolItem label="FXAA" value={antialiasingManager.useFXAA}/>
+                <StatBoolItem label="TAA" value={antialiasingManager.useTAA}/>
             </Section>
 
             <Section title="Environment">
@@ -65,7 +71,12 @@ const RedGPUContextView = () => {
                 <StatBoolItem label="Fallback" value={detector.isFallbackAdapter} trueLabel="Yes" falseLabel="No"/>
             </Section>
 
-            <Section title="GPU Features">
+            <Section
+                title="GPU Features"
+                subTitle={`${activeFeatureCount} active / ${supportedFeatureCount} supported`}
+                isExpanded={showFeatures}
+                onToggle={() => setShowFeatures(prev => !prev)}
+            >
                 <table style={tableStyle}>
                     <thead>
                     <tr>
@@ -118,9 +129,10 @@ const RedGPUContextView = () => {
                                         {supported ? (
                                             <span style={{
                                                 ...badgeBaseStyle,
-                                                backgroundColor: active ? THEME.colors.successBg : 'rgba(255,255,255,0.05)',
-                                                borderColor: active ? THEME.colors.successBorder : THEME.colors.border,
-                                                color: active ? THEME.colors.success : THEME.colors.mutedValue
+                                                backgroundColor: active ? THEME.colors.successSolid : 'rgba(255,255,255,0.05)',
+                                                borderColor: active ? THEME.colors.successSolidBorder : THEME.colors.border,
+                                                color: active ? THEME.colors.successSolidText : THEME.colors.mutedValue,
+                                                fontWeight: active ? 700 : 600
                                             }}>
                                                 {active ? 'YES' : 'NO'}
                                             </span>
@@ -134,7 +146,11 @@ const RedGPUContextView = () => {
                 </table>
             </Section>
 
-            <Section title="GPU Limits">
+            <Section
+                title="GPU Limits"
+                isExpanded={showLimits}
+                onToggle={() => setShowLimits(prev => !prev)}
+            >
                 <table style={tableStyle}>
                     <thead>
                     <tr>
@@ -250,6 +266,7 @@ const tableStyle: React.CSSProperties = {
     width: '100%',
     tableLayout: 'fixed',
     borderCollapse: 'collapse',
+    fontFamily: THEME.fontFamily,
     fontSize: '11.5px',
     marginTop: '4px',
 };
@@ -276,11 +293,13 @@ const tdStyle: React.CSSProperties = {
 const badgeBaseStyle: React.CSSProperties = {
     height: '18px',
     minWidth: '34px',
-    padding: '0 6px',
+    padding: '1px 6px 0 6px',
     borderRadius: THEME.radius.pill,
     border: '1px solid transparent',
+    fontFamily: THEME.monoFontFamily,
     fontSize: THEME.fontSize.xs,
     fontWeight: 600,
+    lineHeight: 1,
     letterSpacing: THEME.letterSpacing.wide,
     textTransform: 'uppercase',
     display: 'inline-flex',

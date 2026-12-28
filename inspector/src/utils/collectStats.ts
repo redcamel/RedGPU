@@ -201,8 +201,25 @@ export const collectStats = (
         resourceStats.gpuBuffer.videoMemory = gpuBufferMap.videoMemory || 0;
     }
 
-    // [KO] 중앙 GPU Allocation Tracker(SSOT)에서 총 VRAM을 O(1) 단일 조회
-    const totalUsedVideoMemory = rm.gpuMemoryStats.totalBytes;
+    // [KO] 중앙 GPU Allocation Tracker(SSOT)에서 총 VRAM 및 카테고리 스냅샷을 O(1) 단일 조회
+    const rawGpuMemoryStats = rm.gpuMemoryStats;
+    const totalUsedVideoMemory = rawGpuMemoryStats.totalBytes;
+    const gpuMemoryStats = {
+        totalBytes: rawGpuMemoryStats.totalBytes,
+        textureBytes: rawGpuMemoryStats.textureBytes,
+        bufferBytes: rawGpuMemoryStats.bufferBytes,
+        byCategory: {
+            TEXTURE: rawGpuMemoryStats.byCategory.TEXTURE,
+            GBUFFER: rawGpuMemoryStats.byCategory.GBUFFER,
+            SHADOW: rawGpuMemoryStats.byCategory.SHADOW,
+            POST_EFFECT: rawGpuMemoryStats.byCategory.POST_EFFECT,
+            PICKING: rawGpuMemoryStats.byCategory.PICKING,
+            HZB: rawGpuMemoryStats.byCategory.HZB,
+            BUFFER: rawGpuMemoryStats.byCategory.BUFFER,
+            PROFILER: rawGpuMemoryStats.byCategory.PROFILER,
+            OTHER: rawGpuMemoryStats.byCategory.OTHER,
+        },
+    };
 
     const gpuProfiler = getGPUTimestampProfiler(redGPUContext);
     const gpuProfilerSupported = gpuProfiler ? gpuProfiler.isSupported : false;
@@ -236,6 +253,7 @@ export const collectStats = (
         totalNumTriangles,
         totalNumPoints,
         totalUsedVideoMemory,
+        gpuMemoryStats,
         pixelRectArray: redGPUContext.sizeManager.pixelRectArray,
         commandBatchStats: aggregatedBatchStats,
         resourceStats,

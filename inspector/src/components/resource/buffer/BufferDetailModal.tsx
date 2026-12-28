@@ -103,9 +103,10 @@ const BufferDetailModal = ({item, type, onClose}: {
                         <span style={titleStyle}>{label}</span>
                         <div style={{
                             ...statusBadgeStyle,
-                            background: isLive ? THEME.colors.successBg : 'rgba(255,255,255,0.06)',
-                            borderColor: isLive ? THEME.colors.successBorder : THEME.colors.borderStrong,
-                            color: isLive ? THEME.colors.success : THEME.colors.label
+                            background: isLive ? THEME.colors.successSolid : 'rgba(255,255,255,0.06)',
+                            borderColor: isLive ? THEME.colors.successSolidBorder : THEME.colors.borderStrong,
+                            color: isLive ? THEME.colors.successSolidText : THEME.colors.label,
+                            fontWeight: isLive ? 700 : 600
                         }}>
                             {isLive ? 'LIVE GPU' : 'LOCAL CACHE'}
                         </div>

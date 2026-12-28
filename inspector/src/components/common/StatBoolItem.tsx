@@ -21,9 +21,10 @@ const StatBoolItem = memo(({
             <span style={COMMON_STYLES.label}>{label}</span>
             <span style={{
                 ...badgeStyle,
-                backgroundColor: value ? THEME.colors.successBg : THEME.colors.dangerBg,
-                borderColor: value ? THEME.colors.successBorder : THEME.colors.dangerBorder,
-                color: value ? THEME.colors.success : THEME.colors.danger
+                backgroundColor: value ? THEME.colors.successSolid : THEME.colors.dangerBg,
+                borderColor: value ? THEME.colors.successSolidBorder : THEME.colors.dangerBorder,
+                color: value ? THEME.colors.successSolidText : THEME.colors.danger,
+                fontWeight: value ? 700 : 600
             }}>
                 {value ? trueLabel : falseLabel}
             </span>
@@ -43,14 +44,20 @@ const statItemStyle: React.CSSProperties = {
 };
 
 const badgeStyle: React.CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '18px',
     fontFamily: THEME.monoFontFamily,
     fontSize: '10px',
     fontWeight: 600,
+    lineHeight: 1,
     letterSpacing: '0.03em',
-    padding: '2px 7px',
+    textTransform: 'uppercase',
+    padding: '1px 7px 0 7px',
     borderRadius: '999px',
     border: '1px solid transparent',
-    lineHeight: 1.25
+    boxSizing: 'border-box'
 };
 
 export default StatBoolItem;

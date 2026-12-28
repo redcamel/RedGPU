@@ -151,5 +151,10 @@ describe('Phase 4-A Telemetry Accuracy Invariants', () => {
             videoMemory: 8 * 1024 * 1024
         });
         expect(stats.totalUsedVideoMemory).toBe(ssotTotalBytes);
+        expect(stats.gpuMemoryStats).toBeDefined();
+        expect(stats.gpuMemoryStats).not.toBe(mockContext.resourceManager.gpuMemoryStats); // immutable snapshot for Zustand
+        expect(stats.gpuMemoryStats!.textureBytes + stats.gpuMemoryStats!.bufferBytes).toBe(stats.gpuMemoryStats!.totalBytes);
+        const categorySum = Object.values(stats.gpuMemoryStats!.byCategory).reduce((acc, v) => acc + v, 0);
+        expect(categorySum).toBe(stats.totalUsedVideoMemory);
     });
 });

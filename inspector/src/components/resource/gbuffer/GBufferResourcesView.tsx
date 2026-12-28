@@ -38,11 +38,21 @@ const GBufferResourcesView = ({onPreview}: { onPreview: (item: TextureResourceIt
 
     if (!redGPUContext) return null;
 
-    const toggleExpanded = (key: string) => {
-        setExpanded(prev => ({...prev, [key]: !prev[key]}));
+    const views = redGPUContext.viewList as View3D[];
+    const defaultSingleViewExpanded = views.length === 1;
+
+    const isViewExpanded = (key: string) => {
+        if (expanded[key] !== undefined) return expanded[key];
+        return defaultSingleViewExpanded;
     };
 
-    const views = redGPUContext.viewList as View3D[];
+    const toggleExpanded = (key: string) => {
+        setExpanded(prev => ({
+            ...prev,
+            [key]: !(prev[key] !== undefined ? prev[key] : defaultSingleViewExpanded)
+        }));
+    };
+
     const totalMemory = views.reduce((acc, view) => acc + (view.viewRenderTextureManager?.videoMemorySize || 0), 0);
 
     return (
@@ -58,7 +68,7 @@ const GBufferResourcesView = ({onPreview}: { onPreview: (item: TextureResourceIt
                     <ViewGBufferList
                         key={idx}
                         view={view}
-                        isExpanded={!!expanded[idx.toString()]}
+                        isExpanded={isViewExpanded(idx.toString())}
                         onToggle={() => toggleExpanded(idx.toString())}
                         onPreview={onPreview}
                     />

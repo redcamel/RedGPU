@@ -31,7 +31,6 @@ const ViewPostEffectsTab = ({view}: { view: View3D, lastUpdateTime?: number }) =
             <Section title="General">
                 <StatItem label="Video Memory Size" value={formatBytes(postEffectManager.videoMemorySize)}/>
                 <StatItem label="Texture Pool (Total)" value={texturePool.totalCount}/>
-                <StatItem label="Peak Concurrent" value={texturePool.peakActiveCount}/>
                 <Divider/>
                 <StatItem label="Pool Hit Rate" value={`${(texturePool.hitRate * 100).toFixed(1)}%`}/>
                 <StatItem label="Total Allocations" value={texturePool.allocationCount}/>
@@ -49,12 +48,12 @@ const ViewPostEffectsTab = ({view}: { view: View3D, lastUpdateTime?: number }) =
             </Section>
 
             <Section title="Built-in Effects">
-                <StatBoolItem label="useFXAA" value={antialiasingManager.useFXAA}/>
-                <StatBoolItem label="useTAA" value={antialiasingManager.useTAA}/>
-                <StatBoolItem label="useSSAO" value={builtInEffectManager.useSSAO}/>
-                <StatBoolItem label="useSSR" value={builtInEffectManager.useSSR}/>
-                <StatBoolItem label="useDOF" value={builtInEffectManager.useDOF}/>
-                <StatBoolItem label="useBloom" value={builtInEffectManager.useBloom}/>
+                <StatBoolItem label="FXAA" value={antialiasingManager.useFXAA}/>
+                <StatBoolItem label="TAA" value={antialiasingManager.useTAA}/>
+                <StatBoolItem label="SSAO" value={builtInEffectManager.useSSAO}/>
+                <StatBoolItem label="SSR" value={builtInEffectManager.useSSR}/>
+                <StatBoolItem label="DOF" value={builtInEffectManager.useDOF}/>
+                <StatBoolItem label="Bloom" value={builtInEffectManager.useBloom}/>
                 <StatBoolItem label="Auto Exposure" value={rawCamera.useAutoExposure}/>
                 <StatBoolItem label="Sky Atmosphere" value={!!view.skyAtmosphere}/>
                 <Divider/>

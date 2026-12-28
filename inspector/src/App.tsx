@@ -8,7 +8,7 @@ import {THEME} from './components/common/Theme';
 import {loadSavedCompactMode, loadSavedPanelWidth, saveCompactMode, savePanelWidth} from './utils/inspectorWave2Utils';
 
 const INSPECTOR_TABS: TabItem[] = [
-    {id: 'STATE', label: 'State'},
+    {id: 'STATE', label: 'Stats'},
     {id: 'CONTEXT', label: 'Context'},
     {id: 'VIEWS', label: 'View'},
     {id: 'HIERARCHY', label: 'Scene'},
