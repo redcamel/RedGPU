@@ -23,7 +23,7 @@ const FPS = memo(() => {
     const gpuTimeHistory = useInspectorStore(state => state.gpuTimeHistory);
 
     const totalNumDrawCalls = useInspectorStore(state => state.totalNumDrawCalls);
-    const totalUsedVideoMemory = useInspectorStore(state => state.totalUsedVideoMemory);
+    const totalUsedVideoMemory = useInspectorStore(state => state.gpuMemoryStats.totalBytes);
 
     const redGPUContext = useInspectorStore(state => state.redGPUContext);
     const gpuProfilerSupported = useInspectorStore(state => state.gpuProfilerSupported);

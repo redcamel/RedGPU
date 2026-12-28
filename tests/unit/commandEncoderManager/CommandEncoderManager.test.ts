@@ -44,7 +44,7 @@ describe('CommandEncoderManager', () => {
         expect(recordOrder).toEqual(['executed', 'after_return']);
     });
 
-    it('tracks Raw Usages count and labels via useEncoder() symmetrically with pass stats', () => {
+    it('tracks Encoder Commands count and labels via useEncoder() symmetrically with pass stats', () => {
         const commandBuffer = {label: 'mockCommandBuffer'};
         const encoder = {
             finish: vi.fn(() => commandBuffer),
@@ -66,7 +66,7 @@ describe('CommandEncoderManager', () => {
         });
 
         const stats = manager.submitAll();
-        expect(stats?.phases.RESOURCE['Raw Usages']).toEqual({
+        expect(stats?.phases.RESOURCE['Encoder Commands']).toEqual({
             count: 2,
             list: ['SkyLight CubeMap Copy', 'unlabeled']
         });

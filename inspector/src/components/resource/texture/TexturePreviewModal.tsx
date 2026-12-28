@@ -143,7 +143,7 @@ const TexturePreviewModal = ({item, onClose}: { item: TextureResourceItem, onClo
                                         ...mipTabButtonStyle,
                                         background: isSelected ? THEME.colors.primary : THEME.colors.surfaceElevated,
                                         borderColor: isSelected ? THEME.colors.primary : THEME.colors.border,
-                                        color: isSelected ? '#0f131a' : THEME.colors.label
+                                        color: isSelected ? THEME.colors.surface : THEME.colors.label
                                     }}
                                 >
                                     <span style={{fontSize: THEME.fontSize.xs, fontWeight: 600}}>L{i}</span>
@@ -324,7 +324,7 @@ const toastStyle: React.CSSProperties = {
     left: '50%',
     transform: 'translateX(-50%)',
     backgroundColor: THEME.colors.primary,
-    color: '#0f131a',
+    color: THEME.colors.surface,
     padding: '6px 14px',
     borderRadius: THEME.radius.sm,
     fontSize: THEME.fontSize.small,

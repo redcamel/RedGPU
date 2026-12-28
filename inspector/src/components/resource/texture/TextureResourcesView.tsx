@@ -5,7 +5,7 @@ import formatBytes from '@redgpu/src/utils/formatBytes';
 import {formatNumber, formatTextureUsage} from '../../../utils/format';
 import type RedGPUContext from '@redgpu/src/context/RedGPUContext';
 import {ResourceSummary} from '../common/ResourceSummary';
-import {getVramWarningLevel, sortByMemoryDesc} from '../../../utils/inspectorWave2Utils';
+import {getVramWarningLevel, sortByMemoryDesc} from '../../../utils/inspectorUtils';
 import {TextureResourceItem} from '../../../types/resourceTypes';
 import {
     resourceCardRightMetaStyle,
@@ -29,6 +29,7 @@ import {
     resourceUsePillStyle
 } from '../common/resourceListStyles';
 import {VramLegend, VramStatusDot} from '../common/VramLegend';
+import {THEME} from '../../common/Theme';
 
 /**
  * [KO] 텍스처 리소스 목록을 표시하는 컴포넌트입니다.
@@ -90,7 +91,10 @@ const TextureResourcesView = ({onPreview}: { onPreview: (item: TextureResourceIt
                              >
                                  {sortByVram ? 'VRAM ↓' : 'Default'}
                              </button>
-                             <span style={{fontSize: '11px', color: '#fdb48d'}}>{formatBytes(totalMemory)}</span>
+                             <span style={{
+                                 fontSize: '11px',
+                                 color: THEME.colors.primary
+                             }}>{formatBytes(totalMemory)}</span>
                          </div>
             </div>
         }>

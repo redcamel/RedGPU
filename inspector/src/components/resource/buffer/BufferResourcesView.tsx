@@ -6,7 +6,7 @@ import {formatBufferUsage, formatNumber} from '../../../utils/format';
 import type RedGPUContext from '@redgpu/src/context/RedGPUContext';
 import {ResourceSummary} from '../common/ResourceSummary';
 import {THEME} from "../../common/Theme";
-import {getVramWarningLevel, sortByMemoryDesc} from '../../../utils/inspectorWave2Utils';
+import {getVramWarningLevel, sortByMemoryDesc} from '../../../utils/inspectorUtils';
 import {BufferResourceItem} from '../../../types/resourceTypes';
 import {
     resourceCardRightMetaStyle,

@@ -7,7 +7,7 @@ import SceneInfoView from './SceneInfoView';
 import SceneLightShadowView from './SceneLightShadowView';
 import type View3D from "@redgpu/src/display/view/View3D";
 import {THEME} from '../common/Theme';
-import {filterHierarchyTree} from '../../utils/inspectorWave2Utils';
+import {filterHierarchyTree} from '../../utils/inspectorUtils';
 
 const NODE_TYPE_FILTERS = ['ALL', 'Mesh', 'Group', 'TextField', 'SpriteSheet'] as const;
 const MIN_TREE_VIEWPORT_HEIGHT = 180;

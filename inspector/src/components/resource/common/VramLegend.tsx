@@ -1,6 +1,6 @@
 import React from 'react';
 import {THEME} from '../../common/Theme';
-import type {VramWarningLevel} from '../../../utils/inspectorWave2Utils';
+import type {VramWarningLevel} from '../../../utils/inspectorUtils';
 
 const WARN_COLOR = '#f59e0b';
 const CRITICAL_COLOR = '#ef4444';

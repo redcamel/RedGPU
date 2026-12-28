@@ -12,7 +12,7 @@ import {
     filterHierarchyTree,
     getVramWarningLevel,
     sortByMemoryDesc
-} from '../../../inspector/src/utils/inspectorWave2Utils';
+} from '../../../inspector/src/utils/inspectorUtils';
 
 describe('Inspector FPSMeter', () => {
     it('returns null for timestamp 0 and the very first frame', () => {

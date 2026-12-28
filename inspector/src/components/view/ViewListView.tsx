@@ -13,7 +13,7 @@ import ViewPostEffectsTab from "./ViewPostEffectsTab";
  */
 const ViewListView = () => {
     const redGPUContext = useInspectorStore(state => state.redGPUContext);
-    const lastUpdateTime = useInspectorStore(state => state.lastUpdateTime);
+    useInspectorStore(state => state.lastUpdateTime);
     const [activeViewIndex, setActiveViewIndex] = useState('0');
     const [activeDetailTab, setActiveDetailTab] = useState('STATE');
 
@@ -56,9 +56,9 @@ const ViewListView = () => {
             </div>
 
             <div style={contentAreaStyle}>
-                {activeDetailTab === 'STATE' && <ViewStateTab view={activeView} lastUpdateTime={lastUpdateTime}/>}
+                {activeDetailTab === 'STATE' && <ViewStateTab view={activeView}/>}
                 {activeDetailTab === 'COMMANDS' && <ViewCommandsTab view={activeView}/>}
-                {activeDetailTab === 'POSTEFFECTS' && <ViewPostEffectsTab view={activeView} lastUpdateTime={lastUpdateTime}/>}
+                {activeDetailTab === 'POSTEFFECTS' && <ViewPostEffectsTab view={activeView}/>}
             </div>
         </div>
     );

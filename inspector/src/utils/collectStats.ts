@@ -129,7 +129,7 @@ export const collectStats = (
                         'Command Buffers': 0,
                         'Render Passes': {count: 0, list: []},
                         'Compute Passes': {count: 0, list: []},
-                        'Raw Usages': {count: 0, list: []}
+                        'Encoder Commands': {count: 0, list: []}
                     };
                 }
                 const agg = aggregatedBatchStats.phases[phase];
@@ -150,11 +150,11 @@ export const collectStats = (
                     if (aggComputeList.indexOf(computeList[j]) === -1) aggComputeList.push(computeList[j]);
                 }
 
-                agg['Raw Usages'].count += phaseStats['Raw Usages'].count;
-                const rawList = phaseStats['Raw Usages'].list;
-                const aggRawList = agg['Raw Usages'].list;
-                for (let j = 0; j < rawList.length; j++) {
-                    aggRawList.push(rawList[j]);
+                agg['Encoder Commands'].count += phaseStats['Encoder Commands'].count;
+                const cmdList = phaseStats['Encoder Commands'].list;
+                const aggCmdList = agg['Encoder Commands'].list;
+                for (let j = 0; j < cmdList.length; j++) {
+                    aggCmdList.push(cmdList[j]);
                 }
             }
         }
@@ -203,7 +203,6 @@ export const collectStats = (
 
     // [KO] 중앙 GPU Allocation Tracker(SSOT)에서 총 VRAM 및 카테고리 스냅샷을 O(1) 단일 조회
     const rawGpuMemoryStats = rm.gpuMemoryStats;
-    const totalUsedVideoMemory = rawGpuMemoryStats.totalBytes;
     const gpuMemoryStats = {
         totalBytes: rawGpuMemoryStats.totalBytes,
         textureBytes: rawGpuMemoryStats.textureBytes,
@@ -252,9 +251,7 @@ export const collectStats = (
         totalNumDrawCalls,
         totalNumTriangles,
         totalNumPoints,
-        totalUsedVideoMemory,
         gpuMemoryStats,
-        pixelRectArray: redGPUContext.sizeManager.pixelRectArray,
         commandBatchStats: aggregatedBatchStats,
         resourceStats,
         gpuProfilerSupported,

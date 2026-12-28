@@ -215,7 +215,7 @@ const TabButton = ({label, active, onClick}: { label: string, active: boolean, o
             fontFamily: THEME.fontFamily,
             fontWeight: 600,
             background: active ? THEME.colors.primary : THEME.colors.surfaceElevated,
-            color: active ? '#0f131a' : THEME.colors.label,
+            color: active ? THEME.colors.surface : THEME.colors.label,
             fontSize: THEME.fontSize.xs
         }}
         onClick={onClick}

@@ -19,7 +19,7 @@ const CompactHUD = memo(({onExpand, onClose}: CompactHUDProps) => {
     const gpuProfilerEnabled = useInspectorStore(state => state.gpuProfilerEnabled);
     const emaTotalGPUTimeMs = useInspectorStore(state => state.emaTotalGPUTimeMs);
     const totalNumDrawCalls = useInspectorStore(state => state.totalNumDrawCalls);
-    const totalUsedVideoMemory = useInspectorStore(state => state.totalUsedVideoMemory);
+    const totalUsedVideoMemory = useInspectorStore(state => state.gpuMemoryStats.totalBytes);
 
     return (
         <div className="redgpu-inspector-root" style={hudContainerStyle}>
@@ -180,7 +180,7 @@ const actionsGroupStyle: React.CSSProperties = {
 
 const expandBtnStyle: React.CSSProperties = {
     backgroundColor: 'rgba(255, 255, 255, 0.06)',
-    color: '#cbd5e1',
+    color: THEME.colors.secondaryValue,
     border: `1px solid ${THEME.colors.borderStrong}`,
     padding: '3px 7px',
     borderRadius: '5px',

@@ -7,7 +7,7 @@ import type View3D from '@redgpu/src/display/view/View3D';
 import {THEME} from "../../common/Theme";
 import calculateTextureByteSize from "@redgpu/src/utils/texture/calculateTextureByteSize";
 import {GBufferEntryInfo, TextureResourceItem} from '../../../types/resourceTypes';
-import {getVramWarningLevel} from '../../../utils/inspectorWave2Utils';
+import {getVramWarningLevel} from '../../../utils/inspectorUtils';
 import {ResourceSummary} from '../common/ResourceSummary';
 import {VramLegend, VramStatusDot} from '../common/VramLegend';
 import {

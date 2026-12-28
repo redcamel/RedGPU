@@ -54,18 +54,18 @@ export interface CommandPhaseStats {
         list: string[];
     };
     /**
-     * [KO] 인코더 직접 참조(`useEncoder`) 실행 통계 정보
-     * [EN] Direct encoder usage (`useEncoder`) statistics
+     * [KO] 인코더 직접 명령(`useEncoder`) 실행 통계 정보
+     * [EN] Direct encoder commands (`useEncoder`) statistics
      */
-    'Raw Usages': {
+    'Encoder Commands': {
         /**
-         * [KO] 인코더 직접 참조(`useEncoder`) 호출 총 횟수
-         * [EN] Total number of direct encoder usages (`useEncoder` calls)
+         * [KO] 인코더 직접 명령(`useEncoder`) 호출 총 횟수
+         * [EN] Total number of direct encoder commands (`useEncoder` calls)
          */
         count: number;
         /**
-         * [KO] 실행된 인코더 직접 참조 작업들의 레이블 목록
-         * [EN] List of labels for executed direct encoder usages
+         * [KO] 실행된 인코더 직접 명령 작업들의 레이블 목록
+         * [EN] List of labels for executed direct encoder commands
          */
         list: string[];
     };
@@ -414,7 +414,7 @@ class CommandEncoderManager extends RedGPUObject {
             executor(pass)
             pass.end();
             if (afterExecutor) afterExecutor(encoder);
-        }, 'Immediate Submitted Render Pass');
+        });
     }
 
     /**
@@ -451,7 +451,7 @@ class CommandEncoderManager extends RedGPUObject {
             executor(pass);
             pass.end();
             if (afterExecutor) afterExecutor(encoder);
-        }, 'Immediate Submitted Compute Pass');
+        });
     }
 
     /**
@@ -476,7 +476,7 @@ class CommandEncoderManager extends RedGPUObject {
         label: string,
         executor: (encoder: GPUCommandEncoder) => void
     ): Promise<void> {
-        await this.#submitImmediate(label, executor, 'Immediate Submitted Commands');
+        await this.#submitImmediate(label, executor);
     }
 
     /**
@@ -631,7 +631,7 @@ class CommandEncoderManager extends RedGPUObject {
         return len;
     }
 
-    async #submitImmediate(label: string, executor: (encoder: GPUCommandEncoder) => void, logTag: string): Promise<void> {
+    async #submitImmediate(label: string, executor: (encoder: GPUCommandEncoder) => void): Promise<void> {
         this.submitImmediateSync(label, executor);
         await this.gpuDevice.queue.onSubmittedWorkDone();
     }
@@ -736,7 +736,7 @@ class CommandEncoderManager extends RedGPUObject {
                 count: stat.computePasses.length,
                 list: stat.computePasses
             },
-            'Raw Usages': {
+            'Encoder Commands': {
                 count: stat.rawUsages.length,
                 list: stat.rawUsages
             }

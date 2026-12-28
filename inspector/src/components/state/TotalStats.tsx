@@ -9,7 +9,7 @@ import VramBreakdownInline from "./VramBreakdownInline";
 /**
  * [KO] 엔진의 전반적인 상태 통계를 표시하는 컴포넌트입니다.
  */
-const TotalState = memo(() => {
+const TotalStats = memo(() => {
     const totalNum3DGroups = useInspectorStore(state => state.totalNum3DGroups);
     const totalNum3DObjects = useInspectorStore(state => state.totalNum3DObjects);
     const totalNumInstances = useInspectorStore(state => state.totalNumInstances);
@@ -41,4 +41,4 @@ const TotalState = memo(() => {
     );
 });
 
-export default TotalState;
+export default TotalStats;

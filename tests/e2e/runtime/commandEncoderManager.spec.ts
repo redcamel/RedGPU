@@ -44,8 +44,8 @@ test.describe('CommandEncoderManager', () => {
 
             return {
                 sameEncoderReused: enc1 !== null && enc1 === enc2,
-                resourceRawUsagesCount: batchStats?.phases?.RESOURCE?.['Raw Usages']?.count,
-                resourceRawUsagesLabels: batchStats?.phases?.RESOURCE?.['Raw Usages']?.list,
+                resourceEncoderCommandsCount: batchStats?.phases?.RESOURCE?.['Encoder Commands']?.count,
+                resourceEncoderCommandsLabels: batchStats?.phases?.RESOURCE?.['Encoder Commands']?.list,
                 resourceCmdBuffers: batchStats?.phases?.RESOURCE?.['Command Buffers'],
                 preComputeCount: batchStats?.phases?.PRE_PROCESS?.['Compute Passes']?.count,
                 preComputeLabels: batchStats?.phases?.PRE_PROCESS?.['Compute Passes']?.list,
@@ -56,8 +56,8 @@ test.describe('CommandEncoderManager', () => {
 
         expect(res).toEqual({
             sameEncoderReused: true,
-            resourceRawUsagesCount: 2,
-            resourceRawUsagesLabels: ['TestRawCopy1', 'TestRawCopy2'],
+            resourceEncoderCommandsCount: 2,
+            resourceEncoderCommandsLabels: ['TestRawCopy1', 'TestRawCopy2'],
             resourceCmdBuffers: 1,
             preComputeCount: 1,
             preComputeLabels: ['TestPreCompute'],

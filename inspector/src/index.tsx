@@ -43,7 +43,7 @@ class RedGPUInspector {
             if (state.currentTab !== this.#lastTab) {
                 this.#lastTab = state.currentTab;
                 this.#lastStatsUpdateTime = 0;
-                if (state.currentTab === 'HIERARCHY') {
+                if (state.currentTab === 'SCENE') {
                     this.#lastHierarchyUpdateTime = 0;
                 }
             }
@@ -174,9 +174,9 @@ class RedGPUInspector {
 
         if (!shouldUpdateStats) return;
 
-        const isHierarchyTab = this.#store.getState().currentTab === 'HIERARCHY';
+        const isSceneTab = this.#store.getState().currentTab === 'SCENE';
         const includeHierarchy =
-            isHierarchyTab &&
+            isSceneTab &&
             (this.#lastHierarchyUpdateTime === 0 || (time - this.#lastHierarchyUpdateTime) >= HIERARCHY_UPDATE_INTERVAL_MS);
 
         const stats = collectStats(this.#redGPUContext, time, {includeHierarchy});

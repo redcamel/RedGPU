@@ -1,6 +1,6 @@
 import React, {memo} from 'react';
 import {useInspectorStore} from '../store';
-import TotalState from './state/TotalState';
+import TotalStats from './state/TotalStats';
 import RedGPUContextView from './context/RedGPUContextView';
 import CommandBatchStatsView from './state/CommandBatchStatsView';
 import ResourcesView from "./resource/ResourcesView";
@@ -14,14 +14,14 @@ const TabContent = memo(() => {
     const currentTab = useInspectorStore(state => state.currentTab);
 
     switch (currentTab) {
-        case 'STATE':
+        case 'STATS':
             return (
                 <Container>
-                    <TotalState/>
+                    <TotalStats/>
                     <CommandBatchStatsView/>
                 </Container>
             );
-        case 'HIERARCHY':
+        case 'SCENE':
             return (
                 <SceneView/>
             );
@@ -31,14 +31,10 @@ const TabContent = memo(() => {
                     <RedGPUContextView/>
                 </Container>
             );
-        case 'VIEWS':
+        case 'VIEW':
             return <ViewListView/>;
         case 'RESOURCES':
-            return (
-                <Container>
-                    <ResourcesView/>
-                </Container>
-            );
+            return <ResourcesView/>;
         default:
             return null;
     }

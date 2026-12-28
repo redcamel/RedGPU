@@ -2,6 +2,7 @@ import React, {useState} from 'react';
 import TexturePreviewModal from './texture/TexturePreviewModal';
 import BufferDetailModal from './buffer/BufferDetailModal';
 import {TabBar, TabItem} from '../common/Tabs';
+import {THEME} from '../common/Theme';
 import TextureResourcesView from './texture/TextureResourcesView';
 import BufferResourcesView from './buffer/BufferResourcesView';
 import GBufferResourcesView from './gbuffer/GBufferResourcesView';
@@ -75,7 +76,7 @@ const stickyHeaderStyle: React.CSSProperties = {
     position: 'sticky',
     top: 0,
     zIndex: 10,
-    background: '#0f131a',
+    background: THEME.colors.surface,
 };
 
 export default ResourcesView;

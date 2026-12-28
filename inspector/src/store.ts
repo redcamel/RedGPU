@@ -37,6 +37,18 @@ export interface HierarchyNode {
     children: HierarchyNode[];
 }
 
+const createEmptyResourceStats = () => ({
+    bitmapTexture: {count: 0, videoMemory: 0},
+    textureArray: {count: 0, videoMemory: 0},
+    cubeTexture: {count: 0, videoMemory: 0},
+    hdrTexture: {count: 0, videoMemory: 0},
+    uniformBuffer: {count: 0, videoMemory: 0},
+    vertexBuffer: {count: 0, videoMemory: 0},
+    indexBuffer: {count: 0, videoMemory: 0},
+    storageBuffer: {count: 0, videoMemory: 0},
+    gpuBuffer: {count: 0, videoMemory: 0},
+});
+
 export interface InspectorState {
     useDebugPanel: boolean;
     redGPUContext: RedGPUContext | null;
@@ -55,9 +67,7 @@ export interface InspectorState {
     totalNumDrawCalls: number;
     totalNumTriangles: number;
     totalNumPoints: number;
-    totalUsedVideoMemory: number;
     gpuMemoryStats: GPUAllocationStats;
-    pixelRectArray: [number, number, number, number];
     commandBatchStats: CommandBatchStats | null;
     // 계층 구조 데이터
     hierarchy: Record<string, HierarchyNode>;
@@ -114,23 +124,11 @@ export const createInspectorStore = (): InspectorStoreApi => createStore<Inspect
     totalNumDrawCalls: 0,
     totalNumTriangles: 0,
     totalNumPoints: 0,
-    totalUsedVideoMemory: 0,
     gpuMemoryStats: createEmptyGPUMemoryStats(),
-    pixelRectArray: [0, 0, 0, 0],
     commandBatchStats: null,
     hierarchy: {},
-    resourceStats: {
-        bitmapTexture: {count: 0, videoMemory: 0},
-        textureArray: {count: 0, videoMemory: 0},
-        cubeTexture: {count: 0, videoMemory: 0},
-        hdrTexture: {count: 0, videoMemory: 0},
-        uniformBuffer: {count: 0, videoMemory: 0},
-        vertexBuffer: {count: 0, videoMemory: 0},
-        indexBuffer: {count: 0, videoMemory: 0},
-        storageBuffer: {count: 0, videoMemory: 0},
-        gpuBuffer: {count: 0, videoMemory: 0}
-    },
-    currentTab: 'STATE',
+    resourceStats: createEmptyResourceStats(),
+    currentTab: 'STATS',
     fpsHistory: [],
     memoryHistory: [],
     drawCallHistory: [],
@@ -148,8 +146,8 @@ export const createInspectorStore = (): InspectorStoreApi => createStore<Inspect
             nextState.fpsHistory = appendHistory(state.fpsHistory, stats.fps);
         }
 
-        if (stats.totalUsedVideoMemory !== undefined) {
-            nextState.memoryHistory = appendHistory(state.memoryHistory, stats.totalUsedVideoMemory);
+        if (stats.gpuMemoryStats !== undefined) {
+            nextState.memoryHistory = appendHistory(state.memoryHistory, stats.gpuMemoryStats.totalBytes);
         }
 
         if (stats.totalNumDrawCalls !== undefined) {
@@ -191,11 +189,10 @@ export const createInspectorStore = (): InspectorStoreApi => createStore<Inspect
         totalNumDrawCalls: 0,
         totalNumTriangles: 0,
         totalNumPoints: 0,
-        totalUsedVideoMemory: 0,
         gpuMemoryStats: createEmptyGPUMemoryStats(),
-        pixelRectArray: [0, 0, 0, 0],
         commandBatchStats: null,
         hierarchy: {},
+        resourceStats: createEmptyResourceStats(),
         fpsHistory: [],
         memoryHistory: [],
         drawCallHistory: [],

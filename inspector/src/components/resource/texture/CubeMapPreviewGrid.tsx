@@ -1,4 +1,5 @@
 import React from 'react';
+import {THEME} from '../../common/Theme';
 
 const CUBE_FACE_LABELS = [
     'Right (+X)',
@@ -113,7 +114,7 @@ const faceLabelStyle: React.CSSProperties = {
     left: '4px',
     fontSize: '10px',
     fontWeight: 600,
-    color: '#f8fafc',
+    color: THEME.colors.value,
     backgroundColor: 'rgba(15, 19, 26, 0.78)',
     padding: '1px 5px',
     borderRadius: '4px',
@@ -128,7 +129,7 @@ const faceCopyButtonStyle: React.CSSProperties = {
     background: 'rgba(15, 19, 26, 0.78)',
     border: '1px solid rgba(255, 255, 255, 0.18)',
     borderRadius: '4px',
-    color: '#f8fafc',
+    color: THEME.colors.value,
     cursor: 'pointer',
     fontSize: '10px',
     padding: '2px 5px'

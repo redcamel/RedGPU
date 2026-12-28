@@ -5,13 +5,13 @@ import CompactHUD from './components/monitor/CompactHUD';
 import TabContent from './components/TabContent';
 import Tabs, {TabItem} from "./components/common/Tabs";
 import {THEME} from './components/common/Theme';
-import {loadSavedCompactMode, loadSavedPanelWidth, saveCompactMode, savePanelWidth} from './utils/inspectorWave2Utils';
+import {loadSavedCompactMode, loadSavedPanelWidth, saveCompactMode, savePanelWidth} from './utils/inspectorUtils';
 
 const INSPECTOR_TABS: TabItem[] = [
-    {id: 'STATE', label: 'Stats'},
+    {id: 'STATS', label: 'Stats'},
     {id: 'CONTEXT', label: 'Context'},
-    {id: 'VIEWS', label: 'View'},
-    {id: 'HIERARCHY', label: 'Scene'},
+    {id: 'VIEW', label: 'View'},
+    {id: 'SCENE', label: 'Scene'},
     {id: 'RESOURCES', label: 'Resources'}
 ];
 

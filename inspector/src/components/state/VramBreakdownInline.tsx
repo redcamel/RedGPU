@@ -12,11 +12,11 @@ interface CategoryMeta {
 }
 
 const CATEGORY_META: readonly CategoryMeta[] = [
-    {key: 'GBUFFER', label: 'G-Buffer', color: '#fdb48d'},
-    {key: 'SHADOW', label: 'Shadow', color: '#c084fc'},
-    {key: 'POST_EFFECT', label: 'Post-Effect', color: '#60a5fa'},
-    {key: 'TEXTURE', label: 'Textures', color: '#34d399'},
-    {key: 'BUFFER', label: 'Buffers', color: '#fbbf24'},
+    {key: 'GBUFFER', label: 'G-Buffer', color: THEME.colors.primary},
+    {key: 'SHADOW', label: 'Shadow', color: THEME.colors.gpu},
+    {key: 'POST_EFFECT', label: 'Post-Effect', color: THEME.colors.info},
+    {key: 'TEXTURE', label: 'Textures', color: THEME.colors.success},
+    {key: 'BUFFER', label: 'Buffers', color: THEME.colors.warning},
     {key: 'HZB', label: 'Hi-Z', color: '#38bdf8'},
     {key: 'PICKING', label: 'Picking', color: '#f472b6'},
     {key: 'PROFILER', label: 'Profiler', color: '#a78bfa'},

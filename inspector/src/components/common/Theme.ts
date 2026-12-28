@@ -39,6 +39,7 @@ export const THEME = {
         primary: '#fdb48d',
         label: '#b4bec9',
         value: '#f8fafc',
+        secondaryValue: '#cbd5e1',
         mutedValue: '#737e8d',
         background: '#131720',
         surface: '#0f131a',

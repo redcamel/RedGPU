@@ -18,19 +18,19 @@ const getBarColor = (level: GPUBottleneckLevel): string => {
     return THEME.colors.gpu;
 };
 
-const RAW_USAGE_HOLD_MS = 3000;
+const ENCODER_COMMAND_HOLD_MS = 3000;
 
-interface RawUsageDisplayEntry {
+interface EncoderCommandDisplayEntry {
     label: string;
     count: number;
     active: boolean;
 }
 
-const buildHeldRawUsageEntries = (
+const buildHeldEncoderCommandEntries = (
     labels: string[],
     heldMap: Map<string, number>,
     now: number
-): RawUsageDisplayEntry[] => {
+): EncoderCommandDisplayEntry[] => {
     const currentCounts = new Map<string, number>();
     for (let i = 0; i < labels.length; i++) {
         const label = labels[i];
@@ -39,12 +39,12 @@ const buildHeldRawUsageEntries = (
     }
 
     heldMap.forEach((lastSeen, label) => {
-        if (now - lastSeen > RAW_USAGE_HOLD_MS) {
+        if (now - lastSeen > ENCODER_COMMAND_HOLD_MS) {
             heldMap.delete(label);
         }
     });
 
-    const result: RawUsageDisplayEntry[] = [];
+    const result: EncoderCommandDisplayEntry[] = [];
     heldMap.forEach((_lastSeen, label) => {
         const count = currentCounts.get(label) || 0;
         result.push({label, count, active: count > 0});
@@ -101,7 +101,7 @@ const CommandBatchStatsView = ({statsProp}: { statsProp?: CommandBatchStats | nu
 
     const commandBatchStats = statsProp !== undefined ? statsProp : storeStats;
     const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-    const recentRawUsagesRef = useRef<Map<string, Map<string, number>>>(new Map());
+    const recentEncoderCommandsRef = useRef<Map<string, Map<string, number>>>(new Map());
 
     const {aggregatedTimings, phaseTotals} = useMemo(() => {
         if (!gpuProfilerEnabled) {
@@ -138,13 +138,13 @@ const CommandBatchStatsView = ({statsProp}: { statsProp?: CommandBatchStats | nu
                 const defaultExpanded = totalPasses > 0;
                 const isExpanded = expanded[phase] !== undefined ? expanded[phase] : defaultExpanded;
                 const phaseDurationMs = phaseTotals?.get(phase);
-                let heldMap = recentRawUsagesRef.current.get(phase);
+                let heldMap = recentEncoderCommandsRef.current.get(phase);
                 if (!heldMap) {
                     heldMap = new Map<string, number>();
-                    recentRawUsagesRef.current.set(phase, heldMap);
+                    recentEncoderCommandsRef.current.set(phase, heldMap);
                 }
                 const now = lastUpdateTime || performance.now();
-                const rawUsageEntries = buildHeldRawUsageEntries(stats['Raw Usages'].list, heldMap, now);
+                const encoderCommandEntries = buildHeldEncoderCommandEntries(stats['Encoder Commands'].list, heldMap, now);
                 return (
                     <Section
                         key={phase}
@@ -187,10 +187,10 @@ const CommandBatchStatsView = ({statsProp}: { statsProp?: CommandBatchStats | nu
                                 ))}
                             </div>
                         )}
-                        <StatItem label="Encoder Commands" value={stats['Raw Usages'].count}/>
-                        {rawUsageEntries.length > 0 && (
+                        <StatItem label="Encoder Commands" value={stats['Encoder Commands'].count}/>
+                        {encoderCommandEntries.length > 0 && (
                             <div style={listStyle}>
-                                {rawUsageEntries.map((entry) => (
+                                {encoderCommandEntries.map((entry) => (
                                     <div
                                         key={entry.label}
                                         style={{
@@ -289,7 +289,7 @@ const passDotStyle: React.CSSProperties = {
 };
 
 const listItemStyle: React.CSSProperties = {
-    color: '#cbd5e1',
+    color: THEME.colors.secondaryValue,
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',

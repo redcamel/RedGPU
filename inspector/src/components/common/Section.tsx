@@ -36,7 +36,7 @@ const Section = memo(({title, subTitle, children, isExpanded, onToggle}: {
                         <ToggleButton isExpanded={expanded}/>
                         <div style={{
                             ...collapsibleTitleStyle,
-                            color: expanded ? '#f8fafc' : '#cbd5e1'
+                            color: expanded ? THEME.colors.value : THEME.colors.secondaryValue
                         }}>
                             {title}
                         </div>

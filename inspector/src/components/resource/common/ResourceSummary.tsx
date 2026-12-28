@@ -27,7 +27,10 @@ export const ResourceSummary = ({label, stats, isExpanded, onToggle}: {
         <ToggleButton isExpanded={isExpanded} style={{marginRight: '8px'}}/>
         <div style={labelWrapperStyle}>
             <span style={labelGroupStyle}>
-                <span style={{...labelStyle, color: isExpanded ? '#f8fafc' : '#cbd5e1'}}>{label}</span>
+                <span style={{
+                    ...labelStyle,
+                    color: isExpanded ? THEME.colors.value : THEME.colors.secondaryValue
+                }}>{label}</span>
                 <span style={countPillStyle}>{stats?.count || 0}</span>
             </span>
             <span style={memoryStyle}>{formatBytes(stats?.videoMemory || 0)}</span>

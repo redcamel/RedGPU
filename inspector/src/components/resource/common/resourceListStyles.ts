@@ -111,7 +111,7 @@ export const resourceSpecRowStyle: React.CSSProperties = {
 
 export const resourceSpecChipStyle: React.CSSProperties = {
     fontSize: '10.5px',
-    color: '#cbd5e1',
+    color: THEME.colors.secondaryValue,
     background: 'rgba(255, 255, 255, 0.04)',
     border: '1px solid rgba(255, 255, 255, 0.08)',
     padding: '3px 8px',
