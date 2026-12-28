@@ -1,9 +1,28 @@
 import Mesh from "../../../display/mesh/Mesh";
 import Geometry from "../../../geometry/Geometry";
 import PBRMaterial from "../../../material/pbrMaterial/PBRMaterial";
+import type Sampler from "../../../resources/sampler/Sampler";
+import type {TextureLoaderSrcInfo} from "../../TextureLoader";
 import {GlTfId} from "../GLTF";
 import GLTFLoader from "../GLTFLoader";
 import {MaterialVariantEntry} from "./materialVariantsHelper";
+
+/**
+ * [KO] glTF 파싱 단계에서 텍스처 로더로 전달되는 원시 텍스처 대기 항목 인터페이스입니다.
+ * [EN] Pending raw texture entry interface passed to `TextureLoader` during glTF parsing.
+ * @category GLTF
+ */
+export interface GLTFTextureRawEntry extends TextureLoaderSrcInfo {
+    src: string;
+    cacheKey?: string;
+    mimeType?: string;
+    targetTextureKey: string;
+    targetSamplerKey: string;
+    materialList: PBRMaterial[];
+    samplerList: Sampler[];
+    format: GPUTextureFormat;
+    useMipmap: boolean;
+}
 
 /**
  * [KO] 정적 메쉬 프리미티브의 공유 지오메트리 및 정점 속성 플래그 캐시 항목입니다.
@@ -74,7 +93,7 @@ class GLTFParseContext {
      * [KO] 텍스처 로더에 전달할 원시 텍스처 대기 맵
      * [EN] Pending raw texture loading map passed to `TextureLoader`
      */
-    textureRawList: Map<string, any> = new Map();
+    textureRawList: Map<string, GLTFTextureRawEntry> = new Map();
     /**
      * [KO] `KHR_animation_pointer` 바인딩 연결용 머티리얼 ID별 `PBRMaterial[]` 맵
      * [EN] Material ID to `PBRMaterial[]` map used to bind `KHR_animation_pointer`

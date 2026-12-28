@@ -4,22 +4,58 @@ import CubeTexture from "../resources/texture/CubeTexture";
 import RedGPUObject from "../base/RedGPUObject";
 
 /**
+ * [KO] `TextureLoader` 진행률 콜백에 전달되는 진행 정보 인터페이스입니다.
+ * [EN] Progress information interface passed to `TextureLoader` progress callbacks.
+ * @category Loader
+ */
+export interface TextureLoaderProgressInfo {
+    total: number;
+    loaded: number;
+    percent: number;
+}
+
+/**
+ * [KO] `TextureLoader`에 전달할 단일 텍스처 소스 설정 객체 인터페이스입니다.
+ * [EN] Single texture source configuration object interface passed to `TextureLoader`.
+ * @category Loader
+ */
+export interface TextureLoaderSrcInfo {
+    src: string | string[];
+    cacheKey?: string;
+    mimeType?: string;
+    useMipmap?: boolean;
+    format?: GPUTextureFormat;
+
+    [key: string]: unknown;
+}
+
+/**
+ * [KO] `TextureLoader`에 전달 가능한 텍스처 소스 입력 타입입니다.
+ * [EN] Texture source input type accepted by `TextureLoader`.
+ * @category Loader
+ */
+export type TextureLoaderSrcInput = string | string[] | TextureLoaderSrcInfo;
+
+const isTextureLoaderSrcInfo = (value: TextureLoaderSrcInput): value is TextureLoaderSrcInfo =>
+    typeof value === 'object' && value !== null && !Array.isArray(value) && 'src' in value;
+
+/**
  * [KO] 단일 텍스처 로딩 항목의 소스 정보와 로드 상태를 보관하는 데이터 클래스입니다.
  * [EN] Data class that holds source information and loading status for a single texture loading item.
  *
  * @category Loader
  */
-export class TextureLoaderData {
+export class TextureLoaderData<TSrcInfo extends TextureLoaderSrcInput = TextureLoaderSrcInput> {
     /**
      * [KO] 텍스처 소스 경로 또는 경로 배열
      * [EN] Texture source path or array of paths
      */
-    src: any;
+    src: string | string[];
     /**
      * [KO] 생성된 텍스처 인스턴스 (`BitmapTexture` 또는 `CubeTexture`)
      * [EN] Created texture instance (`BitmapTexture` or `CubeTexture`)
      */
-    texture: null;
+    texture: BitmapTexture | CubeTexture | null;
     /**
      * [KO] 텍스처 로딩 완료 여부 (성공 및 실패 포함)
      * [EN] Whether texture loading has finished (including success and failure)
@@ -34,7 +70,7 @@ export class TextureLoaderData {
      * [KO] 원본 소스 설정 정보
      * [EN] Original source configuration information
      */
-    srcInfo: any;
+    srcInfo: TSrcInfo;
     /**
      * [KO] 로더 목록 내 인덱스
      * [EN] Index within the loader list
@@ -55,7 +91,7 @@ export class TextureLoaderData {
      * [KO] 로더 목록 내 인덱스
      * [EN] Index within the loader list
      */
-    constructor(src: any, srcInfo: any, idx: number) {
+    constructor(src: string | string[], srcInfo: TSrcInfo, idx: number) {
         this.src = src;
         this.texture = null;
         this.loadEnd = false;
@@ -104,12 +140,12 @@ const getSharedTextureQueue = (redGPUContext: RedGPUContext): SharedTextureQueue
     return queue;
 };
 
-export default class TextureLoader extends RedGPUObject {
+export default class TextureLoader<TSrcInfo extends TextureLoaderSrcInput = TextureLoaderSrcInput> extends RedGPUObject {
     /**
      * [KO] 로드 대상 텍스처 데이터(`TextureLoaderData`) 목록
      * [EN] List of target texture data (`TextureLoaderData`)
      */
-    textures: TextureLoaderData[] = [];
+    textures: TextureLoaderData<TSrcInfo>[] = [];
     #loaded = 0;
     #nextIndex = 0;
     #activeCount = 0;
@@ -143,9 +179,9 @@ export default class TextureLoader extends RedGPUObject {
      */
     constructor(
         redGPUContext: RedGPUContext,
-        srcInfoList: any[] = [],
-        callback: (result: TextureLoader) => void,
-        progressCallback?: (info: any) => void,
+        srcInfoList: TSrcInfo[] = [],
+        callback: (result: TextureLoader<TSrcInfo>) => void,
+        progressCallback?: (info: TextureLoaderProgressInfo) => void,
         maxConcurrency: number = DEFAULT_MAX_CONCURRENCY
     ) {
         super(redGPUContext);
@@ -227,19 +263,12 @@ export default class TextureLoader extends RedGPUObject {
         }
     }
 
-    #loadTexture(srcInfo: any, index: number): void {
+    #loadTexture(srcInfo: TSrcInfo, index: number): void {
         const {redGPUContext} = this;
-        let targetTexture, srcTarget;
-        let targetClass: any = BitmapTexture;
-        if (srcInfo.hasOwnProperty('src')) {
-            srcTarget = srcInfo.src;
-        } else {
-            srcTarget = srcInfo;
-        }
-        if (srcTarget instanceof Array) {
-            targetClass = CubeTexture;
-        }
-        targetTexture = new TextureLoaderData(srcTarget, srcInfo, index);
+        const srcObj = isTextureLoaderSrcInfo(srcInfo) ? srcInfo : null;
+        const srcTarget: string | string[] = srcObj ? srcObj.src : (typeof srcInfo === 'string' || Array.isArray(srcInfo) ? srcInfo : '');
+        const isCube = Array.isArray(srcTarget);
+        const targetTexture = new TextureLoaderData<TSrcInfo>(srcTarget, srcInfo, index);
         this.textures[index] = targetTexture;
 
         let settled = false;
@@ -264,27 +293,25 @@ export default class TextureLoader extends RedGPUObject {
         const onErrorHandler = () => onSettled(false);
 
         try {
-            if (targetClass === BitmapTexture) {
-                targetTexture.texture = new targetClass(redGPUContext, {
-                    src: srcInfo.src,
-                    cacheKey: srcInfo.cacheKey,
-                    mimeType: srcInfo.mimeType
+            if (!isCube) {
+                targetTexture.texture = new BitmapTexture(redGPUContext, {
+                    src: srcTarget,
+                    cacheKey: srcObj?.cacheKey,
+                    mimeType: srcObj?.mimeType
                 }, {
-                    useMipMap: srcInfo.useMipmap,
+                    useMipMap: srcObj?.useMipmap,
                     onLoad: onLoadHandler,
                     onError: onErrorHandler,
-                    format: srcInfo.format,
+                    format: srcObj?.format,
                     usePremultiplyAlpha: false
                 });
             } else {
-                targetTexture.texture = new targetClass(redGPUContext, {
-                    src: srcInfo.src,
-                    cacheKey: srcInfo.cacheKey
-                }, {
-                    useMipMap: srcInfo.useMipmap,
+                const cubeSrc = srcObj?.cacheKey ? {srcList: srcTarget, cacheKey: srcObj.cacheKey} : srcTarget;
+                targetTexture.texture = new CubeTexture(redGPUContext, cubeSrc, {
+                    useMipMap: srcObj?.useMipmap,
                     onLoad: onLoadHandler,
                     onError: onErrorHandler,
-                    format: srcInfo.format
+                    format: srcObj?.format
                 });
             }
         } catch {

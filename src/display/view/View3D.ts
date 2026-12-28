@@ -34,6 +34,23 @@ import {
 } from "../../renderer/helperFunc/updateSystemUniformData";
 
 
+interface View3DPrevBindGroupInfo {
+    ibl: IBL | null;
+    skyAtmosphere: SkyAtmosphere | null;
+    skyAtmosphereSkyLightLUTTextureArray: unknown;
+    skyAtmosphereSkyLightLUTTextureArrayRevision: number | undefined;
+    ibl_prefilterTexture: GPUTexture | null | undefined;
+    ibl_irradianceTexture: GPUTexture | null | undefined;
+    renderPath1ResultTextureView: GPUTextureView | undefined;
+    renderPath1DepthTextureView: GPUTextureView | undefined;
+    shadowDepthTextureView: GPUTextureView | null | undefined;
+    globalSSAOVertexGPUBuffer: GPUBuffer | undefined;
+    globalSSAOFragmentGPUBuffer: GPUBuffer | undefined;
+    globalSSAOFragmentBuiltInGPUBuffer: GPUBuffer | undefined;
+    vertexUniformBindGroup: GPUBindGroup | null;
+    debuggerUniformBindGroup: GPUBindGroup | null;
+}
+
 let temp = mat4.create()
 let temp2 = mat4.create()
 let temp3 = mat4.create()
@@ -73,7 +90,7 @@ class View3D extends AView {
     #postEffectManager: PostEffectManager | null
     #toneMappingManager: ToneMappingManager
     #viewRenderTextureManager: ViewRenderTextureManager
-    #prevInfoList: Record<string, any> = {}
+    #prevInfoList: Record<string, View3DPrevBindGroupInfo> = {}
     #shadowDepthSampler: GPUSampler
     #basicSampler: GPUSampler
     #basicPackedSampler: GPUSampler

@@ -3,7 +3,11 @@ import TextureLoader, {TextureLoaderData} from "../../TextureLoader";
 import decodeDracoPrimitives, {hasDracoCompression} from "../core/decodeDracoPrimitives";
 import getGLTFBuffersResources from "../core/getGLTFBuffersResources";
 import {createAbortError, nextFrame, throwIfAborted} from "../core/gltfAsyncUtils";
-import GLTFParseContext, {clearActiveParseContext, setActiveParseContext} from "../core/GLTFParseContext";
+import GLTFParseContext, {
+    clearActiveParseContext,
+    type GLTFTextureRawEntry,
+    setActiveParseContext
+} from "../core/GLTFParseContext";
 import {extractMaterialVariantNames, MaterialVariantEntry} from "../core/materialVariantsHelper";
 import {GLTF} from "../GLTF";
 import GLTFLoader, {GLTFLoadingProgressInfo} from "../GLTFLoader";
@@ -49,7 +53,7 @@ const loadTexturesAsync = (
     parseContext: GLTFParseContext,
     onProgress?: (info: GLTFLoadingProgressInfo) => void,
     signal?: AbortSignal
-): Promise<any> => {
+): Promise<{ textures: TextureLoaderData<GLTFTextureRawEntry>[] }> => {
     if (signal?.aborted) {
         return Promise.reject(createAbortError());
     }
@@ -189,16 +193,16 @@ const parseGLTF = async (
             const result = await loadTexturesAsync(gltfLoader, parseContext, onProgress, signal);
             throwIfAborted(signal);
             if (isDestroyed()) return;
-            result.textures.forEach((textureLoaderData: TextureLoaderData) => {
+            result.textures.forEach((textureLoaderData: TextureLoaderData<GLTFTextureRawEntry>) => {
                 const {
                     targetTextureKey,
                     targetSamplerKey,
                     samplerList
                 } = textureLoaderData.srcInfo;
-                textureLoaderData.srcInfo.materialList.forEach((material: Record<string, any>, index: number) => {
-                    material[targetTextureKey] = textureLoaderData.texture;
+                textureLoaderData.srcInfo.materialList.forEach((material, index: number) => {
+                    Reflect.set(material, targetTextureKey, textureLoaderData.texture);
                     if (samplerList[index]) {
-                        material[targetSamplerKey] = samplerList[index];
+                        Reflect.set(material, targetSamplerKey, samplerList[index]);
                     }
                 });
             });

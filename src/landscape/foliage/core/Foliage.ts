@@ -12,8 +12,8 @@ import {FOLIAGE_SEED_GRID_SIZE} from "../FOLIAGE_CONSTANTS";
 const MAX_SAFE_TYPE_CAPACITY = 262144;
 
 function sampleNormalizedLayerWeight(
-    landscape: any,
-    targetLayer: any,
+    landscape: Landscape,
+    targetLayer: Landscape['layers'][number] | null | undefined,
     u: number,
     v: number
 ): number {
@@ -1612,7 +1612,7 @@ class Foliage extends AScatterType<FoliageTypeAllocation> {
             return;
         }
         const hasTargetLayer = targetLayer !== undefined && targetLayer !== '';
-        let targetLayerObj: any = null;
+        let targetLayerObj: Landscape['layers'][number] | null = null;
         if (hasTargetLayer && landscape.layers) {
             if (typeof targetLayer === 'string') {
                 const layers = landscape.layers;

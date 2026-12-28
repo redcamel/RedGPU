@@ -356,7 +356,19 @@ export class RapierPhysics implements IPhysicsEngine {
         const worldQuat = quat.create();
         quat.fromEuler(worldQuat, mesh.rotationX || 0, mesh.rotationY || 0, mesh.rotationZ || 0);
 
-        let parent: any = mesh.parent;
+        type TransformableParent = NonNullable<Mesh['parent']> & {
+            x?: number;
+            y?: number;
+            z?: number;
+            rotationX?: number;
+            rotationY?: number;
+            rotationZ?: number;
+            scaleX?: number;
+            scaleY?: number;
+            scaleZ?: number;
+            parent?: TransformableParent | null;
+        };
+        let parent: TransformableParent | null = mesh.parent;
         while (parent) {
             const px = parent.x || 0;
             const py = parent.y || 0;
@@ -378,7 +390,7 @@ export class RapierPhysics implements IPhysicsEngine {
             vec3.add(worldPos, worldPos, parentPos);
             quat.multiply(worldQuat, parentQuat, worldQuat);
 
-            parent = parent.parent;
+            parent = parent.parent ?? null;
         }
 
         desc.setTranslation(worldPos[0], worldPos[1], worldPos[2]);

@@ -236,8 +236,8 @@ function traverseHierarchy(
     const currentRelativeMatrix = mat4.create();
     if (isRoot) {
         const parentChain: Mesh[] = [];
-        let p: any = node.parent;
-        while (p?.isInstanceofMesh) {
+        let p: Mesh['parent'] = node.parent;
+        while (p instanceof Mesh) {
             parentChain.unshift(p);
             p = p.parent;
         }

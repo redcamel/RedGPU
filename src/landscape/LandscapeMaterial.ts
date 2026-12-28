@@ -5,6 +5,7 @@ import GPU_LOAD_OP from "../gpuConst/GPU_LOAD_OP";
 import GPU_STORE_OP from "../gpuConst/GPU_STORE_OP";
 import AUVTransformBaseMaterial from "../material/core/AUVTransformBaseMaterial";
 import Sampler from "../resources/sampler/Sampler";
+import type BitmapTexture from "../resources/texture/BitmapTexture";
 import UniformBuffer from "../resources/buffer/uniformBuffer/UniformBuffer";
 import landscapeFragmentSource from "./core/shader/landscapeFragment.wgsl";
 import LandscapeLayer from "./LandscapeLayer";
@@ -600,7 +601,7 @@ class LandscapeMaterial extends AUVTransformBaseMaterial {
         const capturedVersion = this.#textureArrayVersion;
         const texSize = this.#textureArraySize;
 
-        const copyTexture = (srcBmpTexture: any, dstTexture: GPUTexture | null, fallbackColor: [number, number, number, number], textureType: string) => {
+        const copyTexture = (srcBmpTexture: BitmapTexture | null | undefined, dstTexture: GPUTexture | null, fallbackColor: [number, number, number, number], textureType: string) => {
             if (!dstTexture) return;
 
             const onTextureReady = () => {

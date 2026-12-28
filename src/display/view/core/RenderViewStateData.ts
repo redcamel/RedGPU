@@ -3,6 +3,8 @@ import View3D from "../View3D";
 import {CommandBatchStats} from "../../../commandEncoderManager/CommandEncoderManager";
 import GBUFFER_TYPE from "./GBUFFER_TYPE";
 import {computeFrustumPlanesFromPVMatrixFlat} from "../../../math/computeFrustumPlanes";
+import type Mesh from "../../mesh/Mesh";
+import type {PlayAnimationInfo} from "../../../loader/gltf/GLTFLoader";
 
 /**
  * [KO] 뷰포트의 크기와 위치를 정의하는 인터페이스입니다.
@@ -259,12 +261,12 @@ class RenderViewStateData {
      * [KO] 프레임 내 처리할 스킨 메시 목록
      * [EN] List of skin meshes to process in the frame
      */
-    skinList: any[] = [];
+    skinList: Mesh[] = [];
     /**
      * [KO] 프레임 내 처리할 애니메이션 목록
      * [EN] List of animations to process in the frame
      */
-    animationList: any[] = [];
+    animationList: (PlayAnimationInfo | PlayAnimationInfo[])[] = [];
 
     /**
      * [KO] 현재 씬이 2D 카메라 모드인지 여부

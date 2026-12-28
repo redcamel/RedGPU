@@ -22,7 +22,7 @@ import {GLTF} from "../GLTF";
  */
 class GLTFCacheManager extends RedGPUObject {
     #gltfCacheMap: Map<string, GLTF> = new Map();
-    #gltfPendingMap: Map<string, Promise<any>> = new Map();
+    #gltfPendingMap: Map<string, Promise<GLTF>> = new Map();
 
     #glbCacheMap: Map<string, ArrayBuffer> = new Map();
     #glbPendingMap: Map<string, Promise<ArrayBuffer>> = new Map();

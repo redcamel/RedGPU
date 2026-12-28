@@ -78,7 +78,12 @@ class LandscapeTileStreamer extends RedGPUObject {
 
     #loadingMap: Map<string, boolean> = new Map();
     #loadedMap: Map<string, boolean> = new Map();
-    #cpuHeightMap: Map<string, any> = new Map();
+    #cpuHeightMap: Map<string, {
+        width: number;
+        height: number;
+        pixels: ArrayLike<number>;
+        maxVal: number
+    }> = new Map();
     #failedMap: Map<string, number> = new Map();
 
     #sortCamX: number = 0;
@@ -870,7 +875,7 @@ class LandscapeTileStreamer extends RedGPUObject {
                 );
 
                 this.#loadedMap.set(key, true);
-                this.#cpuHeightMap.set(key, cpuParsed);
+                this.#cpuHeightMap.set(key, {width, height, pixels, maxVal: maxNorm});
                 this.#failedMap.delete(key);
 
                 if (this.#vhtAtlasTexture && this.#vhtAtlasTexture.gpuTexture) {

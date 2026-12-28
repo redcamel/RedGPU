@@ -1,5 +1,6 @@
 import GPU_ADDRESS_MODE from "../../../../gpuConst/GPU_ADDRESS_MODE";
 import GPU_MIPMAP_FILTER_MODE from "../../../../gpuConst/GPU_MIPMAP_FILTER_MODE";
+import getPreferredSrgbFormat from "../../../../utils/texture/getPreferredSrgbFormat";
 import PBRMaterial from "../../../../material/pbrMaterial/PBRMaterial";
 import Sampler from "../../../../resources/sampler/Sampler";
 import {getActiveParseContext} from "../../core/GLTFParseContext";
@@ -19,7 +20,7 @@ const SAMPLER_FILTER_TABLE: Readonly<Record<number, GPUFilterMode>> = Object.fre
 });
 
 let cachedPreferredCanvasFormat: GPUTextureFormat | null = null;
-let cachedSRGBTextureFormat: string | null = null;
+let cachedSRGBTextureFormat: GPUTextureFormat | null = null;
 
 const getPreferredCanvasFormatCached = (): GPUTextureFormat => {
     if (!cachedPreferredCanvasFormat) {
@@ -37,9 +38,9 @@ const getPreferredCanvasFormatCached = (): GPUTextureFormat => {
  * [EN] sRGB texture format string
  * @category GLTF
  */
-export const getSRGBTextureFormat = (): string => {
+export const getSRGBTextureFormat = (): GPUTextureFormat => {
     if (!cachedSRGBTextureFormat) {
-        cachedSRGBTextureFormat = `${getPreferredCanvasFormatCached()}-srgb`;
+        cachedSRGBTextureFormat = getPreferredSrgbFormat();
     }
     return cachedSRGBTextureFormat;
 };
@@ -94,7 +95,7 @@ const parseMaterialTexture = (
     tMaterial: PBRMaterial,
     textureInfo: TextureInfo | MaterialNormalTextureInfo | MaterialOcclusionTextureInfo | undefined,
     targetTextureKey: string,
-    format?: string | null,
+    format?: GPUTextureFormat | null,
     useMipmap: boolean = true
 ) => {
     if (!textureInfo) return;

@@ -2,8 +2,9 @@ import RedGPUContext from "../../context/RedGPUContext";
 import RenderViewStateData from "../../display/view/core/RenderViewStateData";
 import GltfAnimationLooperManager from "../../loader/gltf/animationLooper/GltfAnimationLooperManager";
 import View3D from "../../display/view/View3D";
+import type {PlayAnimationInfo} from "../../loader/gltf/GLTFLoader";
 
-const scratchFlatAnimations: any[] = [];
+const scratchFlatAnimations: PlayAnimationInfo[] = [];
 
 /**
  * [KO] 컴퓨트 패스를 통해 glTF 애니메이션 업데이트 및 정점 스키닝 연산을 수행합니다.
@@ -136,13 +137,14 @@ const processAnimationsAndSkinning = (
                 }
             }
 
-            if (!mesh.animationInfo.weightBuffer || !mesh.animationInfo.jointBuffer) return;
+            const geometry = mesh.geometry;
+            if (!geometry || !mesh.animationInfo.weightBuffer || !mesh.animationInfo.jointBuffer) return;
 
             if (!skinInfo.computeShader) {
                 skinInfo.createCompute(
                     redGPUContext,
                     gpuDevice,
-                    mesh.geometry.vertexBuffer,
+                    geometry.vertexBuffer,
                     mesh.animationInfo.weightBuffer,
                     mesh.animationInfo.jointBuffer,
                     mesh
@@ -160,7 +162,7 @@ const processAnimationsAndSkinning = (
             if (skinInfo.prevGlobalVertexSSBOBuffer !== redGPUContext.globalVertexSSBO.gpuBuffer) {
                 skinInfo.updateBindGroup(redGPUContext,
                     gpuDevice,
-                    mesh.geometry.vertexBuffer,
+                    geometry.vertexBuffer,
                     mesh.animationInfo.weightBuffer,
                     mesh.animationInfo.jointBuffer,
                 )
@@ -169,7 +171,7 @@ const processAnimationsAndSkinning = (
             if (!skinInfo.bindGroup) continue;
             passEncoder.setPipeline(skinInfo.computePipeline);
             passEncoder.setBindGroup(1, skinInfo.bindGroup);
-            passEncoder.dispatchWorkgroups(Math.ceil(mesh.geometry.vertexBuffer.vertexCount / skinInfo.WORK_SIZE));
+            passEncoder.dispatchWorkgroups(Math.ceil(geometry.vertexBuffer.vertexCount / skinInfo.WORK_SIZE));
         }
     });
 }

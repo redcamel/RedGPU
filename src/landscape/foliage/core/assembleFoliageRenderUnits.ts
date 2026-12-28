@@ -89,7 +89,7 @@ interface FoliageSharedContext {
 }
 
 function createPBRRenderUnit(
-    geometry: any,
+    geometry: Geometry,
     material: any,
     firstIndex: number | undefined,
     indexCount: number | undefined,

@@ -32,6 +32,7 @@ import VertexGPURenderInfo from "./core/VertexGPURenderInfo";
 import defineBoolean from "../../defineProperty/funcs/defineBoolean";
 import LakeInteractionRegistry from "../../water/lakeCore/interaction/LakeInteractionRegistry";
 import type ParticleEmitter from "../particle/ParticleEmitter";
+import type PickingEvent from "../../picking/core/PickingEvent";
 import type {WGSLParsedResult, WGSLUniformBufferInfo} from "../../resources/wgslParser/core/WGSLParserTypes";
 
 
@@ -161,7 +162,7 @@ class Mesh extends MeshBase {
     #rotationY: number = 0
     #rotationZ: number = 0
     #rotationArray: Float32Array = new Float32Array([0, 0, 0])
-    #events: any = {}
+    #events: Record<string, (event: PickingEvent) => void> = {}
     #eventsNum: number = 0
     #ignoreFrustumCulling: boolean = false
     #useScreenSpaceSizeCulling: boolean = false
@@ -431,7 +432,7 @@ class Mesh extends MeshBase {
      * [KO] 등록된 이벤트 객체
      * [EN] Registered events object
      */
-    get events(): any {
+    get events(): Record<string, (event: PickingEvent) => void> {
         return this.#events;
     }
 
@@ -915,7 +916,7 @@ class Mesh extends MeshBase {
      * [KO] 콜백 함수
      * [EN] Callback function
      */
-    addListener(eventName: string, callback: (event: any) => void) {
+    addListener(eventName: string, callback: (event: PickingEvent) => void) {
         this.#events[eventName] = callback;
         this.#eventsNum = Object.keys(this.#events).length;
     }
