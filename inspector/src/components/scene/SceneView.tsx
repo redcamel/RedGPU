@@ -240,6 +240,7 @@ const SceneView = () => {
                         <div style={filterBarStyle}>
                             <input
                                 type="text"
+                                className="rg-input"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Search nodes..."
@@ -247,6 +248,7 @@ const SceneView = () => {
                                 style={searchInputStyle}
                             />
                             <select
+                                className="rg-input"
                                 value={typeFilter}
                                 onChange={(e) => setTypeFilter(e.target.value)}
                                 aria-label="Filter node type"

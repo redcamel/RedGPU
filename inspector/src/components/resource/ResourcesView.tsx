@@ -76,7 +76,7 @@ const stickyHeaderStyle: React.CSSProperties = {
     position: 'sticky',
     top: 0,
     zIndex: 10,
-    background: THEME.colors.surface,
+    background: THEME.colors.background,
 };
 
 export default ResourcesView;
