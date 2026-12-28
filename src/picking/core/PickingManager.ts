@@ -3,7 +3,7 @@ import Mesh from "../../display/mesh/Mesh";
 import createBasePipeline from "../../display/mesh/core/pipeline/createBasePipeline";
 import PIPELINE_TYPE from "../../display/mesh/core/pipeline/PIPELINE_TYPE";
 import calculateTextureByteSize from "../../utils/texture/calculateTextureByteSize";
-import PickingEvent from "./PickingEvent";
+import PickingEvent, {type PickingNativeEventPayload} from "./PickingEvent";
 import PICKING_EVENT_TYPE from "../PICKING_EVENT_TYPE";
 import Raycaster3D from "../Raycaster3D";
 import Raycaster2D from "../Raycaster2D";
@@ -41,12 +41,12 @@ class PickingManager extends RedGPUObject {
      * [KO] 마지막으로 수신된 마우스 이동/버튼 이벤트
      * [EN] Last received mouse move/button event
      */
-    lastMouseEvent: MouseEvent | null = null
+    lastMouseEvent: MouseEvent | PickingNativeEventPayload | null = null
     /**
      * [KO] 마지막으로 수신된 마우스 클릭 이벤트
      * [EN] Last received mouse click event
      */
-    lastMouseClickEvent: MouseEvent | null = null
+    lastMouseClickEvent: MouseEvent | PickingNativeEventPayload | null = null
     #pickingDepthGPUTexture: GPUTexture | null = null
     #pickingDepthGPUTextureView: GPUTextureView | null = null
     #pickingGPUTexture: GPUTexture | null = null
@@ -417,7 +417,7 @@ class PickingManager extends RedGPUObject {
         return table;
     }
 
-    #createPickingEvent(uint32Color: number, mouseX: number, mouseY: number, tMesh: Mesh | InstancingMesh, time: number, eventType: string, nativeEvent: MouseEvent) {
+    #createPickingEvent(uint32Color: number, mouseX: number, mouseY: number, tMesh: Mesh | InstancingMesh, time: number, eventType: string, nativeEvent: MouseEvent | PickingNativeEventPayload) {
         const isView2D = this.#view.rawCamera instanceof Camera2D;
         let raycaster: Raycaster2D | Raycaster3D;
         if (isView2D) {
@@ -435,7 +435,7 @@ class PickingManager extends RedGPUObject {
         return pickingEvent;
     }
 
-    #processClickEvent = (uint32Color: number, mouseX: number, mouseY: number, time: number, pickingTable: Map<number, Mesh | InstancingMesh>, clickEvent: MouseEvent | null) => {
+    #processClickEvent = (uint32Color: number, mouseX: number, mouseY: number, time: number, pickingTable: Map<number, Mesh | InstancingMesh>, clickEvent: MouseEvent | PickingNativeEventPayload | null) => {
         const rawMesh = pickingTable.get(uint32Color);
         const tMesh = rawMesh?.parent ? rawMesh : undefined;
         if (tMesh && clickEvent && clickEvent.type === PICKING_EVENT_TYPE.CLICK) {
@@ -443,7 +443,7 @@ class PickingManager extends RedGPUObject {
             this.#fireEvent(clickEvent.type, pickingEvent);
         }
     }
-    #processEvent = (uint32Color: number, mouseX: number, mouseY: number, time: number, pickingTable: Map<number, Mesh | InstancingMesh>, mouseEvent: MouseEvent | null) => {
+    #processEvent = (uint32Color: number, mouseX: number, mouseY: number, time: number, pickingTable: Map<number, Mesh | InstancingMesh>, mouseEvent: MouseEvent | PickingNativeEventPayload | null) => {
         const rawMesh = pickingTable.get(uint32Color);
         const tMesh = rawMesh?.parent ? rawMesh : undefined;
         if (!tMesh) {

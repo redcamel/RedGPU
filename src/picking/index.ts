@@ -3,7 +3,7 @@
  * [EN] Provides core functionality for GPU-based pixel picking, CPU-based 2D/3D raycasting, and picking event handling.
  * @packageDocumentation
  */
-import PickingEvent from "./core/PickingEvent";
+import PickingEvent, {type PickingNativeEventPayload} from "./core/PickingEvent";
 import PICKING_EVENT_TYPE from "./PICKING_EVENT_TYPE";
 import Raycaster3D from "./Raycaster3D";
 import Raycaster2D from "./Raycaster2D";
@@ -16,3 +16,4 @@ export {
     Raycaster3D,
     Raycaster2D
 }
+export type {PickingNativeEventPayload}

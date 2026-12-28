@@ -1,6 +1,7 @@
 import ColorRGBA from "../color/ColorRGBA";
 import View3D from "../display/view/View3D";
 import PICKING_EVENT_TYPE from "../picking/PICKING_EVENT_TYPE";
+import type {PickingNativeEventPayload} from "../picking/core/PickingEvent";
 import ResourceManager from "../resources/core/resourceManager/ResourceManager";
 import consoleAndThrowError from "../utils/consoleAndThrowError";
 import getPreferredSrgbFormat from "../utils/texture/getPreferredSrgbFormat";
@@ -83,7 +84,7 @@ class RedGPUContext extends RedGPUContextViewContainer {
     #onKeyDown: ((e: KeyboardEvent) => void) | null = null
     #onKeyUp: ((e: KeyboardEvent) => void) | null = null
     #onBlur: (() => void) | null = null
-    #canvasListeners: { eventName: string, listener: (e: any) => void }[] = []
+    #canvasListeners: { eventName: string, listener: EventListener }[] = []
     #observer: RedGPUContextObserver | null = null
 
     /**
@@ -684,18 +685,21 @@ class RedGPUContext extends RedGPUContextViewContainer {
                         mouseup: PICKING_EVENT_TYPE.UP,
                     }
             )
-            const listener = (e: any) => {
+            const listener = (e: Event) => {
                 const eventTypeForDevice = eventMap[e.type];
                 const scale = (window.devicePixelRatio || 1) * (this.renderScale || 1);
                 const {viewList} = this;
-                const isTouchEvent = this.detector.isMobile && typeof TouchEvent !== 'undefined' && e instanceof TouchEvent && e.touches.length > 0;
                 const isMouseEvent = e instanceof MouseEvent;
+                const touchEvent = typeof TouchEvent !== 'undefined' && e instanceof TouchEvent ? e : null;
+                const firstTouch = touchEvent?.touches[0];
+                const isTouchEvent = this.detector.isMobile && Boolean(firstTouch);
+                const modifierEvent = isMouseEvent ? e : touchEvent;
                 let touchCanvasX = 0;
                 let touchCanvasY = 0;
-                if (isTouchEvent && this.#htmlCanvas) {
+                if (isTouchEvent && firstTouch && this.#htmlCanvas) {
                     const rect = this.#htmlCanvas.getBoundingClientRect();
-                    touchCanvasX = e.touches[0].clientX - rect.left;
-                    touchCanvasY = e.touches[0].clientY - rect.top;
+                    touchCanvasX = firstTouch.clientX - rect.left;
+                    touchCanvasY = firstTouch.clientY - rect.top;
                 }
                 for (let i = 0, len = viewList.length; i < len; i++) {
                     const view = viewList[i];
@@ -707,23 +711,23 @@ class RedGPUContext extends RedGPUContextViewContainer {
                         view.pickingManager.mouseX = e.offsetX - pixelRectArray[0] / scale;
                         view.pickingManager.mouseY = e.offsetY - pixelRectArray[1] / scale;
                     }
-                    const eventPayload: any = {
+                    const eventPayload: PickingNativeEventPayload = {
                         type: eventTypeForDevice,
                         nativeEvent: e,
-                        clientX: isMouseEvent ? e.clientX : (e.touches?.[0]?.clientX ?? 0),
-                        clientY: isMouseEvent ? e.clientY : (e.touches?.[0]?.clientY ?? 0),
+                        clientX: isMouseEvent ? e.clientX : (firstTouch?.clientX ?? 0),
+                        clientY: isMouseEvent ? e.clientY : (firstTouch?.clientY ?? 0),
                         offsetX: isMouseEvent ? e.offsetX : 0,
                         offsetY: isMouseEvent ? e.offsetY : 0,
-                        screenX: isMouseEvent ? e.screenX : (e.touches?.[0]?.screenX ?? 0),
-                        screenY: isMouseEvent ? e.screenY : (e.touches?.[0]?.screenY ?? 0),
-                        pageX: isMouseEvent ? e.pageX : (e.touches?.[0]?.pageX ?? 0),
-                        pageY: isMouseEvent ? e.pageY : (e.touches?.[0]?.pageY ?? 0),
+                        screenX: isMouseEvent ? e.screenX : (firstTouch?.screenX ?? 0),
+                        screenY: isMouseEvent ? e.screenY : (firstTouch?.screenY ?? 0),
+                        pageX: isMouseEvent ? e.pageX : (firstTouch?.pageX ?? 0),
+                        pageY: isMouseEvent ? e.pageY : (firstTouch?.pageY ?? 0),
                         button: isMouseEvent ? e.button : 0,
                         buttons: isMouseEvent ? e.buttons : 0,
-                        ctrlKey: e.ctrlKey,
-                        shiftKey: e.shiftKey,
-                        altKey: e.altKey,
-                        metaKey: e.metaKey,
+                        ctrlKey: modifierEvent?.ctrlKey ?? false,
+                        shiftKey: modifierEvent?.shiftKey ?? false,
+                        altKey: modifierEvent?.altKey ?? false,
+                        metaKey: modifierEvent?.metaKey ?? false,
                     };
                     if (eventTypeForDevice === PICKING_EVENT_TYPE.CLICK) {
                         view.pickingManager.lastMouseClickEvent = eventPayload

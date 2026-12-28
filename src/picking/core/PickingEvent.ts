@@ -4,6 +4,30 @@ import {RayIntersectResult} from "../Raycaster3D";
 import Ray from "../../math/Ray";
 
 /**
+ * [KO] `RedGPUContext` 캔버스 이벤트 리스너가 `PickingManager`로 전달하는 정규화된 입력 이벤트 페이로드입니다.
+ * [EN] Normalized input event payload forwarded from `RedGPUContext` canvas listeners to `PickingManager`.
+ * @category Picking
+ */
+export interface PickingNativeEventPayload {
+    type: string;
+    nativeEvent: Event;
+    clientX: number;
+    clientY: number;
+    offsetX: number;
+    offsetY: number;
+    screenX: number;
+    screenY: number;
+    pageX: number;
+    pageY: number;
+    button: number;
+    buttons: number;
+    ctrlKey: boolean;
+    shiftKey: boolean;
+    altKey: boolean;
+    metaKey: boolean;
+}
+
+/**
  * [KO] 마우스 피킹 및 레이캐스팅 교차 결과 정보를 담는 이벤트 클래스입니다.
  * [EN] Event class containing mouse picking and raycasting intersection result information.
  *
@@ -154,7 +178,7 @@ class PickingEvent {
      * [KO] 레이캐스팅 교차 상세 결과 (선택)
      * [EN] Detailed raycasting intersection result (optional)
      */
-    constructor(pickingId: number, mouseX: number, mouseY: number, target: Mesh, time: number, type: string, nativeEvent: MouseEvent, hit?: RayIntersectResult) {
+    constructor(pickingId: number, mouseX: number, mouseY: number, target: Mesh, time: number, type: string, nativeEvent: MouseEvent | PickingNativeEventPayload, hit?: RayIntersectResult) {
         this.pickingId = pickingId;
         this.mouseX = mouseX;
         this.mouseY = mouseY;
