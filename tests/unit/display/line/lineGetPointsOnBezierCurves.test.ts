@@ -31,5 +31,9 @@ describe('Display.Line.lineGetPointsOnBezierCurves', () => {
         const coarse = lineGetPointsOnBezierCurves(points, 1.0);
         expect(fine.length).toBeGreaterThan(coarse.length);
         expect(coarse.length).toBeGreaterThanOrEqual(2);
+        for (const pt of fine) {
+            expect(pt.colorRGBA).toHaveLength(4);
+            expect(pt.position).toHaveLength(3);
+        }
     });
 });

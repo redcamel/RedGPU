@@ -9,6 +9,7 @@ import GPU_STORE_OP from "../../gpuConst/GPU_STORE_OP";
 import {getFragmentBindGroupLayoutDescriptorFromShaderInfo} from "../../material/core";
 import UniformBuffer from "../../resources/buffer/uniformBuffer/UniformBuffer";
 import {IPostEffectResult} from "./types";
+import type {WGSLParsedResult} from "../../resources/wgslParser/core/WGSLParserTypes";
 
 const resourceIdMap = new WeakMap<GPUTexture, number>();
 let nextResourceId = 0;
@@ -47,7 +48,7 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
     #uniformBuffer: UniformBuffer | null = null
     #uniformsInfo: any
     #name: string = ''
-    #shaderInfo: any
+    #shaderInfo: WGSLParsedResult | null = null
     #prevWidth: number = 0
     #prevHeight: number = 0
     #videoMemorySize: number = 0
@@ -217,9 +218,9 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
         const {resourceManager} = redGPUContext;
 
         this.#renderShader = resourceManager.createGPUShaderModule(this.#name, {code: shaderCode});
-        this.#shaderInfo = resourceManager.wgslParser.parse(this.#name, shaderCode);
-
-        const {uniforms} = this.#shaderInfo;
+        const parsedShaderInfo = resourceManager.wgslParser.parse(this.#name, shaderCode);
+        this.#shaderInfo = parsedShaderInfo;
+        const {uniforms} = parsedShaderInfo;
         this.#uniformsInfo = uniforms.uniforms;
         this.#useGroup2 = Boolean(uniforms.systemUniforms);
 
@@ -443,8 +444,9 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
     #updateBindGroups(sourceTextureInfoList: IPostEffectResult[], gpuDevice: GPUDevice) {
         const layout0 = this.#fragmentBindGroupLayout0;
         const layout1 = this.#fragmentBindGroupLayout1;
-        if (!layout0 || !layout1) return;
-        const {textures, samplers} = this.#shaderInfo;
+        const shaderInfo = this.#shaderInfo;
+        if (!layout0 || !layout1 || !shaderInfo) return;
+        const {textures, samplers} = shaderInfo;
         const sourceOffset = 1;
         const sourceCount = sourceTextureInfoList.length;
 

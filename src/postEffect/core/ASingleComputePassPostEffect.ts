@@ -6,6 +6,7 @@ import {IPostEffectResult} from "./types";
 import RedGPUObject from "../../base/RedGPUObject";
 import ColorRGB from "../../color/ColorRGB";
 import ColorRGBA from "../../color/ColorRGBA";
+import type {WGSLParsedResult} from "../../resources/wgslParser/core/WGSLParserTypes";
 
 const resourceIdMap = new WeakMap<GPUTexture, number>();
 let nextResourceId = 0;
@@ -45,7 +46,7 @@ abstract class ASingleComputePassPostEffect extends RedGPUObject {
     #uniformsInfo: any
     #name: string = ''
     #passLabel: string = ''
-    #shaderInfo: any
+    #shaderInfo: WGSLParsedResult | null = null
     #prevWidth: number = 0
     #prevHeight: number = 0
     #WORK_SIZE_X: number = 16
@@ -239,9 +240,9 @@ abstract class ASingleComputePassPostEffect extends RedGPUObject {
         const {resourceManager} = redGPUContext;
 
         this.#computeShader = resourceManager.createGPUShaderModule(this.#name, {code: computeCode});
-        this.#shaderInfo = resourceManager.wgslParser.parse(this.#name, computeCode);
-
-        const {uniforms} = this.#shaderInfo;
+        const parsedShaderInfo = resourceManager.wgslParser.parse(this.#name, computeCode);
+        this.#shaderInfo = parsedShaderInfo;
+        const {uniforms} = parsedShaderInfo;
         this.#uniformsInfo = uniforms.uniforms;
         this.#useGroup2 = Boolean(uniforms.systemUniforms);
 
@@ -447,8 +448,9 @@ abstract class ASingleComputePassPostEffect extends RedGPUObject {
         const layout0 = this.#computeBindGroupLayout0;
         const layout1 = this.#computeBindGroupLayout1;
         const outputLayout = this.#outputBindGroupLayout;
-        if (!layout0 || !layout1 || !outputLayout) return;
-        const {textures, samplers} = this.#shaderInfo;
+        const shaderInfo = this.#shaderInfo;
+        if (!layout0 || !layout1 || !outputLayout || !shaderInfo) return;
+        const {textures, samplers} = shaderInfo;
 
         let group0Key: string;
         const sourceCount = sourceTextureInfoList.length;

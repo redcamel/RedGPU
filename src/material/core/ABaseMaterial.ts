@@ -14,6 +14,7 @@ import definePositiveNumber from "../../defineProperty/funcs/number/definePositi
 import defineBoolean from "../../defineProperty/funcs/defineBoolean";
 import defineColorRGBA from "../../defineProperty/funcs/color/defineColorRGBA";
 import updateTargetUniform from "../../defineProperty/core/updateTargetUniform";
+import type {WGSLParsedResult} from "../../resources/wgslParser/core/WGSLParserTypes";
 
 /**
  * [KO] ABaseMaterial의 동적 공통 속성 인터페이스입니다.
@@ -111,7 +112,7 @@ abstract class ABaseMaterial extends ResourceBase {
     #FRAGMENT_SHADER_MODULE_NAME: string
     #FRAGMENT_BIND_GROUP_DESCRIPTOR_NAME: string
     #FRAGMENT_BIND_GROUP_LAYOUT_NAME: string
-    #SHADER_INFO: any
+    #SHADER_INFO: WGSLParsedResult
     #STORAGE_STRUCT: any
     #UNIFORM_STRUCT: any
     #TEXTURE_STRUCT: any

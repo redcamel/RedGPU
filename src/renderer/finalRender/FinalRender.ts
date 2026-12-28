@@ -13,6 +13,7 @@ import {getUnionBindGroupLayoutDescriptorFromShaderInfos} from "../../material/c
 import Sampler from "../../resources/sampler/Sampler";
 import RenderTargetTexture from "../../resources/renderTarget/RenderTargetTexture";
 import {COMMAND_ENCODER_TYPE} from "../../commandEncoderManager/COMMAND_ENCODER_TYPE";
+import type {WGSLParsedResult} from "../../resources/wgslParser/core/WGSLParserTypes";
 
 import fragmentModuleSource from './fragment.wgsl'
 import vertexModuleSource from './vertex.wgsl'
@@ -112,8 +113,8 @@ class FinalRender {
     #offscreenPrevUniformData: Float64Array | null = null
     #offscreenBindGroupCache: WeakMap<GPUTextureView, GPUBindGroup> = new WeakMap()
     #lastUpdateMSAAID: string | null = null
-    #VERTEX_SHADER_INFO: any = null
-    #FRAGMENT_SHADER_INFO: any = null
+    #VERTEX_SHADER_INFO: WGSLParsedResult | null = null
+    #FRAGMENT_SHADER_INFO: WGSLParsedResult | null = null
     #colorAttachment: GPURenderPassColorAttachment | null = null
     #renderPassDescriptor: GPURenderPassDescriptor | null = null
     #currentRedGPUContext: RedGPUContext | null = null

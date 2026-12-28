@@ -2,6 +2,7 @@ import PBRMaterial from "../../../../material/pbrMaterial/PBRMaterial";
 import createMeshVertexShaderModulePBRSkin from "./createMeshVertexShaderModulePBRSkin";
 import Mesh from "../../Mesh";
 import debuggerMeshVertexSource from "../../../drawDebugger/core/shader/debuggerMeshVertex.wgsl";
+import type {WGSLParsedResult} from "../../../../resources/wgslParser/core/WGSLParserTypes";
 
 const NAME_SHADER_PBR_SKIN = 'VERTEX_MODULE_MESH_PBR_SKIN';
 const NAME_SHADER_PBR = 'VERTEX_MODULE_MESH_PBR';
@@ -9,7 +10,7 @@ const NAME_SHADER_BASIC = 'VERTEX_MODULE_MESH';
 const NAME_SHADER_ONLY_FRAGMENT_PBR = 'VERTEX_MODULE_MESH_ONLY_FRAGMENT_PBR';
 const NAME_SHADER_ONLY_VERTEX_PBR = 'VERTEX_MODULE_MESH_ONLY_VERTEX_PBR';
 const NAME_SHADER_DEBUGGER = 'VERTEX_MODULE_MESH_DEBUGGER';
-let cachedDebuggerShaderInfo: any = null;
+let cachedDebuggerShaderInfo: WGSLParsedResult | null = null;
 
 
 const determineShaderConfig = (mesh: Mesh) => {

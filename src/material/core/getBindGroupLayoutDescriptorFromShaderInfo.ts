@@ -1,10 +1,12 @@
+import type {WGSLParsedResult} from "../../resources/wgslParser/core/WGSLParserTypes";
+
 /**
  * [KO] 여러 셰이더 스테이지 정보(Vertex, Fragment, Compute 등)로부터 특정 그룹의 바인드 그룹 레이아웃 디스크립터를 병합하여 생성합니다.
  * [EN] Generates a merged bind group layout descriptor for a specific group from multiple shader stage information (Vertex, Fragment, Compute, etc.).
  *
  * @param stageInfoList -
- * [KO] 스테이지별 파싱된 셰이더 정보와 가시성 목록 (`Array<{ shaderInfo: any, visibility: GPUFlagsConstant }>`)
- * [EN] List of parsed shader information and visibility per stage (`Array<{ shaderInfo: any, visibility: GPUFlagsConstant }>`)
+ * [KO] 스테이지별 파싱된 셰이더 정보와 가시성 목록 (`Array<{ shaderInfo: WGSLParsedResult | null | undefined, visibility: GPUFlagsConstant }>`)
+ * [EN] List of parsed shader information and visibility per stage (`Array<{ shaderInfo: WGSLParsedResult | null | undefined, visibility: GPUFlagsConstant }>`)
  * @param targetGroupIndex -
  * [KO] 대상 바인드 그룹 인덱스
  * [EN] Target bind group index
@@ -37,7 +39,7 @@ const TEXTURE_SAMPLE_TYPE_MAP: Readonly<Record<string, GPUTextureSampleType>> = 
 });
 
 const getUnionBindGroupLayoutDescriptorFromShaderInfos = (
-    stageInfoList: { shaderInfo: any, visibility: GPUFlagsConstant }[],
+    stageInfoList: { shaderInfo: WGSLParsedResult | null | undefined, visibility: GPUFlagsConstant }[],
     targetGroupIndex: number,
     overrideEntries?: Record<number, Partial<GPUBindGroupLayoutEntry>>
 ): GPUBindGroupLayoutDescriptor => {
@@ -50,7 +52,7 @@ const getUnionBindGroupLayoutDescriptorFromShaderInfos = (
         for (const k in storage) {
             const info = storage[k];
             const {binding, group, type} = info;
-            if (targetGroupIndex === group) {
+            if (targetGroupIndex === group && binding !== undefined) {
                 const isStorageTexture = type?.name?.startsWith('texture_storage') || type?.name?.includes('storage_texture');
                 const rawAccess = info.access || type?.access || 'read';
 
@@ -88,62 +90,67 @@ const getUnionBindGroupLayoutDescriptorFromShaderInfos = (
             }
         }
 
-        for (const k in textures) {
-            const info = textures[k];
-            const {binding, group, type} = info;
-            if (targetGroupIndex === group) {
-                const textureType = type?.name || '';
-                const existingEntry = entryMap.get(binding);
-                if (existingEntry) {
-                    existingEntry.visibility |= visibility;
-                } else {
-                    let textureDesc: GPUTextureBindingLayout = {};
-                    if (textureType === "texture_depth_2d" || textureType === "texture_depth_multisampled_2d") {
-                        textureDesc = {
-                            viewDimension: '2d',
-                            sampleType: 'depth',
-                            multisampled: textureType === "texture_depth_multisampled_2d"
-                        };
-                    } else if (textureType === "texture_cube") {
-                        textureDesc = {viewDimension: 'cube'};
-                    } else if (textureType === "texture_3d") {
-                        textureDesc = {viewDimension: '3d'};
-                    } else if (textureType === "texture_2d_array") {
-                        textureDesc = {
-                            viewDimension: '2d-array',
-                            sampleType: 'float',
-                            multisampled: false
-                        };
+        if (textures) {
+            for (const info of textures) {
+                const {binding, group, type} = info;
+                if (targetGroupIndex === group) {
+                    const textureType = type?.name || '';
+                    const existingEntry = entryMap.get(binding);
+                    if (existingEntry) {
+                        existingEntry.visibility |= visibility;
                     } else {
-                        textureDesc = {
-                            viewDimension: '2d',
-                            sampleType: TEXTURE_SAMPLE_TYPE_MAP[info.sampleType] || 'float'
-                        };
-                    }
+                        let textureDesc: GPUTextureBindingLayout = {};
+                        if (textureType === "texture_depth_2d" || textureType === "texture_depth_multisampled_2d") {
+                            textureDesc = {
+                                viewDimension: '2d',
+                                sampleType: 'depth',
+                                multisampled: textureType === "texture_depth_multisampled_2d"
+                            };
+                        } else if (textureType === "texture_cube") {
+                            textureDesc = {viewDimension: 'cube'};
+                        } else if (textureType === "texture_3d") {
+                            textureDesc = {viewDimension: '3d'};
+                        } else if (textureType === "texture_2d_array") {
+                            textureDesc = {
+                                viewDimension: '2d-array',
+                                sampleType: 'float',
+                                multisampled: false
+                            };
+                        } else {
+                            const rawSampleType = 'sampleType' in info && typeof info.sampleType === 'string'
+                                ? info.sampleType
+                                : '';
+                            textureDesc = {
+                                viewDimension: '2d',
+                                sampleType: TEXTURE_SAMPLE_TYPE_MAP[rawSampleType] || 'float'
+                            };
+                        }
 
-                    entryMap.set(binding, {
-                        binding,
-                        visibility,
-                        texture: textureDesc
-                    });
+                        entryMap.set(binding, {
+                            binding,
+                            visibility,
+                            texture: textureDesc
+                        });
+                    }
                 }
             }
         }
 
-        for (const k in samplers) {
-            const info = samplers[k];
-            const {binding, group, type} = info;
-            if (targetGroupIndex === group) {
-                const existingEntry = entryMap.get(binding);
-                if (existingEntry) {
-                    existingEntry.visibility |= visibility;
-                } else {
-                    const samplerType = (type?.name === 'sampler_comparison' || info.type === 'comparison') ? 'comparison' : 'filtering';
-                    entryMap.set(binding, {
-                        binding,
-                        visibility,
-                        sampler: {type: samplerType}
-                    });
+        if (samplers) {
+            for (const info of samplers) {
+                const {binding, group, type} = info;
+                if (targetGroupIndex === group) {
+                    const existingEntry = entryMap.get(binding);
+                    if (existingEntry) {
+                        existingEntry.visibility |= visibility;
+                    } else {
+                        const samplerType = type?.name === 'sampler_comparison' ? 'comparison' : 'filtering';
+                        entryMap.set(binding, {
+                            binding,
+                            visibility,
+                            sampler: {type: samplerType}
+                        });
+                    }
                 }
             }
         }
@@ -151,7 +158,7 @@ const getUnionBindGroupLayoutDescriptorFromShaderInfos = (
         for (const k in uniforms) {
             const info = uniforms[k];
             const {binding, group} = info;
-            if (targetGroupIndex === group) {
+            if (targetGroupIndex === group && binding !== undefined) {
                 const existingEntry = entryMap.get(binding);
                 if (existingEntry) {
                     existingEntry.visibility |= visibility;
@@ -202,7 +209,7 @@ const getUnionBindGroupLayoutDescriptorFromShaderInfos = (
  * @category Material
  */
 const getBindGroupLayoutDescriptorFromShaderInfo = (
-    SHADER_INFO: any,
+    SHADER_INFO: WGSLParsedResult | null | undefined,
     targetGroupIndex: number,
     visibility: GPUFlagsConstant,
     overrideEntries?: Record<number, Partial<GPUBindGroupLayoutEntry>>
@@ -233,7 +240,7 @@ const getBindGroupLayoutDescriptorFromShaderInfo = (
  * @category Material
  */
 const getFragmentBindGroupLayoutDescriptorFromShaderInfo = (
-    SHADER_INFO: any,
+    SHADER_INFO: WGSLParsedResult | null | undefined,
     targetGroupIndex: number,
     overrideEntries?: Record<number, Partial<GPUBindGroupLayoutEntry>>
 ) => {
@@ -259,7 +266,7 @@ const getFragmentBindGroupLayoutDescriptorFromShaderInfo = (
  * @category Material
  */
 const getVertexBindGroupLayoutDescriptorFromShaderInfo = (
-    SHADER_INFO: any,
+    SHADER_INFO: WGSLParsedResult | null | undefined,
     targetGroupIndex: number,
     overrideEntries?: Record<number, Partial<GPUBindGroupLayoutEntry>>
 ) => {
@@ -285,7 +292,7 @@ const getVertexBindGroupLayoutDescriptorFromShaderInfo = (
  * @category Material
  */
 const getComputeBindGroupLayoutDescriptorFromShaderInfo = (
-    SHADER_INFO: any,
+    SHADER_INFO: WGSLParsedResult | null | undefined,
     targetGroupIndex: number,
     overrideEntries?: Record<number, Partial<GPUBindGroupLayoutEntry>>
 ) => {

@@ -74,11 +74,11 @@ class LinePointWithInOut {
         color: string,
         colorAlpha: number
     ) {
-        let t0: any = [...convertHexToRgb(color, true)];
-        t0 = [t0[0] / 255, t0[1] / 255, t0[2] / 255, colorAlpha];
-        this.inLinePoint = new LinePoint(inX, inY, inZ, t0);
-        this.linePoint = new LinePoint(x, y, z, t0);
-        this.outLinePoint = new LinePoint(outX, outY, outZ, t0);
+        const [r, g, b] = convertHexToRgb(color, true);
+        const colorRGBA: [number, number, number, number] = [r / 255, g / 255, b / 255, colorAlpha];
+        this.inLinePoint = new LinePoint(inX, inY, inZ, colorRGBA);
+        this.linePoint = new LinePoint(x, y, z, colorRGBA);
+        this.outLinePoint = new LinePoint(outX, outY, outZ, colorRGBA);
     }
 
     /**

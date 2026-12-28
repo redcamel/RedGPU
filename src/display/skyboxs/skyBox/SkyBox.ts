@@ -18,6 +18,7 @@ import RenderViewStateData from "../../view/core/RenderViewStateData";
 import SkyBoxMaterial from "./core/SkyBoxMaterial";
 import vertexModuleSource from './shader/vertex.wgsl';
 import RedGPUObject from "../../../base/RedGPUObject";
+import type {WGSLParsedResult} from "../../../resources/wgslParser/core/WGSLParserTypes";
 
 const VERTEX_SHADER_MODULE_NAME = 'VERTEX_MODULE_SKYBOX'
 const VERTEX_BIND_GROUP_DESCRIPTOR_NAME = 'VERTEX_BIND_GROUP_DESCRIPTOR_SKYBOX'
@@ -79,7 +80,8 @@ class SkyBox extends RedGPUObject {
     set gpuRenderInfo(value: VertexGPURenderInfo | null) {
         this.#gpuRenderInfo = value;
     }
-    #SHADER_INFO: any
+
+    #SHADER_INFO: WGSLParsedResult | null = null
 
     /**
      * [KO] SkyBox 인스턴스를 생성합니다.
@@ -351,11 +353,12 @@ class SkyBox extends RedGPUObject {
     #initGPURenderInfos() {
         const {resourceManager, redGPUContext} = this
 
-        this.#SHADER_INFO = resourceManager.wgslParser.parse('SKYBOX_VERTEX', vertexModuleSource)
-        const UNIFORM_STRUCT = this.#SHADER_INFO.uniforms.vertexUniforms;
+        const shaderInfo = resourceManager.wgslParser.parse('SKYBOX_VERTEX', vertexModuleSource)
+        this.#SHADER_INFO = shaderInfo
+        const UNIFORM_STRUCT = shaderInfo.uniforms.vertexUniforms;
         const vertex_BindGroupLayout: GPUBindGroupLayout = resourceManager.getGPUBindGroupLayout('SKYBOX_VERTEX_BIND_GROUP_LAYOUT') || resourceManager.createBindGroupLayout(
             'SKYBOX_VERTEX_BIND_GROUP_LAYOUT',
-            getVertexBindGroupLayoutDescriptorFromShaderInfo(this.#SHADER_INFO, 1)
+            getVertexBindGroupLayoutDescriptorFromShaderInfo(shaderInfo, 1)
         )
         const vertexUniformData = new ArrayBuffer(UNIFORM_STRUCT.arrayBufferByteLength)
         const vertexUniformBuffer = new UniformBuffer(redGPUContext, vertexUniformData, 'SKYBOX_VERTEX_UNIFORM_BUFFER', 'SKYBOX_VERTEX_UNIFORM_BUFFER')
@@ -372,7 +375,7 @@ class SkyBox extends RedGPUObject {
         }
         const vertexUniformBindGroup: GPUBindGroup = redGPUContext.gpuDevice.createBindGroup(vertexBindGroupDescriptor)
         this.gpuRenderInfo = new VertexGPURenderInfo(
-            null, this.#SHADER_INFO.shaderSourceVariant, this.#SHADER_INFO.conditionalBlocks, UNIFORM_STRUCT,
+            null, shaderInfo.shaderSourceVariant, shaderInfo.conditionalBlocks, UNIFORM_STRUCT,
             vertex_BindGroupLayout, vertexUniformBuffer, vertexUniformBindGroup, this.#updatePipeline(),
         )
     }

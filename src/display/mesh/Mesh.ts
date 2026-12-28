@@ -32,6 +32,7 @@ import VertexGPURenderInfo from "./core/VertexGPURenderInfo";
 import defineBoolean from "../../defineProperty/funcs/defineBoolean";
 import LakeInteractionRegistry from "../../water/lakeCore/interaction/LakeInteractionRegistry";
 import type ParticleEmitter from "../particle/ParticleEmitter";
+import type {WGSLParsedResult} from "../../resources/wgslParser/core/WGSLParserTypes";
 
 
 const VERTEX_SHADER_MODULE_NAME_PBR_SKIN = 'VERTEX_MODULE_MESH_PBR_SKIN'
@@ -1579,7 +1580,7 @@ class Mesh extends MeshBase {
      * [KO] 생성된 GPUShaderModule 인스턴스
      * [EN] Created GPUShaderModule instance
      */
-    createMeshVertexShaderModuleBASIC = (VERTEX_SHADER_MODULE_NAME: string, SHADER_INFO: any, UNIFORM_STRUCT_BASIC: any, vertexModuleSource: string): GPUShaderModule => {
+    createMeshVertexShaderModuleBASIC = (VERTEX_SHADER_MODULE_NAME: string, SHADER_INFO: WGSLParsedResult, UNIFORM_STRUCT_BASIC: any, vertexModuleSource: string): GPUShaderModule => {
         const {redGPUContext} = this
         const {gpuRenderInfo} = this
         if (!gpuRenderInfo) {
