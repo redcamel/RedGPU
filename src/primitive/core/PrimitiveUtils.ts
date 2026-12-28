@@ -5,6 +5,22 @@ import Geometry from "../../geometry/Geometry";
 import Primitive from "./Primitive";
 
 /**
+ * [KO] Primitive 지오메트리 연산에 사용되는 3차원 벡터 객체 타입입니다.
+ * [EN] 3D vector object type used for primitive geometry calculations.
+ *
+ * @category Core
+ */
+export type PrimitiveVec3 = { x: number; y: number; z: number };
+
+/**
+ * [KO] 둥근 직육면체(RoundedBox) 면 투영에 사용되는 치수 정보 타입입니다.
+ * [EN] Dimension info type used for rounded box face projection.
+ *
+ * @category Core
+ */
+export type RoundedBoxDim = { w: number; h: number; d: number; r: number };
+
+/**
  * [KO] 기본 도형(Primitive)의 정점, 인덱스, 법선, 탄젠트 데이터를 생성하는 정적 유틸리티 클래스입니다.
  * [EN] Static utility class that generates vertex, index, normal, and tangent data for primitive geometries.
  *
@@ -283,9 +299,9 @@ class PrimitiveUtils {
         interleaveData: number[], indexData: number[],
         width: number, height: number,
         mainSegmentsX: number, mainSegmentsY: number,
-        center: any, uV: any, vV: any, normal: any,
+        center: PrimitiveVec3, uV: PrimitiveVec3, vV: PrimitiveVec3, normal: PrimitiveVec3,
         radius: number = 0, radiusSegments: number = 0,
-        boxDim: any = null, flipY: boolean = false
+        boxDim: RoundedBoxDim | null = null, flipY: boolean = false
     ) {
         const startIdx = interleaveData.length / this.#STRIDE_FLOATS;
         const totalResX = mainSegmentsX + radiusSegments * 2;
@@ -1169,7 +1185,7 @@ class PrimitiveUtils {
         out.z = radius * Math.sin(quOverP) * 0.5;
     }
 
-    static #calculateRadialPoint(center: any, radius: number, angle: number, u: any, v: any, out: any) {
+    static #calculateRadialPoint(center: PrimitiveVec3, radius: number, angle: number, u: PrimitiveVec3, v: PrimitiveVec3, out: PrimitiveVec3) {
         const cos = Math.cos(angle), sin = Math.sin(angle);
         out.x = center.x + radius * (cos * v.x - sin * u.x);
         out.y = center.y + radius * (cos * v.y - sin * u.y);
