@@ -1414,15 +1414,11 @@ class ResourceManager extends RedGPUObject {
      * [KO] 레이아웃 이름
      * [EN] Layout name
      * @returns
-     * [KO] 캐싱된 GPUBindGroupLayout
-     * [EN] Cached GPUBindGroupLayout
+     * [KO] 캐싱된 GPUBindGroupLayout 또는 undefined
+     * [EN] Cached GPUBindGroupLayout or undefined
      */
-    getGPUBindGroupLayout(name: string): GPUBindGroupLayout {
-        const layout = this.#getResource(name, this.#bindGroupLayoutMap);
-        if (!layout) {
-            consoleAndThrowError(`GPUBindGroupLayout with name ${name} doesn't exist.`);
-        }
-        return layout;
+    getGPUBindGroupLayout(name: string): GPUBindGroupLayout | undefined {
+        return this.#getResource(name, this.#bindGroupLayoutMap);
     }
 
     /**
