@@ -1,5 +1,11 @@
 import ShaderLibrary from "../../../systemCodeManager/ShaderLibrary";
 import WGSLParser from "../../wgslParser/WGSLParser";
+import type {
+    WGSLParsedResult,
+    WGSLParsedTypeInfo,
+    WGSLStructFormat,
+    WGSLStructMemberInfo
+} from "../../wgslParser/core/WGSLParserTypes";
 import vertexSourcePbrInput from "../../../display/mesh/shader/meshVertexPbr_input.wgsl";
 import vertexSourcePbrOutput from "../../../display/mesh/shader/meshVertexPbr_output.wgsl";
 import vertexSourcePbr from "../../../display/mesh/shader/meshVertexPbr.wgsl";
@@ -7,56 +13,22 @@ import vertexSourceInput from "../../../display/mesh/shader/meshVertex_input.wgs
 import vertexSourceOutput from "../../../display/mesh/shader/meshVertex_output.wgsl";
 import vertexSource from "../../../display/mesh/shader/meshVertex.wgsl";
 
-/**
- * [KO] WGSL 파서 결과 타입입니다.
- * [EN] Result type returned by `WGSLParser.parse()`.
- *
- * @category Resource
- */
-export type WGSLParsedResult = ReturnType<WGSLParser['parse']>;
+export type {
+    WGSLParsedResult,
+    WGSLStructFormat,
+    WGSLStructMemberInfo
+};
 
-type TypedArrayViewConstructor =
-    | Int8ArrayConstructor
-    | Uint8ArrayConstructor
-    | Uint8ClampedArrayConstructor
-    | Int16ArrayConstructor
-    | Uint16ArrayConstructor
-    | Int32ArrayConstructor
-    | Uint32ArrayConstructor
-    | Float32ArrayConstructor
-    | Float64ArrayConstructor;
-
-/**
- * [KO] WGSL 구조체 멤버 레이아웃 정보 인터페이스입니다.
- * [EN] Interface describing a WGSL struct member layout.
- *
- * @category Resource
- */
-export interface WGSLStructMemberInfo {
-    startOffset: number;
-    uniformOffset: number;
-    uniformOffsetForData: number;
-    endOffset: number;
-    members: Record<string, WGSLStructMemberInfo>;
-    View?: TypedArrayViewConstructor;
-    stride?: number;
-    isArray?: boolean;
-
-    [key: string]: unknown;
-}
-
-/**
- * [KO] WGSL 전역 구조체 포맷 정보 인터페이스입니다.
- * [EN] Interface describing a WGSL global struct format.
- *
- * @category Resource
- */
-export interface WGSLStructFormat {
-    size: number;
-    members: Record<string, WGSLStructMemberInfo>;
-
-    [key: string]: unknown;
-}
+const requireStructFormat = (name: string, format: WGSLParsedTypeInfo | undefined): WGSLStructFormat => {
+    if (!format || !format.members) {
+        throw new Error(`[MeshShaderPresetCache] Missing struct format for "${name}".`);
+    }
+    return {
+        ...format,
+        size: format.size,
+        members: format.members
+    };
+};
 
 /**
  * [KO] 메시 기본 정점 셰이더 변형 및 전역 `SYSTEM_UNIFORM` 구조체 파싱 결과를 캐싱하는 내부 클래스입니다.
@@ -116,9 +88,9 @@ class MeshShaderPresetCache {
         ].join("\n"));
 
         const systemShaderInfo = wgslParser.parse('VIEW3D_SYSTEM_UNIFORM', ShaderLibrary.SYSTEM_UNIFORM);
-        this.#globalVertexStruct = systemShaderInfo.storage.globalVertexSSBO.type.format;
-        this.#globalFragmentStructPBR = systemShaderInfo.storage.globalFragmentSSBO_PBR.type.format;
-        this.#globalFragmentStructBuiltIn = systemShaderInfo.storage.globalFragmentSSBO_BuiltIn.type.format;
+        this.#globalVertexStruct = requireStructFormat('globalVertexSSBO', systemShaderInfo.storage.globalVertexSSBO.type.format);
+        this.#globalFragmentStructPBR = requireStructFormat('globalFragmentSSBO_PBR', systemShaderInfo.storage.globalFragmentSSBO_PBR.type.format);
+        this.#globalFragmentStructBuiltIn = requireStructFormat('globalFragmentSSBO_BuiltIn', systemShaderInfo.storage.globalFragmentSSBO_BuiltIn.type.format);
     }
 
     get shaderInfoPBR(): WGSLParsedResult {

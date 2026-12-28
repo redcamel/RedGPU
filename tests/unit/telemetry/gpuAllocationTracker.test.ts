@@ -34,9 +34,9 @@ vi.mock('../../../src/resources/wgslParser/WGSLParser', () => ({
         parse() {
             return {
                 storage: {
-                    globalVertexSSBO: {type: {format: {}}},
-                    globalFragmentSSBO_PBR: {type: {format: {}}},
-                    globalFragmentSSBO_BuiltIn: {type: {format: {}}},
+                    globalVertexSSBO: {type: {format: {size: 0, members: {}}}},
+                    globalFragmentSSBO_PBR: {type: {format: {size: 0, members: {}}}},
+                    globalFragmentSSBO_BuiltIn: {type: {format: {size: 0, members: {}}}},
                 }
             };
         }

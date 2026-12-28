@@ -1,11 +1,22 @@
-import {WgslReflect} from "wgsl_reflect";
-import WGSLUniformTypes from "./core/WGSLUniformTypes";
+import {type Attribute, type MemberInfo, type StructInfo, TypeInfo, type VariableInfo, WgslReflect} from "wgsl_reflect";
+import WGSLUniformTypes, {type TypeUniform} from "./core/WGSLUniformTypes";
 import ShaderVariantGenerator from "./core/ShaderVariantGenerator";
+import type {
+    WGSLExtensionLibrary,
+    WGSLParsedResult,
+    WGSLParsedTypeInfo,
+    WGSLReflectCacheEntry,
+    WGSLStorageBufferInfo,
+    WGSLStructInfo,
+    WGSLStructMemberInfo,
+    WGSLUniformBufferInfo
+} from "./core/WGSLParserTypes";
 import PassClustersLightHelper from "../../light/core/clusterLight/core/PassClustersLightHelper";
 import ShaderLibrary from "../../systemCodeManager/ShaderLibrary";
 
 const includePattern = /#redgpu_include\s+([\w.]+)\s*;?/g;
-const extensionLibraries: Map<string, any> = new Map();
+const extensionLibraries = new Map<string, WGSLExtensionLibrary>();
+const EMPTY_MEMBERS: Record<string, WGSLStructMemberInfo> = Object.freeze({});
 const definePattern = /REDGPU_DEFINE_(?:TILE_COUNT_[XYZ]|TOTAL_TILES|WORKGROUP_SIZE_[XYZ]|MAX_LIGHTS_PER_CLUSTER)/g;
 const defineValues: Record<string, string> = {
     REDGPU_DEFINE_TILE_COUNT_X: PassClustersLightHelper.TILE_COUNT_X.toString(),
@@ -86,108 +97,170 @@ export interface PreprocessedWGSLResult {
     conditionalBlockInfos: ConditionalBlock[];
 }
 
-const createUniformMember = (curr: any, start: number, typeName: string) => {
-    const UniformTypeInfo = Reflect.get(WGSLUniformTypes, typeName);
+const isTypeUniform = (value: unknown): value is TypeUniform => {
+    return typeof value === 'object' && value !== null && 'View' in value && 'wgslType' in value;
+};
+
+const getTypeFormat = (type: TypeInfo): TypeInfo | null => {
+    if ('format' in type) {
+        const format = type.format;
+        if (format instanceof TypeInfo) {
+            return format;
+        }
+    }
+    return null;
+};
+
+const getTypeMembers = (type: TypeInfo): MemberInfo[] | null => {
+    if ('members' in type && Array.isArray(type.members)) {
+        return type.members;
+    }
+    return null;
+};
+
+const getTypeAccess = (type: TypeInfo): string | undefined => {
+    if ('access' in type && typeof type.access === 'string') {
+        return type.access;
+    }
+    return undefined;
+};
+
+const applyNumericAttributes = (target: Record<string, unknown>, attributes: Attribute[] | null | undefined): void => {
+    if (!attributes) return;
+    for (let i = 0; i < attributes.length; i++) {
+        const attr = attributes[i];
+        if (typeof attr.value === 'string') {
+            target[attr.name] = +attr.value;
+        }
+    }
+};
+
+const createUniformMember = (curr: MemberInfo, start: number, typeName: string): WGSLStructMemberInfo => {
+    const rawTypeInfo: unknown = Reflect.get(WGSLUniformTypes, typeName);
+    const uniformTypeInfo = isTypeUniform(rawTypeInfo) ? rawTypeInfo : undefined;
+    const uniformOffset = curr.offset + start;
     return {
-        uniformOffset: curr.offset + start,
+        startOffset: uniformOffset,
+        uniformOffset,
         uniformOffsetForData: curr.offset,
+        endOffset: uniformOffset + curr.size,
+        members: EMPTY_MEMBERS,
         stride: curr.stride,
         isArray: curr.isArray,
-        typeInfo: UniformTypeInfo,
-        View: UniformTypeInfo?.View
+        typeInfo: uniformTypeInfo,
+        View: uniformTypeInfo?.View
     };
 };
 
-const processMembers = (members: any[], start: number = 0, end: number = 0): any => {
+const processMembers = (
+    members: MemberInfo[] | null | undefined,
+    start: number = 0,
+    end: number = 0
+): WGSLStructMemberInfo => {
     let startOffset = 0;
     let endOffset = end;
-    const newMembers = members?.reduce((prev, curr) => {
+    const newMembers: Record<string, WGSLStructMemberInfo> = members?.reduce<Record<string, WGSLStructMemberInfo>>((prev, curr) => {
         const {type, offset, size, stride, count, isArray} = curr;
-        const {format} = type;
+        const format = getTypeFormat(type);
+        const nestedFormat = format ? getTypeFormat(format) : null;
         const typeName = type.name === 'array'
-            ? `${format.name}${format.format ? `${format.format.name}` : ''}`
-            : `${type.name}${format ? `${format.name}` : ''}`;
+            ? `${format ? format.name : ''}${nestedFormat ? nestedFormat.name : ''}`
+            : `${type.name}${format ? format.name : ''}`;
 
         startOffset = start;
         endOffset = offset + size;
         prev[curr.name] = createUniformMember(curr, start, typeName);
 
-        if (isArray && format.members) {
-            const preset = processMembers(format.members).members;
+        const formatMembers = format ? getTypeMembers(format) : null;
+        const typeMembers = getTypeMembers(type);
+        if (isArray && formatMembers) {
+            const preset = processMembers(formatMembers).members;
             prev[curr.name].memberList = Array.from({length: count}, (_, i) => {
-                const temp: any = {};
+                const temp: Record<string, WGSLStructMemberInfo> = {};
                 for (const k in preset) {
                     const t0 = temp[k] = {...preset[k]};
                     t0.uniformOffset = t0.uniformOffset + offset + stride * i;
                 }
                 return temp;
             });
-        } else if (type.members) {
-            prev[curr.name] = processMembers(type.members, offset + start, endOffset);
+        } else if (typeMembers) {
+            prev[curr.name] = processMembers(typeMembers, offset + start, endOffset);
         }
         return prev;
-    }, {});
+    }, {}) ?? {};
 
     return {
         members: newMembers,
         startOffset,
+        uniformOffset: startOffset,
+        uniformOffsetForData: startOffset,
         endOffset
     };
 };
 
-const processUniforms = (uniforms: any[]) => {
-    return uniforms.reduce((prev, curr) => {
-        prev[curr.name] = {
+const processUniforms = (uniforms: VariableInfo[]): Record<string, WGSLUniformBufferInfo> => {
+    return uniforms.reduce<Record<string, WGSLUniformBufferInfo>>((prev, curr) => {
+        const processed = processMembers(curr.members);
+        const entry: WGSLUniformBufferInfo = {
             name: curr.name,
-            ...processMembers(curr.members),
+            members: processed.members,
+            startOffset: processed.startOffset,
+            endOffset: processed.endOffset,
             arrayBufferByteLength: curr.size,
             stride: curr.stride,
         };
-        curr.attributes?.forEach((v: any) => prev[curr.name][v.name] = +v.value);
+        applyNumericAttributes(entry, curr.attributes);
+        prev[curr.name] = entry;
         return prev;
     }, {});
 };
 
-const convertMembersToKeyValue = (typeInfo: any) => {
-    if (!typeInfo) return typeInfo;
-    const newType = {...typeInfo};
-    if (Array.isArray(newType.members)) {
-        const processed = processMembers(newType.members);
-        newType.members = processed.members;
-    }
-    if (newType.format && Array.isArray(newType.format.members)) {
-        newType.format = {...newType.format};
-        const processed = processMembers(newType.format.members);
-        newType.format.members = processed.members;
-    }
-    return newType;
+const convertMembersToKeyValue = (typeInfo: TypeInfo): WGSLParsedTypeInfo => {
+    const rawMembers = getTypeMembers(typeInfo);
+    const rawFormat = getTypeFormat(typeInfo);
+    const access = getTypeAccess(typeInfo);
+    return {
+        ...typeInfo,
+        name: typeInfo.name,
+        size: typeInfo.size,
+        ...(access !== undefined ? {access} : {}),
+        ...(rawMembers ? {members: processMembers(rawMembers).members} : {}),
+        ...(rawFormat ? {format: convertMembersToKeyValue(rawFormat)} : {}),
+    };
 };
 
-const processStorages = (storage: any[]) => {
-    return storage.reduce((prev, curr) => {
+const processStorages = (storage: VariableInfo[]): Record<string, WGSLStorageBufferInfo> => {
+    return storage.reduce<Record<string, WGSLStorageBufferInfo>>((prev, curr) => {
         const typeInfo = convertMembersToKeyValue(curr.type);
-        prev[curr.name] = {
+        const processed = processMembers(curr.members);
+        const entry: WGSLStorageBufferInfo = {
             name: curr.name,
-            ...processMembers(curr.members),
+            members: processed.members,
+            startOffset: processed.startOffset,
+            endOffset: processed.endOffset,
             arrayBufferByteLength: curr.size,
             stride: curr.stride,
             access: curr.access,
-            acccess: curr.access,
             type: typeInfo,
         };
-        curr.attributes?.forEach((v: any) => prev[curr.name][v.name] = +v.value);
+        applyNumericAttributes(entry, curr.attributes);
+        prev[curr.name] = entry;
         return prev;
     }, {});
 };
 
-const processStructs = (structs: any[]) => {
-    return structs.reduce((prev, curr) => {
-        prev[curr.name] = {
+const processStructs = (structs: StructInfo[]): Record<string, WGSLStructInfo> => {
+    return structs.reduce<Record<string, WGSLStructInfo>>((prev, curr) => {
+        const processed = processMembers(curr.members);
+        const entry: WGSLStructInfo = {
             name: curr.name,
-            ...processMembers(curr.members),
+            members: processed.members,
+            startOffset: processed.startOffset,
+            endOffset: processed.endOffset,
             arrayBufferByteLength: curr.size,
         };
-        curr.attributes?.forEach((v: any) => prev[curr.name][v.name] = +v.value);
+        applyNumericAttributes(entry, curr.attributes);
+        prev[curr.name] = entry;
         return prev;
     }, {});
 };
@@ -214,14 +287,14 @@ const processIncludes = (code: string, sourceName: string = 'Unknown Shader'): s
         }
 
         const parts = path.split('.');
-        let current: any = ShaderLibrary;
+        let current: unknown = ShaderLibrary;
         if (parts.length > 0 && extensionLibraries.has(parts[0])) {
             current = extensionLibraries.get(parts[0]);
             parts.shift();
         }
         for (const part of parts) {
             if (current && typeof current === 'object' && part in current) {
-                current = current[part];
+                current = Reflect.get(current, part);
             } else {
                 const lineNumber = currentSource.substring(0, offset).split('\n').length;
                 throw new Error(`[preprocessWGSL] Invalid include path in [${sourceName}] at line ${lineNumber}: #redgpu_include ${path}. Path not found in extension libraries or ShaderLibrary.`);
@@ -333,8 +406,8 @@ const findConditionalBlocks = (code: string): ConditionalBlock[] => {
 class WGSLParser {
     #preprocessCache = new Map<string, PreprocessedWGSLResult>();
     #sourceNameRegistry = new Map<string, string>();
-    #reflectCache = new Map<string, any>();
-    #activeParseResults: any[] = [];
+    #reflectCache = new Map<string, WGSLReflectCacheEntry>();
+    #activeParseResults: WGSLParsedResult[] = [];
 
     /**
      * [KO] 특정 네임스페이스에 서브시스템 또는 확장 WGSL 셰이더 라이브러리를 등록합니다.
@@ -347,7 +420,7 @@ class WGSLParser {
      * [KO] WGSL 셰이더 조각 컬렉션 객체
      * [EN] WGSL shader snippet collection object
      */
-    static registerLibrary(namespace: string, library: any): void {
+    static registerLibrary(namespace: string, library: WGSLExtensionLibrary): void {
         if (!namespace || !library) return;
         extensionLibraries.set(namespace, library);
     }
@@ -357,52 +430,20 @@ class WGSLParser {
      * [EN] Explicitly releases all resources in the parser's internal cache maps.
      */
     public destroy(): void {
-        for (const value of this.#reflectCache.values()) {
-            if (value.shaderSourceVariant) {
-                try {
-                    value.shaderSourceVariant.destroy();
-                } catch (e) {
-                }
-                value.shaderSourceVariant = null;
-            }
-            value.uniforms = null;
-            value.storage = null;
-            value.structs = null;
-            value.samplers = null;
-            value.textures = null;
-            value.vertexEntries = null;
-            value.computeEntries = null;
-            value.fragmentEntries = null;
-        }
         this.#reflectCache.clear();
 
         for (const result of this.#activeParseResults) {
-            result.uniforms = null;
-            result.storage = null;
-            result.structs = null;
-            result.samplers = null;
-            result.textures = null;
-            result.vertexEntries = null;
-            result.computeEntries = null;
-            result.fragmentEntries = null;
-            result.defaultSource = null;
-            if (result.shaderSourceVariant) {
-                try {
-                    result.shaderSourceVariant.destroy();
-                } catch (e) {
-                }
-                result.shaderSourceVariant = null;
+            try {
+                result.shaderSourceVariant.destroy();
+            } catch {
             }
-            result.conditionalBlocks = null;
         }
         this.#activeParseResults.length = 0;
 
         for (const value of this.#preprocessCache.values()) {
-            if (value.shaderSourceVariant) {
-                try {
-                    value.shaderSourceVariant.destroy();
-                } catch (e) {
-                }
+            try {
+                value.shaderSourceVariant.destroy();
+            } catch {
             }
         }
         this.#preprocessCache.clear();
@@ -426,19 +467,7 @@ class WGSLParser {
      * [KO] `sourceName`이 누락되었거나 전처리 구문이 잘못된 경우 Error 발생
      * [EN] Throws Error if `sourceName` is missing or preprocessing syntax is invalid
      */
-    public parse(sourceName: string, code: string): {
-        uniforms: any;
-        storage: any;
-        structs: any;
-        samplers: any;
-        textures: any;
-        vertexEntries: string[];
-        fragmentEntries: string[];
-        computeEntries: string[];
-        defaultSource: string;
-        shaderSourceVariant: any;
-        conditionalBlocks: string[];
-    } {
+    public parse(sourceName: string, code: string): WGSLParsedResult {
         if (!sourceName) {
             throw new Error(`[WGSLParser] sourceName is required. (provided: ${sourceName})`);
         }
@@ -451,7 +480,7 @@ class WGSLParser {
         } = this.#preprocess(sourceName, code);
 
         const cachedReflect = this.#reflectCache.get(cacheKey);
-        let reflectResult: any;
+        let reflectResult: WGSLReflectCacheEntry;
 
         if (cachedReflect) {
             reflectResult = {...cachedReflect};
@@ -475,10 +504,10 @@ class WGSLParser {
                 const variantSource = shaderSourceVariant.getVariant(key);
                 const variantReflect = new WgslReflect(variantSource);
                 const extraTextures = variantReflect.textures.filter(t =>
-                    !reflectResult.textures.find((bt: any) => bt.name === t.name)
+                    !reflectResult.textures.find(bt => bt.name === t.name)
                 );
                 const extraSamplers = variantReflect.samplers.filter(s =>
-                    !reflectResult.samplers.find((bs: any) => bs.name === s.name)
+                    !reflectResult.samplers.find(bs => bs.name === s.name)
                 );
                 shaderSourceVariant.addConditionalInfo(key, extraTextures, extraSamplers);
             });
@@ -489,7 +518,7 @@ class WGSLParser {
             this.#reflectCache.set(cacheKey, {...reflectResult});
         }
 
-        const finalResult = {
+        const finalResult: WGSLParsedResult = {
             ...reflectResult,
             defaultSource,
             shaderSourceVariant,

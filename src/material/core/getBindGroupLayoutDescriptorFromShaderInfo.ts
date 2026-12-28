@@ -52,7 +52,7 @@ const getUnionBindGroupLayoutDescriptorFromShaderInfos = (
             const {binding, group, type} = info;
             if (targetGroupIndex === group) {
                 const isStorageTexture = type?.name?.startsWith('texture_storage') || type?.name?.includes('storage_texture');
-                const rawAccess = info.access || info.acccess || type?.access || 'read';
+                const rawAccess = info.access || type?.access || 'read';
 
                 if (isStorageTexture) {
                     const accessType: GPUStorageTextureAccess = STORAGE_TEXTURE_ACCESS_MAP[rawAccess] || 'read-only';

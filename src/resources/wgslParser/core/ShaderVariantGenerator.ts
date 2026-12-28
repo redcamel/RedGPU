@@ -1,4 +1,5 @@
-import {ConditionalBlock} from "../WGSLParser";
+import type {VariableInfo} from "wgsl_reflect";
+import type {ConditionalBlock} from "../WGSLParser";
 
 /**
  * [KO] 조건부 블록과 define 문자열을 기반으로 WGSL 셰이더의 다양한 변형(Variant) 코드를 동적으로 생성하고 캐싱하는 유틸리티 클래스입니다.
@@ -15,10 +16,10 @@ class ShaderVariantGenerator {
     #variantCache = new Map<string, string>();
     #defines: string;
     #conditionalBlocks: ConditionalBlock[];
-    #baseTextures: any[] = [];
-    #baseSamplers: any[] = [];
-    #texturesByUniformName = new Map<string, any[]>();
-    #samplersByUniformName = new Map<string, any[]>();
+    #baseTextures: VariableInfo[] = [];
+    #baseSamplers: VariableInfo[] = [];
+    #texturesByUniformName = new Map<string, VariableInfo[]>();
+    #samplersByUniformName = new Map<string, VariableInfo[]>();
 
     /**
      * [KO] ShaderVariantGenerator 인스턴스를 생성합니다. (내부 시스템 전용)
@@ -48,7 +49,7 @@ class ShaderVariantGenerator {
      * [KO] 기본 샘플러 배열
      * [EN] Base samplers array
      */
-    setBaseInfo(textures: any[], samplers: any[]) {
+    setBaseInfo(textures: VariableInfo[], samplers: VariableInfo[]) {
         this.#baseTextures = textures;
         this.#baseSamplers = samplers;
     }
@@ -66,7 +67,7 @@ class ShaderVariantGenerator {
      * [KO] 해당 조건에서 활성화될 샘플러 배열
      * [EN] Samplers array to be activated in this condition
      */
-    addConditionalInfo(uniformName: string, textures: any[], samplers: any[]) {
+    addConditionalInfo(uniformName: string, textures: VariableInfo[], samplers: VariableInfo[]) {
         this.#texturesByUniformName.set(uniformName, textures);
         this.#samplersByUniformName.set(uniformName, samplers);
     }
@@ -81,7 +82,7 @@ class ShaderVariantGenerator {
      * [KO] 활성화된 텍스처 배열
      * [EN] Activated textures array
      */
-    getVariantTextures(variantKey: string): any[] {
+    getVariantTextures(variantKey: string): VariableInfo[] {
         const enabledKeys = variantKey === 'none' ? [] : variantKey.split('+');
         const result = [...this.#baseTextures];
         enabledKeys.forEach(key => {
@@ -105,7 +106,7 @@ class ShaderVariantGenerator {
      * [KO] 활성화된 샘플러 배열
      * [EN] Activated samplers array
      */
-    getVariantSamplers(variantKey: string): any[] {
+    getVariantSamplers(variantKey: string): VariableInfo[] {
         const enabledKeys = variantKey === 'none' ? [] : variantKey.split('+');
         const result = [...this.#baseSamplers];
         enabledKeys.forEach(key => {
@@ -126,7 +127,7 @@ class ShaderVariantGenerator {
      * [KO] 모든 텍스처 배열
      * [EN] All textures array
      */
-    getUnionTextures(): any[] {
+    getUnionTextures(): VariableInfo[] {
         const result = [...this.#baseTextures];
         this.#texturesByUniformName.forEach(textures => {
             textures.forEach(t => {
@@ -143,7 +144,7 @@ class ShaderVariantGenerator {
      * [KO] 모든 샘플러 배열
      * [EN] All samplers array
      */
-    getUnionSamplers(): any[] {
+    getUnionSamplers(): VariableInfo[] {
         const result = [...this.#baseSamplers];
         this.#samplersByUniformName.forEach(samplers => {
             samplers.forEach(s => {

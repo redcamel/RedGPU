@@ -6,6 +6,17 @@
 import ensureVertexIndexBuiltin from "./ensureVertexIndexBuiltin";
 import ShaderVariantGenerator from "./ShaderVariantGenerator";
 import WGSLUniformTypes, {TypedArrayConstructor, TypeUniform} from "./WGSLUniformTypes";
+import type {
+    WGSLExtensionLibrary,
+    WGSLParsedResult,
+    WGSLParsedTypeInfo,
+    WGSLReflectCacheEntry,
+    WGSLStorageBufferInfo,
+    WGSLStructFormat,
+    WGSLStructInfo,
+    WGSLStructMemberInfo,
+    WGSLUniformBufferInfo
+} from "./WGSLParserTypes";
 
 export {
     ensureVertexIndexBuiltin,
@@ -13,4 +24,16 @@ export {
     WGSLUniformTypes,
     TypeUniform,
     TypedArrayConstructor
+};
+
+export type {
+    WGSLExtensionLibrary,
+    WGSLParsedResult,
+    WGSLParsedTypeInfo,
+    WGSLReflectCacheEntry,
+    WGSLStorageBufferInfo,
+    WGSLStructFormat,
+    WGSLStructInfo,
+    WGSLStructMemberInfo,
+    WGSLUniformBufferInfo
 };
