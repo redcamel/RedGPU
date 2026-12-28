@@ -102,8 +102,9 @@ export const collectStats = (
 
     const viewList = redGPUContext.viewList as View3D[];
     const viewListLen = viewList.length;
+    const seenScenes = new Set<unknown>();
 
-    // [KO] 모든 뷰의 통계 합산 (for 루프 최적화)
+    // [KO] 모든 뷰의 통계 합산 (for 루프 최적화, 동일 씬 Shadow VRAM 중복 합산 차단)
     for (let i = 0; i < viewListLen; i++) {
         const view = viewList[i];
         const state: RenderViewStateData = view.renderViewStateData;
@@ -115,6 +116,12 @@ export const collectStats = (
         totalNumTriangles += renderResults.numTriangles;
         totalNumPoints += renderResults.numPoints;
         totalUsedVideoMemory += state.usedVideoMemory;
+
+        if (view.scene && !seenScenes.has(view.scene)) {
+            seenScenes.add(view.scene);
+            const shadowVram = view.scene.shadowManager?.directionalShadowManager?.videoMemorySize || 0;
+            totalUsedVideoMemory += shadowVram;
+        }
 
         // 계층 구조 수집 (HIERARCHY 탭 활성 시에만 수행)
         if (includeHierarchy && view.scene) {
@@ -169,6 +176,10 @@ export const collectStats = (
             count: rm.managedBitmapTextureState.table.size,
             videoMemory: rm.managedBitmapTextureState.videoMemory
         },
+        textureArray: {
+            count: rm.managedTextureArrayState.table.size,
+            videoMemory: rm.managedTextureArrayState.videoMemory
+        },
         cubeTexture: {
             count: rm.managedCubeTextureState.table.size,
             videoMemory: rm.managedCubeTextureState.videoMemory
@@ -194,6 +205,7 @@ export const collectStats = (
     };
 
     totalUsedVideoMemory += resourceStats.bitmapTexture.videoMemory;
+    totalUsedVideoMemory += resourceStats.textureArray.videoMemory;
     totalUsedVideoMemory += resourceStats.cubeTexture.videoMemory;
     totalUsedVideoMemory += resourceStats.hdrTexture.videoMemory;
     totalUsedVideoMemory += resourceStats.uniformBuffer.videoMemory;

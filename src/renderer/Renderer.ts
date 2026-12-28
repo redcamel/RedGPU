@@ -482,8 +482,8 @@ class Renderer {
                     {texture: renderPath1ResultTexture,},
                     {width: view.pixelRectObject.width, height: view.pixelRectObject.height, depthOrArrayLayers: 1},
                 );
-                view.viewRenderTextureManager.copyDepthToRenderPath1(encoder);
-            }, 'RenderPath1 Color & Depth Copy');
+            }, 'RenderPath1 Color Copy');
+            view.viewRenderTextureManager.copyDepthToRenderPath1();
             mipmapGenerator.generateMipmap(renderPath1ResultTexture, view.viewRenderTextureManager.renderPath1ResultTextureDescriptor, true, COMMAND_ENCODER_TYPE.MAIN, true)
 
             let cache = this.#pass2DescriptorCache.get(view);
@@ -561,14 +561,10 @@ class Renderer {
             });
 
             if (useMSAA && this.#needSingleSampleDepthResolve(view) && !hasSoftParticlePass) {
-                commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.MAIN, encoder => {
-                    view.viewRenderTextureManager.copyDepthToRenderPath1(encoder);
-                }, 'MSAA Depth Resolve Copy');
+                view.viewRenderTextureManager.copyDepthToRenderPath1();
             }
         } else if (useMSAA && this.#needSingleSampleDepthResolve(view) && !hasSoftParticlePass) {
-            commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.MAIN, encoder => {
-                view.viewRenderTextureManager.copyDepthToRenderPath1(encoder);
-            }, 'MSAA Depth Resolve Copy');
+            view.viewRenderTextureManager.copyDepthToRenderPath1();
         }
     }
 

@@ -45,6 +45,7 @@ export interface InspectorState {
     // 리소스 통계
     resourceStats: {
         bitmapTexture: ResourceStatusSummary;
+        textureArray: ResourceStatusSummary;
         cubeTexture: ResourceStatusSummary;
         hdrTexture: ResourceStatusSummary;
         uniformBuffer: ResourceStatusSummary;
@@ -100,6 +101,7 @@ export const createInspectorStore = (): InspectorStoreApi => createStore<Inspect
     hierarchy: {},
     resourceStats: {
         bitmapTexture: {count: 0, videoMemory: 0},
+        textureArray: {count: 0, videoMemory: 0},
         cubeTexture: {count: 0, videoMemory: 0},
         hdrTexture: {count: 0, videoMemory: 0},
         uniformBuffer: {count: 0, videoMemory: 0},

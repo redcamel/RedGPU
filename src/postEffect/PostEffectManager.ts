@@ -186,6 +186,19 @@ class PostEffectManager extends RedGPUObject {
     }
 
     /**
+     * [KO] `ResourceManager`가 관리하지 않는 순수 후처리 텍스처 풀의 비디오 메모리 사용량(바이트)을 반환합니다.
+     * (`UniformBuffer` 이중 합산 방지용)
+     * [EN] Returns the video memory usage (in bytes) of the unmanaged post-effect texture pool only, avoiding double counting with `ResourceManager`.
+     *
+     * @returns
+     * [KO] 후처리 텍스처 풀 비디오 메모리 사용량 (단위: 바이트)
+     * [EN] Post-effect texture pool video memory usage in bytes
+     */
+    get texturePoolVideoMemorySize(): number {
+        return this.#texturePool ? this.#texturePool.videoMemorySize : 0;
+    }
+
+    /**
      * [KO] 등록된 모든 후처리 이펙트, 텍스처 풀, 시스템 버퍼를 파기합니다.
      * [EN] Destroys all registered post-processing effects, texture pool, and system buffers.
      */

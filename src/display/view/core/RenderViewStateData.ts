@@ -315,8 +315,6 @@ class RenderViewStateData {
         const {
             useFrustumCulling,
             frustumPlanes,
-            scene,
-            builtInEffectManager,
             postEffectManager,
             pickingManager,
             viewRenderTextureManager
@@ -324,7 +322,6 @@ class RenderViewStateData {
         this.swapBufferIndex = this.swapBufferIndex ? 0 : 1
         const gBufferColorTexture = viewRenderTextureManager.getGBufferTexture(GBUFFER_TYPE.COLOR);
         const depthTexture = viewRenderTextureManager.depthTexture;
-        const {shadowManager} = scene;
         if (!gBufferColorTexture || !depthTexture) {
             throw new Error('Invalid view properties');
         }
@@ -372,11 +369,12 @@ class RenderViewStateData {
             pixelRectArray: view.pixelRectArray
         };
         try {
+            // [KO] 뷰 종속 비관리 텍스처 VRAM만 합산 (`UniformBuffer` 및 씬 공유 `ShadowManager` 이중 합산 차단)
+            // [EN] Sum view-owned unmanaged texture VRAM only (prevents UniformBuffer & shared-scene Shadow double counting)
             this.usedVideoMemory = viewRenderTextureManager.videoMemorySize
-                + shadowManager.directionalShadowManager.videoMemorySize
-                + builtInEffectManager.videoMemorySize
-                + postEffectManager.videoMemorySize
-                + pickingManager.videoMemorySize;
+                + postEffectManager.texturePoolVideoMemorySize
+                + pickingManager.videoMemorySize
+                + (view.hierarchicalZBuffer ? view.hierarchicalZBuffer.videoMemorySize : 0);
         } catch (e) {
             throw new Error('Could not calculate texture size: ' + (e instanceof Error ? e.message : String(e)));
         }

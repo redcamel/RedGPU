@@ -46,6 +46,7 @@ const TextureResourcesView = ({onPreview}: { onPreview: (item: TextureResourceIt
     if (!redGPUContext) return null;
 
     const totalMemory = (resourceStats.bitmapTexture?.videoMemory || 0) +
+        (resourceStats.textureArray?.videoMemory || 0) +
         (resourceStats.cubeTexture?.videoMemory || 0) +
         (resourceStats.hdrTexture?.videoMemory || 0);
 
@@ -96,6 +97,7 @@ const TextureResourcesView = ({onPreview}: { onPreview: (item: TextureResourceIt
             <VramLegend/>
             <div style={resourceGroupStackStyle}>
                 {renderTextureSection('bitmapTexture', 'Bitmap Textures', resourceStats.bitmapTexture)}
+                {renderTextureSection('textureArray', 'Texture Arrays', resourceStats.textureArray)}
                 {renderTextureSection('cubeTexture', 'Cube Textures', resourceStats.cubeTexture)}
                 {renderTextureSection('hdrTexture', 'HDR Textures', resourceStats.hdrTexture)}
             </div>
@@ -115,6 +117,9 @@ const TextureDetailList = ({type, redGPUContext, onPreview, sortByVram}: {
     switch (type) {
         case 'bitmapTexture':
             items = Array.from(rm.managedBitmapTextureState.table.values()) as TextureResourceItem[];
+            break;
+        case 'textureArray':
+            items = Array.from(rm.managedTextureArrayState.table.values()) as TextureResourceItem[];
             break;
         case 'cubeTexture':
             items = Array.from(rm.managedCubeTextureState.table.values()) as TextureResourceItem[];

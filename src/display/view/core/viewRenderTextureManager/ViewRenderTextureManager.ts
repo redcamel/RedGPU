@@ -6,6 +6,7 @@ import GBUFFER_TYPE from "../GBUFFER_TYPE";
 import RedGPUObject from "../../../../base/RedGPUObject";
 import GPU_LOAD_OP from "../../../../gpuConst/GPU_LOAD_OP";
 import GPU_STORE_OP from "../../../../gpuConst/GPU_STORE_OP";
+import {COMMAND_ENCODER_TYPE} from "../../../../commandEncoderManager/COMMAND_ENCODER_TYPE";
 
 const DEPTH0: GBUFFER_INNER_TYPE = 'depthTexture0'
 const DEPTH1: GBUFFER_INNER_TYPE = 'depthTexture1'
@@ -111,6 +112,9 @@ class ViewRenderTextureManager extends RedGPUObject {
     #depthResolveBindGroupMap: Map<GPUTextureView, GPUBindGroup> = new Map();
     #depthResolveDepthAttachment: GPURenderPassDepthStencilAttachment | null = null;
     #depthResolveRenderPassDescriptor: GPURenderPassDescriptor | null = null;
+    #activeDepthResolveBindGroup: GPUBindGroup | null = null;
+    #activeDepthCopySrc: GPUTexture | null = null;
+    #activeDepthCopyDst: GPUTexture | null = null;
 
     /**
      * [KO] ViewRenderTextureManager 인스턴스를 생성합니다.
@@ -277,25 +281,25 @@ class ViewRenderTextureManager extends RedGPUObject {
     /**
      * [KO] 1차 렌더 패스의 깊이 버퍼를 2차 패스 참조용 `renderPath1DepthResultTexture`에 복사 또는 MSAA 리졸브합니다.
      * [EN] Copies or MSAA-resolves the depth buffer of render path 1 into `renderPath1DepthResultTexture` for reading in path 2.
-     *
-     * @param encoder -
-     * [KO] GPUCommandEncoder 인스턴스
-     * [EN] GPUCommandEncoder instance
      */
-    copyDepthToRenderPath1(encoder: GPUCommandEncoder): void {
+    copyDepthToRenderPath1(): void {
         const sourceDepthTexture = this.depthTexture;
         const renderPath1DepthResultTexture = this.renderPath1DepthResultTexture;
         if (!sourceDepthTexture || !renderPath1DepthResultTexture) return;
 
         const {antialiasingManager} = this;
         if (antialiasingManager.useMSAA) {
-            this.#resolveDepthMSAA(encoder);
+            this.#resolveDepthMSAA();
         } else {
-            encoder.copyTextureToTexture(
-                {texture: sourceDepthTexture},
-                {texture: renderPath1DepthResultTexture},
-                {width: this.#targetTextureSize.width, height: this.#targetTextureSize.height, depthOrArrayLayers: 1}
+            this.#activeDepthCopySrc = sourceDepthTexture;
+            this.#activeDepthCopyDst = renderPath1DepthResultTexture;
+            this.redGPUContext.commandEncoderManager.useEncoder(
+                COMMAND_ENCODER_TYPE.MAIN,
+                this.#executeDepthCopy,
+                'Depth Copy to RenderPath1'
             );
+            this.#activeDepthCopySrc = null;
+            this.#activeDepthCopyDst = null;
         }
     }
 
@@ -522,7 +526,7 @@ class ViewRenderTextureManager extends RedGPUObject {
         this.#gBuffers.set(type, this.#createGBufferTextureAndTextureView(type, 'depth32float', usage, false))
     }
 
-    #resolveDepthMSAA(encoder: GPUCommandEncoder): void {
+    #resolveDepthMSAA(): void {
         const sourceDepthView = this.depthTextureView;
         const targetDepthView = this.renderPath1DepthResultTextureView;
         if (!sourceDepthView || !targetDepthView) return;
@@ -559,12 +563,29 @@ class ViewRenderTextureManager extends RedGPUObject {
         } else {
             this.#depthResolveDepthAttachment.view = targetDepthView;
         }
-        const passEncoder = encoder.beginRenderPass(this.#depthResolveRenderPassDescriptor);
-        passEncoder.setPipeline(depthResolvePipeline);
-        passEncoder.setBindGroup(0, bindGroup);
-        passEncoder.draw(3, 1, 0, 0);
-        passEncoder.end();
+        this.#activeDepthResolveBindGroup = bindGroup;
+        this.redGPUContext.commandEncoderManager.addMainRenderPass(
+            this.#depthResolveRenderPassDescriptor,
+            this.#executeDepthResolvePass
+        );
+        this.#activeDepthResolveBindGroup = null;
     }
+
+    #executeDepthResolvePass = (passEncoder: GPURenderPassEncoder): void => {
+        if (!this.#depthResolvePipeline || !this.#activeDepthResolveBindGroup) return;
+        passEncoder.setPipeline(this.#depthResolvePipeline);
+        passEncoder.setBindGroup(0, this.#activeDepthResolveBindGroup);
+        passEncoder.draw(3, 1, 0, 0);
+    };
+
+    #executeDepthCopy = (encoder: GPUCommandEncoder): void => {
+        if (!this.#activeDepthCopySrc || !this.#activeDepthCopyDst) return;
+        encoder.copyTextureToTexture(
+            {texture: this.#activeDepthCopySrc},
+            {texture: this.#activeDepthCopyDst},
+            {width: this.#targetTextureSize.width, height: this.#targetTextureSize.height, depthOrArrayLayers: 1}
+        );
+    };
 
     #initDepthResolvePipeline(): void {
         const gpuDevice = this.redGPUContext.gpuDevice;

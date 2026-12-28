@@ -1,5 +1,6 @@
 import RedGPUContext from "../../../context/RedGPUContext";
 import RedGPUObject from "../../../base/RedGPUObject";
+import calculateTextureByteSize from "../../../utils/texture/calculateTextureByteSize";
 import hzbDownsampleShader from "./hzbDownsample.wgsl";
 import hzbMip0MSAAShader from "./hzbMip0MSAA.wgsl";
 
@@ -63,6 +64,7 @@ class HierarchicalZBuffer extends RedGPUObject {
     #cachedMip0Params: Uint32Array = new Uint32Array(4);
     #activePipelineMip0: GPUComputePipeline | null = null;
     #activeBgMip0: GPUBindGroup | null = null;
+    #videoMemorySize: number = 0;
 
     #isInitialized = false;
 
@@ -113,6 +115,18 @@ class HierarchicalZBuffer extends RedGPUObject {
      */
     get sampler(): GPUSampler | null {
         return this.#hzbSampler;
+    }
+
+    /**
+     * [KO] HZB 피라미드 텍스처가 점유 중인 비디오 메모리 크기(바이트)를 반환합니다.
+     * [EN] Returns the video memory size (in bytes) occupied by the HZB pyramid texture.
+     *
+     * @returns
+     * [KO] 비디오 메모리 크기 (바이트)
+     * [EN] Video memory size in bytes
+     */
+    get videoMemorySize(): number {
+        return this.#videoMemorySize;
     }
 
     /**
@@ -187,6 +201,7 @@ class HierarchicalZBuffer extends RedGPUObject {
     destroy(): void {
         this.#hzbTexture?.destroy();
         this.#hzbTexture = null;
+        this.#videoMemorySize = 0;
         this.#hzbFullTextureView = null;
         this.#hzbMipViews.length = 0;
         this.#uniformBufferMip0?.destroy();
@@ -241,6 +256,7 @@ class HierarchicalZBuffer extends RedGPUObject {
             format: 'r32float',
             usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING,
         });
+        this.#videoMemorySize = calculateTextureByteSize(this.#hzbTexture);
 
         this.#hzbFullTextureView = this.#hzbTexture.createView({
             label: 'HierarchicalZBuffer_FullView',

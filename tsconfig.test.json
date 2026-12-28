@@ -3,7 +3,12 @@
   "compilerOptions": {
     "noEmit": true,
     "moduleResolution": "bundler",
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "paths": {
+      "@redgpu/src/*": [
+        "./src/*"
+      ]
+    }
   },
   "include": [
     "src/**/*.ts",

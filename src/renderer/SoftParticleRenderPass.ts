@@ -1,4 +1,3 @@
-import {COMMAND_ENCODER_TYPE} from "../commandEncoderManager/COMMAND_ENCODER_TYPE";
 import View3D from "../display/view/View3D";
 import GPU_LOAD_OP from "../gpuConst/GPU_LOAD_OP";
 import GPU_STORE_OP from "../gpuConst/GPU_STORE_OP";
@@ -49,7 +48,7 @@ class SoftParticleRenderPass {
         const {useMSAA} = antialiasingManager;
 
         this.#activeView = view;
-        commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.MAIN, this.#copyExecutor, 'SoftParticle Depth Copy');
+        view.viewRenderTextureManager.copyDepthToRenderPath1();
 
         const srcAttachments = renderPassDescriptor.colorAttachments;
         const dstAttachments = this.#colorAttachments;
@@ -110,10 +109,6 @@ class SoftParticleRenderPass {
         this.#depthAttachment = null;
         this.#passDescriptor = null;
     }
-
-    #copyExecutor = (encoder: GPUCommandEncoder) => {
-        this.#activeView?.viewRenderTextureManager.copyDepthToRenderPath1(encoder);
-    };
 
     #passExecutor = (renderPassEncoder: GPURenderPassEncoder) => {
         const view = this.#activeView;

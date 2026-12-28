@@ -25,7 +25,7 @@ const ResourcesView = () => {
         setPreviewData({item, type});
     };
 
-    const isTextureType = previewData && ['bitmapTexture', 'cubeTexture', 'hdrTexture'].includes(previewData.type);
+    const isTextureType = previewData && ['bitmapTexture', 'textureArray', 'cubeTexture', 'hdrTexture'].includes(previewData.type);
 
     return (
         <div style={{display: 'flex', flexDirection: 'column'}}>
