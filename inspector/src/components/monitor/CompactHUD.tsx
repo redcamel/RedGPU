@@ -179,16 +179,22 @@ const actionsGroupStyle: React.CSSProperties = {
 };
 
 const expandBtnStyle: React.CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '22px',
     backgroundColor: 'rgba(255, 255, 255, 0.06)',
     color: THEME.colors.secondaryValue,
     border: `1px solid ${THEME.colors.borderStrong}`,
-    padding: '3px 7px',
+    padding: '0 8px',
     borderRadius: '5px',
     cursor: 'pointer',
     fontSize: '10px',
     fontWeight: 600,
+    lineHeight: 1,
     letterSpacing: '0.03em',
-    fontFamily: THEME.fontFamily
+    fontFamily: THEME.fontFamily,
+    boxSizing: 'border-box'
 };
 
 const closeBtnStyle: React.CSSProperties = {

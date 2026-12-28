@@ -54,7 +54,7 @@ const badgeStyle: React.CSSProperties = {
     lineHeight: 1,
     letterSpacing: '0.03em',
     textTransform: 'uppercase',
-    padding: '2px 7px 0 7px',
+    padding: '0 7px',
     borderRadius: '999px',
     border: '1px solid transparent',
     boxSizing: 'border-box'

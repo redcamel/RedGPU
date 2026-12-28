@@ -25,18 +25,21 @@ const Section = memo(({title, subTitle, children, isExpanded, onToggle}: {
                     onClick={onToggle}
                     style={{
                         ...collapsibleHeaderStyle,
-                        background: expanded ? 'rgba(253, 180, 141, 0.08)' : 'rgba(255, 255, 255, 0.035)',
+                        background: expanded
+                            ? 'linear-gradient(90deg, rgba(253, 180, 141, 0.12) 0%, rgba(253, 180, 141, 0.04) 100%)'
+                            : 'linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.03) 100%)',
                         borderLeft: expanded
                             ? `3px solid ${THEME.colors.primary}`
-                            : '3px solid rgba(255, 255, 255, 0.22)',
+                            : '3px solid rgba(253, 180, 141, 0.45)',
                         borderBottom: expanded ? `1px solid ${THEME.colors.border}` : 'none'
                     }}
                 >
                     <div style={titleLeftWrapperStyle}>
-                        <ToggleButton isExpanded={expanded}/>
+                        <ToggleButton isExpanded={expanded}
+                                      style={{color: expanded ? THEME.colors.primary : THEME.colors.secondaryValue}}/>
                         <div style={{
                             ...collapsibleTitleStyle,
-                            color: expanded ? THEME.colors.value : THEME.colors.secondaryValue
+                            color: expanded ? THEME.colors.primary : THEME.colors.value
                         }}>
                             {title}
                         </div>
@@ -89,8 +92,9 @@ const sectionTitleContainerStyle: React.CSSProperties = {
 const collapsibleCardStyle: React.CSSProperties = {
     marginBottom: '10px',
     background: THEME.colors.surfaceCard,
-    border: `1px solid ${THEME.colors.border}`,
+    border: `1px solid rgba(255, 255, 255, 0.11)`,
     borderRadius: '8px',
+    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.22)',
     overflow: 'hidden'
 };
 
@@ -98,11 +102,11 @@ const collapsibleHeaderStyle: React.CSSProperties = {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: '9px 12px',
+    padding: '10px 12px',
     cursor: 'pointer',
     userSelect: 'none',
     gap: '8px',
-    transition: 'background-color 0.15s ease, border-color 0.15s ease'
+    transition: 'background 0.15s ease, border-color 0.15s ease, filter 0.15s ease'
 };
 
 const collapsibleTitleStyle: React.CSSProperties = {
@@ -118,16 +122,22 @@ const collapsibleTitleStyle: React.CSSProperties = {
 };
 
 const subTitlePillStyle: React.CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '20px',
     fontSize: '10.5px',
+    lineHeight: 1,
     color: THEME.colors.label,
     background: 'rgba(255, 255, 255, 0.06)',
     border: `1px solid ${THEME.colors.border}`,
     borderRadius: '999px',
-    padding: '2px 7px',
+    padding: '0 8px',
     fontFamily: THEME.monoFontFamily,
     fontVariantNumeric: 'tabular-nums',
     whiteSpace: 'nowrap',
-    flexShrink: 0
+    flexShrink: 0,
+    boxSizing: 'border-box'
 };
 
 const collapsibleBodyStyle: React.CSSProperties = {

@@ -70,13 +70,20 @@ const labelStyle: React.CSSProperties = {
 };
 
 const countPillStyle: React.CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '18px',
+    minWidth: '20px',
     fontSize: '10.5px',
+    lineHeight: 1,
     color: THEME.colors.label,
     background: 'rgba(255, 255, 255, 0.06)',
     border: `1px solid ${THEME.colors.border}`,
     borderRadius: '999px',
-    padding: '1px 6px',
-    fontVariantNumeric: 'tabular-nums'
+    padding: '0 6px',
+    fontVariantNumeric: 'tabular-nums',
+    boxSizing: 'border-box'
 };
 
 const memoryStyle: React.CSSProperties = {

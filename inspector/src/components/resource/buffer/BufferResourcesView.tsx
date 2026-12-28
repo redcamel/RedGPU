@@ -23,6 +23,8 @@ import {
     resourceMetaRowStyle,
     resourceMetaValueStyle,
     resourceSortBtnStyle,
+    resourceToggleActiveBtnStyle,
+    resourceToggleBtnStyle,
     resourceUseActivePillStyle,
     resourceUsePillStyle
 } from '../common/resourceListStyles';
@@ -36,6 +38,7 @@ const BufferResourcesView = ({onPreview}: { onPreview: (item: BufferResourceItem
     const redGPUContext = useInspectorStore(state => state.redGPUContext);
     const [expanded, setExpanded] = useState<Record<string, boolean>>({});
     const [sortByVram, setSortByVram] = useState(true);
+    const [showUuid, setShowUuid] = useState(false);
 
     const toggleExpanded = (key: string) => {
         setExpanded(prev => ({...prev, [key]: !prev[key]}));
@@ -63,6 +66,7 @@ const BufferResourcesView = ({onPreview}: { onPreview: (item: BufferResourceItem
                     redGPUContext={redGPUContext}
                     onPreview={onPreview}
                     sortByVram={sortByVram}
+                    showUuid={showUuid}
                 />
             )}
         </React.Fragment>
@@ -81,6 +85,19 @@ const BufferResourcesView = ({onPreview}: { onPreview: (item: BufferResourceItem
                          <div style={{display: 'flex', alignItems: 'center', gap: '6px'}}>
                              <button
                                  type="button"
+                                 className="rg-btn"
+                                 onClick={(e) => {
+                                     e.stopPropagation();
+                                     setShowUuid((prev) => !prev);
+                                 }}
+                                 style={showUuid ? resourceToggleActiveBtnStyle : resourceToggleBtnStyle}
+                                 title="Toggle UUID display on cards"
+                             >
+                                 UUID
+                             </button>
+                             <button
+                                 type="button"
+                                 className="rg-btn"
                                  onClick={(e) => {
                                      e.stopPropagation();
                                      setSortByVram((prev) => !prev);
@@ -108,11 +125,12 @@ const BufferResourcesView = ({onPreview}: { onPreview: (item: BufferResourceItem
     );
 };
 
-const BufferDetailList = ({type, redGPUContext, onPreview, sortByVram}: {
+const BufferDetailList = ({type, redGPUContext, onPreview, sortByVram, showUuid}: {
     type: string,
     redGPUContext: RedGPUContext,
     onPreview: (item: BufferResourceItem, type: string) => void,
-    sortByVram: boolean
+    sortByVram: boolean,
+    showUuid: boolean
 }) => {
     const rm = redGPUContext.resourceManager;
     let items: BufferResourceItem[] = [];
@@ -182,7 +200,7 @@ const BufferDetailList = ({type, redGPUContext, onPreview, sortByVram}: {
                             <div style={resourceCardRightMetaStyle}>
                                 <VramStatusDot level={warnLevel}/>
                                 <span style={resourceMemoryStyle}>{formatBytes(memBytes)}</span>
-                                {!item.isRaw && (
+                                {(type === 'vertexBuffer' || type === 'indexBuffer') && (
                                     <span
                                         style={(item.useNum || 0) > 0 ? resourceUseActivePillStyle : resourceUsePillStyle}>
                                         Use {formatNumber(item.useNum, 0)}
@@ -190,18 +208,22 @@ const BufferDetailList = ({type, redGPUContext, onPreview, sortByVram}: {
                                 )}
                             </div>
                         </div>
-                        <div style={resourceMetaFooterStyle}>
-                            <div style={resourceMetaRowStyle}>
-                                <span style={resourceMetaKeyStyle}>UUID</span>
-                                <span style={resourceMetaValueStyle} title={item.uuid}>{item.uuid}</span>
+                        {(showUuid || usageText) && (
+                            <div style={resourceMetaFooterStyle}>
+                                {showUuid && (
+                                    <div style={resourceMetaRowStyle}>
+                                        <span style={resourceMetaKeyStyle}>UUID</span>
+                                        <span style={resourceMetaValueStyle} title={item.uuid}>{item.uuid}</span>
+                                    </div>
+                                )}
+                                {usageText && (
+                                    <div style={resourceMetaRowStyle}>
+                                        <span style={resourceMetaKeyStyle}>Usage</span>
+                                        <span style={resourceMetaValueStyle} title={usageText}>{usageText}</span>
+                                    </div>
+                                )}
                             </div>
-                            {usageText && (
-                                <div style={resourceMetaRowStyle}>
-                                    <span style={resourceMetaKeyStyle}>Usage</span>
-                                    <span style={resourceMetaValueStyle} title={usageText}>{usageText}</span>
-                                </div>
-                            )}
-                        </div>
+                        )}
                     </div>
                 );
             })}

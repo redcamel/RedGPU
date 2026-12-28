@@ -214,32 +214,38 @@ const rightControlsStyle: React.CSSProperties = {
 const graphToggleButtonStyle: React.CSSProperties = {
     display: 'inline-flex',
     alignItems: 'center',
+    justifyContent: 'center',
+    height: '22px',
     gap: '3px',
     fontSize: '10px',
     fontFamily: THEME.fontFamily,
     fontWeight: 600,
-    padding: '3px 7px',
+    padding: '0 8px',
     borderRadius: '999px',
     border: `1px solid ${THEME.colors.borderStrong}`,
     cursor: 'pointer',
-    lineHeight: 1.2,
+    lineHeight: 1,
     whiteSpace: 'nowrap',
+    boxSizing: 'border-box',
     transition: 'all 0.15s ease'
 };
 
 const gpuToggleButtonStyle: React.CSSProperties = {
     display: 'inline-flex',
     alignItems: 'center',
+    justifyContent: 'center',
+    height: '22px',
     gap: '5px',
     fontSize: '10px',
     fontFamily: THEME.monoFontFamily,
     fontVariantNumeric: 'tabular-nums',
     fontWeight: 600,
-    padding: '3px 8px',
+    padding: '0 9px',
     borderRadius: '999px',
     border: `1px solid ${THEME.colors.borderStrong}`,
-    lineHeight: 1.2,
+    lineHeight: 1,
     whiteSpace: 'nowrap',
+    boxSizing: 'border-box',
     transition: 'all 0.15s ease'
 };
 

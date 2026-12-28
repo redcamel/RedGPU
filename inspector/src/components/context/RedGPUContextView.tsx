@@ -29,6 +29,10 @@ const RedGPUContextView = () => {
     const adapterInfo = detector.adapterInfo;
     const activeFeatureCount = Object.values(detector.activeFeatures).filter(Boolean).length;
     const supportedFeatureCount = Object.values(detector.supportedFeatures).filter(Boolean).length;
+    const supportedLimitsCount = detector.supportedLimits
+        ? Object.getOwnPropertyNames(Object.getPrototypeOf(detector.supportedLimits))
+            .filter(key => typeof (detector.supportedLimits as unknown as Record<string, unknown>)[key] === 'number').length
+        : 0;
 
     return (
         <div style={containerStyle}>
@@ -73,7 +77,15 @@ const RedGPUContextView = () => {
 
             <Section
                 title="GPU Features"
-                subTitle={`${activeFeatureCount} active / ${supportedFeatureCount} supported`}
+                subTitle={
+                    <span style={{display: 'inline-flex', alignItems: 'center', gap: '4px'}}>
+                        <strong style={{color: THEME.colors.success, fontWeight: 700}}>{activeFeatureCount}</strong>
+                        <span>active</span>
+                        <span style={{color: THEME.colors.borderStrong}}>/</span>
+                        <strong style={{color: THEME.colors.value, fontWeight: 600}}>{supportedFeatureCount}</strong>
+                        <span>supported</span>
+                    </span>
+                }
                 isExpanded={showFeatures}
                 onToggle={() => setShowFeatures(prev => !prev)}
             >
@@ -148,6 +160,12 @@ const RedGPUContextView = () => {
 
             <Section
                 title="GPU Limits"
+                subTitle={
+                    <span style={{display: 'inline-flex', alignItems: 'center', gap: '4px'}}>
+                        <strong style={{color: THEME.colors.primary, fontWeight: 700}}>{supportedLimitsCount}</strong>
+                        <span>limits</span>
+                    </span>
+                }
                 isExpanded={showLimits}
                 onToggle={() => setShowLimits(prev => !prev)}
             >
@@ -293,7 +311,7 @@ const tdStyle: React.CSSProperties = {
 const badgeBaseStyle: React.CSSProperties = {
     height: '18px',
     minWidth: '34px',
-    padding: '2px 6px 0 6px',
+    padding: '0 6px',
     borderRadius: THEME.radius.pill,
     border: '1px solid transparent',
     fontFamily: THEME.monoFontFamily,

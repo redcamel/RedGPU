@@ -26,7 +26,7 @@ const SCOPED_INSPECTOR_CSS = `
 .redgpu-inspector-root ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 3px; }
 .redgpu-inspector-root ::-webkit-scrollbar-thumb:hover { background: rgba(253, 180, 141, 0.45); }
 .redgpu-inspector-root .rg-stat-row:hover { background: rgba(255, 255, 255, 0.04); }
-.redgpu-inspector-root .rg-folder-header:hover { background: rgba(255, 255, 255, 0.08) !important; }
+.redgpu-inspector-root .rg-folder-header:hover { filter: brightness(1.18); border-left-color: #fdb48d !important; }
 .redgpu-inspector-root .rg-tab-item:hover { color: #e6edf3 !important; background: rgba(255, 255, 255, 0.04); }
 .redgpu-inspector-root .rg-btn:hover:not(:disabled) { filter: brightness(1.15); }
 .redgpu-inspector-root .rg-resource-card:hover { background: rgba(255, 255, 255, 0.055) !important; border-color: rgba(253, 180, 141, 0.35) !important; }
@@ -220,30 +220,42 @@ const headerActionsStyle: React.CSSProperties = {
 };
 
 const miniBtnStyle: React.CSSProperties = {
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-    color: '#c9d1d9',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '24px',
+    backgroundColor: 'rgba(255, 255, 255, 0.07)',
+    color: THEME.colors.secondaryValue,
     border: `1px solid ${THEME.colors.borderStrong}`,
-    padding: '4px 9px',
+    padding: '0 10px',
     cursor: 'pointer',
     fontSize: '10px',
     fontWeight: 600,
+    lineHeight: 1,
     letterSpacing: '0.04em',
     borderRadius: '5px',
     fontFamily: THEME.fontFamily,
+    boxSizing: 'border-box',
     transition: 'filter 0.15s ease'
 };
 
 const closeBtnStyle: React.CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '24px',
     backgroundColor: THEME.colors.dangerBg,
     color: THEME.colors.danger,
     border: `1px solid ${THEME.colors.dangerBorder}`,
-    padding: '4px 9px',
+    padding: '0 10px',
     cursor: 'pointer',
     fontSize: '10px',
     fontWeight: 600,
+    lineHeight: 1,
     letterSpacing: '0.04em',
     borderRadius: '5px',
     fontFamily: THEME.fontFamily,
+    boxSizing: 'border-box',
     transition: 'filter 0.15s ease'
 };
 

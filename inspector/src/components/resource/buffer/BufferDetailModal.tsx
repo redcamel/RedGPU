@@ -257,13 +257,19 @@ const titleStyle: React.CSSProperties = {
 };
 
 const statusBadgeStyle: React.CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '18px',
     fontSize: THEME.fontSize.xs,
     fontWeight: 600,
+    lineHeight: 1,
     letterSpacing: THEME.letterSpacing.wide,
-    padding: '2px 7px',
+    padding: '0 7px',
     borderRadius: THEME.radius.pill,
     border: '1px solid transparent',
-    flexShrink: 0
+    flexShrink: 0,
+    boxSizing: 'border-box'
 };
 
 const typeStyle: React.CSSProperties = {

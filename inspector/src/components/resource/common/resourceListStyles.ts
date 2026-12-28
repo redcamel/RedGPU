@@ -2,15 +2,39 @@ import React from 'react';
 import {THEME} from '../../common/Theme';
 
 export const resourceSortBtnStyle: React.CSSProperties = {
-    background: 'rgba(255, 255, 255, 0.06)',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '24px',
+    padding: '0 10px',
+    background: 'rgba(255, 255, 255, 0.08)',
     border: `1px solid ${THEME.colors.borderStrong}`,
     color: THEME.colors.value,
-    fontSize: '10px',
+    fontSize: THEME.fontSize.small,
     fontWeight: 600,
+    lineHeight: 1,
+    letterSpacing: '0.02em',
     fontFamily: THEME.fontFamily,
-    padding: '2px 8px',
-    borderRadius: '5px',
-    cursor: 'pointer'
+    borderRadius: '6px',
+    boxShadow: '0 1px 2px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.07)',
+    cursor: 'pointer',
+    whiteSpace: 'nowrap',
+    transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, filter 0.15s ease'
+};
+
+export const resourceToggleBtnStyle: React.CSSProperties = {
+    ...resourceSortBtnStyle,
+    color: THEME.colors.label,
+    background: 'rgba(255, 255, 255, 0.055)',
+    border: '1px solid rgba(255, 255, 255, 0.14)'
+};
+
+export const resourceToggleActiveBtnStyle: React.CSSProperties = {
+    ...resourceSortBtnStyle,
+    color: THEME.colors.primary,
+    background: THEME.colors.activeBg,
+    border: `1px solid ${THEME.colors.primary}`,
+    boxShadow: '0 1px 2px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(253, 180, 141, 0.18)'
 };
 
 export const resourceGroupStackStyle: React.CSSProperties = {
@@ -93,7 +117,7 @@ export const resourceUsePillStyle: React.CSSProperties = {
     color: THEME.colors.mutedValue,
     background: 'rgba(255, 255, 255, 0.05)',
     border: '1px solid rgba(255, 255, 255, 0.08)',
-    padding: '2px 7px 0 7px',
+    padding: '0 7px',
     borderRadius: '999px',
     whiteSpace: 'nowrap',
     fontVariantNumeric: 'tabular-nums',
@@ -124,15 +148,20 @@ export const resourceSpecRowStyle: React.CSSProperties = {
 };
 
 export const resourceSpecChipStyle: React.CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '20px',
     fontSize: '10.5px',
     color: THEME.colors.secondaryValue,
     background: 'rgba(255, 255, 255, 0.04)',
     border: '1px solid rgba(255, 255, 255, 0.08)',
-    padding: '3px 8px',
+    padding: '0 8px',
     borderRadius: '5px',
-    lineHeight: 1.2,
+    lineHeight: 1,
     whiteSpace: 'nowrap',
-    fontVariantNumeric: 'tabular-nums'
+    fontVariantNumeric: 'tabular-nums',
+    boxSizing: 'border-box'
 };
 
 export const resourceSpecAccentChipStyle: React.CSSProperties = {
