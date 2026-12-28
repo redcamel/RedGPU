@@ -14,7 +14,12 @@ import definePositiveNumber from "../../defineProperty/funcs/number/definePositi
 import defineBoolean from "../../defineProperty/funcs/defineBoolean";
 import defineColorRGBA from "../../defineProperty/funcs/color/defineColorRGBA";
 import updateTargetUniform from "../../defineProperty/core/updateTargetUniform";
-import type {WGSLParsedResult} from "../../resources/wgslParser/core/WGSLParserTypes";
+import type {VariableInfo} from "wgsl_reflect";
+import type {
+    WGSLParsedResult,
+    WGSLStorageBufferInfo,
+    WGSLUniformBufferInfo
+} from "../../resources/wgslParser/core/WGSLParserTypes";
 
 /**
  * [KO] ABaseMaterial의 동적 공통 속성 인터페이스입니다.
@@ -113,10 +118,10 @@ abstract class ABaseMaterial extends ResourceBase {
     #FRAGMENT_BIND_GROUP_DESCRIPTOR_NAME: string
     #FRAGMENT_BIND_GROUP_LAYOUT_NAME: string
     #SHADER_INFO: WGSLParsedResult
-    #STORAGE_STRUCT: any
-    #UNIFORM_STRUCT: any
-    #TEXTURE_STRUCT: any
-    #SAMPLER_STRUCT: any
+    #STORAGE_STRUCT: Record<string, WGSLStorageBufferInfo>
+    #UNIFORM_STRUCT: WGSLUniformBufferInfo | undefined
+    #TEXTURE_STRUCT: VariableInfo[] | null
+    #SAMPLER_STRUCT: VariableInfo[] | null
     #MODULE_NAME: string
     #bindGroupLayout: GPUBindGroupLayout
     #targetGroupIndex: number;
@@ -250,7 +255,7 @@ abstract class ABaseMaterial extends ResourceBase {
      * [KO] 스토리지 구조체 정보
      * [EN] Storage structure information
      */
-    get STORAGE_STRUCT(): any {
+    get STORAGE_STRUCT(): Record<string, WGSLStorageBufferInfo> {
         return this.#STORAGE_STRUCT;
     }
 
@@ -262,7 +267,7 @@ abstract class ABaseMaterial extends ResourceBase {
      * [KO] 파싱된 셰이더 정보 객체
      * [EN] Parsed shader information object
      */
-    get SHADER_INFO(): any {
+    get SHADER_INFO(): WGSLParsedResult {
         return this.#SHADER_INFO;
     }
 
@@ -274,7 +279,7 @@ abstract class ABaseMaterial extends ResourceBase {
      * [KO] 유니폼 구조체 정보
      * [EN] Uniform structure information
      */
-    get UNIFORM_STRUCT(): any {
+    get UNIFORM_STRUCT(): WGSLUniformBufferInfo | undefined {
         return this.#UNIFORM_STRUCT;
     }
 
@@ -384,45 +389,48 @@ abstract class ABaseMaterial extends ResourceBase {
         this.#checkVariant()
         const entries: GPUBindGroupEntry[] = []
         const target: object = this
-        for (const k in this.#TEXTURE_STRUCT) {
-            const info = this.#TEXTURE_STRUCT[k]
-            const {binding, name, group, type} = info
-            const {name: textureType} = type
-            const texture = Reflect.get(target, name)
+        if (Array.isArray(this.#TEXTURE_STRUCT)) {
+            for (const info of this.#TEXTURE_STRUCT) {
+                const {binding, name, group, type} = info
+                const {name: textureType} = type
+                const texture = Reflect.get(target, name)
 
-            let resource
-            if (textureType === 'texture_cube') resource = resourceManager.getGPUResourceCubeTextureView(texture)
-            else if (textureType === 'texture_2d_array') {
-                resource = resourceManager.getGPUResourceBitmapTextureView(texture, {dimension: '2d-array'})
-            } else if (texture instanceof PackedTexture) {
-                resource = resourceManager.getGPUResourceBitmapTextureView(texture)
-            } else {
-                resource = resourceManager.getGPUResourceBitmapTextureView(texture) || this.#emptyBitmapGPUTextureView;
-            }
-            if (group === 2 && resource) {
-                entries.push(
-                    {
-                        binding: binding,
-                        resource
-                    }
-                )
+                let resource
+                if (textureType === 'texture_cube') resource = resourceManager.getGPUResourceCubeTextureView(texture)
+                else if (textureType === 'texture_2d_array') {
+                    resource = resourceManager.getGPUResourceBitmapTextureView(texture, {dimension: '2d-array'})
+                } else if (texture instanceof PackedTexture) {
+                    resource = resourceManager.getGPUResourceBitmapTextureView(texture)
+                } else {
+                    resource = resourceManager.getGPUResourceBitmapTextureView(texture) || this.#emptyBitmapGPUTextureView;
+                }
+                if (group === 2 && resource) {
+                    entries.push(
+                        {
+                            binding: binding,
+                            resource
+                        }
+                    )
+                }
             }
         }
-        for (const k in this.#SAMPLER_STRUCT) {
-            const info = this.#SAMPLER_STRUCT[k]
-            const {binding, name, group} = info
-            if (group === 2) {
-                entries.push(
-                    {
-                        binding: binding,
-                        resource: this.getGPUResourceSampler(Reflect.get(this, name)),
-                    }
-                )
+        if (Array.isArray(this.#SAMPLER_STRUCT)) {
+            for (const info of this.#SAMPLER_STRUCT) {
+                const {binding, name, group} = info
+                if (group === 2) {
+                    const rawSampler: unknown = Reflect.get(target, name);
+                    entries.push(
+                        {
+                            binding: binding,
+                            resource: this.getGPUResourceSampler(rawSampler instanceof Sampler ? rawSampler : undefined),
+                        }
+                    )
+                }
             }
         }
         const gpuRenderInfo = this.gpuRenderInfo;
         if (!gpuRenderInfo) return;
-        if (this.#UNIFORM_STRUCT && gpuRenderInfo.fragmentUniformBuffer) {
+        if (this.#UNIFORM_STRUCT && this.#UNIFORM_STRUCT.binding !== undefined && gpuRenderInfo.fragmentUniformBuffer) {
             entries.push(
                 {
                     binding: this.#UNIFORM_STRUCT.binding,
@@ -535,7 +543,7 @@ abstract class ABaseMaterial extends ResourceBase {
      * [KO] GPUSampler 인스턴스
      * [EN] GPUSampler instance
      */
-    getGPUResourceSampler(sampler: Sampler) {
+    getGPUResourceSampler(sampler?: Sampler) {
         return sampler?.gpuSampler || this.#basicGPUSampler
     }
 
@@ -580,15 +588,17 @@ abstract class ABaseMaterial extends ResourceBase {
         }
         gpuRenderInfo.fragmentShaderModule = targetShaderModule;
 
-        this.#TEXTURE_STRUCT = gpuRenderInfo.fragmentShaderSourceVariant.getVariantTextures(currentVariantKey);
-        this.#SAMPLER_STRUCT = gpuRenderInfo.fragmentShaderSourceVariant.getVariantSamplers(currentVariantKey);
+        const variantTextures = gpuRenderInfo.fragmentShaderSourceVariant.getVariantTextures(currentVariantKey);
+        const variantSamplers = gpuRenderInfo.fragmentShaderSourceVariant.getVariantSamplers(currentVariantKey);
+        this.#TEXTURE_STRUCT = variantTextures;
+        this.#SAMPLER_STRUCT = variantSamplers;
         const variantLayoutName = `${this.#FRAGMENT_BIND_GROUP_LAYOUT_NAME}_${currentVariantKey}`;
         let targetLayout = resourceManager.getGPUBindGroupLayout(variantLayoutName);
         if (!targetLayout) {
-            const tempShaderInfo = {
+            const tempShaderInfo: WGSLParsedResult = {
                 ...this.#SHADER_INFO,
-                textures: this.#TEXTURE_STRUCT,
-                samplers: this.#SAMPLER_STRUCT
+                textures: variantTextures,
+                samplers: variantSamplers
             };
             targetLayout = resourceManager.createBindGroupLayout(
                 variantLayoutName,

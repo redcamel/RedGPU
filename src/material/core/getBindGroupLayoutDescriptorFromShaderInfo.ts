@@ -90,7 +90,7 @@ const getUnionBindGroupLayoutDescriptorFromShaderInfos = (
             }
         }
 
-        if (textures) {
+        if (Array.isArray(textures)) {
             for (const info of textures) {
                 const {binding, group, type} = info;
                 if (targetGroupIndex === group) {
@@ -136,7 +136,7 @@ const getUnionBindGroupLayoutDescriptorFromShaderInfos = (
             }
         }
 
-        if (samplers) {
+        if (Array.isArray(samplers)) {
             for (const info of samplers) {
                 const {binding, group, type} = info;
                 if (targetGroupIndex === group) {
