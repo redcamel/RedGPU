@@ -80,7 +80,7 @@ export const resourceCardTitleGroupStyle: React.CSSProperties = {
 };
 
 export const resourceCardTitleStyle: React.CSSProperties = {
-    color: '#f1f5f9',
+    color: THEME.colors.value,
     fontSize: '12.5px',
     fontWeight: 600,
     lineHeight: 1.3,
@@ -91,7 +91,7 @@ export const resourceCardTitleStyle: React.CSSProperties = {
 
 export const resourceCardSubtitleStyle: React.CSSProperties = {
     fontSize: '10.5px',
-    color: '#7d8590',
+    color: THEME.colors.mutedValue,
     lineHeight: 1.3,
     whiteSpace: 'nowrap',
     overflow: 'hidden',
@@ -139,7 +139,7 @@ export const resourceMetaRowStyle: React.CSSProperties = {
 };
 
 export const resourceMetaKeyStyle: React.CSSProperties = {
-    color: '#64748b',
+    color: THEME.colors.mutedValue,
     fontWeight: 600,
     fontSize: '10px',
     minWidth: '38px',
@@ -148,7 +148,7 @@ export const resourceMetaKeyStyle: React.CSSProperties = {
 };
 
 export const resourceMetaValueStyle: React.CSSProperties = {
-    color: '#94a3b8',
+    color: THEME.colors.secondaryValue,
     fontSize: '10.5px',
     lineHeight: 1.3,
     whiteSpace: 'nowrap',

@@ -1,7 +1,7 @@
 import React, {useState} from 'react';
 import {useInspectorStore} from '../../../store';
 import Section from '../../common/Section';
-import Badge from '../../common/Badge';
+import Badge, {getTextureFormatBadgeVariant} from '../../common/Badge';
 import {formatTextureUsage} from '../../../utils/format';
 import formatBytes from '@redgpu/src/utils/formatBytes';
 import type View3D from '@redgpu/src/display/view/View3D';
@@ -139,10 +139,10 @@ const GBufferItem = ({name, info, onPreview}: {
                 ...resourceCardStyle,
                 cursor: canPreview ? 'pointer' : 'default'
             }}
-            onClick={() => info.resolveTexture ? onPreview({
+            onClick={() => canPreview ? onPreview({
                 texture: {gpuTexture: previewTex},
                 label: name
-            }, 'bitmapTexture') : {}}
+            }, 'bitmapTexture') : undefined}
         >
             <div style={resourceCardTopRowStyle}>
                 <div style={resourceCardTitleGroupStyle}>
@@ -155,7 +155,8 @@ const GBufferItem = ({name, info, onPreview}: {
             </div>
 
             <div style={resourceSpecRowStyle}>
-                <Badge size="sm" shape="tag" variant="accent">{gpuTex.format}</Badge>
+                <Badge size="sm" shape="tag"
+                       variant={getTextureFormatBadgeVariant(gpuTex.format)}>{gpuTex.format}</Badge>
                 <Badge size="sm" shape="tag" variant="neutral">{gpuTex.width}×{gpuTex.height}</Badge>
                 <Badge size="sm" shape="tag" variant="neutral">Mipmap {gpuTex.mipLevelCount}</Badge>
                 <Badge size="sm" shape="tag" variant={isMSAA ? 'accent' : 'neutral'}>

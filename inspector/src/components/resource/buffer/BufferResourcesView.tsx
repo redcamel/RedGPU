@@ -208,12 +208,7 @@ const BufferResourcesView = ({onPreview}: { onPreview: (item: BufferResourceItem
                             <div
                                 key={`${groupType}_${item.uuid ?? idx}`}
                                 className="rg-resource-card"
-                                style={{
-                                    ...resourceCardStyle,
-                                    borderLeft: !item.isRaw && groupType === 'uniformBuffer'
-                                        ? `3px solid ${THEME.colors.primary}`
-                                        : resourceCardStyle.border
-                                }}
+                                style={resourceCardStyle}
                                 onClick={() => onPreview(item, groupType)}
                             >
                                 <div style={resourceCardTopRowStyle}>
@@ -234,7 +229,7 @@ const BufferResourcesView = ({onPreview}: { onPreview: (item: BufferResourceItem
                                 </div>
 
                                 <div style={{display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0}}>
-                                    <Badge size="xs" shape="tag"
+                                    <Badge size="sm" shape="tag"
                                            variant={getResourceKindBadgeVariant(kind)}>{kind}</Badge>
                                     {usageText && (
                                         <span style={resourceMetaValueStyle}

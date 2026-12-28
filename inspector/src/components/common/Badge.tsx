@@ -199,6 +199,15 @@ export const getResourceKindBadgeVariant = (kind: string): BadgeVariant => {
     }
 };
 
+export const getTextureFormatBadgeVariant = (format: string): BadgeVariant => {
+    const f = format.toLowerCase();
+    if (f.startsWith('depth') || f.startsWith('stencil')) return 'solidPurple';
+    if (f.includes('float')) return 'solidEmerald';
+    if (f.includes('uint') || f.includes('sint')) return 'solidAmber';
+    if (f.includes('8unorm') || f.includes('8snorm')) return 'solidBlue';
+    return 'solidSlate';
+};
+
 /**
  * [KO] 인스펙터 전역의 태그·칩·상태 필을 단일 규격으로 렌더링하는 공통 뱃지 컴포넌트입니다.
  * [EN] Shared badge component rendering all inspector tags, chips, and status pills with consistent metrics.

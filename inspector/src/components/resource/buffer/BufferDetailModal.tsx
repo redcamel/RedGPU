@@ -5,6 +5,7 @@ import {useInspectorStore} from '../../../store';
 import {readGPUBufferToCPU} from '../../../utils/bufferReadback';
 import {BufferResourceItem, InterleavedAttributeInfo} from '../../../types/resourceTypes';
 import ModalFrame from '../../common/ModalFrame';
+import Badge from '../../common/Badge';
 import BufferDataContent, {BufferDataTab} from './BufferDataContent';
 import {THEME} from '../../common/Theme';
 
@@ -101,15 +102,9 @@ const BufferDetailModal = ({item, type, onClose}: {
                 <div style={{display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1}}>
                     <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
                         <span style={titleStyle}>{label}</span>
-                        <div style={{
-                            ...statusBadgeStyle,
-                            background: isLive ? THEME.colors.successSolid : 'rgba(255,255,255,0.06)',
-                            borderColor: isLive ? THEME.colors.successSolidBorder : THEME.colors.borderStrong,
-                            color: isLive ? THEME.colors.successSolidText : THEME.colors.label,
-                            fontWeight: isLive ? 700 : 600
-                        }}>
+                        <Badge size="xs" shape="pill" uppercase variant={isLive ? 'success' : 'muted'}>
                             {isLive ? 'LIVE GPU' : 'LOCAL CACHE'}
-                        </div>
+                        </Badge>
                     </div>
                     <span style={typeStyle}>{type.toUpperCase()}</span>
                 </div>
@@ -254,22 +249,6 @@ const titleStyle: React.CSSProperties = {
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap'
-};
-
-const statusBadgeStyle: React.CSSProperties = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    height: '18px',
-    fontSize: THEME.fontSize.xs,
-    fontWeight: 600,
-    lineHeight: 1,
-    letterSpacing: THEME.letterSpacing.wide,
-    padding: '0 7px',
-    borderRadius: THEME.radius.pill,
-    border: '1px solid transparent',
-    flexShrink: 0,
-    boxSizing: 'border-box'
 };
 
 const typeStyle: React.CSSProperties = {

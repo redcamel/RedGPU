@@ -1,6 +1,7 @@
 import React, {useMemo, useRef, useState} from 'react';
 import {useInspectorStore} from '../../store';
 import Section from '../common/Section';
+import Badge from '../common/Badge';
 import StatItem from '../common/StatItem';
 import type {CommandBatchStats} from "@redgpu/src/commandEncoderManager/CommandEncoderManager";
 import {THEME} from '../common/Theme';
@@ -211,7 +212,8 @@ const CommandBatchStatsView = ({statsProp}: { statsProp?: CommandBatchStats | nu
                                             {entry.label}{entry.count > 1 ? ` (×${entry.count})` : ''}
                                         </span>
                                         {!entry.active && (
-                                            <span style={idleTagStyle}>idle</span>
+                                            <Badge size="xs" shape="tag" variant="muted"
+                                                   style={{marginLeft: 'auto'}}>idle</Badge>
                                         )}
                                     </div>
                                 ))}
@@ -262,14 +264,6 @@ const plainDotStyle: React.CSSProperties = {
     height: '4px',
     borderRadius: '50%',
     backgroundColor: THEME.colors.mutedValue,
-    flexShrink: 0
-};
-
-const idleTagStyle: React.CSSProperties = {
-    marginLeft: 'auto',
-    fontSize: THEME.fontSize.xs,
-    color: THEME.colors.mutedValue,
-    fontStyle: 'italic',
     flexShrink: 0
 };
 
