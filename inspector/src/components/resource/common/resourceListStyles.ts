@@ -149,6 +149,8 @@ export const resourceMetaKeyStyle: React.CSSProperties = {
 
 export const resourceMetaValueStyle: React.CSSProperties = {
     color: '#94a3b8',
+    fontSize: '10.5px',
+    lineHeight: 1.3,
     whiteSpace: 'nowrap',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -176,11 +178,4 @@ export const resourceFilterCountStyle: React.CSSProperties = {
     fontWeight: 700,
     opacity: 0.85,
     fontVariantNumeric: 'tabular-nums'
-};
-
-export const resourceCardTitleLineStyle: React.CSSProperties = {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-    minWidth: 0
 };

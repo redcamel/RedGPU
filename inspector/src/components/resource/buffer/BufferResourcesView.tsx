@@ -1,7 +1,7 @@
 import React, {useState} from 'react';
 import {useInspectorStore} from '../../../store';
 import Section from '../../common/Section';
-import Badge from '../../common/Badge';
+import Badge, {getResourceKindBadgeVariant} from '../../common/Badge';
 import formatBytes from '@redgpu/src/utils/formatBytes';
 import {formatBufferUsage, formatNumber} from '../../../utils/format';
 import {THEME} from '../../common/Theme';
@@ -11,7 +11,6 @@ import {
     resourceCardRightMetaStyle,
     resourceCardStyle,
     resourceCardTitleGroupStyle,
-    resourceCardTitleLineStyle,
     resourceCardTitleStyle,
     resourceCardTopRowStyle,
     resourceEmptyStyle,
@@ -219,11 +218,8 @@ const BufferResourcesView = ({onPreview}: { onPreview: (item: BufferResourceItem
                             >
                                 <div style={resourceCardTopRowStyle}>
                                     <div style={resourceCardTitleGroupStyle}>
-                                        <div style={resourceCardTitleLineStyle}>
-                                            <Badge size="xs" shape="tag" variant="accent">{kind}</Badge>
-                                            <span style={resourceCardTitleStyle}
-                                                  title={String(displayTitle)}>{displayTitle}</span>
-                                        </div>
+                                        <span style={resourceCardTitleStyle}
+                                              title={String(displayTitle)}>{displayTitle}</span>
                                     </div>
                                     <div style={resourceCardRightMetaStyle}>
                                         <VramStatusDot level={warnLevel}/>
@@ -237,22 +233,22 @@ const BufferResourcesView = ({onPreview}: { onPreview: (item: BufferResourceItem
                                     </div>
                                 </div>
 
-                                {(showUuid || usageText) && (
+                                <div style={{display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0}}>
+                                    <Badge size="xs" shape="tag"
+                                           variant={getResourceKindBadgeVariant(kind)}>{kind}</Badge>
+                                    {usageText && (
+                                        <span style={resourceMetaValueStyle}
+                                              title={usageText}>{usageText}</span>
+                                    )}
+                                </div>
+
+                                {showUuid && (
                                     <div style={resourceMetaFooterStyle}>
-                                        {showUuid && (
-                                            <div style={resourceMetaRowStyle}>
-                                                <span style={resourceMetaKeyStyle}>UUID</span>
-                                                <span style={resourceMetaValueStyle}
-                                                      title={item.uuid !== undefined ? String(item.uuid) : undefined}>{item.uuid}</span>
-                                            </div>
-                                        )}
-                                        {usageText && (
-                                            <div style={resourceMetaRowStyle}>
-                                                <span style={resourceMetaKeyStyle}>Usage</span>
-                                                <span style={resourceMetaValueStyle}
-                                                      title={usageText}>{usageText}</span>
-                                            </div>
-                                        )}
+                                        <div style={resourceMetaRowStyle}>
+                                            <span style={resourceMetaKeyStyle}>UUID</span>
+                                            <span style={resourceMetaValueStyle}
+                                                  title={item.uuid !== undefined ? String(item.uuid) : undefined}>{item.uuid}</span>
+                                        </div>
                                     </div>
                                 )}
                             </div>

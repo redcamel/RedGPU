@@ -1,7 +1,7 @@
 import React, {useState} from 'react';
 import {useInspectorStore} from '../../../store';
 import Section from '../../common/Section';
-import Badge from '../../common/Badge';
+import Badge, {getResourceKindBadgeVariant} from '../../common/Badge';
 import formatBytes from '@redgpu/src/utils/formatBytes';
 import calculateTextureByteSize from '@redgpu/src/utils/texture/calculateTextureByteSize';
 import {formatNumber, formatTextureUsage} from '../../../utils/format';
@@ -17,7 +17,6 @@ import {
     resourceCardStyle,
     resourceCardSubtitleStyle,
     resourceCardTitleGroupStyle,
-    resourceCardTitleLineStyle,
     resourceCardTitleStyle,
     resourceCardTopRowStyle,
     resourceEmptyStyle,
@@ -224,11 +223,8 @@ const TextureResourcesView = ({onPreview}: { onPreview: (item: TextureResourceIt
                             >
                                 <div style={resourceCardTopRowStyle}>
                                     <div style={resourceCardTitleGroupStyle}>
-                                        <div style={resourceCardTitleLineStyle}>
-                                            <Badge size="xs" shape="tag" variant="accent">{kind}</Badge>
-                                            <span style={resourceCardTitleStyle}
-                                                  title={displayTitle}>{displayTitle}</span>
-                                        </div>
+                                        <span style={resourceCardTitleStyle}
+                                              title={displayTitle}>{displayTitle}</span>
                                         {originalPath && originalPath !== displayTitle && (
                                             <span style={resourceCardSubtitleStyle}
                                                   title={originalPath}>{originalPath}</span>
@@ -244,25 +240,29 @@ const TextureResourcesView = ({onPreview}: { onPreview: (item: TextureResourceIt
                                     </div>
                                 </div>
 
-                                {gpuTex && (
-                                    <div style={resourceSpecRowStyle}>
-                                        <Badge size="sm" shape="tag" variant="accent">{gpuTex.format}</Badge>
-                                        <Badge size="sm" shape="tag" variant="neutral">
-                                            {formatNumber(gpuTex.width, 0)}×{formatNumber(gpuTex.height, 0)}
-                                        </Badge>
-                                        <Badge size="sm" shape="tag" variant="neutral">{gpuTex.dimension}</Badge>
-                                        <Badge size="sm" shape="tag"
-                                               variant="neutral">Mipmap {formatNumber(gpuTex.mipLevelCount, 0)}</Badge>
-                                        {gpuTex.depthOrArrayLayers > 1 && (
+                                <div style={resourceSpecRowStyle}>
+                                    <Badge size="sm" shape="tag"
+                                           variant={getResourceKindBadgeVariant(kind)}>{kind}</Badge>
+                                    {gpuTex && (
+                                        <>
+                                            <Badge size="sm" shape="tag" variant="neutral">{gpuTex.format}</Badge>
+                                            <Badge size="sm" shape="tag" variant="neutral">
+                                                {formatNumber(gpuTex.width, 0)}×{formatNumber(gpuTex.height, 0)}
+                                            </Badge>
+                                            <Badge size="sm" shape="tag" variant="neutral">{gpuTex.dimension}</Badge>
                                             <Badge size="sm" shape="tag"
-                                                   variant="neutral">Layers {formatNumber(gpuTex.depthOrArrayLayers, 0)}</Badge>
-                                        )}
-                                        <Badge size="sm" shape="tag"
-                                               variant={gpuTex.sampleCount > 1 ? 'accent' : 'neutral'}>
-                                            {gpuTex.sampleCount > 1 ? `Sample ${gpuTex.sampleCount} (MSAA)` : `Sample ${gpuTex.sampleCount}`}
-                                        </Badge>
-                                    </div>
-                                )}
+                                                   variant="neutral">Mipmap {formatNumber(gpuTex.mipLevelCount, 0)}</Badge>
+                                            {gpuTex.depthOrArrayLayers > 1 && (
+                                                <Badge size="sm" shape="tag"
+                                                       variant="neutral">Layers {formatNumber(gpuTex.depthOrArrayLayers, 0)}</Badge>
+                                            )}
+                                            <Badge size="sm" shape="tag"
+                                                   variant={gpuTex.sampleCount > 1 ? 'accent' : 'neutral'}>
+                                                {gpuTex.sampleCount > 1 ? `Sample ${gpuTex.sampleCount} (MSAA)` : `Sample ${gpuTex.sampleCount}`}
+                                            </Badge>
+                                        </>
+                                    )}
+                                </div>
 
                                 {(showUuid || usageText) && (
                                     <div style={resourceMetaFooterStyle}>

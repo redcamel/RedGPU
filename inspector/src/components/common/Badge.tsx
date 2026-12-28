@@ -10,7 +10,16 @@ export type BadgeVariant =
     | 'accentActive'
     | 'success'
     | 'successSoft'
-    | 'danger';
+    | 'danger'
+    | 'solidBlue'
+    | 'solidCyan'
+    | 'solidPink'
+    | 'solidPurple'
+    | 'solidIndigo'
+    | 'solidAmber'
+    | 'solidEmerald'
+    | 'solidCoral'
+    | 'solidSlate';
 
 export interface BadgeProps {
     children: React.ReactNode;
@@ -103,6 +112,91 @@ const VARIANT_STYLES: Record<BadgeVariant, React.CSSProperties> = {
         background: THEME.colors.dangerBg,
         borderColor: THEME.colors.dangerBorder,
     },
+    solidBlue: {
+        color: '#ffffff',
+        background: '#2563eb',
+        borderColor: '#3b82f6',
+        fontWeight: 700,
+    },
+    solidCyan: {
+        color: '#ffffff',
+        background: '#0891b2',
+        borderColor: '#06b6d4',
+        fontWeight: 700,
+    },
+    solidPink: {
+        color: '#ffffff',
+        background: '#db2777',
+        borderColor: '#ec4899',
+        fontWeight: 700,
+    },
+    solidPurple: {
+        color: '#ffffff',
+        background: '#7c3aed',
+        borderColor: '#8b5cf6',
+        fontWeight: 700,
+    },
+    solidIndigo: {
+        color: '#ffffff',
+        background: '#4f46e5',
+        borderColor: '#6366f1',
+        fontWeight: 700,
+    },
+    solidAmber: {
+        color: '#ffffff',
+        background: '#d97706',
+        borderColor: '#f59e0b',
+        fontWeight: 700,
+    },
+    solidEmerald: {
+        color: '#ffffff',
+        background: '#059669',
+        borderColor: '#10b981',
+        fontWeight: 700,
+    },
+    solidCoral: {
+        color: '#ffffff',
+        background: '#c2410c',
+        borderColor: '#ea580c',
+        fontWeight: 700,
+    },
+    solidSlate: {
+        color: '#ffffff',
+        background: '#475569',
+        borderColor: '#64748b',
+        fontWeight: 700,
+    },
+};
+
+export const getResourceKindBadgeVariant = (kind: string): BadgeVariant => {
+    switch (kind) {
+        case 'Bitmap':
+        case 'Direct':
+        case 'Uniform':
+            return 'solidBlue';
+        case 'Canvas':
+        case 'Index':
+            return 'solidCyan';
+        case 'Video':
+            return 'solidPink';
+        case 'RT':
+        case 'Storage':
+            return 'solidPurple';
+        case 'Data':
+        case 'Noise':
+            return 'solidIndigo';
+        case 'Cube':
+        case 'DirectCube':
+        case 'Array':
+            return 'solidAmber';
+        case 'HDR':
+        case 'Vertex':
+            return 'solidEmerald';
+        case 'Packed':
+            return 'solidCoral';
+        default:
+            return 'solidSlate';
+    }
 };
 
 /**
