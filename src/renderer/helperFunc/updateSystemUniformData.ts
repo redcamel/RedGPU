@@ -1,3 +1,5 @@
+import type {WGSLStructMemberInfo} from "../../resources/wgslParser/core/WGSLParserTypes";
+
 /**
  * [KO] WGSL 시스템 유니폼 구조체 멤버 오프셋에 맞춰 `Float32Array` 또는 `Uint32Array` 버퍼에 값 목록을 기록합니다.
  * [EN] Writes a list of values into the `Float32Array` or `Uint32Array` buffer according to the WGSL system uniform structure member offsets.
@@ -12,12 +14,12 @@
  * [KO] 대상 `Uint32Array` 유니폼 데이터 버퍼
  * [EN] Target `Uint32Array` uniform data buffer
  * @param valueList -
- * [KO] 업데이트할 키-값 쌍(`{ key: string, value: any }[]`) 목록
- * [EN] List of key-value pairs (`{ key: string, value: any }[]`) to update
+ * [KO] 업데이트할 키-값 쌍(`{ key: string, value: number | ArrayLike<number> }[]`) 목록
+ * [EN] List of key-value pairs (`{ key: string, value: number | ArrayLike<number> }[]`) to update
  * @category Renderer
  */
 export const writeSystemUniformScalar = (
-    info: any,
+    info: WGSLStructMemberInfo | undefined,
     uniformDataF32: Float32Array,
     uniformDataU32: Uint32Array,
     value: number
@@ -28,7 +30,7 @@ export const writeSystemUniformScalar = (
 };
 
 export const writeSystemUniformVec2 = (
-    info: any,
+    info: WGSLStructMemberInfo | undefined,
     uniformDataF32: Float32Array,
     uniformDataU32: Uint32Array,
     x: number,
@@ -42,7 +44,7 @@ export const writeSystemUniformVec2 = (
 };
 
 export const writeSystemUniformArray = (
-    info: any,
+    info: WGSLStructMemberInfo | undefined,
     uniformDataF32: Float32Array,
     uniformDataU32: Uint32Array,
     value: ArrayLike<number>
@@ -53,10 +55,10 @@ export const writeSystemUniformArray = (
 };
 
 const updateSystemUniformData = (
-    targetMembers: any,
+    targetMembers: Record<string, WGSLStructMemberInfo>,
     uniformDataF32: Float32Array,
     uniformDataU32: Uint32Array,
-    valueList: { key: string, value: any }[]
+    valueList: { key: string, value: number | ArrayLike<number> }[]
 ) => {
     for (let i = 0, len = valueList.length; i < len; i++) {
         const entry = valueList[i];

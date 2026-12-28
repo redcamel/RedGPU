@@ -8,6 +8,10 @@ import AmbientLight from "../../light/lights/AmbientLight";
 import RenderViewStateData from "../../display/view/core/RenderViewStateData";
 import SkyAtmosphere from "../../display/skyAtmosphere/SkyAtmosphere";
 import WindManager from "../../wind/WindManager";
+import type ShadowManager from "../../shadow/ShadowManager";
+import type {WGSLStructMemberInfo} from "../../resources/wgslParser/core/WGSLParserTypes";
+
+type WGSLMemberMap = Record<string, WGSLStructMemberInfo>;
 
 const temp3 = mat4.create();
 const tempCascadeTexelSizes = new Float32Array(4);
@@ -41,7 +45,7 @@ class SystemUniformUpdater {
      */
     static updateCamera(
         camera: PerspectiveCamera | Camera2D | OrthographicCamera,
-        cameraMembers: any,
+        cameraMembers: WGSLMemberMap,
         uniformDataF32: Float32Array,
         uniformDataU32: Uint32Array
     ) {
@@ -77,8 +81,8 @@ class SystemUniformUpdater {
      * [EN] Target `Uint32Array` buffer
      */
     static updateShadow(
-        shadowManager: any,
-        shadowMembers: any,
+        shadowManager: ShadowManager,
+        shadowMembers: WGSLMemberMap,
         uniformDataF32: Float32Array,
         uniformDataU32: Uint32Array
     ) {
@@ -139,7 +143,7 @@ class SystemUniformUpdater {
      */
     static updateSkyAtmosphere(
         skyAtmosphere: SkyAtmosphere | null | undefined,
-        systemMembers: any,
+        systemMembers: WGSLMemberMap,
         uniformDataF32: Float32Array,
         uniformDataU32: Uint32Array
     ) {
@@ -199,7 +203,7 @@ class SystemUniformUpdater {
             frameIndex: number,
             sinTime: number,
         } | RenderViewStateData,
-        timeMembers: any,
+        timeMembers: WGSLMemberMap,
         uniformDataF32: Float32Array,
         uniformDataU32: Uint32Array
     ) {
@@ -236,7 +240,7 @@ class SystemUniformUpdater {
             inverseProjectionViewMatrix?: mat4,
             prevNoneJitterProjectionViewMatrix: mat4,
         },
-        projectionMembers: any,
+        projectionMembers: WGSLMemberMap,
         uniformDataF32: Float32Array,
         uniformDataU32: Uint32Array
     ) {
@@ -268,13 +272,15 @@ class SystemUniformUpdater {
      */
     static updateDirectionalLights(
         directionalLights: DirectionalLight[],
-        directionalLightsMemberList: any,
+        directionalLightsMemberList: WGSLMemberMap[] | undefined,
         uniformDataF32: Float32Array,
         uniformDataU32: Uint32Array,
     ) {
+        if (!directionalLightsMemberList) return;
         for (let index = 0, len = directionalLights.length; index < len; index++) {
             const light = directionalLights[index];
             const targetMembers = directionalLightsMemberList[index];
+            if (!targetMembers) continue;
             writeSystemUniformArray(targetMembers.direction, uniformDataF32, uniformDataU32, light.direction);
             writeSystemUniformArray(targetMembers.color, uniformDataF32, uniformDataU32, light.color.rgbNormalLinear);
             writeSystemUniformScalar(targetMembers.intensity, uniformDataF32, uniformDataU32, light.intensityMultiplier * light.lux);
@@ -300,7 +306,7 @@ class SystemUniformUpdater {
      */
     static updateAmbientLight(
         ambientLight: AmbientLight | null | undefined,
-        ambientLightMembers: any,
+        ambientLightMembers: WGSLMemberMap,
         uniformDataF32: Float32Array,
         uniformDataU32: Uint32Array
     ) {
@@ -326,17 +332,17 @@ class SystemUniformUpdater {
      * [EN] Target `Uint32Array` buffer
      */
     static updateWind(
-        windManager: WindManager,
-        windMembersInfo: any,
+        windManager: WindManager | null | undefined,
+        windMembersInfo: WGSLStructMemberInfo | null | undefined,
         uniformDataF32: Float32Array,
         uniformDataU32: Uint32Array
     ) {
         if (!windMembersInfo) return;
-        const members = windMembersInfo.members || windMembersInfo;
+        const members = windMembersInfo.members;
         const enabledInfo = members.enabled;
         if (!enabledInfo) return;
 
-        const enabledIdx = (enabledInfo.uniformOffset ?? enabledInfo.offset) / 4;
+        const enabledIdx = enabledInfo.uniformOffset / 4;
         if (!windManager || !windManager.enabled) {
             uniformDataU32[enabledIdx] = 0;
             return;
@@ -344,7 +350,7 @@ class SystemUniformUpdater {
 
         const dirInfo = members.direction;
         if (dirInfo) {
-            const dirIdx = (dirInfo.uniformOffset ?? dirInfo.offset) / 4;
+            const dirIdx = dirInfo.uniformOffset / 4;
             uniformDataF32[dirIdx] = windManager.directionX;
             uniformDataF32[dirIdx + 1] = 0.0;
             uniformDataF32[dirIdx + 2] = windManager.directionZ;
@@ -352,12 +358,12 @@ class SystemUniformUpdater {
 
         const speedInfo = members.speed;
         if (speedInfo) {
-            uniformDataF32[(speedInfo.uniformOffset ?? speedInfo.offset) / 4] = windManager.speed;
+            uniformDataF32[speedInfo.uniformOffset / 4] = windManager.speed;
         }
 
         const strengthInfo = members.strength;
         if (strengthInfo) {
-            uniformDataF32[(strengthInfo.uniformOffset ?? strengthInfo.offset) / 4] = windManager.strength;
+            uniformDataF32[strengthInfo.uniformOffset / 4] = windManager.strength;
         }
 
         uniformDataU32[enabledIdx] = 1;
