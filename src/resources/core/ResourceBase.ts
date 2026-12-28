@@ -17,7 +17,7 @@ abstract class ResourceBase extends RedGPUObject {
 
     #gpuDevice: GPUDevice
     #cacheKey: string = ''
-    #dirtyListeners: any[] = [];
+    #dirtyListeners: ((resource: ResourceBase) => void)[] = [];
     #resourceManagerKey: string
     #revision: number = 0
 

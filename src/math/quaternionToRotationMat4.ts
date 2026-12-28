@@ -1,3 +1,5 @@
+import type {mat4, quat} from "gl-matrix";
+
 /**
  * [KO] 쿼터니언(`[x, y, z, w]`)을 열 우선(Column-major) 4x4 회전 행렬로 변환합니다.
  * [EN] Converts a quaternion (`[x, y, z, w]`) into a column-major 4x4 rotation matrix.
@@ -18,7 +20,7 @@
  * [EN] Converted 4x4 rotation matrix (`m`)
  * @category Math
  */
-const quaternionToRotationMat4 = (q: any, m: any) => {
+const quaternionToRotationMat4 = (q: quat | ArrayLike<number>, m: mat4 | number[] | Float32Array) => {
     let x = q[0];
     let y = q[1];
     let z = q[2];

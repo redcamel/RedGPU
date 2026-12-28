@@ -152,7 +152,7 @@ class LandscapeMaterial extends AUVTransformBaseMaterial {
 
     #onRebakeVBTRequested?: () => void;
     #isRebakeScheduled: boolean = false;
-    #rebakeDebounceTimer: any = null;
+    #rebakeDebounceTimer: ReturnType<typeof setTimeout> | null = null;
     #pendingLayerMipmapUpdate: boolean = false;
     #isRebuildTextureArraysScheduled: boolean = false;
 

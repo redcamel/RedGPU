@@ -307,7 +307,7 @@ abstract class AScatterInstanceBaker extends RedGPUObject {
         if (targetLayer != null && targetLayer !== '' && layers) {
             const matchedLayer = typeof targetLayer === 'number'
                 ? layers[targetLayer]
-                : layers.find((l: any) => l.name === targetLayer);
+                : layers.find((l) => l.name === targetLayer);
             if (matchedLayer) {
                 const {weightTexture, weightChannelIndex = 0} = matchedLayer;
                 if (weightTexture?.gpuTexture) {

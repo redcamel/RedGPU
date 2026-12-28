@@ -17,7 +17,7 @@ import type View3D from "../../../display/view/View3D";
  *
  * @category Landscape
  */
-abstract class AScatterRenderer<TMainBundleCache = any> extends RedGPUObject {
+abstract class AScatterRenderer<TMainBundleCache = unknown> extends RedGPUObject {
     #mainBundlesByView: WeakMap<View3D, TMainBundleCache> = new WeakMap();
 
     #singleBundleArray: GPURenderBundle[] = [];

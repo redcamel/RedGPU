@@ -40,7 +40,7 @@ export interface IRedGPURectObject {
  *
  * @category Context
  */
-export interface RedResizeEvent<T = any> {
+export interface RedResizeEvent<T = unknown> {
     /**
      * [KO] 리사이즈 이벤트가 발생한 대상 객체
      * [EN] Target object that triggered the resize event

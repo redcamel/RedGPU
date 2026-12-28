@@ -328,7 +328,7 @@ class LightManager {
     }
 }
 
-const cleanupLight = (light: any) => {
+const cleanupLight = (light: { drawDebugger?: { destroy(): void } | null }) => {
     if (light?.drawDebugger) {
         try {
             light.drawDebugger.destroy();

@@ -17,7 +17,7 @@
  * [EN] `Error` containing the joined message
  * @category Utility
  */
-function consoleAndThrowError(...arg: any[]): never {
+function consoleAndThrowError(...arg: unknown[]): never {
     const msg = Array.prototype.slice.call(arg).join(' ')
     console.log('//////////////////////////////////////////////////////////')
     console.log(msg)

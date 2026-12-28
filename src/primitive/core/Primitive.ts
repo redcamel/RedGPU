@@ -148,7 +148,7 @@ class Primitive extends RedGPUObject {
      * [KO] 생성된 고유 키 문자열
      * [EN] Generated unique key string
      */
-    static generateUniqueKey(name: string, params: Record<string, any>): string {
+    static generateUniqueKey(name: string, params: Record<string, unknown>): string {
         let uniqueKey = 'PRIMITIVE_' + name.toUpperCase();
         for (const key in params) {
             const value = params[key];

@@ -1014,9 +1014,9 @@ const extensionDefine = (defineList: Array<{
     extensionName?: string;
     textureList?: string[];
     useSampler?: boolean;
-    positiveNumberList?: any[];
-    vec3List?: any[];
-    vec4List?: any[];
+    positiveNumberList?: DefinePositiveNumberInfo[];
+    vec3List?: DefineVector3Info[];
+    vec4List?: DefineVector4Info[];
 }>) => {
     defineList.forEach(v => {
         const {extensionName, textureList, useSampler} = v;

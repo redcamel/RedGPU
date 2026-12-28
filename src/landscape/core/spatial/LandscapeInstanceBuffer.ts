@@ -399,7 +399,15 @@ class LandscapeInstanceBuffer extends RedGPUObject {
      * [EN] Whether to use wireframe index ranges
      */
     resetIndirectDrawBuffer(
-        sharedGeometry: { getLODRange(lod: number): any },
+        sharedGeometry: {
+            getLODRange(lod: number): {
+                wireframeIndexCount: number;
+                indexCount: number;
+                wireframeFirstIndex: number;
+                firstIndex: number;
+                baseVertex: number;
+            };
+        },
         lodMaxLevel: number,
         isWireframe: boolean
     ): void {

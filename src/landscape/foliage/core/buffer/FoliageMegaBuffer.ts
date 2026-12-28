@@ -224,7 +224,7 @@ class FoliageMegaBuffer extends AScatterMegaBuffer {
             for (let i = 0; i < shadowMergedRenderUnits.length; i++) {
                 const shadowUnit = shadowMergedRenderUnits[i];
                 const {lodIndex} = shadowUnit;
-                let lodInfo: any = null;
+                let lodInfo: (typeof lodInfoList)[number] | null = null;
                 for (let l = 0; l < lodInfoList.length; l++) {
                     if (lodInfoList[l].lodIndex === lodIndex) {
                         lodInfo = lodInfoList[l];

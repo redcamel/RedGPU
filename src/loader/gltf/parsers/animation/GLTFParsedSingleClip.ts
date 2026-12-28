@@ -33,7 +33,7 @@ export class GLTFParsedSingleClip {
      * [EN] List of parsed animation tracks
      */
     tracks: AniTrack_GLTF[] = [];
-    #trackLookup: Map<any, (AniTrack_GLTF | undefined)[]> | null = null;
+    #trackLookup: Map<Mesh | null, (AniTrack_GLTF | undefined)[]> | null = null;
     #trackLookupSize: number = -1;
 
     /**
@@ -65,7 +65,7 @@ export class GLTFParsedSingleClip {
     findTrack(mesh: Mesh, keyType: number): AniTrack_GLTF | undefined {
         const tracks = this.tracks;
         if (!this.#trackLookup || this.#trackLookupSize !== tracks.length) {
-            const lookup = new Map<any, (AniTrack_GLTF | undefined)[]>();
+            const lookup = new Map<Mesh | null, (AniTrack_GLTF | undefined)[]>();
             for (let i = 0, len = tracks.length; i < len; i++) {
                 const track = tracks[i];
                 const targetMesh = track.animationTargetMesh;

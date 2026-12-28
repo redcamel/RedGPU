@@ -394,7 +394,7 @@ const FORMAT_BYTES_PER_PIXEL: Partial<Record<GPUTextureFormat, number>> = {
     'rgb9e5ufloat': 4,
 };
 
-function createFallbackGPUTexture(device: GPUDevice, label?: string, vkFormat?: any): GPUTexture {
+function createFallbackGPUTexture(device: GPUDevice, label?: string, vkFormat?: number): GPUTexture {
     const fallbackTex = device.createTexture({
         label: label ? `${label}_fallback` : 'KTX2_Fallback_Texture',
         size: {width: 1, height: 1, depthOrArrayLayers: 1},

@@ -168,7 +168,7 @@ const getRequiredLimits = (adapter: GPUAdapter): Record<string, number> => {
     return requiredLimits;
 }
 
-const generateErrorMessage = (e: any, defaultMsg: string): string => {
+const generateErrorMessage = (e: unknown, defaultMsg: string): string => {
     let msg = defaultMsg;
     if (e instanceof Error) {
         msg = e.message ?? defaultMsg;

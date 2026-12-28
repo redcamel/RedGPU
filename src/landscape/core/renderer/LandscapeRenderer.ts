@@ -3,6 +3,7 @@ import type Landscape from "../../Landscape";
 import GPU_PRIMITIVE_TOPOLOGY from "../../../gpuConst/GPU_PRIMITIVE_TOPOLOGY";
 import RenderViewStateData from "../../../display/view/core/RenderViewStateData";
 import type View3D from "../../../display/view/View3D";
+import type VertexBuffer from "../../../resources/buffer/vertexBuffer/VertexBuffer";
 
 /**
  * [KO] `Landscape` 지형 객체의 렌더 파이프라인 캐싱과 LOD별 간접 드로우(`drawIndexedIndirect`) 호출을 수행하는 렌더러 클래스입니다.
@@ -118,7 +119,7 @@ class LandscapeRenderer extends RedGPUObject {
         }
     }
 
-    #getOrCreateRenderPipeline(geom: any, storageBGLayout: GPUBindGroupLayout): GPURenderPipeline | null {
+    #getOrCreateRenderPipeline(geom: VertexBuffer, storageBGLayout: GPUBindGroupLayout): GPURenderPipeline | null {
         const {gpuDevice, antialiasingManager, resourceManager} = this;
         const landscape = this.#landscape;
         if (!landscape) return null;

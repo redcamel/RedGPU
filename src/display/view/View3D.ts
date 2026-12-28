@@ -827,7 +827,11 @@ class View3D extends AView {
         this.#updateIBLResourceStates(resourceManager, ibl_prefilterTexture, ibl_irradianceTexture);
     }
 
-    #updateIBLResourceStates(resourceManager: ResourceManager, ibl_prefilterTexture: any, ibl_irradianceTexture: any) {
+    #updateIBLResourceStates(
+        resourceManager: ResourceManager,
+        ibl_prefilterTexture: DirectCubeTexture | null | undefined,
+        ibl_irradianceTexture: DirectCubeTexture | null | undefined
+    ) {
         const prevPrefilter = this.#prevIBL_prefilterTexture;
         if (prevPrefilter !== ibl_prefilterTexture) {
             if (prevPrefilter) this.#manageIBLResourceState(resourceManager, prevPrefilter.cacheKey, false);
@@ -838,8 +842,8 @@ class View3D extends AView {
             if (prevIrradiance) this.#manageIBLResourceState(resourceManager, prevIrradiance.cacheKey, false);
             if (ibl_irradianceTexture) this.#manageIBLResourceState(resourceManager, ibl_irradianceTexture.cacheKey, true);
         }
-        this.#prevIBL_prefilterTexture = ibl_prefilterTexture;
-        this.#prevIBL_irradianceTexture = ibl_irradianceTexture;
+        this.#prevIBL_prefilterTexture = ibl_prefilterTexture ?? null;
+        this.#prevIBL_irradianceTexture = ibl_irradianceTexture ?? null;
     }
 
     #manageIBLResourceState(resourceManager: ResourceManager, cacheKey: string, isAddingListener: boolean) {

@@ -1,3 +1,5 @@
+import type {mat4, vec3} from "gl-matrix";
+
 /**
  * [KO] 열 우선(Column-major) 4x4 회전 행렬의 상위 3x3 성분에서 라디안(Radian) 단위의 오일러 각도를 추출합니다.
  * [EN] Extracts Euler angles in radians from the upper 3x3 components of a column-major 4x4 rotation matrix.
@@ -21,7 +23,21 @@
  * [EN] Euler rotation angle array in radians (`[x, y, z]`)
  * @category Math
  */
-const mat4ToEuler = (mat: any, dest: any, order?: any) => {
+function mat4ToEuler<T extends vec3 | number[] | Float32Array>(
+    mat: mat4 | ArrayLike<number>,
+    dest: T,
+    order?: 'XYZ' | 'YXZ' | 'ZXY' | 'ZYX' | 'YZX' | 'XZY'
+): T;
+function mat4ToEuler(
+    mat: mat4 | ArrayLike<number>,
+    dest?: undefined,
+    order?: 'XYZ' | 'YXZ' | 'ZXY' | 'ZYX' | 'YZX' | 'XZY'
+): [number, number, number];
+function mat4ToEuler(
+    mat: mat4 | ArrayLike<number>,
+    dest: vec3 | number[] | Float32Array = [0, 0, 0],
+    order: 'XYZ' | 'YXZ' | 'ZXY' | 'ZYX' | 'YZX' | 'XZY' = 'XYZ'
+): vec3 | number[] | Float32Array {
     dest = dest || [0, 0, 0];
     order = order || 'XYZ';
     let m11 = mat[0], m12 = mat[4], m13 = mat[8];

@@ -75,7 +75,7 @@ const parseTRSAndMATRIX_GLTF = (mesh: Mesh, nodeInfo: Node) => {
         mat4ToEuler(TEMP_UNSCALED_ROT, TEMP_ROTATION, 'XYZ');
         setMeshRotation(TEMP_ROTATION, mesh);
     } else {
-        if ('rotation' in nodeInfo) {
+        if ('rotation' in nodeInfo && quaternion) {
             TEMP_ROTATION[0] = 0;
             TEMP_ROTATION[1] = 0;
             TEMP_ROTATION[2] = 0;
