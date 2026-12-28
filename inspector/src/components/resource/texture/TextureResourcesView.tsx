@@ -26,6 +26,7 @@ import {
     resourceSpecAccentChipStyle,
     resourceSpecChipStyle,
     resourceSpecRowStyle,
+    resourceUseActivePillStyle,
     resourceUsePillStyle
 } from '../common/resourceListStyles';
 import {VramLegend, VramStatusDot} from '../common/VramLegend';
@@ -167,8 +168,11 @@ const TextureDetailList = ({type, redGPUContext, onPreview, sortByVram}: {
                             </div>
                             <div style={resourceCardRightMetaStyle}>
                                 <VramStatusDot level={warnLevel}/>
-                                <span style={resourceUsePillStyle}>Use {formatNumber(item.useNum, 0)}</span>
                                 <span style={resourceMemoryStyle}>{formatBytes(memBytes)}</span>
+                                <span
+                                    style={(item.useNum || 0) > 0 ? resourceUseActivePillStyle : resourceUsePillStyle}>
+                                    Use {formatNumber(item.useNum, 0)}
+                                </span>
                             </div>
                         </div>
 

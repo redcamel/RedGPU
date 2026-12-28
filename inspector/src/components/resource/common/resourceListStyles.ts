@@ -83,15 +83,29 @@ export const resourceCardRightMetaStyle: React.CSSProperties = {
 };
 
 export const resourceUsePillStyle: React.CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '18px',
     fontSize: '10px',
     fontWeight: 600,
-    color: THEME.colors.label,
+    lineHeight: 1,
+    color: THEME.colors.mutedValue,
     background: 'rgba(255, 255, 255, 0.05)',
     border: '1px solid rgba(255, 255, 255, 0.08)',
-    padding: '2px 7px',
+    padding: '2px 7px 0 7px',
     borderRadius: '999px',
     whiteSpace: 'nowrap',
-    fontVariantNumeric: 'tabular-nums'
+    fontVariantNumeric: 'tabular-nums',
+    boxSizing: 'border-box'
+};
+
+export const resourceUseActivePillStyle: React.CSSProperties = {
+    ...resourceUsePillStyle,
+    fontWeight: 700,
+    color: THEME.colors.successSolidText,
+    background: THEME.colors.successSolid,
+    border: `1px solid ${THEME.colors.successSolidBorder}`
 };
 
 export const resourceMemoryStyle: React.CSSProperties = {

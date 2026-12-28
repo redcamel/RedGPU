@@ -293,7 +293,7 @@ const tdStyle: React.CSSProperties = {
 const badgeBaseStyle: React.CSSProperties = {
     height: '18px',
     minWidth: '34px',
-    padding: '1px 6px 0 6px',
+    padding: '2px 6px 0 6px',
     borderRadius: THEME.radius.pill,
     border: '1px solid transparent',
     fontFamily: THEME.monoFontFamily,

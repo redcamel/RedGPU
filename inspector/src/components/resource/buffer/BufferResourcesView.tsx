@@ -23,6 +23,7 @@ import {
     resourceMetaRowStyle,
     resourceMetaValueStyle,
     resourceSortBtnStyle,
+    resourceUseActivePillStyle,
     resourceUsePillStyle
 } from '../common/resourceListStyles';
 import {VramLegend, VramStatusDot} from '../common/VramLegend';
@@ -180,10 +181,13 @@ const BufferDetailList = ({type, redGPUContext, onPreview, sortByVram}: {
                             </div>
                             <div style={resourceCardRightMetaStyle}>
                                 <VramStatusDot level={warnLevel}/>
-                                {!item.isRaw && (
-                                    <span style={resourceUsePillStyle}>Use {formatNumber(item.useNum, 0)}</span>
-                                )}
                                 <span style={resourceMemoryStyle}>{formatBytes(memBytes)}</span>
+                                {!item.isRaw && (
+                                    <span
+                                        style={(item.useNum || 0) > 0 ? resourceUseActivePillStyle : resourceUsePillStyle}>
+                                        Use {formatNumber(item.useNum, 0)}
+                                    </span>
+                                )}
                             </div>
                         </div>
                         <div style={resourceMetaFooterStyle}>
