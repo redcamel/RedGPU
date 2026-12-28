@@ -16,7 +16,7 @@ interface FoliageMainBundleCacheEntry {
     systemBG: GPUBindGroup | null;
     sampleCount: number;
     validTypeCount: number;
-
+    drawCallCount: number;
 }
 
 /**
@@ -47,12 +47,15 @@ class FoliageRenderer extends AScatterRenderer<FoliageMainBundleCacheEntry> {
     #validTypesShadow: ValidFoliageTypeItem[] = [];
 
     #lastRecordedTypeCount: number = 0;
+    #recordingDrawCallCount: number = 0;
+    #shadowDrawCallCounts: Int32Array = new Int32Array(4);
 
     #depthPrepassBundlesByView: WeakMap<View3D, {
         bundle: GPURenderBundle;
         systemBG: GPUBindGroup | null;
         sampleCount: number;
         validTypeCount: number;
+        drawCallCount: number;
     }> = new WeakMap();
 
     #renderUnitDynamicBindGroup: GPUBindGroup | null = null;
@@ -170,13 +173,15 @@ class FoliageRenderer extends AScatterRenderer<FoliageMainBundleCacheEntry> {
             || viewCache.validTypeCount !== validCount;
 
         if (needsRebuild) {
+            this.#recordingDrawCallCount = 0;
             const bundle = this.#recordDepthPrepassRenderBundle(validCount, systemBG, sampleCount, msaaID, view);
             if (bundle) {
                 viewCache = {
                     bundle,
                     systemBG,
                     sampleCount,
-                    validTypeCount: validCount
+                    validTypeCount: validCount,
+                    drawCallCount: this.#recordingDrawCallCount
                 };
                 this.#depthPrepassBundlesByView.set(view, viewCache);
             } else {
@@ -187,6 +192,7 @@ class FoliageRenderer extends AScatterRenderer<FoliageMainBundleCacheEntry> {
 
         if (viewCache) {
             this.executeSingleBundle(passEncoder, viewCache.bundle);
+            view.renderViewStateData.renderResults.numDrawCalls += viewCache.drawCallCount;
         }
 
         let mainViewCache = this.mainBundlesByView.get(view);
@@ -196,6 +202,7 @@ class FoliageRenderer extends AScatterRenderer<FoliageMainBundleCacheEntry> {
             || mainViewCache.validTypeCount !== validCount;
 
         if (needsMainRebuild) {
+            this.#recordingDrawCallCount = 0;
             const bundle = this.#recordMainRenderBundle(validCount, systemBG, sampleCount, msaaID, view);
             if (bundle) {
                 mainViewCache = {
@@ -203,7 +210,7 @@ class FoliageRenderer extends AScatterRenderer<FoliageMainBundleCacheEntry> {
                     systemBG,
                     sampleCount,
                     validTypeCount: validCount,
-
+                    drawCallCount: this.#recordingDrawCallCount
                 };
                 this.mainBundlesByView.set(view, mainViewCache);
             } else {
@@ -214,8 +221,10 @@ class FoliageRenderer extends AScatterRenderer<FoliageMainBundleCacheEntry> {
 
         if (mainViewCache) {
             this.executeSingleBundle(passEncoder, mainViewCache.bundle);
+            view.renderViewStateData.renderResults.numDrawCalls += mainViewCache.drawCallCount;
         } else {
             this.#resetBoundState();
+            this.#recordingDrawCallCount = 0;
 
             for (let t = 0; t < validCount; t++) {
                 const {type, culledGPU, indirectGPU} = this.#validTypesMain[t];
@@ -231,6 +240,7 @@ class FoliageRenderer extends AScatterRenderer<FoliageMainBundleCacheEntry> {
                     this.#drawRenderUnit(passEncoder, unit, sampleCount, msaaID, systemBG, indirectGPU, culledGPU, depthMode);
                 }
             }
+            view.renderViewStateData.renderResults.numDrawCalls += this.#recordingDrawCallCount;
         }
     }
 
@@ -282,9 +292,12 @@ class FoliageRenderer extends AScatterRenderer<FoliageMainBundleCacheEntry> {
             }
 
             if (validCount > 0) {
+                this.#recordingDrawCallCount = 0;
                 const bundle = this.#recordShadowRenderBundle(currentCascadeIndex, validCount, shadowSystemBindGroup);
+                this.#shadowDrawCallCounts[currentCascadeIndex] = this.#recordingDrawCallCount;
                 this.setShadowBundle(currentCascadeIndex, bundle, shadowSystemBindGroup);
             } else {
+                this.#shadowDrawCallCounts[currentCascadeIndex] = 0;
                 this.setShadowBundle(currentCascadeIndex, null, null);
             }
         }
@@ -292,6 +305,7 @@ class FoliageRenderer extends AScatterRenderer<FoliageMainBundleCacheEntry> {
         const bundle = this.getShadowBundle(currentCascadeIndex);
         if (bundle) {
             this.executeSingleBundle(passEncoder, bundle);
+            view.renderViewStateData.renderResults.numDrawCalls += this.#shadowDrawCallCounts[currentCascadeIndex];
         }
     }
 
@@ -585,6 +599,7 @@ class FoliageRenderer extends AScatterRenderer<FoliageMainBundleCacheEntry> {
         }
 
         unit.draw(passEncoder, indirectGPUBuffer, overrideIndirectOffset);
+        this.#recordingDrawCallCount++;
     }
 
     #drawShadowMergedRenderUnit(

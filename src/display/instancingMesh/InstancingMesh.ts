@@ -488,8 +488,22 @@ class InstancingMesh extends Mesh {
             }
         }
 
-        renderResults.numDrawCalls++;
-        renderResults.numInstances++;
+        const activeCount = this.#instanceCount;
+        renderResults.numDrawCalls += 1 + lodList.length;
+        if (!shadowRender) {
+            renderResults.numInstances += activeCount;
+        }
+        if (activeCount > 0) {
+            if (this.geometry.indexBuffer) {
+                const {indexCount, triangleCount} = this.geometry.indexBuffer;
+                renderResults.numTriangles += triangleCount * activeCount;
+                renderResults.numPoints += indexCount * activeCount;
+            } else {
+                const {vertexCount, triangleCount} = this.geometry.vertexBuffer;
+                renderResults.numTriangles += triangleCount * activeCount;
+                renderResults.numPoints += vertexCount * activeCount;
+            }
+        }
     }
 
     #renderGeometryWithBuffer(

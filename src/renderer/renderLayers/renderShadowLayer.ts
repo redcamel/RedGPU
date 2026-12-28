@@ -81,8 +81,6 @@ const renderShadowLayer = (view: View3D, viewShadowRenderPassEncoder: GPURenderP
             }
         }
 
-        renderResults.num3DObjects++;
-
         viewShadowRenderPassEncoder.setPipeline(gpuRenderInfo.shadowPipeline);
         const {gpuBuffer} = currentGeometry.vertexBuffer;
         viewShadowRenderPassEncoder.setVertexBuffer(0, gpuBuffer);

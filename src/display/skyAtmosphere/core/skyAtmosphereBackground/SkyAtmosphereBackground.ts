@@ -123,6 +123,10 @@ class SkyAtmosphereBackground extends RedGPUObject {
 
         if (currentRenderPassEncoder && this.#singleBundleArray.length > 0) {
             currentRenderPassEncoder.executeBundles(this.#singleBundleArray);
+            const {renderResults} = renderViewStateData;
+            renderResults.numDrawCalls++;
+            renderResults.numTriangles += 1;
+            renderResults.numPoints += 3;
         }
     }
 

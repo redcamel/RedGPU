@@ -26,6 +26,7 @@ interface MainBundleCacheEntry {
     sampleCount: number;
     grassCount: number;
     megaBufferInstance: GrassMegaBuffer;
+    drawCallCount: number;
 }
 
 /**
@@ -63,6 +64,8 @@ class GrassRenderer extends AScatterRenderer<MainBundleCacheEntry> {
     #lastShadowMegaBuffer: GrassMegaBuffer | null = null;
     #lastShadowMaskLow: number = -1;
     #lastShadowMaskHigh: number = -1;
+    #lastRecordedMainDrawCallCount: number = 0;
+    #shadowDrawCallCounts: Int32Array = new Int32Array(4);
 
     #preferredCanvasFormat: GPUTextureFormat;
 
@@ -186,7 +189,8 @@ class GrassRenderer extends AScatterRenderer<MainBundleCacheEntry> {
                     systemBG,
                     sampleCount,
                     grassCount: count,
-                    megaBufferInstance: megaBuffer
+                    megaBufferInstance: megaBuffer,
+                    drawCallCount: this.#lastRecordedMainDrawCallCount
                 };
                 this.mainBundlesByView.set(view, cacheEntry);
             } else {
@@ -197,6 +201,7 @@ class GrassRenderer extends AScatterRenderer<MainBundleCacheEntry> {
 
         if (cacheEntry) {
             this.executeSingleBundle(passEncoder, cacheEntry.bundle);
+            view.renderViewStateData.renderResults.numDrawCalls += cacheEntry.drawCallCount;
         }
     }
 
@@ -280,6 +285,7 @@ class GrassRenderer extends AScatterRenderer<MainBundleCacheEntry> {
             if (bundle) {
                 this.setShadowBundle(currentCascade, bundle, shadowSystemBG);
             } else {
+                this.#shadowDrawCallCounts[currentCascade] = 0;
                 this.setShadowBundle(currentCascade, null, null);
                 return;
             }
@@ -288,6 +294,7 @@ class GrassRenderer extends AScatterRenderer<MainBundleCacheEntry> {
         const bundle = this.getShadowBundle(currentCascade);
         if (bundle) {
             this.executeSingleBundle(passEncoder, bundle);
+            view.renderViewStateData.renderResults.numDrawCalls += this.#shadowDrawCallCounts[currentCascade];
         }
     }
 
@@ -323,6 +330,7 @@ class GrassRenderer extends AScatterRenderer<MainBundleCacheEntry> {
 
         bundleEncoder.setBindGroup(0, systemBG);
 
+        let recordedDrawCalls = 0;
         const count = grassList.length;
 
         bundleEncoder.setPipeline(nearPipeline);
@@ -354,6 +362,7 @@ class GrassRenderer extends AScatterRenderer<MainBundleCacheEntry> {
                 }
                 const indirectOffsetBytes = indirectOffset * 5 * 4;
                 renderUnit.draw(bundleEncoder, indirectGPUBuffer, indirectOffsetBytes);
+                recordedDrawCalls++;
             }
         }
 
@@ -386,9 +395,11 @@ class GrassRenderer extends AScatterRenderer<MainBundleCacheEntry> {
                 }
                 const indirectOffsetBytes = indirectOffset * 5 * 4;
                 renderUnit.draw(bundleEncoder, indirectGPUBuffer, indirectOffsetBytes);
+                recordedDrawCalls++;
             }
         }
 
+        this.#lastRecordedMainDrawCallCount = recordedDrawCalls;
         return bundleEncoder.finish({
             label: `Grass_Main_RenderBundle_msaa${sampleCount}_finished_${this.instanceId}`
         });
@@ -419,6 +430,7 @@ class GrassRenderer extends AScatterRenderer<MainBundleCacheEntry> {
         bundleEncoder.setPipeline(shadowPipeline);
         bundleEncoder.setBindGroup(0, systemBG);
 
+        let recordedShadowDrawCalls = 0;
         const count = grassList.length;
         for (let i = 0; i < count; i++) {
             const type = grassList[i];
@@ -448,9 +460,11 @@ class GrassRenderer extends AScatterRenderer<MainBundleCacheEntry> {
                 }
                 const indirectOffsetBytes = indirectOffset * 5 * 4;
                 renderUnit.draw(bundleEncoder, indirectGPUBuffer, indirectOffsetBytes);
+                recordedShadowDrawCalls++;
             }
         }
 
+        this.#shadowDrawCallCounts[cascadeIndex] = recordedShadowDrawCalls;
         return bundleEncoder.finish({
             label: `Grass_Shadow_RenderBundle_c${cascadeIndex}_finished_${this.instanceId}`
         });

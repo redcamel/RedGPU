@@ -1828,24 +1828,28 @@ class Mesh extends MeshBase {
             this.#setRenderBundle(renderViewStateData)
         }
 
+        let renderBundle = this.#renderBundleList[viewIndex];
+        let activeGeometry = currentGeometry;
+        if (this.#LODManager.LODList.length) {
+            renderBundle = this.#selectLODRenderBundle(renderViewStateData, distanceSquared, renderBundle);
+            if (this.#currentLODIndex >= 0 && this.#currentLODIndex < this.#LODManager.LODList.length) {
+                activeGeometry = this.#LODManager.LODList[this.#currentLODIndex].geometry || currentGeometry;
+            }
+        }
+
         renderViewStateData.renderResults.numDrawCalls++
         const isParticle = isParticleEmitter(this)
         const particleInstanceCount = isParticle ? (this.maxParticles || 1) : 1
-        if (currentGeometry && currentGeometry.indexBuffer) {
-            const {indexBuffer} = currentGeometry
+        if (activeGeometry && activeGeometry.indexBuffer) {
+            const {indexBuffer} = activeGeometry
             const {indexCount, triangleCount} = indexBuffer
             renderViewStateData.renderResults.numTriangles += triangleCount * particleInstanceCount
             renderViewStateData.renderResults.numPoints += indexCount * particleInstanceCount
-        } else if (currentGeometry) {
-            const {vertexBuffer} = currentGeometry
+        } else if (activeGeometry) {
+            const {vertexBuffer} = activeGeometry
             const {vertexCount, triangleCount} = vertexBuffer
             renderViewStateData.renderResults.numTriangles += triangleCount * particleInstanceCount;
             renderViewStateData.renderResults.numPoints += vertexCount * particleInstanceCount
-        }
-
-        let renderBundle = this.#renderBundleList[viewIndex];
-        if (this.#LODManager.LODList.length) {
-            renderBundle = this.#selectLODRenderBundle(renderViewStateData, distanceSquared, renderBundle)
         }
 
         if (currentMaterial.isDebuggerMaterial) {
