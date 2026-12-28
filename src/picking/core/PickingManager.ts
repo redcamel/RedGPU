@@ -276,7 +276,7 @@ class PickingManager extends RedGPUObject {
      * [KO] 현재 프레임 시각 (ms)
      * [EN] Current frame time (ms)
      */
-    async checkEvents(view: any, time: number) {
+    async checkEvents(view: AView, time: number) {
         if (this.castingList.length && !this.#isReading) {
             const {pixelRectArray, redGPUContext} = view;
             const dpr = window.devicePixelRatio;
@@ -321,7 +321,7 @@ class PickingManager extends RedGPUObject {
         }
     }
 
-    #checkTexture(view: any) {
+    #checkTexture(view: AView) {
         const {redGPUContext} = view
         const {resourceManager} = redGPUContext
 
@@ -342,7 +342,7 @@ class PickingManager extends RedGPUObject {
         }
     }
 
-    #prepareRead(view: any) {
+    #prepareRead(view: AView) {
         if (!this.castingList.length) return;
         if (this.#isReading) return;
 
