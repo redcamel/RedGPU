@@ -1,5 +1,6 @@
 import RedGPUContext from "../../../context/RedGPUContext";
 import RedGPUObject from "../../../base/RedGPUObject";
+import type PackedTexture from "./PackedTexture";
 
 /**
  * [KO] 여러 텍스처를 단일 GPUTexture로 패킹하고 캐싱을 관리하는 클래스입니다.
@@ -19,7 +20,7 @@ class PackedTextureManager extends RedGPUObject {
         mappingKey: string;
         uuid: string;
     }> = new Map();
-    #instanceMappingKeys: WeakMap<any, string> = new WeakMap();
+    #instanceMappingKeys: WeakMap<PackedTexture, string> = new WeakMap();
 
     #globalPipeline: GPURenderPipeline | null = null;
     #globalBindGroupLayout: GPUBindGroupLayout | null = null;

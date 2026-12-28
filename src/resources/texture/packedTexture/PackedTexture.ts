@@ -150,12 +150,11 @@ class PackedTexture extends RedGPUObject {
         componentMapping?: ComponentMapping,
         commandEncoder?: GPUCommandEncoder
     ) {
-        const mapping = {
-            r: 'r',
-            g: 'g',
-            b: 'b',
-            a: 'a',
-            ...componentMapping
+        const mapping: Required<ComponentMapping> = {
+            r: componentMapping?.r ?? 'r',
+            g: componentMapping?.g ?? 'g',
+            b: componentMapping?.b ?? 'b',
+            a: componentMapping?.a ?? 'a',
         };
         const textureKey = `${textures.r?.label || ''}_${textures.g?.label || ''}_${textures.b?.label || ''}_${textures.a?.label || ''}`;
         const mappingKey = `${JSON.stringify(mapping)}_${textureKey}`;
@@ -261,7 +260,7 @@ class PackedTexture extends RedGPUObject {
         width: number,
         height: number,
         label: string | undefined,
-        mapping: any,
+        mapping: Required<ComponentMapping>,
         mappingKey: string,
         manager: PackedTextureManager,
         commandEncoder?: GPUCommandEncoder
