@@ -79,7 +79,7 @@ const getOrCreateComputePipeline = (redGPUContext: RedGPUContext): CachedCompute
     });
 
     // MeshSurface 미사용 이미터용 공용 64B 더미 스토리지 버퍼 (디바이스당 1개)
-    const dummyMeshSurfaceBuffer = gpuDevice.createBuffer({
+    const dummyMeshSurfaceBuffer = resourceManager.createManagedBuffer({
         label: 'PARTICLE_EMITTER_DUMMY_MESH_SURFACE',
         size: 64,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
@@ -722,8 +722,8 @@ class ParticleEmitter extends Mesh {
     }
 
     #initGPUResources(): void {
-        const {gpuDevice} = this.redGPUContext;
-        this.#simParamBuffer = gpuDevice.createBuffer({
+        const {gpuDevice, resourceManager} = this.redGPUContext;
+        this.#simParamBuffer = resourceManager.createManagedBuffer({
             label: 'PARTICLE_EMITTER_SIM_PARAMS',
             size: this.#simParamData.byteLength,
             usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
@@ -733,7 +733,7 @@ class ParticleEmitter extends Mesh {
     }
 
     #rebuildParticleBuffer(): void {
-        const {gpuDevice, commandEncoderManager} = this.redGPUContext;
+        const {gpuDevice, commandEncoderManager, resourceManager} = this.redGPUContext;
         const prevBuffer = this.#particleBuffer;
 
         const byteLength = this.#maxParticles * PARTICLE_BYTE_STRIDE;
@@ -744,7 +744,7 @@ class ParticleEmitter extends Mesh {
             u32View[i * 16 + 15] = hashSeed(i + 1);
         }
 
-        const nextBuffer = gpuDevice.createBuffer({
+        const nextBuffer = resourceManager.createManagedBuffer({
             label: 'PARTICLE_EMITTER_SSBO',
             size: byteLength,
             usage: GPUBufferUsage.STORAGE | GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,

@@ -6,6 +6,7 @@ import View3D from "../display/view/View3D";
 import validatePositiveNumberRange from "../runtimeChecker/validateFunc/validatePositiveNumberRange";
 import validateUintRange from "../runtimeChecker/validateFunc/validateUintRange";
 import calculateTextureByteSize from "../utils/texture/calculateTextureByteSize";
+import {GPU_ALLOCATION_CATEGORY} from "../resources/core/resourceManager/ResourceManager";
 
 import {mat4, vec3} from "gl-matrix";
 
@@ -619,13 +620,14 @@ class DirectionalShadowManager {
         return false;
     }
 
-    #createEmptyDepthTexture(gpuDevice: GPUDevice) {
-        this.#shadowDepthTextureEmpty = gpuDevice.createTexture({
+    #createEmptyDepthTexture() {
+        if (!this.#redGPUContext) return;
+        this.#shadowDepthTextureEmpty = this.#redGPUContext.resourceManager.createManagedTexture({
             size: [1, 1, 4],
             usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
             format: 'depth32float',
             label: `DirectionalShadowManager_EmptyDepthTexture_1x1x4_${Date.now()}`,
-        });
+        }, GPU_ALLOCATION_CATEGORY.SHADOW);
         this.#shadowDepthTextureViewEmpty = this.#shadowDepthTextureEmpty.createView({
             dimension: '2d-array',
             label: this.#shadowDepthTextureEmpty.label
@@ -634,13 +636,13 @@ class DirectionalShadowManager {
 
     #createDepthTexture() {
         if (!this.#redGPUContext) return;
-        const {gpuDevice, resourceManager} = this.#redGPUContext;
+        const {resourceManager} = this.#redGPUContext;
         this.#shadowDepthTexture = resourceManager.createManagedTexture({
             size: [this.#shadowDepthTextureSize, this.#shadowDepthTextureSize, 4],
             usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
             format: 'depth32float',
             label: `DirectionalShadowManager_CSM_Array_${this.#shadowDepthTextureSize}x${this.#shadowDepthTextureSize}_4Layers_${Date.now()}`,
-        });
+        }, GPU_ALLOCATION_CATEGORY.SHADOW);
         this.#shadowDepthTextureView = this.#shadowDepthTexture.createView({
             dimension: '2d-array',
             label: `${this.#shadowDepthTexture.label}_ArrayView`
@@ -656,7 +658,7 @@ class DirectionalShadowManager {
             });
         }
 
-        if (!this.#shadowDepthTextureViewEmpty) this.#createEmptyDepthTexture(gpuDevice);
+        if (!this.#shadowDepthTextureViewEmpty) this.#createEmptyDepthTexture();
     }
 }
 

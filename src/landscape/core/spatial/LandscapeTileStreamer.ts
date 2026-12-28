@@ -384,9 +384,9 @@ class LandscapeTileStreamer extends RedGPUObject {
         this.#vbtAtlasArrayView = null;
 
         const {redGPUContext} = this;
-        const {gpuDevice} = redGPUContext;
+        const {resourceManager} = redGPUContext;
 
-        const rawVhtTexture = gpuDevice.createTexture({
+        const rawVhtTexture = resourceManager.createManagedTexture({
             size: [targetAtlasW, targetAtlasH],
             format: 'r32float',
             usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING,
@@ -394,7 +394,7 @@ class LandscapeTileStreamer extends RedGPUObject {
         });
         this.#vhtAtlasTexture = new DirectTexture(redGPUContext, 'Landscape_VHT_AtlasTexture', rawVhtTexture);
 
-        const rawVntTexture = gpuDevice.createTexture({
+        const rawVntTexture = resourceManager.createManagedTexture({
             size: [targetAtlasW, targetAtlasH],
             format: 'rgba16float',
             usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING,
@@ -402,7 +402,7 @@ class LandscapeTileStreamer extends RedGPUObject {
         });
         this.#vntAtlasTexture = new DirectTexture(redGPUContext, 'Landscape_VNT_AtlasTexture', rawVntTexture);
 
-        const rawVbtAtlas = gpuDevice.createTexture({
+        const rawVbtAtlas = resourceManager.createManagedTexture({
             size: [targetVbtAtlasW, targetVbtAtlasH, 3],
             mipLevelCount: 6,
             format: 'rgba8unorm',
@@ -855,7 +855,7 @@ class LandscapeTileStreamer extends RedGPUObject {
                 const gpuDevice = this.gpuDevice;
                 const bytesPerRow = width * 2;
 
-                const gpuTexture = gpuDevice.createTexture({
+                const gpuTexture = this.redGPUContext.resourceManager.createManagedTexture({
                     size: [width, height],
                     format: 'r16unorm',
                     usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
@@ -975,7 +975,7 @@ class LandscapeTileStreamer extends RedGPUObject {
                     this.#globalHeightTexture.destroy();
                 }
 
-                this.#globalHeightTexture = gpuDevice.createTexture({
+                this.#globalHeightTexture = this.redGPUContext.resourceManager.createManagedTexture({
                     size: [width, height],
                     format: 'r32float',
                     usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,

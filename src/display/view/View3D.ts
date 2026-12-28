@@ -9,7 +9,7 @@ import GPU_COMPARE_FUNCTION from "../../gpuConst/GPU_COMPARE_FUNCTION";
 import BuiltInEffectManager from "../../postEffect/builtIn/BuiltInEffectManager";
 import PostEffectManager from "../../postEffect/PostEffectManager";
 import UniformBuffer from "../../resources/buffer/uniformBuffer/UniformBuffer";
-import ResourceManager from "../../resources/core/resourceManager/ResourceManager";
+import ResourceManager, {GPU_ALLOCATION_CATEGORY} from "../../resources/core/resourceManager/ResourceManager";
 import Sampler from "../../resources/sampler/Sampler";
 import ShaderLibrary from "../../systemCodeManager/ShaderLibrary";
 import CubeTexture from "../../resources/texture/CubeTexture";
@@ -870,12 +870,12 @@ class View3D extends AView {
             addressModeU: GPU_ADDRESS_MODE.REPEAT,
             addressModeV: GPU_ADDRESS_MODE.REPEAT
         }).gpuSampler
-        const emptySkyAtmosphereCubeArrayTexture = this.redGPUContext.gpuDevice.createTexture({
+        const emptySkyAtmosphereCubeArrayTexture = this.redGPUContext.resourceManager.createManagedTexture({
             size: {width: 1, height: 1, depthOrArrayLayers: 6},
             format: 'rgba8unorm',
             usage: GPUTextureUsage.TEXTURE_BINDING,
             label: 'VIEW3D_EMPTY_SKY_ATMOSPHERE_CUBE_ARRAY_TEXTURE',
-        });
+        }, GPU_ALLOCATION_CATEGORY.OTHER);
         const emptySkyAtmosphereCubeArrayView = emptySkyAtmosphereCubeArrayTexture.createView({dimension: 'cube-array'});
         return {
             systemUniform_Vertex_UniformBuffer,

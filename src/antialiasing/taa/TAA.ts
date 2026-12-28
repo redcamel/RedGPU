@@ -8,6 +8,7 @@ import validateNumberRange from "../../runtimeChecker/validateFunc/validateNumbe
 import computeCode from "./wgsl/computeCode.wgsl"
 import uniformStructCode from "./wgsl/uniformStructCode.wgsl"
 import calculateTextureByteSize from "../../utils/texture/calculateTextureByteSize";
+import {GPU_ALLOCATION_CATEGORY} from "../../resources/core/resourceManager/ResourceManager";
 
 /**
  * [KO] 이전 프레임의 화면 정보와 픽셀 이동 경로(모션 벡터)를 활용해 고품질 안티앨리어싱을 수행하는 TAA(Temporal Anti-Aliasing) 클래스입니다.
@@ -228,7 +229,7 @@ class TAA extends ASingleComputePassPostEffect {
                     format: 'rgba16float',
                     usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.COPY_SRC,
                     label: `TAA_HistoryTexture_${i}_${width}x${height}`
-                });
+                }, GPU_ALLOCATION_CATEGORY.POST_EFFECT);
                 const textureView = resourceManager.getGPUResourceBitmapTextureView(texture, {
                     dimension: '2d',
                     format: 'rgba16float',

@@ -174,7 +174,7 @@ class LandscapeVBTGenerator extends ALandscapeAtlasGenerator {
     #getOrCreateTileMipUniformBuffer(mipLevel: number): GPUBuffer {
         let buffer = this.#tileMipUniformBuffers[mipLevel];
         if (!buffer) {
-            buffer = this.redGPUContext.gpuDevice.createBuffer({
+            buffer = this.redGPUContext.resourceManager.createManagedBuffer({
                 label: `Landscape_TileMip_UniformBuffer_Mip${mipLevel}`,
                 size: Math.max(16, this.#tileMipUniformByteLength),
                 usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST

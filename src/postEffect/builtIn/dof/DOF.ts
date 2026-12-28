@@ -4,6 +4,7 @@ import View3D from "../../../display/view/View3D";
 import validateNumberRange from "../../../runtimeChecker/validateFunc/validateNumberRange";
 import validateUintRange from "../../../runtimeChecker/validateFunc/validateUintRange";
 import calculateTextureByteSize from "../../../utils/texture/calculateTextureByteSize";
+import {GPU_ALLOCATION_CATEGORY} from "../../../resources/core/resourceManager/ResourceManager";
 import AMultiPassPostEffect from "../../core/AMultiPassPostEffect";
 import {IPostEffectResult} from "../../core/types";
 import DOF_CONFIG from "./DOF_CONFIG";
@@ -547,7 +548,7 @@ class DOF extends AMultiPassPostEffect {
                 format: 'rgba16float',
                 usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
                 label: 'DOF_PersistentFocusState_1x1'
-            });
+            }, GPU_ALLOCATION_CATEGORY.POST_EFFECT);
             const textureView = resourceManager.getGPUResourceBitmapTextureView(texture);
             this.#persistentFocusTexture = texture;
             this.#persistentFocusResult = {texture, textureView};
@@ -569,7 +570,7 @@ class DOF extends AMultiPassPostEffect {
                 format: 'rgba16float',
                 usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
                 label: `DOF_PersistentCoCMip0_${halfW}x${halfH}`
-            });
+            }, GPU_ALLOCATION_CATEGORY.POST_EFFECT);
             const textureView = resourceManager.getGPUResourceBitmapTextureView(texture);
             this.#persistentCoCTexture = texture;
             this.#persistentCoCResult = {texture, textureView};

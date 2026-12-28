@@ -59,6 +59,7 @@ describe('Picking.PickingManager', () => {
                     },
                 },
                 resourceManager: {
+                    createManagedBuffer: vi.fn((desc: any) => ctx.gpuDevice.createBuffer(desc)),
                     createManagedTexture: vi.fn(() => ({
                         format: 'rgba8unorm',
                         width: 1,

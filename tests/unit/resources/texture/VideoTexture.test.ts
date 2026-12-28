@@ -64,6 +64,7 @@ function createMockContext() {
         resourceManager: {
             value: {
                 managedBitmapTextureState: managedState,
+                createManagedTexture: vi.fn((desc: any) => ctx.gpuDevice.createTexture(desc)),
                 registerManagementResource: vi.fn((res: any, state: any) => {
                     managedState.table.set(res.cacheKey, state);
                 }),

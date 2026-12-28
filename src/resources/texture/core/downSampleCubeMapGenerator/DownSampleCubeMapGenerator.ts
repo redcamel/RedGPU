@@ -228,13 +228,13 @@ class DownSampleCubeMapGenerator extends RedGPUObject {
         targetSize: number,
         format: GPUTextureFormat
     ): void {
-        const {gpuDevice, commandEncoderManager} = this;
+        const {commandEncoderManager} = this;
         const computePipeline = this.#getCubemapComputePipeline(format);
         const bindGroupLayout = this.#cubemapBindGroupLayouts.get(format);
         if (!bindGroupLayout) return;
 
         if (!this.#cubemapUniformBuffers[targetMipLevel]) {
-            this.#cubemapUniformBuffers[targetMipLevel] = gpuDevice.createBuffer({
+            this.#cubemapUniformBuffers[targetMipLevel] = this.resourceManager.createManagedBuffer({
                 size: 16,
                 usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
                 label: `DOWN_SAMPLE_CUBE_GENERATOR_UNIFORM_BUFFER_MIP${targetMipLevel}`

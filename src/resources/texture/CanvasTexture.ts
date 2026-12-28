@@ -305,8 +305,8 @@ class CanvasTexture extends ADirectTexture {
     }
 
     #createTexture(width: number, height: number): void {
-        const gpuDevice = this.redGPUContext?.gpuDevice;
-        if (!gpuDevice || this.redGPUContext.destroyed) return;
+        const resourceManager = this.redGPUContext?.resourceManager;
+        if (!resourceManager || this.redGPUContext.destroyed) return;
 
         this.#width = width;
         this.#height = height;
@@ -323,7 +323,7 @@ class CanvasTexture extends ADirectTexture {
                 GPUTextureUsage.RENDER_ATTACHMENT,
         };
         this.#textureDescriptor = descriptor;
-        const texture = gpuDevice.createTexture(descriptor);
+        const texture = resourceManager.createManagedTexture(descriptor);
         this.setGpuTexture(texture);
     }
 }

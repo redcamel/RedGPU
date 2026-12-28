@@ -648,13 +648,13 @@ class FoliageMegaBuffer extends AScatterMegaBuffer {
         this.culledGPUBuffer?.destroy();
         this.#shadowCulledGPUBuffer?.destroy();
 
-        this.culledGPUBuffer = gpuDevice.createBuffer({
+        this.culledGPUBuffer = this.resourceManager.createManagedBuffer({
             label: 'FoliageMegaBuffer_Culled_Main',
             size: culledByteSize,
             usage: culledBufferUsage,
         });
 
-        this.#shadowCulledGPUBuffer = gpuDevice.createBuffer({
+        this.#shadowCulledGPUBuffer = this.resourceManager.createManagedBuffer({
             label: 'FoliageMegaBuffer_Culled_ShadowMega',
             size: shadowCulledByteSize,
             usage: culledBufferUsage,
@@ -742,31 +742,32 @@ class FoliageMegaBuffer extends AScatterMegaBuffer {
             64
         );
 
-        this.culledGPUBuffer = gpuDevice.createBuffer({
+        const {resourceManager} = this;
+        this.culledGPUBuffer = resourceManager.createManagedBuffer({
             label: 'FoliageMegaBuffer_Culled_Main',
             size: culledByteSize,
             usage: VERTEX | STORAGE,
         });
 
-        this.#shadowCulledGPUBuffer = gpuDevice.createBuffer({
+        this.#shadowCulledGPUBuffer = resourceManager.createManagedBuffer({
             label: 'FoliageMegaBuffer_Culled_ShadowMega',
             size: shadowCulledByteSize,
             usage: VERTEX | STORAGE,
         });
 
-        this.#shadowIndirectGPUBuffer = gpuDevice.createBuffer({
+        this.#shadowIndirectGPUBuffer = resourceManager.createManagedBuffer({
             label: 'FoliageMegaBuffer_Indirect_ShadowMega',
             size: indirectByteSize * SHADOW_CASCADE_COUNT,
             usage: INDIRECT | STORAGE | COPY_DST,
         });
 
-        this.#shadowIndirectResetTemplateGPUBuffer = gpuDevice.createBuffer({
+        this.#shadowIndirectResetTemplateGPUBuffer = resourceManager.createManagedBuffer({
             label: 'FoliageMegaBuffer_Indirect_ShadowTemplate',
             size: indirectByteSize * SHADOW_CASCADE_COUNT,
             usage: COPY_SRC | COPY_DST,
         });
 
-        this.#unifiedGlobalUniformGPUBuffer = gpuDevice.createBuffer({
+        this.#unifiedGlobalUniformGPUBuffer = resourceManager.createManagedBuffer({
             label: 'FoliageMegaBuffer_GlobalUniformBuffer',
             size: this.#globalUniformBytes,
             usage: UNIFORM | COPY_DST,

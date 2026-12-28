@@ -624,7 +624,7 @@ abstract class AScatterMegaBuffer extends RedGPUObject {
 
         const {STORAGE, COPY_DST} = GPUBufferUsage;
         this.#rawGPUBuffer?.destroy();
-        this.#rawGPUBuffer = gpuDevice.createBuffer({
+        this.#rawGPUBuffer = this.resourceManager.createManagedBuffer({
             label: `${this.constructor.name}_RawInstances`,
             size: newCapacity * this.#strideBytes,
             usage: STORAGE | COPY_DST,
@@ -681,21 +681,21 @@ abstract class AScatterMegaBuffer extends RedGPUObject {
     abstract onDestroy(): void;
 
     #initBaseBuffers(): void {
-        const {gpuDevice} = this;
+        const {resourceManager} = this;
         const {STORAGE, COPY_DST, UNIFORM, INDIRECT, COPY_SRC} = GPUBufferUsage;
         const className = this.constructor.name;
 
         const rawByteSize = Math.max(this.#instanceCapacity * this.#strideBytes, 64);
         const typeParamsByteSize = this.#maxTypes * this.#typeParamFloats * Float32Array.BYTES_PER_ELEMENT;
 
-        this.#rawGPUBuffer = gpuDevice.createBuffer({
+        this.#rawGPUBuffer = resourceManager.createManagedBuffer({
             label: `${className}_RawInstances`,
             size: rawByteSize,
             usage: STORAGE | COPY_DST,
         });
 
         if (typeParamsByteSize > 0) {
-            this.#typeParamsGPUBuffer = gpuDevice.createBuffer({
+            this.#typeParamsGPUBuffer = resourceManager.createManagedBuffer({
                 label: `${className}_TypeParams`,
                 size: typeParamsByteSize,
                 usage: STORAGE | UNIFORM | COPY_DST,
@@ -707,13 +707,13 @@ abstract class AScatterMegaBuffer extends RedGPUObject {
             64
         );
 
-        this.#indirectGPUBuffer = gpuDevice.createBuffer({
+        this.#indirectGPUBuffer = resourceManager.createManagedBuffer({
             label: `${className}_Indirect_Main`,
             size: indirectByteSize,
             usage: STORAGE | INDIRECT | COPY_DST,
         });
 
-        this.#indirectResetTemplateGPUBuffer = gpuDevice.createBuffer({
+        this.#indirectResetTemplateGPUBuffer = resourceManager.createManagedBuffer({
             label: `${className}_Indirect_Template`,
             size: indirectByteSize,
             usage: COPY_SRC | COPY_DST,

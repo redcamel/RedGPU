@@ -273,11 +273,11 @@ class FoliageInstanceBaker extends AScatterInstanceBaker {
     }
 
     #initTaskBuffer(): GPUBuffer {
-        const {gpuDevice} = this;
+        const {resourceManager} = this;
         const {STORAGE, COPY_DST} = GPUBufferUsage;
 
         this.#tasksGPUBuffer?.destroy();
-        const tasksGPUBuffer = gpuDevice.createBuffer({
+        const tasksGPUBuffer = resourceManager.createManagedBuffer({
             label: `${this.#label}_TasksGPUBuffer`,
             size: this.#taskCapacity * 16,
             usage: STORAGE | COPY_DST

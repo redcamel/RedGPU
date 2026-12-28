@@ -46,6 +46,7 @@ describe('Phase 0-A stability & leak regression tests', () => {
             },
             resourceManager: {
                 managedUniformBufferState: {table, videoMemory: 0},
+                createManagedBuffer: () => createBuffer(),
                 registerManagementResource: (buf: any, state: any) => {
                     table.set(buf.name, state);
                 }

@@ -4,6 +4,7 @@ import {IPostEffectResult} from "./types";
 import RedGPUObject from "../../base/RedGPUObject";
 import validateUintRange from "../../runtimeChecker/validateFunc/validateUintRange";
 import consoleAndThrowError from "../../utils/consoleAndThrowError";
+import {GPU_ALLOCATION_CATEGORY} from "../../resources/core/resourceManager/ResourceManager";
 
 /**
  * [KO] 후처리 과정에서 생성되는 임시 텍스처를 재사용하여 비디오 메모리 점유율과 할당 오버헤드를 줄이는 텍스처 풀 클래스입니다.
@@ -281,7 +282,7 @@ class PostEffectTexturePool extends RedGPUObject {
                 format,
                 usage,
                 label: `PostEffectTexturePool_${key}`
-            });
+            }, GPU_ALLOCATION_CATEGORY.POST_EFFECT);
             this.#videoMemorySize += calculateTextureByteSize(texture);
 
             const textureView = resourceManager.getGPUResourceBitmapTextureView(texture);

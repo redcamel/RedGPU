@@ -112,7 +112,7 @@ class GrassInstanceBaker extends AScatterInstanceBaker {
             this.#cellOffsetsGPUBuffer?.destroy();
             const newSize = Math.max(2048 * 8, Math.ceil(byteLength / 256) * 256);
             const {STORAGE, COPY_DST} = GPUBufferUsage;
-            this.#cellOffsetsGPUBuffer = gpuDevice.createBuffer({
+            this.#cellOffsetsGPUBuffer = this.resourceManager.createManagedBuffer({
                 label: 'Grass_Bake_CellOffsets_Buffer',
                 size: newSize,
                 usage: STORAGE | COPY_DST

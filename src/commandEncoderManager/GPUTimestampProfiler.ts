@@ -1,4 +1,6 @@
 import {COMMAND_ENCODER_TYPE, CommandEncoderType} from "./COMMAND_ENCODER_TYPE";
+import type ResourceManager from "../resources/core/resourceManager/ResourceManager";
+import {GPU_ALLOCATION_CATEGORY} from "../resources/core/resourceManager/GPU_ALLOCATION_CATEGORY";
 
 /**
  * [KO] 단일 렌더/컴퓨트 패스의 GPU 실행 시간 계측 결과입니다.
@@ -64,6 +66,7 @@ const EMA_ALPHA = 0.2;
  */
 class GPUTimestampProfiler {
     readonly #gpuDevice: GPUDevice;
+    readonly #resourceManager: ResourceManager;
     readonly #isSupported: boolean;
     #enabled: boolean = false;
     #destroyed: boolean = false;
@@ -88,8 +91,9 @@ class GPUTimestampProfiler {
     #emaTotalGPUTimeMs: number = 0;
     #hasEmaSample: boolean = false;
 
-    constructor(gpuDevice: GPUDevice) {
+    constructor(gpuDevice: GPUDevice, resourceManager: ResourceManager) {
         this.#gpuDevice = gpuDevice;
+        this.#resourceManager = resourceManager;
         this.#isSupported = Boolean(gpuDevice?.features?.has('timestamp-query'));
 
         this.#framePassMeta = new Array<PassMetaSlot>(MAX_PASSES);
@@ -416,18 +420,18 @@ class GPUTimestampProfiler {
                 type: 'timestamp',
                 count: MAX_QUERIES
             });
-            const resolveBuffer = this.#gpuDevice.createBuffer({
+            const resolveBuffer = this.#resourceManager.createManagedBuffer({
                 label: 'RedGPU_TimestampProfiler_ResolveBuffer',
                 size: RESOLVE_BUFFER_SIZE,
                 usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC
-            });
+            }, GPU_ALLOCATION_CATEGORY.PROFILER);
 
             for (let s = 0; s < READBACK_RING_SIZE; s++) {
-                this.#ringSlots[s].buffer = this.#gpuDevice.createBuffer({
+                this.#ringSlots[s].buffer = this.#resourceManager.createManagedBuffer({
                     label: `RedGPU_TimestampProfiler_ReadbackBuffer_${s}`,
                     size: RESOLVE_BUFFER_SIZE,
                     usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ
-                });
+                }, GPU_ALLOCATION_CATEGORY.PROFILER);
             }
 
             for (let i = 0; i < MAX_PASSES; i++) {

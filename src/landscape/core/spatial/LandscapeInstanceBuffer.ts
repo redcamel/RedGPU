@@ -535,19 +535,19 @@ class LandscapeInstanceBuffer extends RedGPUObject {
                 ...descriptor
             }
         );
-        this.#allTilesBuffer = gpuDevice.createBuffer({
+        this.#allTilesBuffer = resourceManager.createManagedBuffer({
             label: 'Landscape_Instance_AllTilesBuffer',
             size: this.#maxComponentCount * 16,
             usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
         });
 
-        this.#visibleTilesBuffer = gpuDevice.createBuffer({
+        this.#visibleTilesBuffer = resourceManager.createManagedBuffer({
             label: 'Landscape_Instance_VisibleTilesBuffer',
             size: this.#maxComponentCount * this.#lodMaxLevel * 16,
             usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
         });
 
-        this.#indirectDrawBuffer = gpuDevice.createBuffer({
+        this.#indirectDrawBuffer = resourceManager.createManagedBuffer({
             label: 'Landscape_Instance_IndirectDrawBuffer',
             size: this.#lodMaxLevel * 20,
             usage: GPUBufferUsage.INDIRECT | GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
@@ -558,7 +558,7 @@ class LandscapeInstanceBuffer extends RedGPUObject {
             || 304;
         this.#landscapeUniformByteLength = uniformByteLength;
 
-        this.#landscapeUniformBuffer = gpuDevice.createBuffer({
+        this.#landscapeUniformBuffer = resourceManager.createManagedBuffer({
             label: 'Landscape_GlobalUniformBuffer',
             size: uniformByteLength,
             usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST

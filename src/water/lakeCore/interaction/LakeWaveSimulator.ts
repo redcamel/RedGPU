@@ -210,10 +210,10 @@ class LakeWaveSimulator extends RedGPUObject {
     }
 
     #createTextures() {
-        const {gpuDevice} = this;
+        const {resourceManager} = this.redGPUContext;
 
         const createStorageTexture = (label: string) => {
-            return gpuDevice.createTexture({
+            return resourceManager.createManagedTexture({
                 size: [this.textureSize, this.textureSize, 1],
                 format: 'rgba16float',
                 usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
@@ -272,7 +272,7 @@ class LakeWaveSimulator extends RedGPUObject {
             label: 'LakeWaveSimulationShader'
         });
 
-        const uniformBuffer = gpuDevice.createBuffer({
+        const uniformBuffer = this.resourceManager.createManagedBuffer({
             size: 32,
             usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
             label: 'LakeWave_SimUniformBuffer'

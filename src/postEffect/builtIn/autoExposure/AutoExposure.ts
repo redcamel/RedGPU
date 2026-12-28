@@ -5,6 +5,7 @@ import GPU_LOAD_OP from "../../../gpuConst/GPU_LOAD_OP";
 import GPU_STORE_OP from "../../../gpuConst/GPU_STORE_OP";
 import StorageBuffer from "../../../resources/buffer/storageBuffer/StorageBuffer";
 import UniformBuffer from "../../../resources/buffer/uniformBuffer/UniformBuffer";
+import {GPU_ALLOCATION_CATEGORY} from "../../../resources/core/resourceManager/ResourceManager";
 import validateNumber from "../../../runtimeChecker/validateFunc/validateNumber";
 import validateNumberRange from "../../../runtimeChecker/validateFunc/validateNumberRange";
 import consoleAndThrowError from "../../../utils/consoleAndThrowError";
@@ -789,7 +790,7 @@ class AutoExposure extends RedGPUObject {
     }
 
     #initResources(): void {
-        const {gpuDevice, redGPUContext} = this;
+        const {redGPUContext} = this;
 
         this.#view.rawCamera.updateExposure();
         const initialEV100 = Math.max(this.#minEV100, Math.min(this.#maxEV100, this.#view.rawCamera.ev100));
@@ -812,11 +813,11 @@ class AutoExposure extends RedGPUObject {
         this.#histogramBuffer = new StorageBuffer(redGPUContext, new Uint32Array(HISTOGRAM_BIN_COUNT).buffer, 'AutoExposure_HistogramBuffer');
         this.#debugHistogramBuffer = new StorageBuffer(redGPUContext, new Uint32Array(HISTOGRAM_BIN_COUNT).buffer, 'AutoExposure_DebugHistogramBuffer');
 
-        this.#readBuffer = gpuDevice.createBuffer({
+        this.#readBuffer = redGPUContext.resourceManager.createManagedBuffer({
             size: STATE_READBACK_BYTE_SIZE,
             usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
             label: 'AutoExposure_ReadBuffer'
-        });
+        }, GPU_ALLOCATION_CATEGORY.POST_EFFECT);
 
         this.#uniformBuffer = new UniformBuffer(redGPUContext, new ArrayBuffer(UNIFORM_BUFFER_BYTE_SIZE), 'AutoExposure_UniformBuffer');
     }

@@ -1,6 +1,7 @@
 import RedGPUContext from "../../../context/RedGPUContext";
 import RedGPUObject from "../../../base/RedGPUObject";
 import calculateTextureByteSize from "../../../utils/texture/calculateTextureByteSize";
+import {GPU_ALLOCATION_CATEGORY} from "../../../resources/core/resourceManager/ResourceManager";
 import hzbDownsampleShader from "./hzbDownsample.wgsl";
 import hzbMip0MSAAShader from "./hzbMip0MSAA.wgsl";
 
@@ -245,7 +246,7 @@ class HierarchicalZBuffer extends RedGPUObject {
         const gpuDevice = this.gpuDevice;
         if (!gpuDevice) return;
 
-        this.#hzbTexture = gpuDevice.createTexture({
+        this.#hzbTexture = this.resourceManager.createManagedTexture({
             label: 'HierarchicalZBuffer_Texture',
             size: {
                 width: HierarchicalZBuffer.HZB_WIDTH,
@@ -255,7 +256,7 @@ class HierarchicalZBuffer extends RedGPUObject {
             mipLevelCount: HierarchicalZBuffer.MIP_COUNT,
             format: 'r32float',
             usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING,
-        });
+        }, GPU_ALLOCATION_CATEGORY.HZB);
         this.#videoMemorySize = calculateTextureByteSize(this.#hzbTexture);
 
         this.#hzbFullTextureView = this.#hzbTexture.createView({
@@ -426,11 +427,11 @@ class HierarchicalZBuffer extends RedGPUObject {
             },
         });
 
-        this.#uniformBufferMip0 = gpuDevice.createBuffer({
+        this.#uniformBufferMip0 = this.resourceManager.createManagedBuffer({
             label: 'HZB_UniformBuffer_Mip0',
             size: 16,
             usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-        });
+        }, GPU_ALLOCATION_CATEGORY.HZB);
 
         this.#bindGroupDownsampleSPD5 = gpuDevice.createBindGroup({
             label: 'HZB_BindGroup_Downsample_SPD5',

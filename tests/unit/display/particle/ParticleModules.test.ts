@@ -43,6 +43,9 @@ const createMockContext = () => {
                 destroyedBuffers.push(buffer);
             },
         },
+        resourceManager: {
+            createManagedBuffer: (desc: GPUBufferDescriptor) => redGPUContext.gpuDevice.createBuffer(desc),
+        },
     };
 
     return {redGPUContext, uploadedBuffers, destroyedBuffers};

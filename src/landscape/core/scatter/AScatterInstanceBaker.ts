@@ -259,7 +259,7 @@ abstract class AScatterInstanceBaker extends RedGPUObject {
         });
 
         const {UNIFORM, COPY_DST} = GPUBufferUsage;
-        this.#uniformGPUBuffer = gpuDevice.createBuffer({
+        this.#uniformGPUBuffer = resourceManager.createManagedBuffer({
             label: `${label}_UniformBuffer`,
             size: uniformByteLength,
             usage: UNIFORM | COPY_DST

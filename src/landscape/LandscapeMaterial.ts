@@ -551,28 +551,28 @@ class LandscapeMaterial extends AUVTransformBaseMaterial {
         if (this.#gpuORMArrayTexture) commandEncoderManager.addDeferredDestroy(this.#gpuORMArrayTexture);
         if (this.#gpuWeightMapArrayTexture) commandEncoderManager.addDeferredDestroy(this.#gpuWeightMapArrayTexture);
 
-        this.#gpuBaseColorArrayTexture = gpuDevice.createTexture({
+        this.#gpuBaseColorArrayTexture = resourceManager.createManagedTexture({
             size,
             mipLevelCount,
             format: baseColorFormat,
             usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
             label: 'Landscape_Material_BaseColorTexture2DArray'
         });
-        this.#gpuNormalArrayTexture = gpuDevice.createTexture({
+        this.#gpuNormalArrayTexture = resourceManager.createManagedTexture({
             size,
             mipLevelCount,
             format: dataFormat,
             usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
             label: 'Landscape_Material_NormalTexture2DArray'
         });
-        this.#gpuORMArrayTexture = gpuDevice.createTexture({
+        this.#gpuORMArrayTexture = resourceManager.createManagedTexture({
             size,
             mipLevelCount,
             format: dataFormat,
             usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
             label: 'Landscape_Material_ORMTexture2DArray'
         });
-        this.#gpuWeightMapArrayTexture = gpuDevice.createTexture({
+        this.#gpuWeightMapArrayTexture = resourceManager.createManagedTexture({
             size,
             mipLevelCount,
             format: dataFormat,

@@ -240,7 +240,7 @@ class HDRTexture extends ManagementResourceBase {
 
     async #createGPUTexture(hdrData: HDRData) {
         if (this.redGPUContext?.destroyed) return;
-        const {gpuDevice} = this.redGPUContext;
+        const {resourceManager} = this.redGPUContext;
         const oldTexture = this.#gpuTexture;
 
         const textureDescriptor: GPUTextureDescriptor = {
@@ -250,7 +250,7 @@ class HDRTexture extends ManagementResourceBase {
             label: `HDRTexture_2D_${this.#src}`
         };
 
-        const newGPUTexture = gpuDevice.createTexture(textureDescriptor);
+        const newGPUTexture = resourceManager.createManagedTexture(textureDescriptor);
 
         await float32ToFloat16Linear(
             this.redGPUContext,

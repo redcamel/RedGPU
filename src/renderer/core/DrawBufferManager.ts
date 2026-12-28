@@ -301,7 +301,7 @@ class DrawBufferManager extends RedGPUObject {
 
     #createNewBuffer(): number {
         const bufferSize = this.#maxCommandsPerBuffer * DrawBufferManager.#INDEXED_COMMAND_SIZE * 4
-        const buffer = this.gpuDevice.createBuffer({
+        const buffer = this.resourceManager.createManagedBuffer({
             size: bufferSize,
             usage: GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_DST,
             label: `DrawBuffer_${this.#bufferPool.length}`

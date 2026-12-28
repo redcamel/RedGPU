@@ -418,7 +418,7 @@ abstract class ANoiseTexture extends ManagementResourceBase {
             usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING | (this.mipLevelCount > 1 ? GPUTextureUsage.RENDER_ATTACHMENT : 0),
             label: this.cacheKey,
         };
-        const storageTexture = redGPUContext.gpuDevice.createTexture(textureDescriptor);
+        const storageTexture = redGPUContext.resourceManager.createManagedTexture(textureDescriptor);
         const storageTextureView = storageTexture.createView({
             baseMipLevel: 0,
             mipLevelCount: 1

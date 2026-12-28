@@ -4,6 +4,9 @@
  * @packageDocumentation
  */
 import ResourceManager, {
+    GPU_ALLOCATION_CATEGORY,
+    GPUAllocationCategory,
+    GPUAllocationStats,
     ImmutableKeyMap,
     ResourceState,
     ResourceStateBitmapTexture,
@@ -19,6 +22,7 @@ import ResourceStatusInfo from "./resourceState/ResourceStatusInfo";
 export {
     ResourceManager,
     ResourceStatusInfo,
+    GPU_ALLOCATION_CATEGORY,
     ImmutableKeyMap,
     ResourceState,
     ResourceStateIndexBuffer,
@@ -28,4 +32,8 @@ export {
     ResourceStateBitmapTexture,
     ResourceStateCubeTexture,
     ResourceStateHDRTexture
+}
+export type {
+    GPUAllocationCategory,
+    GPUAllocationStats
 }

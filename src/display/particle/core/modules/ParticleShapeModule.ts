@@ -320,7 +320,7 @@ class ParticleShapeModule {
             packed[base + 15] = 0;
         }
 
-        const nextBuffer = gpuDevice.createBuffer({
+        const nextBuffer = this.#redGPUContext.resourceManager.createManagedBuffer({
             label: 'PARTICLE_MESH_SURFACE_CDF_BUFFER',
             size: packed.byteLength,
             usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,

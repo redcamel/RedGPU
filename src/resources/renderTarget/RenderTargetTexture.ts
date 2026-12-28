@@ -228,8 +228,8 @@ class RenderTargetTexture extends ADirectTexture {
     }
 
     #createTexture(): void {
-        const gpuDevice = this.redGPUContext?.gpuDevice;
-        if (!gpuDevice || this.redGPUContext.destroyed) return;
+        const resourceManager = this.redGPUContext?.resourceManager;
+        if (!resourceManager || this.redGPUContext.destroyed) return;
 
         const mipLevelCount = this.#useMipmap ? getMipLevelCount(this.#width, this.#height) : 1;
         const descriptor: GPUTextureDescriptor = {
@@ -244,7 +244,7 @@ class RenderTargetTexture extends ADirectTexture {
                 GPUTextureUsage.COPY_DST,
         };
         this.#textureDescriptor = descriptor;
-        const texture = gpuDevice.createTexture(descriptor);
+        const texture = resourceManager.createManagedTexture(descriptor);
         this.setGpuTexture(texture);
         this.#renderAttachmentView = texture.createView({
             label: `${this.#label}_AttachmentView`,

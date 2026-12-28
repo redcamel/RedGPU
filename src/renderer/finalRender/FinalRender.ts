@@ -701,7 +701,7 @@ class FinalRender {
 
     #validateViewGpuDetails(redGPUContext: RedGPUContext, index: number) {
         if (!this.#uniformBuffers[index]) {
-            this.#uniformBuffers[index] = redGPUContext.gpuDevice.createBuffer({
+            this.#uniformBuffers[index] = redGPUContext.resourceManager.createManagedBuffer({
                 label: `FINAL_RENDER_UNIFORM_BUFFER_${index}`,
                 size: UNIFORM_BUFFER_SIZE,
                 usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
@@ -719,7 +719,7 @@ class FinalRender {
 
     #validateOffscreenGpuDetails(redGPUContext: RedGPUContext) {
         if (!this.#offscreenUniformBuffer) {
-            this.#offscreenUniformBuffer = redGPUContext.gpuDevice.createBuffer({
+            this.#offscreenUniformBuffer = redGPUContext.resourceManager.createManagedBuffer({
                 label: 'FINAL_RENDER_OFFSCREEN_UNIFORM_BUFFER',
                 size: UNIFORM_BUFFER_SIZE,
                 usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST

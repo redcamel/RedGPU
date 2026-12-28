@@ -131,7 +131,7 @@ class CommandEncoderManager extends RedGPUObject {
      */
     constructor(redGPUContext: RedGPUContext) {
         super(redGPUContext);
-        this.#timestampProfiler = new GPUTimestampProfiler(this.gpuDevice);
+        this.#timestampProfiler = new GPUTimestampProfiler(this.gpuDevice, this.resourceManager);
     }
 
     /**

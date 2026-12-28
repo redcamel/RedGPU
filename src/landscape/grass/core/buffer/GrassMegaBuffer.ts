@@ -375,7 +375,7 @@ class GrassMegaBuffer extends AScatterMegaBuffer {
      */
     onResizeBuffers(newCapacity: number): void {
         this.invalidateUnifiedCullingBindGroup();
-        const {gpuDevice, strideBytes} = this;
+        const {resourceManager, strideBytes} = this;
         const {STORAGE} = GPUBufferUsage;
 
         const capacity = newCapacity > 0 ? newCapacity : this.instanceCapacity;
@@ -383,7 +383,7 @@ class GrassMegaBuffer extends AScatterMegaBuffer {
         const culledByteSize = culledCapacity * strideBytes;
 
         this.culledGPUBuffer?.destroy();
-        this.culledGPUBuffer = gpuDevice.createBuffer({
+        this.culledGPUBuffer = resourceManager.createManagedBuffer({
             label: 'GrassMegaBuffer_CulledInstances',
             size: culledByteSize,
             usage: STORAGE,
@@ -401,13 +401,13 @@ class GrassMegaBuffer extends AScatterMegaBuffer {
     }
 
     #initBuffers(): void {
-        const {gpuDevice, strideBytes, instanceCapacity} = this;
+        const {resourceManager, strideBytes, instanceCapacity} = this;
         const {STORAGE} = GPUBufferUsage;
 
         const culledCapacity = instanceCapacity * 2;
         const culledByteSize = culledCapacity * strideBytes;
 
-        this.culledGPUBuffer = gpuDevice.createBuffer({
+        this.culledGPUBuffer = resourceManager.createManagedBuffer({
             label: 'GrassMegaBuffer_CulledInstances',
             size: culledByteSize,
             usage: STORAGE,

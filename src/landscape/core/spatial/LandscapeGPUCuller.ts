@@ -247,7 +247,7 @@ class LandscapeGPUCuller extends RedGPUObject {
         const uniformData = new Float32Array(this.#uniformByteLength / Float32Array.BYTES_PER_ELEMENT);
         const uniformUintData = new Uint32Array(uniformData.buffer);
 
-        this.#uniformBuffer = gpuDevice.createBuffer({
+        this.#uniformBuffer = resourceManager.createManagedBuffer({
             label: `Landscape_Cull_UniformBuffer_${this.instanceId}`,
             size: this.#uniformByteLength,
             usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST

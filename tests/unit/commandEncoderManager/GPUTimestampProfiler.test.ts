@@ -112,8 +112,13 @@ const createMockDevice = (options: {
         queue: {submit: vi.fn()},
     } as unknown as GPUDevice;
 
+    const resourceManager = {
+        createManagedBuffer: vi.fn((desc: GPUBufferDescriptor) => createBuffer(desc)),
+    } as unknown as ConstructorParameters<typeof GPUTimestampProfiler>[1];
+
     return {
         device,
+        resourceManager,
         encoder: encoder as unknown as GPUCommandEncoder,
         querySet,
         resolveBuffer,
@@ -129,7 +134,7 @@ const createMockDevice = (options: {
 describe('GPUTimestampProfiler (Phase 3-1)', () => {
     it('1. remains safely disabled with zero allocations when timestamp-query is unsupported', () => {
         const mock = createMockDevice({supported: false});
-        const profiler = new GPUTimestampProfiler(mock.device);
+        const profiler = new GPUTimestampProfiler(mock.device, mock.resourceManager);
 
         expect(profiler.isSupported).toBe(false);
         profiler.enabled = true;
@@ -145,7 +150,7 @@ describe('GPUTimestampProfiler (Phase 3-1)', () => {
 
     it('2. performs zero GPU allocations when supported but disabled by default', () => {
         const mock = createMockDevice({supported: true});
-        const profiler = new GPUTimestampProfiler(mock.device);
+        const profiler = new GPUTimestampProfiler(mock.device, mock.resourceManager);
 
         expect(profiler.isSupported).toBe(true);
         expect(profiler.enabled).toBe(false);
@@ -161,7 +166,7 @@ describe('GPUTimestampProfiler (Phase 3-1)', () => {
 
     it('3. converts BigUint64Array nanoseconds accurately and computes total/EMA with 1:1 metadata', async () => {
         const mock = createMockDevice({supported: true});
-        const profiler = new GPUTimestampProfiler(mock.device);
+        const profiler = new GPUTimestampProfiler(mock.device, mock.resourceManager);
         profiler.enabled = true;
 
         profiler.beginFrame();
@@ -202,7 +207,7 @@ describe('GPUTimestampProfiler (Phase 3-1)', () => {
 
     it('4. clamps inverted timestamps to 0ms and safely handles 64-pass overflow', async () => {
         const mock = createMockDevice({supported: true});
-        const profiler = new GPUTimestampProfiler(mock.device);
+        const profiler = new GPUTimestampProfiler(mock.device, mock.resourceManager);
         profiler.enabled = true;
         profiler.beginFrame();
 
@@ -229,7 +234,7 @@ describe('GPUTimestampProfiler (Phase 3-1)', () => {
 
     it('5. drops readback safely when all 3 ring-buffer slots are pending', () => {
         const mock = createMockDevice({supported: true, deferredMap: true});
-        const profiler = new GPUTimestampProfiler(mock.device);
+        const profiler = new GPUTimestampProfiler(mock.device, mock.resourceManager);
         profiler.enabled = true;
 
         for (let frame = 0; frame < 3; frame++) {
@@ -250,7 +255,10 @@ describe('GPUTimestampProfiler (Phase 3-1)', () => {
 
     it('6. restores cached GPURenderPassDescriptor.timestampWrites to undefined in CommandEncoderManager', () => {
         const mock = createMockDevice({supported: true});
-        const fakeContext = {gpuDevice: mock.device} as unknown as ConstructorParameters<typeof CommandEncoderManager>[0];
+        const fakeContext = {
+            gpuDevice: mock.device,
+            resourceManager: mock.resourceManager
+        } as unknown as ConstructorParameters<typeof CommandEncoderManager>[0];
         const manager = new CommandEncoderManager(fakeContext);
         manager.timestampProfiler.enabled = true;
         manager.timestampProfiler.beginFrame();
@@ -276,7 +284,7 @@ describe('GPUTimestampProfiler (Phase 3-1)', () => {
 
     it('7. releases all GPU resources on destroy() and suppresses pending mapAsync races/rejections', async () => {
         const mock = createMockDevice({supported: true, deferredMap: true});
-        const profiler = new GPUTimestampProfiler(mock.device);
+        const profiler = new GPUTimestampProfiler(mock.device, mock.resourceManager);
         profiler.enabled = true;
 
         profiler.beginFrame();

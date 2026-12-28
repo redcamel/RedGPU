@@ -400,7 +400,7 @@ class GlobalStorageBufferManager extends RedGPUObject {
             throw new Error(`[GlobalStorageBufferManager - ${this.#label}] Buffer 용량이 초과되었습니다. RedGPU는 안전을 위해 최대 128MB까지만 허용합니다.`);
         }
 
-        const gpuBuffer = this.gpuDevice.createBuffer({
+        const gpuBuffer = this.resourceManager.createManagedBuffer({
             label: this.#label,
             size: byteSize,
             usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC
@@ -424,7 +424,7 @@ class GlobalStorageBufferManager extends RedGPUObject {
 
         this.#totalSlotCount = newSlotCount;
 
-        const newBuffer = this.gpuDevice.createBuffer({
+        const newBuffer = this.resourceManager.createManagedBuffer({
             label: this.#label,
             size: newByteSize,
             usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC

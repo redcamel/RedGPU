@@ -116,7 +116,7 @@ class EquirectangularToCubeGenerator extends RedGPUObject {
 
         let uniformBuffer = this.#uniformBuffer;
         if (!uniformBuffer) {
-            uniformBuffer = gpuDevice.createBuffer({
+            uniformBuffer = this.resourceManager.createManagedBuffer({
                 size: 64 * 6,
                 usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
                 label: `EquirectangularToCube_face_matrices_uniform`

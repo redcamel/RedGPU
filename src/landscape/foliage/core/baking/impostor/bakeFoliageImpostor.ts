@@ -245,7 +245,7 @@ function bakeFoliageImpostor(
     const {RENDER_ATTACHMENT, TEXTURE_BINDING, COPY_SRC, COPY_DST} = GPUTextureUsage;
     const bakedUsage = RENDER_ATTACHMENT | TEXTURE_BINDING | COPY_SRC | COPY_DST;
 
-        const bakedGPUTexture = gpuDevice.createTexture({
+    const bakedGPUTexture = redGPUContext.resourceManager.createManagedTexture({
             label: `Foliage_Impostor_BaseColorTexture_${bakeName}`,
             size: [atlasWidth, atlasHeight, 1],
             mipLevelCount,
@@ -253,7 +253,7 @@ function bakeFoliageImpostor(
             usage: bakedUsage,
         });
 
-        const bakedNormalGPUTexture = gpuDevice.createTexture({
+    const bakedNormalGPUTexture = redGPUContext.resourceManager.createManagedTexture({
             label: `Foliage_Impostor_NormalTexture_${bakeName}`,
             size: [atlasWidth, atlasHeight, 1],
             mipLevelCount,
@@ -261,7 +261,7 @@ function bakeFoliageImpostor(
             usage: bakedUsage,
         });
 
-        const bakedORMGPUTexture = gpuDevice.createTexture({
+    const bakedORMGPUTexture = redGPUContext.resourceManager.createManagedTexture({
             label: `Foliage_Impostor_ORMTexture_${bakeName}`,
             size: [atlasWidth, atlasHeight, 1],
             mipLevelCount,
@@ -269,7 +269,7 @@ function bakeFoliageImpostor(
             usage: bakedUsage,
         });
 
-        const depthGPUTexture = gpuDevice.createTexture({
+    const depthGPUTexture = redGPUContext.resourceManager.createManagedTexture({
             label: `Foliage_Impostor_DepthTexture_${bakeName}`,
             size: [atlasWidth, atlasHeight, 1],
             format: 'depth32float',
@@ -501,7 +501,7 @@ function bakeFoliageImpostor(
             }
         }
 
-        const sharedTransformGPUBuffer = gpuDevice.createBuffer({
+    const sharedTransformGPUBuffer = redGPUContext.resourceManager.createManagedBuffer({
             label: `Foliage_Impostor_Bake_SharedInstanceDataBuffer_${bakeName}`,
             size: totalFloats * 4,
             usage: GPUBufferUsage.VERTEX,
@@ -757,14 +757,14 @@ function executeDilation(
     const {TEXTURE_BINDING, STORAGE_BINDING, COPY_SRC, COPY_DST} = GPUTextureUsage;
     const pingPongUsage = TEXTURE_BINDING | STORAGE_BINDING | COPY_SRC | COPY_DST;
 
-    const pingPongA = gpuDevice.createTexture({
+    const pingPongA = redGPUContext.resourceManager.createManagedTexture({
         label: 'Foliage_Impostor_Dilation_PingPongTexture_A',
         size: [width, height, 1],
         format: 'rgba8unorm',
         usage: pingPongUsage
     });
 
-    const pingPongB = gpuDevice.createTexture({
+    const pingPongB = redGPUContext.resourceManager.createManagedTexture({
         label: 'Foliage_Impostor_Dilation_PingPongTexture_B',
         size: [width, height, 1],
         format: 'rgba8unorm',
@@ -780,7 +780,7 @@ function executeDilation(
 
     for (let i = 0; i < steps.length; i++) {
         const step = steps[i];
-        const uniformBuffer = gpuDevice.createBuffer({
+        const uniformBuffer = redGPUContext.resourceManager.createManagedBuffer({
             label: `Foliage_Impostor_Dilation_UniformBuffer_Step${step}`,
             size: 16,
             usage: GPUBufferUsage.UNIFORM,

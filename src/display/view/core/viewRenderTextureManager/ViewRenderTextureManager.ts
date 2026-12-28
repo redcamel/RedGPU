@@ -7,6 +7,7 @@ import RedGPUObject from "../../../../base/RedGPUObject";
 import GPU_LOAD_OP from "../../../../gpuConst/GPU_LOAD_OP";
 import GPU_STORE_OP from "../../../../gpuConst/GPU_STORE_OP";
 import {COMMAND_ENCODER_TYPE} from "../../../../commandEncoderManager/COMMAND_ENCODER_TYPE";
+import {GPU_ALLOCATION_CATEGORY} from "../../../../resources/core/resourceManager/ResourceManager";
 
 const DEPTH0: GBUFFER_INNER_TYPE = 'depthTexture0'
 const DEPTH1: GBUFFER_INNER_TYPE = 'depthTexture1'
@@ -482,7 +483,7 @@ class ViewRenderTextureManager extends RedGPUObject {
             usage: mainUsage,
             mipLevelCount,
         }
-        const newTexture = resourceManager.createManagedTexture(textureDescriptor)
+        const newTexture = resourceManager.createManagedTexture(textureDescriptor, GPU_ALLOCATION_CATEGORY.GBUFFER)
         const newInfo: GBufferInfo = {
             texture: newTexture,
             textureView: resourceManager.getGPUResourceBitmapTextureView(newTexture),
@@ -497,7 +498,7 @@ class ViewRenderTextureManager extends RedGPUObject {
                 format: format,
                 usage: usage ?? GPUTextureUsage.RENDER_ATTACHMENT,
             }
-            const newResolveTexture = resourceManager.createManagedTexture(resolveTextureDescriptor)
+            const newResolveTexture = resourceManager.createManagedTexture(resolveTextureDescriptor, GPU_ALLOCATION_CATEGORY.GBUFFER)
             newInfo.resolveTextureDescriptor = resolveTextureDescriptor
             newInfo.resolveTexture = newResolveTexture
             newInfo.resolveTextureView = resourceManager.getGPUResourceBitmapTextureView(newResolveTexture) ?? undefined

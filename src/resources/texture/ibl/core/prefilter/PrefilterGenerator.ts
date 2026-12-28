@@ -152,7 +152,7 @@ class PrefilterGenerator extends RedGPUObject {
             uniformData[16 * 6] = roughness;
 
             if (!this.#uniformBuffers[mip]) {
-                this.#uniformBuffers[mip] = gpuDevice.createBuffer({
+                this.#uniformBuffers[mip] = this.resourceManager.createManagedBuffer({
                     size: uniformData.byteLength,
                     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
                     label: `Prefilter_UniformBuffer_Mip${mip}`

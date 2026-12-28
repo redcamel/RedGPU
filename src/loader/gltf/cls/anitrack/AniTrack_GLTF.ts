@@ -289,11 +289,11 @@ class AniTrack_GLTF {
         }
         this.#computeShader = cached.shaderModule;
         this.#computePipeline = cached.pipeline;
-        this.#animationDataListBuffer = gpuDevice.createBuffer({
+        this.#animationDataListBuffer = redGPUContext.resourceManager.createManagedBuffer({
             size: this.aniDataAnimationInfo.dataList.length * 4,
             usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
         });
-        this.#uniformBuffer = gpuDevice.createBuffer({
+        this.#uniformBuffer = redGPUContext.resourceManager.createManagedBuffer({
             size: 8 * 4,
             usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
         });
@@ -357,7 +357,7 @@ class AniTrack_GLTF {
         const origin = morphInfo.origin;
         if (!geometry || !origin || !this.#computePipeline || !this.#animationDataListBuffer || !this.#uniformBuffer) return;
         const vertexBuffer = geometry.vertexBuffer;
-        const originBuffer = gpuDevice.createBuffer({
+        const originBuffer = redGPUContext.resourceManager.createManagedBuffer({
             size: origin.length * 4,
             usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
         });
@@ -373,7 +373,7 @@ class AniTrack_GLTF {
             morphInterleavedData.set(src, writeOffset);
             writeOffset += src.length;
         }
-        const morphInterleavedBuffer = gpuDevice.createBuffer({
+        const morphInterleavedBuffer = redGPUContext.resourceManager.createManagedBuffer({
             size: morphInterleavedData.byteLength,
             usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
         });

@@ -71,9 +71,9 @@ abstract class AScatterSlotPooler extends RedGPUObject {
         }
         this.#freeTop = maxSlots;
 
-        const {gpuDevice} = this;
+        const {resourceManager} = this;
         const {UNIFORM, COPY_DST} = GPUBufferUsage;
-        this.#gpuBuffer = gpuDevice.createBuffer({
+        this.#gpuBuffer = resourceManager.createManagedBuffer({
             label: bufferLabel,
             size: maxSlots * SLOT_STRIDE_BYTES,
             usage: UNIFORM | COPY_DST

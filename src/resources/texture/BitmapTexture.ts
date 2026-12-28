@@ -355,7 +355,9 @@ class BitmapTexture extends ManagementResourceBase {
             this.#mipLevelCount = getMipLevelCount(W, H)
             textureDescriptor.mipLevelCount = this.#mipLevelCount
         }
-        const newGPUTexture = imageBitmapToGPUTexture(gpuDevice, [imgBitmap], textureDescriptor, this.#usePremultiplyAlpha)
+        const newGPUTexture = this.redGPUContext.resourceManager.trackExistingTexture(
+            imageBitmapToGPUTexture(gpuDevice, [imgBitmap], textureDescriptor, this.#usePremultiplyAlpha)
+        )
         this.#videoMemorySize = calculateTextureByteSize(newGPUTexture)
         this.targetResourceManagedState.videoMemory += this.#videoMemorySize
         if (this.#useMipmap) mipmapGenerator.generateMipmap(newGPUTexture, textureDescriptor)
@@ -403,6 +405,7 @@ class BitmapTexture extends ManagementResourceBase {
                     }
                     return;
                 }
+                this.redGPUContext.resourceManager.trackExistingTexture(newGPUTexture);
 
                 this.#format = newGPUTexture.format;
                 this.#width = container.pixelWidth;

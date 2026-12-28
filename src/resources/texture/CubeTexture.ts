@@ -336,7 +336,9 @@ class CubeTexture extends ManagementResourceBase {
                 textureDescriptor.mipLevelCount = this.#mipLevelCount
                 textureDescriptor.usage |= GPUTextureUsage.RENDER_ATTACHMENT;
             }
-            const newGPUTexture = imageBitmapToGPUTexture(gpuDevice, imgBitmaps, textureDescriptor)
+            const newGPUTexture = this.redGPUContext.resourceManager.trackExistingTexture(
+                imageBitmapToGPUTexture(gpuDevice, imgBitmaps, textureDescriptor)
+            )
             this.targetResourceManagedState.videoMemory -= this.#videoMemorySize
             this.#videoMemorySize = calculateTextureByteSize(newGPUTexture)
             this.targetResourceManagedState.videoMemory += this.#videoMemorySize

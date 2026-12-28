@@ -28,7 +28,7 @@ const createMeshVertexShaderModulePBRSkin = (
     mesh: Mesh,
 ): GPUShaderModule => {
     const {redGPUContext, currentShaderModuleName} = mesh
-    const {resourceManager, gpuDevice} = redGPUContext
+    const {resourceManager} = redGPUContext
     const {gpuRenderInfo} = mesh
     if (!gpuRenderInfo) {
         throw new Error('createMeshVertexShaderModulePBRSkin: gpuRenderInfo is not initialized.');
@@ -44,11 +44,11 @@ const createMeshVertexShaderModulePBRSkin = (
             mesh.animationInfo.skinInfo.vertexStorageInfo = resourceManager.wgslParser.parse(`MESH_VERTEX_PBR_SKIN_JOINT`, vModuleDescriptor.code).storage.vertexStorages
 
             const vertexCount = mesh.geometry?.vertexBuffer.vertexCount ?? 0;
-            mesh.animationInfo.skinInfo.vertexStorageBuffer = gpuDevice.createBuffer({
+            mesh.animationInfo.skinInfo.vertexStorageBuffer = resourceManager.createManagedBuffer({
                 size: vertexCount * 64,
                 usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
             });
-            mesh.animationInfo.skinInfo.prevVertexStorageBuffer = gpuDevice.createBuffer({
+            mesh.animationInfo.skinInfo.prevVertexStorageBuffer = resourceManager.createManagedBuffer({
                 size: vertexCount * 16,
                 usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
             });

@@ -92,7 +92,6 @@ export const collectStats = (
     let totalNumDrawCalls = 0;
     let totalNumTriangles = 0;
     let totalNumPoints = 0;
-    let totalUsedVideoMemory = 0;
     let totalDeferredDestroyCount = 0;
     const aggregatedBatchStats: CommandBatchStats = {
         phases: {},
@@ -102,9 +101,8 @@ export const collectStats = (
 
     const viewList = redGPUContext.viewList as View3D[];
     const viewListLen = viewList.length;
-    const seenScenes = new Set<unknown>();
 
-    // [KO] 모든 뷰의 통계 합산 (for 루프 최적화, 동일 씬 Shadow VRAM 중복 합산 차단)
+    // [KO] 모든 뷰의 렌더 통계 합산 (VRAM 총합은 ResourceManager.gpuMemoryStats SSOT 단일 조회)
     for (let i = 0; i < viewListLen; i++) {
         const view = viewList[i];
         const state: RenderViewStateData = view.renderViewStateData;
@@ -115,13 +113,6 @@ export const collectStats = (
         totalNumDrawCalls += renderResults.numDrawCalls;
         totalNumTriangles += renderResults.numTriangles;
         totalNumPoints += renderResults.numPoints;
-        totalUsedVideoMemory += state.usedVideoMemory;
-
-        if (view.scene && !seenScenes.has(view.scene)) {
-            seenScenes.add(view.scene);
-            const shadowVram = view.scene.shadowManager?.directionalShadowManager?.videoMemorySize || 0;
-            totalUsedVideoMemory += shadowVram;
-        }
 
         // 계층 구조 수집 (HIERARCHY 탭 활성 시에만 수행)
         if (includeHierarchy && view.scene) {
@@ -204,21 +195,14 @@ export const collectStats = (
         gpuBuffer: {count: 0, videoMemory: 0}
     };
 
-    totalUsedVideoMemory += resourceStats.bitmapTexture.videoMemory;
-    totalUsedVideoMemory += resourceStats.textureArray.videoMemory;
-    totalUsedVideoMemory += resourceStats.cubeTexture.videoMemory;
-    totalUsedVideoMemory += resourceStats.hdrTexture.videoMemory;
-    totalUsedVideoMemory += resourceStats.uniformBuffer.videoMemory;
-    totalUsedVideoMemory += resourceStats.vertexBuffer.videoMemory;
-    totalUsedVideoMemory += resourceStats.indexBuffer.videoMemory;
-    totalUsedVideoMemory += resourceStats.storageBuffer.videoMemory;
-
     const gpuBufferMap = rm.resources.get('GPUBuffer') as ManagedGPUBufferState | undefined;
     if (gpuBufferMap) {
         resourceStats.gpuBuffer.count = gpuBufferMap.size;
         resourceStats.gpuBuffer.videoMemory = gpuBufferMap.videoMemory || 0;
-        totalUsedVideoMemory += resourceStats.gpuBuffer.videoMemory;
     }
+
+    // [KO] 중앙 GPU Allocation Tracker(SSOT)에서 총 VRAM을 O(1) 단일 조회
+    const totalUsedVideoMemory = rm.gpuMemoryStats.totalBytes;
 
     const gpuProfiler = getGPUTimestampProfiler(redGPUContext);
     const gpuProfilerSupported = gpuProfiler ? gpuProfiler.isSupported : false;

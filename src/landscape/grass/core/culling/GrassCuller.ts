@@ -36,9 +36,9 @@ class GrassCuller extends AScatterCuller {
         this.#uniformUint32View = new Uint32Array(this.#uniformArrayBuffer);
         this.initComputePipeline('Grass_Cull_ShaderModule', grassCullWGSL, 'Grass_Cull');
 
-        const {gpuDevice} = this;
+        const {resourceManager} = this;
         const {UNIFORM, COPY_DST} = GPUBufferUsage;
-        this.#globalUniformBuffer = gpuDevice.createBuffer({
+        this.#globalUniformBuffer = resourceManager.createManagedBuffer({
             label: 'Grass_Cull_GlobalUniformBuffer',
             size: this.#uniformArrayBuffer.byteLength,
             usage: UNIFORM | COPY_DST

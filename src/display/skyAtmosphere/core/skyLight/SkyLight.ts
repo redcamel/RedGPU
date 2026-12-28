@@ -191,7 +191,7 @@ class SkyLight extends ASkyAtmosphereLUTGenerator {
     }
 
     #init() {
-        const {gpuDevice, resourceManager} = this.redGPUContext;
+        const {resourceManager} = this.redGPUContext;
         const mipLevelCount = getMipLevelCount(this.width, this.height);
         const SOURCE_BAKE_SHADER_INFO = resourceManager.wgslParser.parse('SkyLight_Source_Bake_Generator', sourceBakeShaderCode_wgsl);
 
@@ -203,7 +203,7 @@ class SkyLight extends ASkyAtmosphereLUTGenerator {
             mipLevelCount: mipLevelCount,
             dimension: '2d'
         };
-        const reflectionSourceTexture = gpuDevice.createTexture(reflectionSourceDescriptor);
+        const reflectionSourceTexture = resourceManager.createManagedTexture(reflectionSourceDescriptor);
 
         const irradianceSourceDescriptor: GPUTextureDescriptor = {
             label: 'SkyLight_Irradiance_Source_CubeTexture',
@@ -213,7 +213,7 @@ class SkyLight extends ASkyAtmosphereLUTGenerator {
             mipLevelCount: mipLevelCount,
             dimension: '2d'
         };
-        const irradianceSourceTexture = gpuDevice.createTexture(irradianceSourceDescriptor);
+        const irradianceSourceTexture = resourceManager.createManagedTexture(irradianceSourceDescriptor);
 
         const irradianceTargetTexture = resourceManager.createManagedTexture({
             label: 'SkyAtmosphere_Irradiance_LUT',

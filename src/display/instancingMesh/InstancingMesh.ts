@@ -624,7 +624,6 @@ class InstancingMesh extends Mesh {
     }
 
     #init() {
-        const {gpuDevice} = this.#redGPUContext;
         this.gpuRenderInfo = new VertexGPURenderInfo(
             null,
             null,
@@ -636,7 +635,7 @@ class InstancingMesh extends Mesh {
             null,
         );
         const totalIndirectSize = INDIRECT_ARGS_SIZE * 8;
-        const indirectDrawBuffer = gpuDevice.createBuffer({
+        const indirectDrawBuffer = this.#redGPUContext.resourceManager.createManagedBuffer({
             size: totalIndirectSize,
             usage: GPUBufferUsage.INDIRECT | GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
             label: `IndirectDrawBuffer_${this.uuid}`,

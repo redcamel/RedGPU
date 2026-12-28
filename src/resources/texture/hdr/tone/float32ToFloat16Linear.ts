@@ -86,7 +86,7 @@ export async function float32ToFloat16Linear(
             label: 'float16_linear_conversion_shader'
         });
 
-        buffers = createBuffers(gpuDevice, float32Data, pixelCount);
+        buffers = createBuffers(redGPUContext, float32Data, pixelCount);
 
         gpuDevice.queue.writeBuffer(buffers.constantsBuffer, 0, new Uint32Array([width, height]));
 
@@ -128,20 +128,21 @@ interface Float16ConversionBuffers {
     constantsBuffer: GPUBuffer;
 }
 
-function createBuffers(gpuDevice: GPUDevice, float32Data: Float32Array, pixelCount: number): Float16ConversionBuffers {
-    const inputBuffer = gpuDevice.createBuffer({
+function createBuffers(redGPUContext: RedGPUContext, float32Data: Float32Array, pixelCount: number): Float16ConversionBuffers {
+    const {gpuDevice, resourceManager} = redGPUContext;
+    const inputBuffer = resourceManager.createManagedBuffer({
         size: float32Data.byteLength,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
         label: 'float16_input_buffer'
     });
 
-    const outputBuffer = gpuDevice.createBuffer({
+    const outputBuffer = resourceManager.createManagedBuffer({
         size: pixelCount * 8,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
         label: 'float16_output_buffer'
     });
 
-    const constantsBuffer = gpuDevice.createBuffer({
+    const constantsBuffer = resourceManager.createManagedBuffer({
         size: 16,
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
         label: 'float16_constants_buffer'

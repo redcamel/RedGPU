@@ -357,7 +357,7 @@ class ParsedSkinInfo_GLTF {
         this.computePipeline = computePipeline;
 
         const jointSlotIndicesNum = jointSlotVec4Count * 4;
-        this.uniformBuffer = device.createBuffer({
+        this.uniformBuffer = redGPUContext.resourceManager.createManagedBuffer({
             size: 16 + (this.joints.length * 4 * 4) + (this.joints.length * 16 * 4) + 16 + (jointSlotIndicesNum * 4) + 64,
             usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
         })

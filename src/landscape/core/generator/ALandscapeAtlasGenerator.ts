@@ -79,7 +79,7 @@ abstract class ALandscapeAtlasGenerator extends RedGPUObject {
      * [EN] Allocated `GPUBuffer` instance
      */
     acquireUniformBuffer(byteLength: number): GPUBuffer {
-        const device = this.gpuDevice;
+        const {resourceManager} = this;
         const curFrame = this.redGPUContext.currentRequestAnimationFrame;
 
         if (this.#lastFrameId !== curFrame) {
@@ -88,7 +88,7 @@ abstract class ALandscapeAtlasGenerator extends RedGPUObject {
         }
 
         if (this.#poolIndex >= this.#uniformBufferPool.length) {
-            this.#uniformBufferPool.push(device.createBuffer({
+            this.#uniformBufferPool.push(resourceManager.createManagedBuffer({
                 label: `Landscape_${this.#generatorLabel}_UniformBuffer_Slot_${this.#uniformBufferPool.length}`,
                 size: Math.max(16, byteLength),
                 usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
@@ -101,7 +101,7 @@ abstract class ALandscapeAtlasGenerator extends RedGPUObject {
                 buf.destroy();
             } catch {
             }
-            const newBuf = device.createBuffer({
+            const newBuf = resourceManager.createManagedBuffer({
                 label: `Landscape_${this.#generatorLabel}_UniformBuffer_Slot_${this.#poolIndex - 1}`,
                 size: Math.max(16, byteLength),
                 usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
@@ -186,7 +186,7 @@ abstract class ALandscapeAtlasGenerator extends RedGPUObject {
 
         this.#uniformBufferPool = [];
         for (let i = 0; i < 16; i++) {
-            this.#uniformBufferPool.push(gpuDevice.createBuffer({
+            this.#uniformBufferPool.push(resourceManager.createManagedBuffer({
                 label: `Landscape_${this.#generatorLabel}_UniformBuffer_Slot_${i}`,
                 size: Math.max(16, defaultUniformByteLength),
                 usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST

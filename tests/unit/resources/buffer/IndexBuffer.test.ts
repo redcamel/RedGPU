@@ -66,6 +66,7 @@ const createMockRedGPUContext = () => {
         resourceManager: {
             value: {
                 managedIndexBufferState,
+                createManagedBuffer: vi.fn((desc: GPUBufferDescriptor) => redGPUContext.gpuDevice.createBuffer(desc)),
                 registerManagementResource: vi.fn((resource: any, state: any) => {
                     table.set(resource.cacheKey, state);
                     managedIndexBufferState.videoMemory += resource.size;

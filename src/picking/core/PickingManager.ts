@@ -16,6 +16,7 @@ import renderPickingLayer from "../../renderer/renderLayers/renderPickingLayer";
 import RedGPUObject from "../../base/RedGPUObject";
 import AView from "../../display/view/core/AView";
 import Camera2D from "../../camera/camera/Camera2D";
+import {GPU_ALLOCATION_CATEGORY} from "../../resources/core/resourceManager/ResourceManager";
 
 /**
  * [KO] GPU 오프스크린 피킹 패스와 레이캐스팅을 결합하여 뷰 내 객체의 마우스 상호작용을 처리하는 매니저 클래스입니다.
@@ -345,7 +346,7 @@ class PickingManager extends RedGPUObject {
         if (!this.castingList.length) return;
         if (this.#isReading) return;
 
-        const {gpuDevice, commandEncoderManager, redGPUContext} = this
+        const {commandEncoderManager, redGPUContext} = this
         const dpr = window.devicePixelRatio;
         const {renderScale} = redGPUContext
         const combinedScale = dpr * renderScale;
@@ -367,11 +368,11 @@ class PickingManager extends RedGPUObject {
         this.#hasPendingRead = true;
 
         if (!this.#readPixelBuffer) {
-            this.#readPixelBuffer = gpuDevice.createBuffer({
+            this.#readPixelBuffer = this.resourceManager.createManagedBuffer({
                 size: 4,
                 usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
                 label: 'PickingManager_ReadPixelBuffer'
-            });
+            }, GPU_ALLOCATION_CATEGORY.PICKING);
         }
 
         const pickingTexture = this.#pickingGPUTexture;
@@ -401,7 +402,7 @@ class PickingManager extends RedGPUObject {
             format,
             sampleCount: 1,
             label: `${this.#view.name}_${label}_1x1`,
-        });
+        }, GPU_ALLOCATION_CATEGORY.PICKING);
     }
 
     #createPickingTable(): Map<number, Mesh | InstancingMesh> {

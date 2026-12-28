@@ -97,7 +97,7 @@ abstract class AUniformBaseBuffer extends ABaseBuffer {
             return;
         }
         try {
-            this[GPU_BUFFER_SYMBOL] = redGPUContext.gpuDevice.createBuffer(this.#uniformBufferDescriptor);
+            this[GPU_BUFFER_SYMBOL] = redGPUContext.resourceManager.createManagedBuffer(this.#uniformBufferDescriptor);
         } catch (error) {
             console.error('GPU 버퍼 생성에 실패했습니다:', error);
         }

@@ -1,4 +1,5 @@
 import consoleAndThrowError from "../../../utils/consoleAndThrowError";
+import calculateTextureByteSize from "../../../utils/texture/calculateTextureByteSize";
 import RedGPUContext from "../../../context/RedGPUContext";
 
 import Sampler from "../../sampler/Sampler";
@@ -32,6 +33,7 @@ import vertexSourcePbr from "../../../display/mesh/shader/meshVertexPbr.wgsl";
 import vertexSourceInput from "../../../display/mesh/shader/meshVertex_input.wgsl";
 import vertexSourceOutput from "../../../display/mesh/shader/meshVertex_output.wgsl";
 import vertexSource from "../../../display/mesh/shader/meshVertex.wgsl";
+import {GPU_ALLOCATION_CATEGORY, type GPUAllocationCategory, type GPUAllocationStats} from "./GPU_ALLOCATION_CATEGORY";
 
 
 const ResourceType = {
@@ -42,6 +44,9 @@ const ResourceType = {
 } as const;
 type ResourceType = typeof ResourceType[keyof typeof ResourceType];
 Object.freeze(ResourceType);
+
+export {GPU_ALLOCATION_CATEGORY};
+export type {GPUAllocationCategory, GPUAllocationStats};
 
 export type {
     ResourceStateIndexBuffer,
@@ -150,6 +155,24 @@ class ResourceManager extends RedGPUObject {
     #basicDisplacementSampler: Sampler | null = null
     #bitmapTextureViewCache: WeakMap<GPUTexture, Map<string, GPUTextureView>> = new WeakMap();
     #cubeTextureViewCache: WeakMap<GPUTexture, Map<string, GPUTextureView>> = new WeakMap();
+    #emptyTextures: GPUTexture[] = [];
+    #trackedResources: WeakSet<object> = new WeakSet();
+    #gpuMemoryStats: GPUAllocationStats = {
+        totalBytes: 0,
+        textureBytes: 0,
+        bufferBytes: 0,
+        byCategory: {
+            TEXTURE: 0,
+            GBUFFER: 0,
+            SHADOW: 0,
+            POST_EFFECT: 0,
+            PICKING: 0,
+            HZB: 0,
+            BUFFER: 0,
+            PROFILER: 0,
+            OTHER: 0,
+        },
+    };
 
     #MESH_SHADER_INFO_PBR: any
     #MESH_SHADER_INFO_BASIC: any
@@ -512,6 +535,18 @@ class ResourceManager extends RedGPUObject {
     }
 
     /**
+     * [KO] 중앙 GPU Allocation Tracker의 실시간 VRAM 통계 객체를 반환합니다 (Zero-GC 재사용 객체).
+     * [EN] Returns the real-time VRAM statistics object from the central GPU Allocation Tracker (Zero-GC reusable object).
+     *
+     * @returns
+     * [KO] GPU 메모리 할당 통계 객체
+     * [EN] GPU memory allocation statistics object
+     */
+    get gpuMemoryStats(): GPUAllocationStats {
+        return this.#gpuMemoryStats;
+    }
+
+    /**
      * [KO] ResourceManager 인스턴스를 파기하고 캐싱된 모든 WebGPU 자원들을 해제합니다.
      * [EN] Destroys the ResourceManager instance and releases all cached WebGPU resources.
      */
@@ -632,12 +667,60 @@ class ResourceManager extends RedGPUObject {
         this.#emptyTexture3DView = null;
         this.#emptyDepthTextureView = null;
         this.#emptyR32FloatTextureView = null;
+        for (const texture of this.#emptyTextures) {
+            try {
+                texture.destroy();
+            } catch (e) {
+            }
+        }
+        this.#emptyTextures.length = 0;
         this.#emptyBindGroupLayout = null;
         this.#emptyBindGroup = null;
         this.#wgslParser?.destroy();
         this.#wgslParser = null;
+        this.#resetGPUMemoryStats();
 
 
+    }
+
+    /**
+     * [KO] 관리형 GPU 텍스처를 생성하고 중앙 Allocation Tracker에 등록합니다.
+     * [EN] Creates a managed GPU texture and registers it in the central Allocation Tracker.
+     *
+     * @param desc -
+     * [KO] 텍스처 디스크립터
+     * [EN] Texture descriptor
+     * @param category -
+     * [KO] GPU 메모리 할당 카테고리 (기본값: `GPU_ALLOCATION_CATEGORY.TEXTURE`)
+     * [EN] GPU memory allocation category (default: `GPU_ALLOCATION_CATEGORY.TEXTURE`)
+     * @returns
+     * [KO] 생성된 GPUTexture 인스턴스
+     * [EN] Created GPUTexture instance
+     */
+    createManagedTexture(
+        desc: GPUTextureDescriptor,
+        category: GPUAllocationCategory = GPU_ALLOCATION_CATEGORY.TEXTURE
+    ): GPUTexture {
+        const texture = this.gpuDevice.createTexture(desc);
+        const bytes = calculateTextureByteSize(texture);
+        this.#trackedResources.add(texture);
+        this.#gpuMemoryStats.totalBytes += bytes;
+        this.#gpuMemoryStats.textureBytes += bytes;
+        this.#gpuMemoryStats.byCategory[category] += bytes;
+
+        const originalDestroy = texture.destroy.bind(texture);
+        let destroyed = false;
+        texture.destroy = (): undefined => {
+            if (!destroyed) {
+                destroyed = true;
+                this.#gpuMemoryStats.totalBytes = Math.max(0, this.#gpuMemoryStats.totalBytes - bytes);
+                this.#gpuMemoryStats.textureBytes = Math.max(0, this.#gpuMemoryStats.textureBytes - bytes);
+                this.#gpuMemoryStats.byCategory[category] = Math.max(0, this.#gpuMemoryStats.byCategory[category] - bytes);
+                this.#clearTextureCache(texture, desc);
+                originalDestroy();
+            }
+        };
+        return texture;
     }
 
     /**
@@ -908,24 +991,107 @@ class ResourceManager extends RedGPUObject {
     }
 
     /**
-     * [KO] 관리형 GPU 텍스처를 생성합니다.
-     * [EN] Creates a managed GPU texture.
+     * [KO] 외부 저수준 파서 등에서 생성된 기존 `GPUTexture`를 중앙 Allocation Tracker에 편입합니다.
+     * [EN] Registers an existing `GPUTexture` created by low-level parsers into the central Allocation Tracker.
      *
-     * @param desc -
-     * [KO] 텍스처 디스크립터
-     * [EN] Texture descriptor
+     * @param texture -
+     * [KO] 추적할 GPUTexture 인스턴스
+     * [EN] Target GPUTexture instance to track
+     * @param category -
+     * [KO] GPU 메모리 할당 카테고리 (기본값: `GPU_ALLOCATION_CATEGORY.TEXTURE`)
+     * [EN] GPU memory allocation category (default: `GPU_ALLOCATION_CATEGORY.TEXTURE`)
      * @returns
-     * [KO] 생성된 GPUTexture 인스턴스
-     * [EN] Created GPUTexture instance
+     * [KO] 추적 래핑된 GPUTexture 인스턴스
+     * [EN] Tracked GPUTexture instance
      */
-    createManagedTexture(desc: GPUTextureDescriptor): GPUTexture {
-        const texture = this.gpuDevice.createTexture(desc);
+    trackExistingTexture(
+        texture: GPUTexture,
+        category: GPUAllocationCategory = GPU_ALLOCATION_CATEGORY.TEXTURE
+    ): GPUTexture {
+        if (!texture || this.#trackedResources.has(texture)) {
+            return texture;
+        }
+        const bytes = calculateTextureByteSize(texture);
+        this.#trackedResources.add(texture);
+        this.#gpuMemoryStats.totalBytes += bytes;
+        this.#gpuMemoryStats.textureBytes += bytes;
+        this.#gpuMemoryStats.byCategory[category] += bytes;
+
         const originalDestroy = texture.destroy.bind(texture);
+        let destroyed = false;
         texture.destroy = (): undefined => {
-            this.#clearTextureCache(texture, desc);
-            originalDestroy();
+            if (!destroyed) {
+                destroyed = true;
+                this.#gpuMemoryStats.totalBytes = Math.max(0, this.#gpuMemoryStats.totalBytes - bytes);
+                this.#gpuMemoryStats.textureBytes = Math.max(0, this.#gpuMemoryStats.textureBytes - bytes);
+                this.#gpuMemoryStats.byCategory[category] = Math.max(0, this.#gpuMemoryStats.byCategory[category] - bytes);
+                this.#bitmapTextureViewCache.delete(texture);
+                this.#cubeTextureViewCache.delete(texture);
+                originalDestroy();
+            }
         };
         return texture;
+    }
+
+    /**
+     * [KO] 관리형 GPU 버퍼를 생성하고 중앙 Allocation Tracker에 등록합니다.
+     * [EN] Creates a managed GPU buffer and registers it in the central Allocation Tracker.
+     *
+     * @param desc -
+     * [KO] 버퍼 디스크립터
+     * [EN] Buffer descriptor
+     * @param category -
+     * [KO] GPU 메모리 할당 카테고리 (기본값: `GPU_ALLOCATION_CATEGORY.BUFFER`)
+     * [EN] GPU memory allocation category (default: `GPU_ALLOCATION_CATEGORY.BUFFER`)
+     * @returns
+     * [KO] 생성된 GPUBuffer 인스턴스
+     * [EN] Created GPUBuffer instance
+     */
+    createManagedBuffer(
+        desc: GPUBufferDescriptor,
+        category: GPUAllocationCategory = GPU_ALLOCATION_CATEGORY.BUFFER
+    ): GPUBuffer {
+        const buffer = this.gpuDevice.createBuffer(desc);
+        const bytes = buffer.size ?? desc.size ?? 0;
+        this.#trackedResources.add(buffer);
+        this.#gpuMemoryStats.totalBytes += bytes;
+        this.#gpuMemoryStats.bufferBytes += bytes;
+        this.#gpuMemoryStats.byCategory[category] += bytes;
+
+        const originalDestroy = buffer.destroy.bind(buffer);
+        let destroyed = false;
+        buffer.destroy = (): undefined => {
+            if (!destroyed) {
+                destroyed = true;
+                this.#gpuMemoryStats.totalBytes = Math.max(0, this.#gpuMemoryStats.totalBytes - bytes);
+                this.#gpuMemoryStats.bufferBytes = Math.max(0, this.#gpuMemoryStats.bufferBytes - bytes);
+                this.#gpuMemoryStats.byCategory[category] = Math.max(0, this.#gpuMemoryStats.byCategory[category] - bytes);
+                originalDestroy();
+            }
+        };
+        return buffer;
+    }
+
+    /**
+     * [KO] GPUBuffer를 생성하고 캐싱합니다.
+     * [EN] Creates and caches a GPUBuffer.
+     *
+     * @param name -
+     * [KO] 버퍼 이름
+     * [EN] Buffer name
+     * @param gpuBufferDescriptor -
+     * [KO] 버퍼 디스크립터
+     * [EN] Buffer descriptor
+     * @returns
+     * [KO] 생성된 GPUBuffer
+     * [EN] Created GPUBuffer
+     */
+    createGPUBuffer(name: string, gpuBufferDescriptor: GPUBufferDescriptor) {
+        return this.#createResource(name, gpuBufferDescriptor,
+            descriptor => {
+                if (!descriptor.label) descriptor.label = name;
+                return this.createManagedBuffer(descriptor, GPU_ALLOCATION_CATEGORY.BUFFER);
+            }, ResourceType.GPUBuffer);
     }
 
     /**
@@ -1095,28 +1261,6 @@ class ResourceManager extends RedGPUObject {
     }
 
     /**
-     * [KO] GPUBuffer를 생성하고 캐싱합니다.
-     * [EN] Creates and caches a GPUBuffer.
-     *
-     * @param name -
-     * [KO] 버퍼 이름
-     * [EN] Buffer name
-     * @param gpuBufferDescriptor -
-     * [KO] 버퍼 디스크립터
-     * [EN] Buffer descriptor
-     * @returns
-     * [KO] 생성된 GPUBuffer
-     * [EN] Created GPUBuffer
-     */
-    createGPUBuffer(name: string, gpuBufferDescriptor: GPUBufferDescriptor) {
-        return this.#createResource(name, gpuBufferDescriptor,
-            descriptor => {
-                if (!descriptor.label) descriptor.label = name;
-                return this.gpuDevice.createBuffer(descriptor);
-            }, ResourceType.GPUBuffer);
-    }
-
-    /**
      * [KO] 시스템 프리셋 리소스들을 초기화합니다.
      * [EN] Initializes system preset resources.
      */
@@ -1133,12 +1277,13 @@ class ResourceManager extends RedGPUObject {
 
         const {gpuDevice} = redGPUContext
         {
-            const emptyBitmapTexture = gpuDevice.createTexture({
+            const emptyBitmapTexture = this.createManagedTexture({
                 size: {width: 1, height: 1, depthOrArrayLayers: 1},
                 format: 'rgba8unorm',
                 usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
                 label: 'EMPTY_BITMAP_TEXTURE',
-            });
+            }, GPU_ALLOCATION_CATEGORY.OTHER);
+            this.#emptyTextures.push(emptyBitmapTexture);
             this.#emptyBitmapTextureView = emptyBitmapTexture.createView({label: emptyBitmapTexture.label});
             const transparentPixel = new Uint8Array([0, 0, 0, 0]);
             gpuDevice.queue.writeTexture(
@@ -1148,12 +1293,13 @@ class ResourceManager extends RedGPUObject {
                 {width: 1, height: 1, depthOrArrayLayers: 1}
             );
 
-            const emptyTexture2DArray = gpuDevice.createTexture({
+            const emptyTexture2DArray = this.createManagedTexture({
                 size: {width: 1, height: 1, depthOrArrayLayers: 1},
                 format: 'rgba8unorm',
                 usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
                 label: 'EMPTY_TEXTURE_2D_ARRAY',
-            });
+            }, GPU_ALLOCATION_CATEGORY.OTHER);
+            this.#emptyTextures.push(emptyTexture2DArray);
             this.#emptyTexture2DArrayView = emptyTexture2DArray.createView({
                 label: emptyTexture2DArray.label,
                 dimension: '2d-array'
@@ -1164,12 +1310,13 @@ class ResourceManager extends RedGPUObject {
                 {bytesPerRow: 4, rowsPerImage: 1},
                 {width: 1, height: 1, depthOrArrayLayers: 1}
             );
-            const emptyCubeTexture = gpuDevice.createTexture({
+            const emptyCubeTexture = this.createManagedTexture({
                 size: {width: 1, height: 1, depthOrArrayLayers: 6},
                 format: 'rgba8unorm',
                 usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
                 label: 'EMPTY_CUBE_TEXTURE',
-            });
+            }, GPU_ALLOCATION_CATEGORY.OTHER);
+            this.#emptyTextures.push(emptyCubeTexture);
             this.#emptyCubeTextureView = emptyCubeTexture.createView(CubeTexture.defaultViewDescriptor);
             const cubeTransparentPixels = new Uint8Array([0, 0, 0, 0]);
             for (let i = 0; i < 6; i++) {
@@ -1181,32 +1328,35 @@ class ResourceManager extends RedGPUObject {
                 );
             }
 
-            const emptyTexture3D = gpuDevice.createTexture({
+            const emptyTexture3D = this.createManagedTexture({
                 size: {width: 1, height: 1, depthOrArrayLayers: 1},
                 dimension: '3d',
                 format: 'rgba8unorm',
                 usage: GPUTextureUsage.TEXTURE_BINDING,
                 label: 'EMPTY_TEXTURE_3D',
-            });
+            }, GPU_ALLOCATION_CATEGORY.OTHER);
+            this.#emptyTextures.push(emptyTexture3D);
             this.#emptyTexture3DView = emptyTexture3D.createView({
                 label: emptyTexture3D.label,
                 dimension: '3d'
             });
 
-            const emptyDepthTexture = gpuDevice.createTexture({
+            const emptyDepthTexture = this.createManagedTexture({
                 size: {width: 1, height: 1, depthOrArrayLayers: 1},
                 format: 'depth32float',
                 usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
                 label: 'EMPTY_DEPTH_TEXTURE',
-            });
+            }, GPU_ALLOCATION_CATEGORY.OTHER);
+            this.#emptyTextures.push(emptyDepthTexture);
             this.#emptyDepthTextureView = emptyDepthTexture.createView({label: emptyDepthTexture.label});
 
-            const emptyR32FloatTexture = gpuDevice.createTexture({
+            const emptyR32FloatTexture = this.createManagedTexture({
                 size: {width: 1, height: 1, depthOrArrayLayers: 1},
                 format: 'r32float',
                 usage: GPUTextureUsage.TEXTURE_BINDING,
                 label: 'EMPTY_R32FLOAT_TEXTURE',
-            });
+            }, GPU_ALLOCATION_CATEGORY.OTHER);
+            this.#emptyTextures.push(emptyR32FloatTexture);
             this.#emptyR32FloatTextureView = emptyR32FloatTexture.createView({label: emptyR32FloatTexture.label});
 
             this.#basicSampler = new Sampler(this.redGPUContext)
@@ -1326,6 +1476,22 @@ class ResourceManager extends RedGPUObject {
                 }
             )
         }
+    }
+
+    #resetGPUMemoryStats(): void {
+        this.#gpuMemoryStats.totalBytes = 0;
+        this.#gpuMemoryStats.textureBytes = 0;
+        this.#gpuMemoryStats.bufferBytes = 0;
+        const byCategory = this.#gpuMemoryStats.byCategory;
+        byCategory.TEXTURE = 0;
+        byCategory.GBUFFER = 0;
+        byCategory.SHADOW = 0;
+        byCategory.POST_EFFECT = 0;
+        byCategory.PICKING = 0;
+        byCategory.HZB = 0;
+        byCategory.BUFFER = 0;
+        byCategory.PROFILER = 0;
+        byCategory.OTHER = 0;
     }
 
     #clearTextureCache(texture: GPUTexture, desc: GPUTextureDescriptor) {

@@ -243,7 +243,9 @@ class TextureArray extends ManagementResourceBase {
                 textureDescriptor.mipLevelCount = this.#mipLevelCount;
             }
 
-            this.#gpuTexture = imageBitmapToGPUTexture(gpuDevice, resizedBitmaps, textureDescriptor, false);
+            this.#gpuTexture = this.redGPUContext.resourceManager.trackExistingTexture(
+                imageBitmapToGPUTexture(gpuDevice, resizedBitmaps, textureDescriptor, false)
+            );
 
             if (this.#useMipmap) {
                 this.redGPUContext.resourceManager.mipmapGenerator.generateMipmap(

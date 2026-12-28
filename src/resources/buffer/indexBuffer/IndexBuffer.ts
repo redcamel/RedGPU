@@ -170,7 +170,7 @@ class IndexBuffer extends ABaseBuffer {
             usage: this.usage,
             label: this.name
         }
-        this[GPU_BUFFER_SYMBOL] = gpuDevice.createBuffer(bufferDescriptor);
+        this[GPU_BUFFER_SYMBOL] = this.redGPUContext.resourceManager.createManagedBuffer(bufferDescriptor);
         if (isRegistered) {
             this.targetResourceManagedState.videoMemory += newByteLength || 0;
         }

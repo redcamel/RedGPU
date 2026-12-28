@@ -74,7 +74,7 @@ describe('Phase 4-A Telemetry Accuracy Invariants', () => {
         expect(renderResults.numPoints).toBe(90 + 144);
     });
 
-    it('includes managedTextureArrayState and deduplicates shared-scene Shadow VRAM across multiple views', () => {
+    it('includes managedTextureArrayState and uses ResourceManager.gpuMemoryStats as SSOT for totalUsedVideoMemory', () => {
         const sharedScene = {
             shadowManager: {
                 directionalShadowManager: {
@@ -107,15 +107,32 @@ describe('Phase 4-A Telemetry Accuracy Invariants', () => {
             }
         });
 
+        const ssotTotalBytes = 28 * 1024 * 1024 + 5544;
         const mockContext: any = {
             destroyed: false,
             sizeManager: {pixelRectArray: [0, 0, 1280, 720]},
             viewList: [
                 makeView('ViewA', sharedScene, 1024),
-                makeView('ViewB', sharedScene, 2048), // shares sharedScene -> must NOT double-count 16 MB
-                makeView('ViewC', separateScene, 512) // separate scene -> MUST add 4 MB
+                makeView('ViewB', sharedScene, 2048),
+                makeView('ViewC', separateScene, 512)
             ],
             resourceManager: {
+                gpuMemoryStats: {
+                    totalBytes: ssotTotalBytes,
+                    textureBytes: ssotTotalBytes - 960,
+                    bufferBytes: 960,
+                    byCategory: {
+                        TEXTURE: 8 * 1024 * 1024 + 1000,
+                        GBUFFER: 3584,
+                        SHADOW: 20 * 1024 * 1024,
+                        POST_EFFECT: 0,
+                        PICKING: 0,
+                        HZB: 0,
+                        BUFFER: 960,
+                        PROFILER: 0,
+                        OTHER: 0
+                    }
+                },
                 managedBitmapTextureState: {table: new Map([['a', {}]]), videoMemory: 1000},
                 managedTextureArrayState: {table: new Map([['arr1', {}], ['arr2', {}]]), videoMemory: 8 * 1024 * 1024},
                 managedCubeTextureState: {table: new Map(), videoMemory: 0},
@@ -133,13 +150,6 @@ describe('Phase 4-A Telemetry Accuracy Invariants', () => {
             count: 2,
             videoMemory: 8 * 1024 * 1024
         });
-
-        const expectedTotal =
-            (1024 + 2048 + 512) + // 3 views' own unmanaged VRAM
-            (16 * 1024 * 1024) + // sharedScene shadow counted ONCE
-            (4 * 1024 * 1024) + // separateScene shadow counted ONCE
-            (1000 + 8 * 1024 * 1024 + 256 + 512 + 128 + 64); // managed resources incl. textureArray
-
-        expect(stats.totalUsedVideoMemory).toBe(expectedTotal);
+        expect(stats.totalUsedVideoMemory).toBe(ssotTotalBytes);
     });
 });

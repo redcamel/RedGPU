@@ -258,9 +258,9 @@ class LakeCapturePass extends RedGPUObject {
     }
 
     #createTextures() {
-        const {gpuDevice} = this;
+        const {resourceManager} = this.redGPUContext;
 
-        const captureTexture = gpuDevice.createTexture({
+        const captureTexture = resourceManager.createManagedTexture({
             size: [this.textureSize, this.textureSize, 1],
             format: 'rg16float',
             usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
@@ -268,7 +268,7 @@ class LakeCapturePass extends RedGPUObject {
         });
         const captureTextureView = captureTexture.createView();
 
-        const depthTexture = gpuDevice.createTexture({
+        const depthTexture = resourceManager.createManagedTexture({
             size: [this.textureSize, this.textureSize, 1],
             format: 'depth32float',
             usage: GPUTextureUsage.RENDER_ATTACHMENT,
@@ -312,7 +312,7 @@ class LakeCapturePass extends RedGPUObject {
             label: 'LakeCapturePenetrationSkinnedShader'
         });
 
-        const globalUniformBuffer = gpuDevice.createBuffer({
+        const globalUniformBuffer = this.resourceManager.createManagedBuffer({
             size: 96,
             usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
             label: 'LakeCapture_GlobalUniformBuffer'
@@ -482,10 +482,10 @@ class LakeCapturePass extends RedGPUObject {
     }
 
     #getOrCreateMeshUniformBuffer(index: number): GPUBuffer {
-        const {gpuDevice} = this;
+        const {resourceManager} = this;
         while (index >= this.#meshUniformBuffers.length) {
             const idx = this.#meshUniformBuffers.length;
-            const buffer = gpuDevice.createBuffer({
+            const buffer = resourceManager.createManagedBuffer({
                 size: 80,
                 usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
                 label: `LakeCapture_MeshUniformBuffer_${idx}`
