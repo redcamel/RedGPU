@@ -152,6 +152,18 @@ class BitmapTexture extends ManagementResourceBase {
     }
 
     /**
+     * [KO] 비트맵 텍스처 인스턴스 여부를 반환합니다.
+     * [EN] Returns whether this instance is a BitmapTexture.
+     *
+     * @returns
+     * [KO] 항상 `true`
+     * [EN] Always `true`
+     */
+    get isBitmapTexture(): boolean {
+        return true;
+    }
+
+    /**
      * [KO] 텍스처의 가로 크기(픽셀)를 반환합니다.
      * [EN] Returns the width of the texture in pixels.
      *

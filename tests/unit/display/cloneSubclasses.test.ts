@@ -35,7 +35,6 @@ function createMockContext(): any {
         registerManagementResource: vi.fn(),
         unregisterManagementResource: vi.fn(),
         createManagedBuffer: vi.fn(() => mockDevice.createBuffer()),
-        cachedBufferState: {} as Record<string, any>,
         basicSampler: {gpuSampler: {}},
         emptyBitmapTextureView: {},
         GLOBAL_FRAGMENT_STRUCT_BUILT_IN: {members: {}},

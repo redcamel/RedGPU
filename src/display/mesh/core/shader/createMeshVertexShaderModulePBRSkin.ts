@@ -36,7 +36,10 @@ const createMeshVertexShaderModulePBRSkin = (
     const label = `${VERTEX_SHADER_MODULE_NAME_PBR_SKIN}`
     const code = `${vertexModuleSourcePbrSkin}`
     const vModuleDescriptor: GPUShaderModuleDescriptor = {code}
-    if (currentShaderModuleName === label) return resourceManager.getGPUShaderModule(label,)
+    if (currentShaderModuleName === label) {
+        const cached = resourceManager.getGPUShaderModule(label);
+        if (cached) return cached;
+    }
     else {
         gpuRenderInfo.vertexUniformInfo = resourceManager.wgslParser.parse(`MESH_VERTEX_PBR_SKIN_JOINT`, vModuleDescriptor.code).uniforms.vertexUniforms
         if (mesh.animationInfo.skinInfo) {

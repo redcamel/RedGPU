@@ -53,10 +53,12 @@ class Primitive extends RedGPUObject {
      */
     constructor(redGPUContext: RedGPUContext, uniqueKey: string, makeData: () => Geometry) {
         super(redGPUContext)
-        const cachedBufferState = redGPUContext.resourceManager.cachedBufferState
-        let geometry = cachedBufferState[uniqueKey]
+        const {resourceManager} = redGPUContext
+        const cached = resourceManager.getCachedBufferState(uniqueKey)
+        let geometry = cached instanceof Geometry ? cached : undefined
         if (!geometry) {
-            geometry = cachedBufferState[uniqueKey] = makeData()
+            geometry = makeData()
+            resourceManager.setCachedBufferState(uniqueKey, geometry)
         }
         this.#vertexBuffer = geometry.vertexBuffer
         if (!geometry.indexBuffer) consoleAndThrowError('Primitive requires a geometry with an indexBuffer.')

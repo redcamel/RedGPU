@@ -23,17 +23,20 @@ import ResourceStateBitmapTexture from "./resourceState/texture/ResourceStateBit
 import ResourceStateCubeTexture from "./resourceState/texture/ResourceStateCubeTexture";
 import ResourceStateHDRTexture from "./resourceState/texture/ResourceStateHDRTexture";
 import RedGPUObject from "../../../base/RedGPUObject";
-import ShaderLibrary from "../../../systemCodeManager/ShaderLibrary";
 import PackedTextureManager from "../../texture/packedTexture/PackedTextureManager";
 import GLTFCacheManager from "../../../loader/gltf/core/GLTFCacheManager";
 import WGSLParser from "../../wgslParser/WGSLParser";
-import vertexSourcePbrInput from "../../../display/mesh/shader/meshVertexPbr_input.wgsl";
-import vertexSourcePbrOutput from "../../../display/mesh/shader/meshVertexPbr_output.wgsl";
-import vertexSourcePbr from "../../../display/mesh/shader/meshVertexPbr.wgsl";
-import vertexSourceInput from "../../../display/mesh/shader/meshVertex_input.wgsl";
-import vertexSourceOutput from "../../../display/mesh/shader/meshVertex_output.wgsl";
-import vertexSource from "../../../display/mesh/shader/meshVertex.wgsl";
+import type Geometry from "../../../geometry/Geometry";
+import type VertexBuffer from "../../buffer/vertexBuffer/VertexBuffer";
+import type IndexBuffer from "../../buffer/indexBuffer/IndexBuffer";
 import {GPU_ALLOCATION_CATEGORY, type GPUAllocationCategory, type GPUAllocationStats} from "./GPU_ALLOCATION_CATEGORY";
+import ImmutableKeyMap from "./ImmutableKeyMap";
+import MemoryTrackingMap, {getTrackedMemorySize} from "./MemoryTrackingMap";
+import MeshShaderPresetCache, {
+    type WGSLParsedResult,
+    type WGSLStructFormat,
+    type WGSLStructMemberInfo
+} from "./MeshShaderPresetCache";
 
 
 const ResourceType = {
@@ -45,8 +48,71 @@ const ResourceType = {
 type ResourceType = typeof ResourceType[keyof typeof ResourceType];
 Object.freeze(ResourceType);
 
-export {GPU_ALLOCATION_CATEGORY};
-export type {GPUAllocationCategory, GPUAllocationStats};
+export {GPU_ALLOCATION_CATEGORY, ImmutableKeyMap};
+export type {
+    GPUAllocationCategory,
+    GPUAllocationStats,
+    WGSLParsedResult,
+    WGSLStructFormat,
+    WGSLStructMemberInfo
+};
+
+/**
+ * [KO] 내부 버퍼/지오메트리 캐시에 저장되는 값의 유니온 타입입니다.
+ * [EN] Union type of values stored in the internal cached buffer state.
+ *
+ * @category Resource
+ */
+export type CachedBufferValue = Geometry | VertexBuffer | IndexBuffer;
+
+/**
+ * [KO] `pruneUnusedResources()` 호출 시 정리 대상 카테고리를 지정하는 옵션 인터페이스입니다.
+ * [EN] Options interface specifying target categories for `pruneUnusedResources()`.
+ *
+ * @category Resource
+ */
+export interface PruneUnusedResourcesOptions {
+    /**
+     * [KO] 미사용 공유 텍스처(`BitmapTexture`, `CubeTexture`, `HDRTexture`) 정리 여부 (기본값: `true`)
+     * [EN] Whether to prune unused shared textures (`BitmapTexture`, `CubeTexture`, `HDRTexture`) (default: `true`)
+     */
+    textures?: boolean;
+    /**
+     * [KO] 미사용 공유 지오메트리 버퍼(`VertexBuffer`, `IndexBuffer`) 정리 여부 (기본값: `true`)
+     * [EN] Whether to prune unused shared geometry buffers (`VertexBuffer`, `IndexBuffer`) (default: `true`)
+     */
+    buffers?: boolean;
+}
+
+/**
+ * [KO] `pruneUnusedResources()` 실행 결과 요약 인터페이스입니다.
+ * [EN] Summary result interface returned by `pruneUnusedResources()`.
+ *
+ * @category Resource
+ */
+export interface PruneUnusedResourcesResult {
+    /**
+     * [KO] 해제된 총 리소스 수
+     * [EN] Total number of pruned resources
+     */
+    prunedCount: number;
+    /**
+     * [KO] 해제된 추정 VRAM 크기 (바이트)
+     * [EN] Estimated freed VRAM size in bytes
+     */
+    freedBytes: number;
+    /**
+     * [KO] 리소스 타입별 해제 수량
+     * [EN] Pruned resource count by type
+     */
+    byType: {
+        bitmapTexture: number;
+        cubeTexture: number;
+        hdrTexture: number;
+        vertexBuffer: number;
+        indexBuffer: number;
+    };
+}
 
 export type {
     ResourceStateIndexBuffer,
@@ -118,11 +184,15 @@ class ResourceManager extends RedGPUObject {
     static PRESET_GLOBAL_VERTEX_GPUBindGroupLayout_SKIN = 'PRESET_GLOBAL_VERTEX_GPUBindGroupLayout_SKIN'
 
 
-    #resources = new ImmutableKeyMap([
-        [ResourceType.GPUShaderModule, new Map()],
-        [ResourceType.GPUBindGroupLayout, new Map()],
-        [ResourceType.GPUPipelineLayout, new Map()],
-        [ResourceType.GPUBuffer, new MemoryTrackingMap<string, GPUBuffer>()]
+    #shaderModuleMap: Map<string, GPUShaderModule> = new Map();
+    #bindGroupLayoutMap: Map<string, GPUBindGroupLayout> = new Map();
+    #pipelineLayoutMap: Map<string, GPUPipelineLayout> = new Map();
+    #gpuBufferMap: MemoryTrackingMap<string, GPUBuffer> = new MemoryTrackingMap();
+    #resources = new ImmutableKeyMap<ResourceType, Map<string, unknown>>([
+        [ResourceType.GPUShaderModule, this.#shaderModuleMap],
+        [ResourceType.GPUBindGroupLayout, this.#bindGroupLayoutMap],
+        [ResourceType.GPUPipelineLayout, this.#pipelineLayoutMap],
+        [ResourceType.GPUBuffer, this.#gpuBufferMap]
     ])
     #managedBitmapTextureState: ResourceStatusInfo = new ResourceStatusInfo()
     #managedTextureArrayState: ResourceStatusInfo = new ResourceStatusInfo()
@@ -132,7 +202,7 @@ class ResourceManager extends RedGPUObject {
     #managedVertexBufferState: ResourceStatusInfo = new ResourceStatusInfo()
     #managedIndexBufferState: ResourceStatusInfo = new ResourceStatusInfo()
     #managedStorageBufferState: ResourceStatusInfo = new ResourceStatusInfo()
-    #cachedBufferState: any = {}
+    #cachedBufferState: Map<string, CachedBufferValue> = new Map()
     #emptyBitmapTextureView: GPUTextureView | null = null
     #emptyTexture2DArrayView: GPUTextureView | null = null
     #emptyCubeTextureView: GPUTextureView | null = null
@@ -174,14 +244,7 @@ class ResourceManager extends RedGPUObject {
         },
     };
 
-    #MESH_SHADER_INFO_PBR: any
-    #MESH_SHADER_INFO_BASIC: any
-    #MESH_SHADER_INFO_ONLY_FRAGMENT_PBR: any
-    #MESH_SHADER_INFO_ONLY_VERTEX_PBR: any
-
-    #GLOBAL_VERTEX_STRUCT: any
-    #GLOBAL_FRAGMENT_STRUCT_PBR: any
-    #GLOBAL_FRAGMENT_STRUCT_BUILT_IN: any
+    readonly #meshShaderPresetCache: MeshShaderPresetCache;
 
     /**
      * [KO] ResourceManager 인스턴스를 생성합니다.
@@ -194,44 +257,7 @@ class ResourceManager extends RedGPUObject {
     constructor(redGPUContext: RedGPUContext) {
         super(redGPUContext)
         this.#wgslParser = new WGSLParser();
-
-        this.#MESH_SHADER_INFO_PBR = this.#wgslParser.parse('MESH_PBR', [
-            vertexSourcePbrInput, vertexSourcePbrOutput, vertexSourcePbr,].join("\n"));
-
-        this.#MESH_SHADER_INFO_BASIC = this.#wgslParser.parse('MESH_BASIC', [
-            vertexSourceInput, vertexSourceOutput, vertexSource
-        ].join("\n"));
-
-        const vertexSourceOnlyFragmentPbr = vertexSource.replace(
-            'return output;',
-            `    output.uv1 = transformedUV;
-
-    // Scale calculations (KHR_materials_volume thickness/attenuation scaling)
-    let gu_localMatrix = gu_matrixList.localMatrix;
-    let nodeScaleX = length(gu_localMatrix[0].xyz);
-    let nodeScaleY = length(gu_localMatrix[1].xyz);
-    let nodeScaleZ = length(gu_localMatrix[2].xyz);
-    let volumeScaleX = length(gu_modelMatrix[0].xyz);
-    let volumeScaleY = length(gu_modelMatrix[1].xyz);
-    let volumeScaleZ = length(gu_modelMatrix[2].xyz);
-    output.localNodeScale_volumeScale = vec2<f32>(
-        pow(nodeScaleX * nodeScaleY * nodeScaleZ, 1.0 / 3.0),
-        pow(volumeScaleX * volumeScaleY * volumeScaleZ, 1.0 / 3.0)
-    );
-
-    return output;`
-        );
-
-        this.#MESH_SHADER_INFO_ONLY_FRAGMENT_PBR = this.#wgslParser.parse('MESH_ONLY_FRAGMENT_PBR', [
-            vertexSourceInput, vertexSourcePbrOutput, vertexSourceOnlyFragmentPbr,].join("\n"));
-
-        this.#MESH_SHADER_INFO_ONLY_VERTEX_PBR = this.#wgslParser.parse('MESH_ONLY_VERTEX_PBR', [
-            vertexSourcePbrInput, vertexSourceOutput, vertexSource,].join("\n"));
-
-        const SHADER_INFO = this.#wgslParser.parse('VIEW3D_SYSTEM_UNIFORM', ShaderLibrary.SYSTEM_UNIFORM)
-        this.#GLOBAL_VERTEX_STRUCT = SHADER_INFO.storage.globalVertexSSBO.type.format;
-        this.#GLOBAL_FRAGMENT_STRUCT_PBR = SHADER_INFO.storage.globalFragmentSSBO_PBR.type.format;
-        this.#GLOBAL_FRAGMENT_STRUCT_BUILT_IN = SHADER_INFO.storage.globalFragmentSSBO_BuiltIn.type.format;
+        this.#meshShaderPresetCache = new MeshShaderPresetCache(this.#wgslParser);
     }
 
     /**
@@ -242,8 +268,8 @@ class ResourceManager extends RedGPUObject {
      * [KO] PBR 전역 프래그먼트 구조체 포맷 정보
      * [EN] PBR global fragment struct format information
      */
-    get GLOBAL_FRAGMENT_STRUCT_PBR(): any {
-        return this.#GLOBAL_FRAGMENT_STRUCT_PBR;
+    get GLOBAL_FRAGMENT_STRUCT_PBR(): WGSLStructFormat {
+        return this.#meshShaderPresetCache.globalFragmentStructPBR;
     }
 
     /**
@@ -254,8 +280,8 @@ class ResourceManager extends RedGPUObject {
      * [KO] 빌트인 전역 프래그먼트 구조체 포맷 정보
      * [EN] Built-in global fragment struct format information
      */
-    get GLOBAL_FRAGMENT_STRUCT_BUILT_IN(): any {
-        return this.#GLOBAL_FRAGMENT_STRUCT_BUILT_IN;
+    get GLOBAL_FRAGMENT_STRUCT_BUILT_IN(): WGSLStructFormat {
+        return this.#meshShaderPresetCache.globalFragmentStructBuiltIn;
     }
 
     /**
@@ -266,8 +292,8 @@ class ResourceManager extends RedGPUObject {
      * [KO] 전역 정점 구조체 포맷 정보
      * [EN] Global vertex struct format information
      */
-    get GLOBAL_VERTEX_STRUCT(): any {
-        return this.#GLOBAL_VERTEX_STRUCT;
+    get GLOBAL_VERTEX_STRUCT(): WGSLStructFormat {
+        return this.#meshShaderPresetCache.globalVertexStruct;
     }
 
     /**
@@ -278,8 +304,8 @@ class ResourceManager extends RedGPUObject {
      * [KO] PBR 메시 셰이더 정보
      * [EN] PBR mesh shader information
      */
-    get SHADER_INFO_PBR(): any {
-        return this.#MESH_SHADER_INFO_PBR;
+    get SHADER_INFO_PBR(): WGSLParsedResult {
+        return this.#meshShaderPresetCache.shaderInfoPBR;
     }
 
     /**
@@ -290,8 +316,8 @@ class ResourceManager extends RedGPUObject {
      * [KO] 기본 메시 셰이더 정보
      * [EN] Basic mesh shader information
      */
-    get SHADER_INFO_BASIC(): any {
-        return this.#MESH_SHADER_INFO_BASIC;
+    get SHADER_INFO_BASIC(): WGSLParsedResult {
+        return this.#meshShaderPresetCache.shaderInfoBasic;
     }
 
     /**
@@ -302,8 +328,8 @@ class ResourceManager extends RedGPUObject {
      * [KO] 프래그먼트 전용 PBR 메시 셰이더 정보
      * [EN] Fragment-only PBR mesh shader information
      */
-    get SHADER_INFO_ONLY_FRAGMENT_PBR(): any {
-        return this.#MESH_SHADER_INFO_ONLY_FRAGMENT_PBR;
+    get SHADER_INFO_ONLY_FRAGMENT_PBR(): WGSLParsedResult {
+        return this.#meshShaderPresetCache.shaderInfoOnlyFragmentPBR;
     }
 
     /**
@@ -314,8 +340,8 @@ class ResourceManager extends RedGPUObject {
      * [KO] 정점 전용 PBR 메시 셰이더 정보
      * [EN] Vertex-only PBR mesh shader information
      */
-    get SHADER_INFO_ONLY_VERTEX_PBR(): any {
-        return this.#MESH_SHADER_INFO_ONLY_VERTEX_PBR;
+    get SHADER_INFO_ONLY_VERTEX_PBR(): WGSLParsedResult {
+        return this.#meshShaderPresetCache.shaderInfoOnlyVertexPBR;
     }
 
     /**
@@ -463,15 +489,47 @@ class ResourceManager extends RedGPUObject {
     }
 
     /**
-     * [KO] 캐시된 버퍼 상태 객체를 반환합니다.
-     * [EN] Returns the cached buffer state object.
+     * [KO] 내부 리소스 맵을 반환합니다.
+     * [EN] Returns the internal resource map.
      *
      * @returns
-     * [KO] 캐시된 버퍼 상태 객체
-     * [EN] Cached buffer state object
+     * [KO] `ImmutableKeyMap` 기반 리소스 맵
+     * [EN] `ImmutableKeyMap` based resource map
      */
-    get cachedBufferState(): any {
-        return this.#cachedBufferState;
+    get resources(): ImmutableKeyMap<ResourceType, Map<string, unknown>> {
+        return this.#resources;
+    }
+
+    /**
+     * [KO] 내부 공용 버퍼/지오메트리 캐시에서 항목을 조회합니다.
+     * [EN] Retrieves an entry from the internal cached buffer state.
+     *
+     * @internal
+     * @param key -
+     * [KO] 캐시 키
+     * [EN] Cache key
+     * @returns
+     * [KO] 캐시된 값 또는 undefined
+     * [EN] Cached value or undefined
+     */
+    getCachedBufferState(key: string): CachedBufferValue | undefined {
+        return this.#cachedBufferState.get(key);
+    }
+
+    /**
+     * [KO] 내부 공용 버퍼/지오메트리 캐시에 항목을 등록합니다.
+     * [EN] Stores an entry in the internal cached buffer state.
+     *
+     * @internal
+     * @param key -
+     * [KO] 캐시 키
+     * [EN] Cache key
+     * @param value -
+     * [KO] 캐시할 지오메트리 또는 버퍼
+     * [EN] Geometry or buffer to cache
+     */
+    setCachedBufferState(key: string, value: CachedBufferValue): void {
+        this.#cachedBufferState.set(key, value);
     }
 
     /**
@@ -547,24 +605,37 @@ class ResourceManager extends RedGPUObject {
     }
 
     /**
+     * [KO] 내부 공용 버퍼/지오메트리 캐시에 키가 존재하는지 확인합니다.
+     * [EN] Checks whether a key exists in the internal cached buffer state.
+     *
+     * @internal
+     * @param key -
+     * [KO] 캐시 키
+     * [EN] Cache key
+     * @returns
+     * [KO] 존재 여부
+     * [EN] Whether the key exists
+     */
+    hasCachedBufferState(key: string): boolean {
+        return this.#cachedBufferState.has(key);
+    }
+
+    /**
      * [KO] ResourceManager 인스턴스를 파기하고 캐싱된 모든 WebGPU 자원들을 해제합니다.
      * [EN] Destroys the ResourceManager instance and releases all cached WebGPU resources.
      */
     destroy(): void {
-        const bufferMap = this.#resources.get(ResourceType.GPUBuffer);
-        if (bufferMap) {
-            for (const buffer of bufferMap.values()) {
-                try {
-                    buffer.destroy();
-                } catch (e) {
-                }
+        for (const buffer of this.#gpuBufferMap.values()) {
+            try {
+                buffer.destroy();
+            } catch (e) {
             }
-            bufferMap.clear();
         }
-
-        this.#resources.get(ResourceType.GPUShaderModule)?.clear();
-        this.#resources.get(ResourceType.GPUBindGroupLayout)?.clear();
-        this.#resources.get(ResourceType.GPUPipelineLayout)?.clear();
+        this.#gpuBufferMap.clear();
+        this.#shaderModuleMap.clear();
+        this.#bindGroupLayoutMap.clear();
+        this.#pipelineLayoutMap.clear();
+        this.#cachedBufferState.clear();
 
         for (const state of this.#managedBitmapTextureState.table.values()) {
             try {
@@ -684,43 +755,136 @@ class ResourceManager extends RedGPUObject {
     }
 
     /**
-     * [KO] 관리형 GPU 텍스처를 생성하고 중앙 Allocation Tracker에 등록합니다.
-     * [EN] Creates a managed GPU texture and registers it in the central Allocation Tracker.
+     * [KO] 참조 카운트(`useNum`)가 `0`인 미사용 공유 GPU 리소스를 수동으로 일괄 해제합니다.
+     * 시스템 소유 텍스처(`ADirectTexture`, `ANoiseTexture`, `TextureArray`)와
+     * 내부 캐시(`#cachedBufferState`)에 등록된 공용 지오메트리/버퍼는 자동으로 보호됩니다.
+     * [EN] Manually prunes unused shared GPU resources whose reference count (`useNum`) is `0`.
+     * System-owned textures (`ADirectTexture`, `ANoiseTexture`, `TextureArray`) and
+     * shared geometries/buffers registered in the internal cache (`#cachedBufferState`) are automatically protected.
      *
-     * @param desc -
-     * [KO] 텍스처 디스크립터
-     * [EN] Texture descriptor
-     * @param category -
-     * [KO] GPU 메모리 할당 카테고리 (기본값: `GPU_ALLOCATION_CATEGORY.TEXTURE`)
-     * [EN] GPU memory allocation category (default: `GPU_ALLOCATION_CATEGORY.TEXTURE`)
+     * @param options -
+     * [KO] 정리 대상 카테고리 옵션 (생략 시 텍스처 및 버퍼 모두 정리)
+     * [EN] Target category options (defaults to pruning both textures and buffers)
      * @returns
-     * [KO] 생성된 GPUTexture 인스턴스
-     * [EN] Created GPUTexture instance
+     * [KO] 해제된 리소스 수량 및 추정 VRAM 해제량 요약
+     * [EN] Summary of pruned resource counts and estimated freed VRAM bytes
      */
-    createManagedTexture(
-        desc: GPUTextureDescriptor,
-        category: GPUAllocationCategory = GPU_ALLOCATION_CATEGORY.TEXTURE
-    ): GPUTexture {
-        const texture = this.gpuDevice.createTexture(desc);
-        const bytes = calculateTextureByteSize(texture);
-        this.#trackedResources.add(texture);
-        this.#gpuMemoryStats.totalBytes += bytes;
-        this.#gpuMemoryStats.textureBytes += bytes;
-        this.#gpuMemoryStats.byCategory[category] += bytes;
-
-        const originalDestroy = texture.destroy.bind(texture);
-        let destroyed = false;
-        texture.destroy = (): undefined => {
-            if (!destroyed) {
-                destroyed = true;
-                this.#gpuMemoryStats.totalBytes = Math.max(0, this.#gpuMemoryStats.totalBytes - bytes);
-                this.#gpuMemoryStats.textureBytes = Math.max(0, this.#gpuMemoryStats.textureBytes - bytes);
-                this.#gpuMemoryStats.byCategory[category] = Math.max(0, this.#gpuMemoryStats.byCategory[category] - bytes);
-                this.#clearTextureCache(texture, desc);
-                originalDestroy();
-            }
+    pruneUnusedResources(options?: PruneUnusedResourcesOptions): PruneUnusedResourcesResult {
+        const pruneTextures = options?.textures ?? true;
+        const pruneBuffers = options?.buffers ?? true;
+        const result: PruneUnusedResourcesResult = {
+            prunedCount: 0,
+            freedBytes: 0,
+            byType: {
+                bitmapTexture: 0,
+                cubeTexture: 0,
+                hdrTexture: 0,
+                vertexBuffer: 0,
+                indexBuffer: 0,
+            },
         };
-        return texture;
+
+        if (pruneTextures) {
+            const bitmapTargets: { destroy: () => void; videoMemorySize?: number }[] = [];
+            for (const state of this.#managedBitmapTextureState.table.values()) {
+                if (state.useNum === 0 && state.texture && 'isBitmapTexture' in state.texture && state.texture.isBitmapTexture === true) {
+                    bitmapTargets.push(state.texture);
+                }
+            }
+            for (const target of bitmapTargets) {
+                const bytes = getTrackedMemorySize(target);
+                try {
+                    target.destroy();
+                } catch {
+                }
+                result.byType.bitmapTexture++;
+                result.prunedCount++;
+                result.freedBytes += bytes;
+            }
+
+            const cubeTargets: { destroy: () => void; videoMemorySize?: number }[] = [];
+            for (const state of this.#managedCubeTextureState.table.values()) {
+                if (state.useNum === 0 && state.texture && 'isCubeTexture' in state.texture && state.texture.isCubeTexture === true) {
+                    cubeTargets.push(state.texture);
+                }
+            }
+            for (const target of cubeTargets) {
+                const bytes = getTrackedMemorySize(target);
+                try {
+                    target.destroy();
+                } catch {
+                }
+                result.byType.cubeTexture++;
+                result.prunedCount++;
+                result.freedBytes += bytes;
+            }
+
+            const hdrTargets: { destroy: () => void; videoMemorySize?: number }[] = [];
+            for (const state of this.#managedHDRTextureState.table.values()) {
+                if (state.useNum === 0 && state.texture) {
+                    hdrTargets.push(state.texture);
+                }
+            }
+            for (const target of hdrTargets) {
+                const bytes = getTrackedMemorySize(target);
+                try {
+                    target.destroy();
+                } catch {
+                }
+                result.byType.hdrTexture++;
+                result.prunedCount++;
+                result.freedBytes += bytes;
+            }
+        }
+
+        if (pruneBuffers) {
+            const protectedBuffers = new Set<unknown>();
+            for (const entry of this.#cachedBufferState.values()) {
+                protectedBuffers.add(entry);
+                if ('vertexBuffer' in entry && entry.vertexBuffer) {
+                    protectedBuffers.add(entry.vertexBuffer);
+                }
+                if ('indexBuffer' in entry && entry.indexBuffer) {
+                    protectedBuffers.add(entry.indexBuffer);
+                }
+            }
+
+            const vertexTargets: { destroy: () => void; size?: number }[] = [];
+            for (const state of this.#managedVertexBufferState.table.values()) {
+                if (state.useNum === 0 && state.buffer && !protectedBuffers.has(state.buffer)) {
+                    vertexTargets.push(state.buffer);
+                }
+            }
+            for (const target of vertexTargets) {
+                const bytes = getTrackedMemorySize(target);
+                try {
+                    target.destroy();
+                } catch {
+                }
+                result.byType.vertexBuffer++;
+                result.prunedCount++;
+                result.freedBytes += bytes;
+            }
+
+            const indexTargets: { destroy: () => void; size?: number }[] = [];
+            for (const state of this.#managedIndexBufferState.table.values()) {
+                if (state.useNum === 0 && state.buffer && !protectedBuffers.has(state.buffer)) {
+                    indexTargets.push(state.buffer);
+                }
+            }
+            for (const target of indexTargets) {
+                const bytes = getTrackedMemorySize(target);
+                try {
+                    target.destroy();
+                } catch {
+                }
+                result.byType.indexBuffer++;
+                result.prunedCount++;
+                result.freedBytes += bytes;
+            }
+        }
+
+        return result;
     }
 
     /**
@@ -857,15 +1021,43 @@ class ResourceManager extends RedGPUObject {
     }
 
     /**
-     * [KO] 내부 리소스 맵을 반환합니다.
-     * [EN] Returns the internal resource map.
+     * [KO] 관리형 GPU 텍스처를 생성하고 중앙 Allocation Tracker에 등록합니다.
+     * [EN] Creates a managed GPU texture and registers it in the central Allocation Tracker.
      *
+     * @param desc -
+     * [KO] 텍스처 디스크립터
+     * [EN] Texture descriptor
+     * @param category -
+     * [KO] GPU 메모리 할당 카테고리 (기본값: `GPU_ALLOCATION_CATEGORY.TEXTURE`)
+     * [EN] GPU memory allocation category (default: `GPU_ALLOCATION_CATEGORY.TEXTURE`)
      * @returns
-     * [KO] `ImmutableKeyMap` 기반 리소스 맵
-     * [EN] `ImmutableKeyMap` based resource map
+     * [KO] 생성된 GPUTexture 인스턴스
+     * [EN] Created GPUTexture instance
      */
-    get resources(): ImmutableKeyMap {
-        return this.#resources;
+    createManagedTexture(
+        desc: GPUTextureDescriptor,
+        category: GPUAllocationCategory = GPU_ALLOCATION_CATEGORY.TEXTURE
+    ): GPUTexture {
+        const texture = this.gpuDevice.createTexture(desc);
+        const bytes = calculateTextureByteSize(texture);
+        this.#trackedResources.add(texture);
+        this.#gpuMemoryStats.totalBytes += bytes;
+        this.#gpuMemoryStats.textureBytes += bytes;
+        this.#gpuMemoryStats.byCategory[category] += bytes;
+
+        const originalDestroy = texture.destroy.bind(texture);
+        let destroyed = false;
+        texture.destroy = (): undefined => {
+            if (!destroyed) {
+                destroyed = true;
+                this.#gpuMemoryStats.totalBytes = Math.max(0, this.#gpuMemoryStats.totalBytes - bytes);
+                this.#gpuMemoryStats.textureBytes = Math.max(0, this.#gpuMemoryStats.textureBytes - bytes);
+                this.#gpuMemoryStats.byCategory[category] = Math.max(0, this.#gpuMemoryStats.byCategory[category] - bytes);
+                this.#clearTextureCache(texture);
+                originalDestroy();
+            }
+        };
+        return texture;
     }
 
     /**
@@ -1025,8 +1217,7 @@ class ResourceManager extends RedGPUObject {
                 this.#gpuMemoryStats.totalBytes = Math.max(0, this.#gpuMemoryStats.totalBytes - bytes);
                 this.#gpuMemoryStats.textureBytes = Math.max(0, this.#gpuMemoryStats.textureBytes - bytes);
                 this.#gpuMemoryStats.byCategory[category] = Math.max(0, this.#gpuMemoryStats.byCategory[category] - bytes);
-                this.#bitmapTextureViewCache.delete(texture);
-                this.#cubeTextureViewCache.delete(texture);
+                this.#clearTextureCache(texture);
                 originalDestroy();
             }
         };
@@ -1086,12 +1277,12 @@ class ResourceManager extends RedGPUObject {
      * [KO] 생성된 GPUBuffer
      * [EN] Created GPUBuffer
      */
-    createGPUBuffer(name: string, gpuBufferDescriptor: GPUBufferDescriptor) {
+    createGPUBuffer(name: string, gpuBufferDescriptor: GPUBufferDescriptor): GPUBuffer {
         return this.#createResource(name, gpuBufferDescriptor,
             descriptor => {
                 if (!descriptor.label) descriptor.label = name;
                 return this.createManagedBuffer(descriptor, GPU_ALLOCATION_CATEGORY.BUFFER);
-            }, ResourceType.GPUBuffer);
+            }, this.#gpuBufferMap);
     }
 
     /**
@@ -1109,7 +1300,7 @@ class ResourceManager extends RedGPUObject {
      * [EN] GPUTextureView instance or null
      */
     getGPUResourceCubeTextureView(
-        cubeTexture: any,
+        cubeTexture?: GPUTexture | { gpuTexture?: GPUTexture | null; viewDescriptor?: GPUTextureViewDescriptor } | null,
         viewDescriptor?: GPUTextureViewDescriptor
     ): GPUTextureView | null {
         const targetGPUTexture = cubeTexture instanceof GPUTexture ? cubeTexture : cubeTexture?.gpuTexture;
@@ -1121,7 +1312,11 @@ class ResourceManager extends RedGPUObject {
             textureViewMap = new Map();
             this.#cubeTextureViewCache.set(targetGPUTexture, textureViewMap);
         }
-        const effectiveDescriptor: GPUTextureViewDescriptor = viewDescriptor || (cubeTexture instanceof GPUTexture ? CubeTexture.defaultViewDescriptor : cubeTexture.viewDescriptor);
+        const effectiveDescriptor: GPUTextureViewDescriptor = viewDescriptor || (
+            cubeTexture instanceof GPUTexture
+                ? CubeTexture.defaultViewDescriptor
+                : (cubeTexture?.viewDescriptor || CubeTexture.defaultViewDescriptor)
+        );
         const cacheKey = this.#createDescriptorKey(effectiveDescriptor);
         let cachedView = textureViewMap.get(cacheKey);
         if (!cachedView) {
@@ -1156,10 +1351,10 @@ class ResourceManager extends RedGPUObject {
      * [KO] 생성된 GPUShaderModule
      * [EN] Created GPUShaderModule
      */
-    createGPUShaderModule(name: string, gpuShaderModuleDescriptor: GPUShaderModuleDescriptor) {
+    createGPUShaderModule(name: string, gpuShaderModuleDescriptor: GPUShaderModuleDescriptor): GPUShaderModule {
         return this.#createResource(name, gpuShaderModuleDescriptor,
             descriptor => this.#createAndCacheModule(name, descriptor),
-            ResourceType.GPUShaderModule);
+            this.#shaderModuleMap);
     }
 
     /**
@@ -1173,8 +1368,8 @@ class ResourceManager extends RedGPUObject {
      * [KO] 캐싱된 GPUShaderModule
      * [EN] Cached GPUShaderModule
      */
-    getGPUShaderModule(name: string): GPUShaderModule {
-        return this.#getResource(name, ResourceType.GPUShaderModule);
+    getGPUShaderModule(name: string): GPUShaderModule | undefined {
+        return this.#getResource(name, this.#shaderModuleMap);
     }
 
     /**
@@ -1186,7 +1381,7 @@ class ResourceManager extends RedGPUObject {
      * [EN] Shader module name
      */
     deleteGPUShaderModule(name: string) {
-        this.#deleteResource(name, ResourceType.GPUShaderModule);
+        this.#deleteResource(name, this.#shaderModuleMap, ResourceType.GPUShaderModule);
     }
 
     /**
@@ -1208,7 +1403,7 @@ class ResourceManager extends RedGPUObject {
             descriptor => {
                 if (!descriptor.label) descriptor.label = name;
                 return this.redGPUContext.gpuDevice.createBindGroupLayout(descriptor);
-            }, ResourceType.GPUBindGroupLayout);
+            }, this.#bindGroupLayoutMap);
     }
 
     /**
@@ -1223,7 +1418,11 @@ class ResourceManager extends RedGPUObject {
      * [EN] Cached GPUBindGroupLayout
      */
     getGPUBindGroupLayout(name: string): GPUBindGroupLayout {
-        return this.#getResource(name, ResourceType.GPUBindGroupLayout);
+        const layout = this.#getResource(name, this.#bindGroupLayoutMap);
+        if (!layout) {
+            consoleAndThrowError(`GPUBindGroupLayout with name ${name} doesn't exist.`);
+        }
+        return layout;
     }
 
     /**
@@ -1235,7 +1434,7 @@ class ResourceManager extends RedGPUObject {
      * [EN] Layout name
      */
     deleteGPUBindGroupLayout(name: string) {
-        this.#deleteResource(name, ResourceType.GPUBindGroupLayout);
+        this.#deleteResource(name, this.#bindGroupLayoutMap, ResourceType.GPUBindGroupLayout);
     }
 
     /**
@@ -1252,12 +1451,12 @@ class ResourceManager extends RedGPUObject {
      * [KO] 생성된 GPUPipelineLayout
      * [EN] Created GPUPipelineLayout
      */
-    createGPUPipelineLayout(name: string, gpuPipelineLayoutDescriptor: GPUPipelineLayoutDescriptor) {
+    createGPUPipelineLayout(name: string, gpuPipelineLayoutDescriptor: GPUPipelineLayoutDescriptor): GPUPipelineLayout {
         return this.#createResource(name, gpuPipelineLayoutDescriptor,
             descriptor => {
                 if (!descriptor.label) descriptor.label = name;
                 return this.redGPUContext.gpuDevice.createPipelineLayout(descriptor);
-            }, ResourceType.GPUPipelineLayout);
+            }, this.#pipelineLayoutMap);
     }
 
     /**
@@ -1494,58 +1693,57 @@ class ResourceManager extends RedGPUObject {
         byCategory.OTHER = 0;
     }
 
-    #clearTextureCache(texture: GPUTexture, desc: GPUTextureDescriptor) {
-        const cache = desc.dimension === '3d' ?
-            this.#cubeTextureViewCache :
-            this.#bitmapTextureViewCache;
-        cache.get(texture)?.clear();
-        if (cache.delete(texture)) {
-        }
+    #clearTextureCache(texture: GPUTexture): void {
+        this.#bitmapTextureViewCache.get(texture)?.clear();
+        this.#bitmapTextureViewCache.delete(texture);
+        this.#cubeTextureViewCache.get(texture)?.clear();
+        this.#cubeTextureViewCache.delete(texture);
     }
 
     #createDescriptorKey(viewDescriptor?: GPUTextureViewDescriptor): string {
-        return viewDescriptor ? JSON.stringify(viewDescriptor) : 'default';
+        if (!viewDescriptor) return 'default';
+        return `${viewDescriptor.format ?? ''}|${viewDescriptor.dimension ?? ''}|${viewDescriptor.usage ?? ''}|${viewDescriptor.aspect ?? ''}|${viewDescriptor.baseMipLevel ?? ''}|${viewDescriptor.mipLevelCount ?? ''}|${viewDescriptor.baseArrayLayer ?? ''}|${viewDescriptor.arrayLayerCount ?? ''}`;
     }
 
-    #getTargetMap(key: ResourceType) {
-        return this.#resources.get(key);
-    }
-
-    #createAndCacheModule(name: string, gpuShaderModuleDescriptor: GPUShaderModuleDescriptor) {
+    #createAndCacheModule(name: string, gpuShaderModuleDescriptor: GPUShaderModuleDescriptor): GPUShaderModule {
         const {code} = gpuShaderModuleDescriptor
         const newCode = this.wgslParser.parse(name, code).defaultSource
         const newModule: GPUShaderModule = this.redGPUContext.gpuDevice.createShaderModule({
             ...gpuShaderModuleDescriptor,
             code: newCode,
         })
-        const targetMap = this.#getTargetMap(ResourceType.GPUShaderModule);
-        targetMap.set(name, newModule)
+        this.#shaderModuleMap.set(name, newModule)
         return newModule
     }
 
-    #getTargetMapAndVerifyName(name: string, resourceType: ResourceType): ImmutableKeyMap {
+    #verifyResourceName(name: string): void {
         if (!name) throw new Error('Name is required');
-        return this.#getTargetMap(resourceType);
     }
 
-    #createResource(name: string, descriptor: any, createFn: (descriptor: any) => any, resourceType: ResourceType) {
-        const targetMap = this.#getTargetMapAndVerifyName(name, resourceType);
-        if (targetMap.has(name)) {
-            return targetMap.get(name);
+    #createResource<TDescriptor extends { label?: string }, TResource>(
+        name: string,
+        descriptor: TDescriptor,
+        createFn: (descriptor: TDescriptor) => TResource,
+        targetMap: Map<string, TResource>
+    ): TResource {
+        this.#verifyResourceName(name);
+        const existing = targetMap.get(name);
+        if (existing !== undefined) {
+            return existing;
         }
-        if (!descriptor.label) descriptor.label = name
+        if (!descriptor.label) descriptor.label = name;
         const resource = createFn(descriptor);
         targetMap.set(name, resource);
         return resource;
     }
 
-    #getResource(name: string, resourceType: ResourceType) {
-        const targetMap = this.#getTargetMapAndVerifyName(name, resourceType);
+    #getResource<TResource>(name: string, targetMap: Map<string, TResource>): TResource | undefined {
+        this.#verifyResourceName(name);
         return targetMap.get(name);
     }
 
-    #deleteResource(name: string, resourceType: ResourceType) {
-        const targetMap = this.#getTargetMapAndVerifyName(name, resourceType);
+    #deleteResource<TResource>(name: string, targetMap: Map<string, TResource>, resourceType: ResourceType): void {
+        this.#verifyResourceName(name);
         if (!targetMap.has(name)) {
             throw new Error(`${resourceType} with name ${name} doesn't exist.`);
         }
@@ -1555,144 +1753,3 @@ class ResourceManager extends RedGPUObject {
 
 Object.freeze(ResourceManager)
 export default ResourceManager
-
-/**
- * [KO] 한 번 등록된 키의 값을 변경할 수 없는 불변 키 맵 클래스입니다.
- * [EN] Map class with immutable keys whose values cannot be changed once set.
- *
- * ::: warning
- * [KO] 이 클래스는 시스템에 의해 자동으로 생성됩니다.<br/>'new' 키워드를 사용하여 직접 인스턴스를 생성하지 마십시오.
- * [EN] This class is automatically created by the system.<br/>Do not create an instance directly using the 'new' keyword.
- * :::
- *
- * @category Resource
- */
-export class ImmutableKeyMap extends Map {
-    /**
-     * [KO] ImmutableKeyMap 인스턴스를 생성합니다.
-     * [EN] Creates an ImmutableKeyMap instance.
-     *
-     * @param initValues -
-     * [KO] 초기 `[key, value]` 엔트리 배열
-     * [EN] Initial `[key, value]` entry array
-     */
-    constructor(initValues: [any, any][] = []) {
-        super();
-        initValues?.forEach(([key, value]) => super.set(key, value));
-    }
-
-    /**
-     * [KO] 새로운 키와 값을 등록합니다. 이미 존재하는 키의 값은 변경할 수 없습니다.
-     * [EN] Sets a new key and value. Values of existing keys cannot be modified.
-     *
-     * @param key -
-     * [KO] 등록할 키
-     * [EN] Key to register
-     * @param value -
-     * [KO] 등록할 값
-     * [EN] Value to register
-     * @returns
-     * [KO] 현재 `ImmutableKeyMap` 인스턴스
-     * [EN] Current `ImmutableKeyMap` instance
-     * @throws
-     * [KO] 이미 존재하는 키에 값을 설정하려 할 때 Error 발생
-     * [EN] Throws Error when attempting to change the value of an existing key
-     */
-    set(key: any, value: any): this {
-        if (this.has(key)) {
-            throw new Error("Cannot change the value of an existing key");
-        } else {
-            return super.set(key, value);
-        }
-    }
-}
-
-/**
- * [KO] 등록된 리소스의 비디오 메모리 합계를 자동으로 추적하는 내부 `Map` 확장 클래스입니다.
- * [EN] Internal `Map` extension class that automatically tracks total video memory of registered resources.
- *
- * ::: warning
- * [KO] 이 클래스는 시스템에 의해 자동으로 생성됩니다.<br/>'new' 키워드를 사용하여 직접 인스턴스를 생성하지 마십시오.
- * [EN] This class is automatically created by the system.<br/>Do not create an instance directly using the 'new' keyword.
- * :::
- *
- * @category Resource
- */
-const getTrackedMemorySize = (value: unknown): number => {
-    if (typeof value !== 'object' || value === null) return 0;
-    if ('videoMemorySize' in value && typeof value.videoMemorySize === 'number') return value.videoMemorySize;
-    if ('size' in value && typeof value.size === 'number') return value.size;
-    return 0;
-};
-
-class MemoryTrackingMap<K, V> extends Map<K, V> {
-    #videoMemory: number = 0;
-
-    constructor() {
-        super();
-    }
-
-    /**
-     * [KO] 추적 중인 총 비디오 메모리 크기(바이트)를 반환합니다.
-     * [EN] Returns the total tracked video memory size in bytes.
-     *
-     * @returns
-     * [KO] 비디오 메모리 크기 (바이트)
-     * [EN] Video memory size in bytes
-     */
-    get videoMemory(): number {
-        return this.#videoMemory;
-    }
-
-    /**
-     * [KO] 리소스를 맵에 등록하고 비디오 메모리 사용량을 갱신합니다.
-     * [EN] Registers a resource in the map and updates video memory usage.
-     *
-     * @param key -
-     * [KO] 리소스 키
-     * [EN] Resource key
-     * @param value -
-     * [KO] 리소스 값
-     * [EN] Resource value
-     * @returns
-     * [KO] 현재 맵 인스턴스
-     * [EN] Current map instance
-     */
-    set(key: K, value: V): this {
-        if (this.has(key)) {
-            this.#videoMemory -= getTrackedMemorySize(this.get(key));
-        }
-        this.#videoMemory += getTrackedMemorySize(value);
-        return super.set(key, value);
-    }
-
-    /**
-     * [KO] 리소스를 맵에서 제거하고 비디오 메모리 사용량을 차감합니다.
-     * [EN] Removes a resource from the map and subtracts its video memory usage.
-     *
-     * @param key -
-     * [KO] 삭제할 리소스 키
-     * [EN] Resource key to delete
-     * @returns
-     * [KO] 삭제 성공 여부
-     * [EN] Whether deletion succeeded
-     */
-    delete(key: K): boolean {
-        if (this.has(key)) {
-            this.#videoMemory -= getTrackedMemorySize(this.get(key));
-        }
-        return super.delete(key);
-    }
-
-    /**
-     * [KO] 모든 리소스를 제거하고 비디오 메모리 사용량을 초기화합니다.
-     * [EN] Clears all resources and resets video memory usage to zero.
-     */
-    clear(): void {
-        this.#videoMemory = 0;
-        super.clear();
-    }
-}
-
-Object.freeze(ImmutableKeyMap);
-Object.freeze(MemoryTrackingMap);

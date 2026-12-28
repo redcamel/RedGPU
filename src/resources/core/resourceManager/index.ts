@@ -4,10 +4,13 @@
  * @packageDocumentation
  */
 import ResourceManager, {
+    CachedBufferValue,
     GPU_ALLOCATION_CATEGORY,
     GPUAllocationCategory,
     GPUAllocationStats,
     ImmutableKeyMap,
+    PruneUnusedResourcesOptions,
+    PruneUnusedResourcesResult,
     ResourceState,
     ResourceStateBitmapTexture,
     ResourceStateCubeTexture,
@@ -15,7 +18,10 @@ import ResourceManager, {
     ResourceStateIndexBuffer,
     ResourceStateStorageBuffer,
     ResourceStateUniformBuffer,
-    ResourceStateVertexBuffer
+    ResourceStateVertexBuffer,
+    WGSLParsedResult,
+    WGSLStructFormat,
+    WGSLStructMemberInfo
 } from "./ResourceManager";
 import ResourceStatusInfo from "./resourceState/ResourceStatusInfo";
 
@@ -34,6 +40,12 @@ export {
     ResourceStateHDRTexture
 }
 export type {
+    CachedBufferValue,
     GPUAllocationCategory,
-    GPUAllocationStats
+    GPUAllocationStats,
+    PruneUnusedResourcesOptions,
+    PruneUnusedResourcesResult,
+    WGSLParsedResult,
+    WGSLStructFormat,
+    WGSLStructMemberInfo
 }

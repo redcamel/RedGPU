@@ -2138,7 +2138,7 @@ class Mesh extends MeshBase {
         const {resourceManager} = this.redGPUContext
         const currentVariantKey = this.#findMatchingVariantKey();
         const variantShaderModuleName = `${moduleName}_${currentVariantKey}`;
-        let targetShaderModule: GPUShaderModule | null = resourceManager.getGPUShaderModule(variantShaderModuleName);
+        let targetShaderModule: GPUShaderModule | null = resourceManager.getGPUShaderModule(variantShaderModuleName) ?? null;
         if (!targetShaderModule) {
             const variantSource = gpuRenderInfo.vertexShaderSourceVariant?.getVariant(currentVariantKey);
             if (variantSource) {

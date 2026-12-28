@@ -569,9 +569,9 @@ class DrawDebuggerGrid extends BaseObject {
 
     #setBuffers(redGPUContext: RedGPUContext) {
         const {resourceManager} = redGPUContext;
-        const {cachedBufferState} = resourceManager;
 
-        let vertexBuffer = cachedBufferState[VERTEX_BUFFER_UNIQUE_KEY];
+        const cachedVertex = resourceManager.getCachedBufferState(VERTEX_BUFFER_UNIQUE_KEY);
+        let vertexBuffer = cachedVertex instanceof VertexBuffer ? cachedVertex : undefined;
         if (!vertexBuffer) {
             const interleaveData = new Float32Array([
                 -GRID_QUAD_HALF_EXTENT, GRID_QUAD_Y, -GRID_QUAD_HALF_EXTENT,
@@ -588,10 +588,11 @@ class DrawDebuggerGrid extends BaseObject {
                 undefined,
                 VERTEX_BUFFER_UNIQUE_KEY
             );
-            cachedBufferState[VERTEX_BUFFER_UNIQUE_KEY] = vertexBuffer;
+            resourceManager.setCachedBufferState(VERTEX_BUFFER_UNIQUE_KEY, vertexBuffer);
         }
 
-        let indexBuffer = cachedBufferState[INDEX_BUFFER_UNIQUE_KEY];
+        const cachedIndex = resourceManager.getCachedBufferState(INDEX_BUFFER_UNIQUE_KEY);
+        let indexBuffer = cachedIndex instanceof IndexBuffer ? cachedIndex : undefined;
         if (!indexBuffer) {
             const indexData = new Uint32Array([
                 0, 1, 2,
@@ -603,7 +604,7 @@ class DrawDebuggerGrid extends BaseObject {
                 undefined,
                 INDEX_BUFFER_UNIQUE_KEY
             );
-            cachedBufferState[INDEX_BUFFER_UNIQUE_KEY] = indexBuffer;
+            resourceManager.setCachedBufferState(INDEX_BUFFER_UNIQUE_KEY, indexBuffer);
         }
 
         const uniformData = new ArrayBuffer(GRID_UNIFORM_BYTE_LENGTH);
