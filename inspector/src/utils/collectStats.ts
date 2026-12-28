@@ -1,4 +1,5 @@
 import type RedGPUContext from "@redgpu/src/context/RedGPUContext";
+import calculateTextureByteSize from "../../../src/utils/texture/calculateTextureByteSize";
 import {HierarchyNode, InspectorState} from "../store";
 import type {CommandBatchStats} from "@redgpu/src/commandEncoderManager/CommandEncoderManager";
 import type View3D from "@redgpu/src/display/view/View3D";
@@ -176,6 +177,7 @@ export const collectStats = (
             videoMemory: rm.managedCubeTextureState.videoMemory
         },
         hdrTexture: {count: rm.managedHDRTextureState.table.size, videoMemory: rm.managedHDRTextureState.videoMemory},
+        packedTexture: {count: 0, videoMemory: 0},
         uniformBuffer: {
             count: rm.managedUniformBufferState.table.size,
             videoMemory: rm.managedUniformBufferState.videoMemory
@@ -199,6 +201,17 @@ export const collectStats = (
     if (gpuBufferMap) {
         resourceStats.gpuBuffer.count = gpuBufferMap.size;
         resourceStats.gpuBuffer.videoMemory = gpuBufferMap.videoMemory || 0;
+    }
+
+    try {
+        const packedCache = rm.packedTextureManager.cacheMap;
+        let packedBytes = 0;
+        for (const entry of packedCache.values()) {
+            if (entry.gpuTexture) packedBytes += calculateTextureByteSize(entry.gpuTexture);
+        }
+        resourceStats.packedTexture.count = packedCache.size;
+        resourceStats.packedTexture.videoMemory = packedBytes;
+    } catch {
     }
 
     // [KO] 중앙 GPU Allocation Tracker(SSOT)에서 총 VRAM 및 카테고리 스냅샷을 O(1) 단일 조회

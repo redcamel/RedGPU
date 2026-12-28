@@ -106,32 +106,6 @@ export const resourceCardRightMetaStyle: React.CSSProperties = {
     paddingTop: '1px'
 };
 
-export const resourceUsePillStyle: React.CSSProperties = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    height: '18px',
-    fontSize: '10px',
-    fontWeight: 600,
-    lineHeight: 1,
-    color: THEME.colors.mutedValue,
-    background: 'rgba(255, 255, 255, 0.05)',
-    border: '1px solid rgba(255, 255, 255, 0.08)',
-    padding: '0 7px',
-    borderRadius: '999px',
-    whiteSpace: 'nowrap',
-    fontVariantNumeric: 'tabular-nums',
-    boxSizing: 'border-box'
-};
-
-export const resourceUseActivePillStyle: React.CSSProperties = {
-    ...resourceUsePillStyle,
-    fontWeight: 700,
-    color: THEME.colors.successSolidText,
-    background: THEME.colors.successSolid,
-    border: `1px solid ${THEME.colors.successSolidBorder}`
-};
-
 export const resourceMemoryStyle: React.CSSProperties = {
     color: THEME.colors.primary,
     fontWeight: 700,
@@ -145,31 +119,6 @@ export const resourceSpecRowStyle: React.CSSProperties = {
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: '6px'
-};
-
-export const resourceSpecChipStyle: React.CSSProperties = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    height: '20px',
-    fontSize: '10.5px',
-    color: THEME.colors.secondaryValue,
-    background: 'rgba(255, 255, 255, 0.04)',
-    border: '1px solid rgba(255, 255, 255, 0.08)',
-    padding: '0 8px',
-    borderRadius: '5px',
-    lineHeight: 1,
-    whiteSpace: 'nowrap',
-    fontVariantNumeric: 'tabular-nums',
-    boxSizing: 'border-box'
-};
-
-export const resourceSpecAccentChipStyle: React.CSSProperties = {
-    ...resourceSpecChipStyle,
-    color: THEME.colors.primary,
-    background: 'rgba(253, 180, 141, 0.09)',
-    border: '1px solid rgba(253, 180, 141, 0.24)',
-    fontWeight: 600
 };
 
 export const resourceMetaFooterStyle: React.CSSProperties = {
@@ -212,4 +161,26 @@ export const resourceEmptyStyle: React.CSSProperties = {
     fontSize: '11px',
     color: THEME.colors.mutedValue,
     fontStyle: 'italic'
+};
+
+export const resourceFilterBarStyle: React.CSSProperties = {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: '6px',
+    marginBottom: '8px'
+};
+
+export const resourceFilterCountStyle: React.CSSProperties = {
+    fontSize: '10px',
+    fontWeight: 700,
+    opacity: 0.85,
+    fontVariantNumeric: 'tabular-nums'
+};
+
+export const resourceCardTitleLineStyle: React.CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '6px',
+    minWidth: 0
 };

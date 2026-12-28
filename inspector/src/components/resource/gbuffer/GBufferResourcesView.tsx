@@ -1,6 +1,7 @@
 import React, {useState} from 'react';
 import {useInspectorStore} from '../../../store';
 import Section from '../../common/Section';
+import Badge from '../../common/Badge';
 import {formatTextureUsage} from '../../../utils/format';
 import formatBytes from '@redgpu/src/utils/formatBytes';
 import type View3D from '@redgpu/src/display/view/View3D';
@@ -23,8 +24,6 @@ import {
     resourceMetaKeyStyle,
     resourceMetaRowStyle,
     resourceMetaValueStyle,
-    resourceSpecAccentChipStyle,
-    resourceSpecChipStyle,
     resourceSpecRowStyle
 } from '../common/resourceListStyles';
 
@@ -156,12 +155,12 @@ const GBufferItem = ({name, info, onPreview}: {
             </div>
 
             <div style={resourceSpecRowStyle}>
-                <span style={resourceSpecAccentChipStyle}>{gpuTex.format}</span>
-                <span style={resourceSpecChipStyle}>{gpuTex.width}×{gpuTex.height}</span>
-                <span style={resourceSpecChipStyle}>Mipmap {gpuTex.mipLevelCount}</span>
-                <span style={isMSAA ? resourceSpecAccentChipStyle : resourceSpecChipStyle}>
+                <Badge size="sm" shape="tag" variant="accent">{gpuTex.format}</Badge>
+                <Badge size="sm" shape="tag" variant="neutral">{gpuTex.width}×{gpuTex.height}</Badge>
+                <Badge size="sm" shape="tag" variant="neutral">Mipmap {gpuTex.mipLevelCount}</Badge>
+                <Badge size="sm" shape="tag" variant={isMSAA ? 'accent' : 'neutral'}>
                     {isMSAA ? `Sample ${gpuTex.sampleCount} (MSAA)` : `Sample ${gpuTex.sampleCount}`}
-                </span>
+                </Badge>
             </div>
 
             {(usageText || (isMSAA && !info.resolveTexture)) && (

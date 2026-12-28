@@ -11,6 +11,7 @@ import {
     FilterableHierarchyNode,
     filterHierarchyTree,
     getVramWarningLevel,
+    resolveTextureKind,
     sortByMemoryDesc
 } from '../../../inspector/src/utils/inspectorUtils';
 
@@ -262,5 +263,20 @@ describe('Inspector Wave 2 Utils', () => {
         expect(getVramWarningLevel(1024)).toBe('normal');
         expect(getVramWarningLevel(4 * 1024 * 1024)).toBe('warn');
         expect(getVramWarningLevel(16 * 1024 * 1024)).toBe('critical');
+    });
+
+    it('resolves all 12+ texture kinds safely without relying on constructor.name', () => {
+        expect(resolveTextureKind({isBitmapTexture: true}, 'bitmapTexture')).toBe('Bitmap');
+        expect(resolveTextureKind({video: {}}, 'bitmapTexture')).toBe('Video');
+        expect(resolveTextureKind({renderAttachmentView: {}}, 'bitmapTexture')).toBe('RT');
+        expect(resolveTextureKind({bytesPerTexel: 4}, 'bitmapTexture')).toBe('Data');
+        expect(resolveTextureKind({source: {}, flipY: true}, 'bitmapTexture')).toBe('Canvas');
+        expect(resolveTextureKind({animationSpeed: 1}, 'bitmapTexture')).toBe('Noise');
+        expect(resolveTextureKind({}, 'bitmapTexture')).toBe('Direct');
+        expect(resolveTextureKind({}, 'textureArray')).toBe('Array');
+        expect(resolveTextureKind({isCubeTexture: true}, 'cubeTexture')).toBe('Cube');
+        expect(resolveTextureKind({}, 'cubeTexture')).toBe('DirectCube');
+        expect(resolveTextureKind({}, 'hdrTexture')).toBe('HDR');
+        expect(resolveTextureKind({}, 'packedTexture')).toBe('Packed');
     });
 });

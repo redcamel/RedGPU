@@ -120,6 +120,20 @@ export async function readGPUTextureToCanvas(
                     imageData.data[dstIdx + 3] = Math.max(0, Math.min(255, a * 255));
                 }
             }
+        } else if (format === 'rg16float') {
+            const float16Data = new Uint16Array(arrayBuffer);
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    const srcIdx = (y * (paddedBytesPerRow / 2)) + x * 2;
+                    const dstIdx = (y * width + x) * 4;
+                    const r = decodeFloat16(float16Data[srcIdx]);
+                    const g = decodeFloat16(float16Data[srcIdx + 1]);
+                    imageData.data[dstIdx] = Math.max(0, Math.min(255, r * 255));
+                    imageData.data[dstIdx + 1] = Math.max(0, Math.min(255, g * 255));
+                    imageData.data[dstIdx + 2] = 0;
+                    imageData.data[dstIdx + 3] = 255;
+                }
+            }
         } else if (format === 'depth32float') {
             const float32Data = new Float32Array(arrayBuffer);
             for (let y = 0; y < height; y++) {
@@ -164,6 +178,7 @@ function getBytesPerPixel(format: GPUTextureFormat): number {
             return 4;
         case 'rgba16float':
             return 8;
+        case 'rg16float':
         case 'depth32float':
             return 4;
         default:

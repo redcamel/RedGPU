@@ -140,3 +140,46 @@ export const saveCompactMode = (compact: boolean): void => {
         // Ignore storage quota or private browsing restrictions
     }
 };
+
+export type TextureGroupType =
+    | 'bitmapTexture'
+    | 'textureArray'
+    | 'cubeTexture'
+    | 'hdrTexture'
+    | 'packedTexture';
+
+/**
+ * [KO] 번들러 난독화에 안전한 방식으로 텍스처 인스턴스의 세부 종류 라벨을 판별합니다 (`constructor.name` 미사용).
+ * [EN] Resolves a texture's specific kind label safely under bundler minification (without using `constructor.name`).
+ */
+export const resolveTextureKind = (texture: unknown, groupType: TextureGroupType): string => {
+    switch (groupType) {
+        case 'textureArray':
+            return 'Array';
+        case 'hdrTexture':
+            return 'HDR';
+        case 'packedTexture':
+            return 'Packed';
+        case 'cubeTexture': {
+            if (texture && typeof texture === 'object' && 'isCubeTexture' in texture && (texture as {
+                isCubeTexture?: boolean
+            }).isCubeTexture === true) {
+                return 'Cube';
+            }
+            return 'DirectCube';
+        }
+        case 'bitmapTexture': {
+            if (texture && typeof texture === 'object') {
+                if ('isBitmapTexture' in texture && (texture as {
+                    isBitmapTexture?: boolean
+                }).isBitmapTexture === true) return 'Bitmap';
+                if ('video' in texture) return 'Video';
+                if ('renderAttachmentView' in texture) return 'RT';
+                if ('bytesPerTexel' in texture) return 'Data';
+                if ('source' in texture && 'flipY' in texture) return 'Canvas';
+                if ('animationSpeed' in texture) return 'Noise';
+            }
+            return 'Direct';
+        }
+    }
+};

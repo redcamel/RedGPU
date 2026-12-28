@@ -42,6 +42,7 @@ const createEmptyResourceStats = () => ({
     textureArray: {count: 0, videoMemory: 0},
     cubeTexture: {count: 0, videoMemory: 0},
     hdrTexture: {count: 0, videoMemory: 0},
+    packedTexture: {count: 0, videoMemory: 0},
     uniformBuffer: {count: 0, videoMemory: 0},
     vertexBuffer: {count: 0, videoMemory: 0},
     indexBuffer: {count: 0, videoMemory: 0},
@@ -77,6 +78,7 @@ export interface InspectorState {
         textureArray: ResourceStatusSummary;
         cubeTexture: ResourceStatusSummary;
         hdrTexture: ResourceStatusSummary;
+        packedTexture: ResourceStatusSummary;
         uniformBuffer: ResourceStatusSummary;
         vertexBuffer: ResourceStatusSummary;
         indexBuffer: ResourceStatusSummary;

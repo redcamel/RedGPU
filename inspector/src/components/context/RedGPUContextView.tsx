@@ -1,6 +1,7 @@
 import React, {useState} from 'react';
 import {useInspectorStore} from '../../store';
 import Section from "../common/Section";
+import Badge from "../common/Badge";
 import StatItem from "../common/StatItem";
 import StatRGBAItem from "../common/StatRGBAItem";
 import StatBoolItem from "../common/StatBoolItem";
@@ -127,27 +128,29 @@ const RedGPUContextView = () => {
                                         textOverflow: 'ellipsis'
                                     }} title={feature}>{feature}</td>
                                     <td style={{...tdStyle, textAlign: 'center'}}>
-                                        <span style={{
-                                            ...badgeBaseStyle,
-                                            backgroundColor: supported ? THEME.colors.successBg : THEME.colors.dangerBg,
-                                            borderColor: supported ? THEME.colors.successBorder : THEME.colors.dangerBorder,
-                                            color: supported ? THEME.colors.success : THEME.colors.danger,
-                                            opacity: supported ? 1 : 0.7
-                                        }}>
+                                        <Badge
+                                            size="xs"
+                                            shape="pill"
+                                            mono
+                                            uppercase
+                                            variant={supported ? 'successSoft' : 'danger'}
+                                            style={{minWidth: '34px', opacity: supported ? 1 : 0.7}}
+                                        >
                                             {supported ? 'YES' : 'NO'}
-                                        </span>
+                                        </Badge>
                                     </td>
                                     <td style={{...tdStyle, textAlign: 'center'}}>
                                         {supported ? (
-                                            <span style={{
-                                                ...badgeBaseStyle,
-                                                backgroundColor: active ? THEME.colors.successSolid : 'rgba(255,255,255,0.05)',
-                                                borderColor: active ? THEME.colors.successSolidBorder : THEME.colors.border,
-                                                color: active ? THEME.colors.successSolidText : THEME.colors.mutedValue,
-                                                fontWeight: active ? 700 : 600
-                                            }}>
+                                            <Badge
+                                                size="xs"
+                                                shape="pill"
+                                                mono
+                                                uppercase
+                                                variant={active ? 'success' : 'muted'}
+                                                style={{minWidth: '34px'}}
+                                            >
                                                 {active ? 'YES' : 'NO'}
-                                            </span>
+                                            </Badge>
                                         ) : <span style={{color: THEME.colors.mutedValue, fontSize: '10px'}}>-</span>}
                                     </td>
                                 </tr>
@@ -306,24 +309,6 @@ const tdStyle: React.CSSProperties = {
     verticalAlign: 'middle',
     lineHeight: '1.3',
     fontSize: '11.5px'
-};
-
-const badgeBaseStyle: React.CSSProperties = {
-    height: '18px',
-    minWidth: '34px',
-    padding: '0 6px',
-    borderRadius: THEME.radius.pill,
-    border: '1px solid transparent',
-    fontFamily: THEME.monoFontFamily,
-    fontSize: THEME.fontSize.xs,
-    fontWeight: 600,
-    lineHeight: 1,
-    letterSpacing: THEME.letterSpacing.wide,
-    textTransform: 'uppercase',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxSizing: 'border-box'
 };
 
 const placeholderStyle: React.CSSProperties = {
