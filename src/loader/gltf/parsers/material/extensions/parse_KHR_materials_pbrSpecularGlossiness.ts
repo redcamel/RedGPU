@@ -1,4 +1,5 @@
 import PBRMaterial from "../../../../../material/pbrMaterial/PBRMaterial";
+import type {KHRMaterialsPbrSpecularGlossiness} from "../../../GLTF";
 import GLTFLoader from "../../../GLTFLoader";
 import parseMaterialTexture, {getSRGBTextureFormat} from "../parseMaterialTexture";
 
@@ -19,7 +20,7 @@ import parseMaterialTexture, {getSRGBTextureFormat} from "../parseMaterialTextur
  */
 const parse_KHR_materials_pbrSpecularGlossiness = (
     currentMaterial: PBRMaterial,
-    specGlossInfo: any,
+    specGlossInfo: KHRMaterialsPbrSpecularGlossiness,
     gltfLoader: GLTFLoader
 ) => {
     if (!specGlossInfo) return;

@@ -307,7 +307,7 @@ export interface KHRMaterialsTransmission extends GlTfProperty {
 export interface KHRMaterialsDiffuseTransmission extends GlTfProperty {
     diffuseTransmissionFactor?: number;
     diffuseTransmissionTexture?: TextureInfo;
-    diffuseTransmissionColorFactor?: number[];
+    diffuseTransmissionColorFactor?: [number, number, number];
     diffuseTransmissionColorTexture?: TextureInfo;
 }
 
@@ -343,7 +343,7 @@ export interface KHRMaterialsIor extends GlTfProperty {
 export interface KHRMaterialsSpecular extends GlTfProperty {
     specularFactor?: number;
     specularTexture?: TextureInfo;
-    specularColorFactor?: number[];
+    specularColorFactor?: [number, number, number];
     specularColorTexture?: TextureInfo;
 }
 
@@ -354,7 +354,7 @@ export interface KHRMaterialsSpecular extends GlTfProperty {
  * @category Loader
  */
 export interface KHRMaterialsSheen extends GlTfProperty {
-    sheenColorFactor?: number[];
+    sheenColorFactor?: [number, number, number];
     sheenColorTexture?: TextureInfo;
     sheenRoughnessFactor?: number;
     sheenRoughnessTexture?: TextureInfo;

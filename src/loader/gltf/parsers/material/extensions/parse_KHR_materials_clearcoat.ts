@@ -1,4 +1,5 @@
 import PBRMaterial from "../../../../../material/pbrMaterial/PBRMaterial";
+import type {KHRMaterialsClearcoat} from "../../../GLTF";
 import GLTFLoader from "../../../GLTFLoader";
 import parseMaterialTexture from "../parseMaterialTexture";
 
@@ -17,7 +18,7 @@ import parseMaterialTexture from "../parseMaterialTexture";
  * [EN] Target `GLTFLoader` instance
  * @category GLTF
  */
-const parse_KHR_materials_clearcoat = (currentMaterial: PBRMaterial, KHR_materials_clearcoat: any, gltfLoader: GLTFLoader) => {
+const parse_KHR_materials_clearcoat = (currentMaterial: PBRMaterial, KHR_materials_clearcoat: KHRMaterialsClearcoat, gltfLoader: GLTFLoader) => {
     currentMaterial.KHR_clearcoatFactor = KHR_materials_clearcoat.clearcoatFactor || 0.0
     currentMaterial.KHR_clearcoatRoughnessFactor = KHR_materials_clearcoat.clearcoatRoughnessFactor || 0.0
     currentMaterial.useKHR_materials_clearcoat = true

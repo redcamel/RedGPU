@@ -1,4 +1,5 @@
 import PBRMaterial from "../../../../../material/pbrMaterial/PBRMaterial";
+import type {KHRMaterialsAnisotropy} from "../../../GLTF";
 import GLTFLoader from "../../../GLTFLoader";
 import parseMaterialTexture from "../parseMaterialTexture";
 
@@ -17,7 +18,7 @@ import parseMaterialTexture from "../parseMaterialTexture";
  * [EN] Target `GLTFLoader` instance
  * @category GLTF
  */
-const parse_KHR_materials_anisotropy = (currentMaterial: PBRMaterial, KHR_materials_anisotropy: any, gltfLoader: GLTFLoader) => {
+const parse_KHR_materials_anisotropy = (currentMaterial: PBRMaterial, KHR_materials_anisotropy: KHRMaterialsAnisotropy, gltfLoader: GLTFLoader) => {
     currentMaterial.useKHR_materials_anisotropy = true
     currentMaterial.KHR_anisotropyStrength = KHR_materials_anisotropy.anisotropyStrength || 0.0
     currentMaterial.KHR_anisotropyRotation = KHR_materials_anisotropy.anisotropyRotation || 0

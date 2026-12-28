@@ -1,4 +1,5 @@
 import PBRMaterial from "../../../../../material/pbrMaterial/PBRMaterial";
+import type {KHRTextureTransform} from "../../../GLTF";
 
 /**
  * [KO] glTF의 `KHR_texture_transform` 확장을 파싱하여 재질의 대상 텍스처 변환 속성에 적용합니다.
@@ -15,7 +16,7 @@ import PBRMaterial from "../../../../../material/pbrMaterial/PBRMaterial";
  * [EN] `KHR_texture_transform` extension data object
  * @category GLTF
  */
-const parse_KHR_texture_transform = (currentMaterial: PBRMaterial, targetTextureKey: string, KHR_texture_transform: any) => {
+const parse_KHR_texture_transform = (currentMaterial: PBRMaterial, targetTextureKey: string, KHR_texture_transform: KHRTextureTransform) => {
     Reflect.set(currentMaterial, `${targetTextureKey}_KHR_texture_transform_offset`, KHR_texture_transform.offset || [0, 0])
     Reflect.set(currentMaterial, `${targetTextureKey}_KHR_texture_transform_scale`, KHR_texture_transform.scale || [1, 1])
     Reflect.set(currentMaterial, `${targetTextureKey}_KHR_texture_transform_rotation`, KHR_texture_transform.rotation || 0)
