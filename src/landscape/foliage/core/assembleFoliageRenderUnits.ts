@@ -10,6 +10,7 @@ import type FoliageSlotPooler from "./buffer/FoliageSlotPooler";
 import bakeFoliageImpostor from "./baking/impostor/bakeFoliageImpostor";
 import OctahedralImpostorMaterial from "./baking/impostor/octahedral/OctahedralImpostorMaterial";
 import assembleScatterRenderUnits from "../../core/scatter/assembleScatterRenderUnits";
+import type {ScatterMaterial} from "../../core/scatter/ScatterRenderUnit";
 import {
     PBR_INTERLEAVED_STRUCT,
     PBR_STRIDE_BYTES,
@@ -90,7 +91,7 @@ interface FoliageSharedContext {
 
 function createPBRRenderUnit(
     geometry: Geometry,
-    material: any,
+    material: ScatterMaterial,
     firstIndex: number | undefined,
     indexCount: number | undefined,
     lodIndex: number,

@@ -1,4 +1,4 @@
-import Mesh from "../display/mesh/Mesh";
+import type {DirtyPipelineTarget} from "./BlendState";
 import GPU_CULL_MODE from "../gpuConst/GPU_CULL_MODE";
 import GPU_FRONT_FACE from "../gpuConst/GPU_FRONT_FACE";
 import GPU_INDEX_FORMAT from "../gpuConst/GPU_INDEX_FORMAT";
@@ -39,7 +39,7 @@ class PrimitiveState {
      * [EN] Final generated `GPUPrimitiveState` state object
      */
     state: GPUPrimitiveState;
-    #targetObject3D: Mesh;
+    #targetObject3D: DirtyPipelineTarget;
     #topology: GPUPrimitiveTopology = GPU_PRIMITIVE_TOPOLOGY.TRIANGLE_LIST;
     #stripIndexFormat: GPUIndexFormat | undefined;
     #frontFace: GPUFrontFace = GPU_FRONT_FACE.CCW;
@@ -54,7 +54,7 @@ class PrimitiveState {
      * [KO] 상태가 적용될 대상 3D 객체
      * [EN] Target 3D object to which the state is applied
      */
-    constructor(targetObject3D: any) {
+    constructor(targetObject3D: DirtyPipelineTarget) {
         this.#targetObject3D = targetObject3D;
         this.state = this.#update();
     }

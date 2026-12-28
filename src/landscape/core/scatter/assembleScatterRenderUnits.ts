@@ -5,6 +5,13 @@ import Geometry from "../../../geometry/Geometry";
 import Primitive from "../../../primitive/core/Primitive";
 import VertexBuffer from "../../../resources/buffer/vertexBuffer/VertexBuffer";
 import IndexBuffer from "../../../resources/buffer/indexBuffer/IndexBuffer";
+/**
+ * [KO] 계층 구조 순회를 통해 추출된 개별 원시 메시 노드의 지오메트리, 머티리얼 및 상대 변환 행렬 정보를 담는 인터페이스입니다.
+ * [EN] Interface containing geometry, material, and relative transformation matrix information of an individual raw mesh node extracted through hierarchy traversal.
+ *
+ * @category Landscape
+ */
+import type {ScatterMaterial} from "./ScatterRenderUnit";
 import ScatterRenderUnit from "./ScatterRenderUnit";
 import {
     PBR_INTERLEAVED_STRUCT,
@@ -16,12 +23,6 @@ import {
 const tempLocalMatrix: mat4 = mat4.create();
 const identityMatrix: mat4 = mat4.create();
 
-/**
- * [KO] 계층 구조 순회를 통해 추출된 개별 원시 메시 노드의 지오메트리, 머티리얼 및 상대 변환 행렬 정보를 담는 인터페이스입니다.
- * [EN] Interface containing geometry, material, and relative transformation matrix information of an individual raw mesh node extracted through hierarchy traversal.
- *
- * @category Landscape
- */
 export interface RawMeshNode {
     /**
      * [KO] 메시에 연결된 `Geometry` 또는 `Primitive` 인스턴스
@@ -32,7 +33,7 @@ export interface RawMeshNode {
      * [KO] 메시에 할당된 머티리얼 인스턴스
      * [EN] Material instance assigned to the mesh
      */
-    material: any;
+    material: ScatterMaterial;
     /**
      * [KO] 루트 기준 누적 상대 변환 행렬 (`mat4`)
      * [EN] Accumulated relative transformation matrix (`mat4`) from the root
@@ -61,7 +62,7 @@ export interface AssembledMeshGroup {
      * [KO] 그룹에 적용된 머티리얼 인스턴스
      * [EN] Material instance applied to the group
      */
-    material: any;
+    material: ScatterMaterial;
     /**
      * [KO] 병합된 통합 또는 그룹 `Geometry` 인스턴스
      * [EN] Merged unified or group `Geometry` instance
@@ -387,7 +388,7 @@ export default function assembleScatterRenderUnits(
     const offsetY = !preservePivot && isFinite(minY) ? minY : 0;
     const offsetZ = centerXZ && isFinite(minZ) ? (minZ + maxZ) * 0.5 : 0;
 
-    const materialGroups = new Map<string, { material: any; raws: RawMeshNode[] }>();
+    const materialGroups = new Map<string, { material: ScatterMaterial; raws: RawMeshNode[] }>();
     for (let i = 0; i < rawList.length; i++) {
         const raw = rawList[i];
         const matKey = getMaterialKey(raw.material);
@@ -400,7 +401,7 @@ export default function assembleScatterRenderUnits(
     }
 
     const pendingGroups: Array<{
-        material: any;
+        material: ScatterMaterial;
         geometry: Geometry | null;
         vertexCount: number;
         indexCount: number;
@@ -717,7 +718,7 @@ export default function assembleScatterRenderUnits(
     };
 }
 
-function getMaterialKey(mat: any): string {
+function getMaterialKey(mat: ScatterMaterial | null | undefined): string {
     if (!mat) return 'default_mat';
     const {constructor, baseColorTexture, normalTexture, ormTexture} = mat;
     const matType = constructor?.name ?? 'Material';

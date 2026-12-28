@@ -3,6 +3,17 @@ import Sampler from "../../resources/sampler/Sampler";
 import ABaseMaterial from "./ABaseMaterial";
 
 /**
+ * [KO] 머티리얼 파이프라인 더티 리스너 등록·해제를 지원하는 리소스 인터페이스입니다.
+ * [EN] Resource interface supporting registration and removal of material pipeline dirty listeners.
+ * @category Material
+ */
+export interface DirtyPipelineResource {
+    __addDirtyPipelineListener(listener: () => void): void;
+
+    __removeDirtyPipelineListener(listener: () => void): void;
+}
+
+/**
  * [KO] 텍스처 및 샘플러 기반 머티리얼의 공통 기능을 제공하는 추상 클래스입니다.
  * [EN] Abstract class providing common functionality for texture and sampler-based materials.
  *
@@ -17,7 +28,7 @@ import ABaseMaterial from "./ABaseMaterial";
  * @category Material
  */
 abstract class ABitmapBaseMaterial extends ABaseMaterial {
-    #boundResources: Set<any> = new Set()
+    #boundResources: Set<DirtyPipelineResource> = new Set()
 
     /**
      * [KO] 프래그먼트 상태 갱신 시 패킹 텍스처를 업데이트하는 확장 훅 메서드입니다.
@@ -63,7 +74,7 @@ abstract class ABitmapBaseMaterial extends ABaseMaterial {
      * [KO] 새로 바인딩할 텍스처 객체
      * [EN] New texture object to bind
      */
-    updateTexture(prevTexture: any, texture: any) {
+    updateTexture(prevTexture: DirtyPipelineResource | null | undefined, texture: DirtyPipelineResource | null | undefined) {
         if (prevTexture) {
             prevTexture.__removeDirtyPipelineListener(this.#updateFragmentState);
             this.#boundResources.delete(prevTexture);

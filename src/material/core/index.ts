@@ -4,7 +4,7 @@
  * @packageDocumentation
  */
 import ABaseMaterial from "./ABaseMaterial";
-import ABitmapBaseMaterial from "./ABitmapBaseMaterial";
+import ABitmapBaseMaterial, {type DirtyPipelineResource} from "./ABitmapBaseMaterial";
 import FragmentGPURenderInfo from "./FragmentGPURenderInfo";
 import AUVTransformBaseMaterial from "./AUVTransformBaseMaterial";
 
@@ -15,3 +15,4 @@ export {
     AUVTransformBaseMaterial,
     FragmentGPURenderInfo
 }
+export type {DirtyPipelineResource}

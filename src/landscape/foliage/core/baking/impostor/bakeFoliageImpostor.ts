@@ -377,6 +377,7 @@ function bakeFoliageImpostor(
             vertexCount
         } = unit;
         const {vertexBuffer, indexBuffer} = geometry;
+        if (!mat) continue;
 
         const {
             baseColorTexture,

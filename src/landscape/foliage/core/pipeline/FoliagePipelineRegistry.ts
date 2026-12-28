@@ -5,6 +5,7 @@ import foliageInstancedWGSL from "./foliageInstanced.wgsl";
 import foliageDepthPrepassMaskedFragmentWGSL from "./foliageDepthPrepassMaskedFragment.wgsl";
 import foliageDepthPrepassOpaqueFragmentWGSL from "./foliageDepthPrepassOpaqueFragment.wgsl";
 import OctahedralImpostorMaterial from "../baking/impostor/octahedral/OctahedralImpostorMaterial";
+import type {ScatterMaterial} from "../../../core/scatter/ScatterRenderUnit";
 
 /**
  * [KO] 식생 렌더 파이프라인의 깊이 테스트 및 컬러 쓰기 동작 모드입니다.
@@ -109,7 +110,7 @@ class FoliagePipelineRegistry extends RedGPUObject {
      * [EN] Created or cached `GPURenderPipeline` instance (`null` if invalid)
      */
     getOrCreatePipeline(
-        material: any,
+        material: ScatterMaterial | null | undefined,
         sampleCount: number,
         msaaID: string,
         strideBytes: number = 72,
@@ -173,6 +174,7 @@ class FoliagePipelineRegistry extends RedGPUObject {
         const materialBindGroupLayout = isDepthPrepassOpaque
             ? emptyBindGroupLayout
             : (material.gpuRenderInfo?.fragmentBindGroupLayout ?? emptyBindGroupLayout);
+        if (!systemBindGroupLayout || !effectiveRenderUnitBGL || !materialBindGroupLayout) return null;
 
         const bindGroupLayouts: GPUBindGroupLayout[] = [systemBindGroupLayout, effectiveRenderUnitBGL, materialBindGroupLayout];
 
@@ -377,7 +379,7 @@ class FoliagePipelineRegistry extends RedGPUObject {
      * [EN] Created or cached `GPURenderPipeline` instance (`null` if material is absent)
      */
     getOrCreateShadowMaskedPipeline(
-        material: any,
+        material: ScatterMaterial | null | undefined,
         strideBytes: number = 72,
         cullMode: GPUCullMode = 'none',
         renderUnitBindGroupLayout?: GPUBindGroupLayout | null

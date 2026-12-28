@@ -197,7 +197,7 @@ class Grass extends AScatterType<GrassTypeAllocation> {
         const resolvedTexture = baseColorTexture ?? targetMaterial.baseColorTexture;
         if (typeof resolvedTexture === 'string') {
             this.#baseColorTexture = new BitmapTexture(redGPUContext, resolvedTexture);
-        } else if (resolvedTexture) {
+        } else if (resolvedTexture instanceof BitmapTexture) {
             this.#baseColorTexture = resolvedTexture;
         }
 

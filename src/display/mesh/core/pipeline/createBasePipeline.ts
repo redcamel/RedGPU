@@ -1,4 +1,5 @@
 import RedGPUContext from "../../../../context/RedGPUContext";
+import type ABaseMaterial from "../../../../material/core/ABaseMaterial";
 import GPU_COMPARE_FUNCTION from "../../../../gpuConst/GPU_COMPARE_FUNCTION";
 import DepthStencilState from "../../../../renderState/DepthStencilState";
 import PrimitiveState from "../../../../renderState/PrimitiveState";
@@ -8,7 +9,7 @@ import PIPELINE_TYPE from "./PIPELINE_TYPE";
 
 interface CreateBasePipelineTarget {
     redGPUContext: RedGPUContext;
-    material: any;
+    material: ABaseMaterial & { isDebuggerMaterial?: boolean };
     vertexStateBuffers: GPUVertexBufferLayout[];
     primitiveState: PrimitiveState;
     depthStencilState: DepthStencilState;
@@ -49,6 +50,9 @@ const createBasePipeline = (
     const {redGPUContext} = mesh
     const {gpuDevice, resourceManager} = redGPUContext
     const material_gpuRenderInfo = mesh.material.gpuRenderInfo
+    if (!material_gpuRenderInfo) {
+        throw new Error('createBasePipeline: material.gpuRenderInfo is not initialized.');
+    }
     let entryPoint: string;
     let pipelineLabel: string;
     switch (pipelineType) {
@@ -107,7 +111,7 @@ const createBasePipeline = (
         case PIPELINE_TYPE.PICKING :
             if (mesh.material) {
                 pipelineDescriptor.fragment = {
-                    module: mesh.material.gpuRenderInfo.fragmentShaderModule,
+                    module: material_gpuRenderInfo.fragmentShaderModule,
                     entryPoint: 'entryPointPickingFragment',
                     targets: [
                         {

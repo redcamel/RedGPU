@@ -1,4 +1,6 @@
 import RedGPUContext from "../../../../context/RedGPUContext";
+import type ABaseMaterial from "../../../../material/core/ABaseMaterial";
+import type BitmapTexture from "../../../../resources/texture/BitmapTexture";
 import consoleAndThrowError from "../../../../utils/consoleAndThrowError";
 import type Mesh from "../../Mesh";
 import type VertexGPURenderInfo from "../VertexGPURenderInfo";
@@ -6,7 +8,7 @@ import type VertexGPURenderInfo from "../VertexGPURenderInfo";
 interface VertexBindGroupMeshTarget {
     redGPUContext: RedGPUContext;
     gpuRenderInfo: Pick<VertexGPURenderInfo, 'vertexUniformBuffer' | 'vertexBindGroupLayout'> | null;
-    material: any;
+    material: (ABaseMaterial & { displacementTexture?: BitmapTexture | null }) | null | undefined;
     animationInfo?: Mesh['animationInfo'];
 }
 

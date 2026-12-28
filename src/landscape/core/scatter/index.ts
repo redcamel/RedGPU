@@ -9,7 +9,7 @@ import assembleScatterRenderUnits, {
     type ScatterAssemblyOptions,
     type ScatterAssemblyResult
 } from "./assembleScatterRenderUnits";
-import ScatterRenderUnit, {type ScatterRenderUnitInitOptions} from "./ScatterRenderUnit";
+import ScatterRenderUnit, {type ScatterMaterial, type ScatterRenderUnitInitOptions} from "./ScatterRenderUnit";
 
 import {
     PBR_INTERLEAVED_STRUCT,
@@ -48,6 +48,7 @@ export {
     DRAW_INDEXED_INDIRECT_ARGS_COUNT,
 
     type AScatterTypeInitOptions,
+    type ScatterMaterial,
     type ScatterRenderUnitInitOptions,
     type ScatterAssemblyOptions,
     type ScatterAssemblyResult,

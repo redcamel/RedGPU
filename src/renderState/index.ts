@@ -3,7 +3,7 @@
  * [EN] Provides state management classes for the GPU render pipeline, including blending, depth/stencil testing, primitive topology, and culling.
  * @packageDocumentation
  */
-import BlendState from "./BlendState";
+import BlendState, {type DirtyPipelineTarget} from "./BlendState";
 import DepthStencilState from "./DepthStencilState";
 import PrimitiveState from "./PrimitiveState";
 
@@ -12,3 +12,4 @@ export {
     DepthStencilState,
     BlendState,
 }
+export type {DirtyPipelineTarget}

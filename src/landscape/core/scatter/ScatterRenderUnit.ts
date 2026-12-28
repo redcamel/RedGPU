@@ -1,5 +1,50 @@
 import Geometry from "../../../geometry/Geometry";
+import type ColorRGB from "../../../color/ColorRGB";
+import type ColorRGBA from "../../../color/ColorRGBA";
+import type ABaseMaterial from "../../../material/core/ABaseMaterial";
+import type Sampler from "../../../resources/sampler/Sampler";
 import BitmapTexture from "../../../resources/texture/BitmapTexture";
+
+type ScatterTextureLike = {
+    gpuTexture?: GPUTexture | null;
+    src?: string;
+    url?: string;
+    uuid?: string;
+};
+
+/**
+ * [KO] 스캐터·폴리지 렌더 유닛이 참조하는 공용 머티리얼 타입입니다.
+ * [EN] Shared material type referenced by scatter and foliage render units.
+ * @category Landscape
+ */
+export type ScatterMaterial = ABaseMaterial & {
+    baseColorTexture?: ScatterTextureLike | null;
+    baseColorTextureSampler?: Sampler | null;
+    normalTexture?: ScatterTextureLike | null;
+    normalTextureSampler?: Sampler | null;
+    ormTexture?: ScatterTextureLike | null;
+    packedORMTexture?: ScatterTextureLike | null;
+    packedORMTextureSampler?: Sampler | null;
+    metallicRoughnessTexture?: ScatterTextureLike | null;
+    metallicRoughnessTextureSampler?: Sampler | null;
+    occlusionTexture?: ScatterTextureLike | null;
+    baseColorFactor?: number[] | Float32Array;
+    color?: (ColorRGB & { a?: number }) | ColorRGBA | number[];
+    roughnessFactor?: number;
+    roughness?: number;
+    metallicFactor?: number;
+    metallic?: number;
+    occlusionStrength?: number;
+    cutOff?: number;
+    useCutOff?: boolean;
+    alphaBlend?: number;
+    useVertexColor?: boolean;
+    isFoliage?: boolean;
+    doubleSided?: boolean;
+    cullMode?: GPUCullMode;
+    globalFragmentSlotIndex?: number;
+    wireframe?: boolean;
+};
 
 /**
  * [KO] `ScatterRenderUnit` 인스턴스 초기화에 필요한 지오메트리, 인덱스 범위 및 머티리얼 옵션 인터페이스입니다.
@@ -66,7 +111,7 @@ export interface ScatterRenderUnitInitOptions {
      * [KO] 이 렌더 유닛에 적용된 머티리얼 인스턴스 (선택적)
      * [EN] Material instance applied to this render unit (optional)
      */
-    material?: any;
+    material?: ScatterMaterial;
 
     /**
      * [KO] 베이스 컬러 텍스처 인스턴스 (선택적)
@@ -109,7 +154,7 @@ class ScatterRenderUnit {
     #indirectOffsetBytes: number;
     #instanceBufferOffset: number;
 
-    #material?: any;
+    #material?: ScatterMaterial;
     #baseColorTexture?: BitmapTexture | null;
     #lodIndex: number;
     #isMasked: boolean;
@@ -156,7 +201,7 @@ class ScatterRenderUnit {
         this.#instanceBufferOffset = instanceBufferOffset;
 
         this.#material = material;
-        this.#baseColorTexture = baseColorTexture ?? material?.baseColorTexture ?? null;
+        this.#baseColorTexture = baseColorTexture ?? (material?.baseColorTexture instanceof BitmapTexture ? material.baseColorTexture : null);
         this.#lodIndex = lodIndex;
         this.#isMasked = isMasked;
     }
@@ -285,7 +330,7 @@ class ScatterRenderUnit {
      * [KO] 머티리얼 인스턴스
      * [EN] Material instance
      */
-    get material(): any {
+    get material(): ScatterMaterial | undefined {
         return this.#material;
     }
 

@@ -1,5 +1,36 @@
 import RenderViewStateData from "../../../display/view/core/RenderViewStateData";
 
+interface RenderableLayerItem {
+    passFrustumCulling?: boolean;
+    gpuRenderInfo: {
+        vertexUniformBindGroup: GPUBindGroup | null;
+        pipeline?: GPURenderPipeline | null;
+        shadowPipeline?: GPURenderPipeline | null;
+        pickingPipeline?: GPURenderPipeline | null;
+    } | null;
+    geometry?: {
+        vertexBuffer: {
+            gpuBuffer: GPUBuffer;
+            vertexCount: number;
+            triangleCount: number;
+        };
+        indexBuffer?: {
+            indexCount: number;
+            triangleCount: number;
+            gpuBuffer: GPUBuffer;
+            format: GPUIndexFormat;
+        } | null;
+    } | null;
+    material?: {
+        gpuRenderInfo?: {
+            fragmentUniformBindGroup?: GPUBindGroup | null;
+        } | null;
+    } | null;
+    globalVertexSlotIndex?: number;
+}
+
+type LayerPipelineKey = 'pipeline' | 'shadowPipeline' | 'pickingPipeline';
+
 /**
  * [KO] 지정된 렌더 레이어의 객체 목록을 순회하며 드로우 콜을 수행합니다.
  * [EN] Iterates through the object list of the specified render layer and executes draw calls.
@@ -15,7 +46,7 @@ import RenderViewStateData from "../../../display/view/core/RenderViewStateData"
  * [EN] Property key of the render pipeline to use (default: `'pipeline'`)
  * @category Renderer
  */
-const renderListForLayer = (list: any[], renderViewStateData: RenderViewStateData, pipelineKey: string = 'pipeline') => {
+const renderListForLayer = (list: RenderableLayerItem[], renderViewStateData: RenderViewStateData, pipelineKey: LayerPipelineKey = 'pipeline') => {
     let i = 0
     const len = list.length;
     const {
@@ -34,25 +65,27 @@ const renderListForLayer = (list: any[], renderViewStateData: RenderViewStateDat
             const {gpuRenderInfo} = target
             const {vertexUniformBindGroup} = gpuRenderInfo
 
-            if (currentGeometry && currentMaterial && gpuRenderInfo[pipelineKey]) {
-                currentRenderPassEncoder.setPipeline(gpuRenderInfo[pipelineKey])
+            const pipeline = gpuRenderInfo[pipelineKey];
+            const fragmentUniformBindGroup = currentMaterial?.gpuRenderInfo?.fragmentUniformBindGroup;
+            if (currentGeometry && currentMaterial && pipeline && fragmentUniformBindGroup) {
+                currentRenderPassEncoder.setPipeline(pipeline)
                 const {gpuBuffer} = currentGeometry.vertexBuffer
-                const {fragmentUniformBindGroup} = currentMaterial.gpuRenderInfo
                 currentRenderPassEncoder.setVertexBuffer(0, gpuBuffer)
                 currentRenderPassEncoder.setBindGroup(1, vertexUniformBindGroup);
                 currentRenderPassEncoder.setBindGroup(2, fragmentUniformBindGroup)
                 renderResults.numDrawCalls++
+                const firstInstance = target.globalVertexSlotIndex ?? 0;
                 if (currentGeometry.indexBuffer) {
                     const {indexBuffer} = currentGeometry
                     const {indexCount, triangleCount, gpuBuffer: indexGPUBuffer, format} = indexBuffer
                     currentRenderPassEncoder.setIndexBuffer(indexGPUBuffer, format)
-                    currentRenderPassEncoder.drawIndexed(indexCount, 1, 0, 0, target.globalVertexSlotIndex);
+                    currentRenderPassEncoder.drawIndexed(indexCount, 1, 0, 0, firstInstance);
                     renderResults.numTriangles += triangleCount
                     renderResults.numPoints += indexCount
                 } else {
                     const {vertexBuffer} = currentGeometry
                     const {vertexCount, triangleCount} = vertexBuffer
-                    currentRenderPassEncoder.draw(vertexCount, 1, 0, target.globalVertexSlotIndex);
+                    currentRenderPassEncoder.draw(vertexCount, 1, 0, firstInstance);
                     renderResults.numTriangles += triangleCount;
                     renderResults.numPoints += vertexCount
                 }

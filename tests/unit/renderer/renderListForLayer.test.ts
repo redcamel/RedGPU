@@ -24,11 +24,11 @@ describe('Renderer.renderListForLayer', () => {
 
         const targetWithNullMaterial = {
             passFrustumCulling: true,
-            geometry: {vertexBuffer: {gpuBuffer: {}, vertexCount: 3, triangleCount: 1}},
-            material: null as any,
+            geometry: {vertexBuffer: {gpuBuffer: {} as GPUBuffer, vertexCount: 3, triangleCount: 1}},
+            material: null,
             gpuRenderInfo: {
-                pipeline: {},
-                vertexUniformBindGroup: {},
+                pipeline: {} as GPURenderPipeline,
+                vertexUniformBindGroup: {} as GPUBindGroup,
             },
         };
 

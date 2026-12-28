@@ -2,6 +2,17 @@ import GPU_BLEND_FACTOR from "../gpuConst/GPU_BLEND_FACTOR";
 import GPU_BLEND_OPERATION from "../gpuConst/GPU_BLEND_OPERATION";
 import consoleAndThrowError from "../utils/consoleAndThrowError";
 
+/**
+ * [KO] 렌더 상태 변경 시 파이프라인 갱신 플래그를 소유하는 대상 인터페이스입니다.
+ * [EN] Target interface owning the pipeline dirty flag updated when render states change.
+ * @category RenderState
+ */
+export interface DirtyPipelineTarget {
+    dirtyPipeline?: boolean;
+    primitiveState?: { topology: GPUPrimitiveTopology };
+    uuid?: string;
+}
+
 const BLEND_FACTOR_LIST = Object.values(GPU_BLEND_FACTOR)
 const BLEND_OPERATION_LIST = Object.values(GPU_BLEND_OPERATION)
 
@@ -33,7 +44,7 @@ class BlendState {
     #srcFactor: GPUBlendFactor;
     #dstFactor: GPUBlendFactor;
     #operation: GPUBlendOperation;
-    #targetMaterial;
+    #targetMaterial: DirtyPipelineTarget;
 
     /**
      * [KO] BlendState 인스턴스를 생성합니다.
@@ -52,7 +63,7 @@ class BlendState {
      * [KO] 블렌드 연산 방식 (기본값: `GPU_BLEND_OPERATION.ADD`)
      * [EN] Blend operation mode (default: `GPU_BLEND_OPERATION.ADD`)
      */
-    constructor(targetMaterial: any, srcFactor: GPUBlendFactor = GPU_BLEND_FACTOR.SRC_ALPHA, dstFactor: GPUBlendFactor = GPU_BLEND_FACTOR.ONE_MINUS_SRC_ALPHA, operation: GPUBlendOperation = GPU_BLEND_OPERATION.ADD) {
+    constructor(targetMaterial: DirtyPipelineTarget, srcFactor: GPUBlendFactor = GPU_BLEND_FACTOR.SRC_ALPHA, dstFactor: GPUBlendFactor = GPU_BLEND_FACTOR.ONE_MINUS_SRC_ALPHA, operation: GPUBlendOperation = GPU_BLEND_OPERATION.ADD) {
         this.#targetMaterial = targetMaterial;
         this.#srcFactor = srcFactor;
         this.#dstFactor = dstFactor;
