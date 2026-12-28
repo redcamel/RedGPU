@@ -19,9 +19,9 @@ export type UniformPropertyValue = number | ArrayLike<number>;
 export interface UniformUpdateTarget {
     redGPUContext?: RedGPUContext;
     gpuRenderInfo?: {
-        fragmentUniformInfo?: WGSLUniformBufferInfo;
+        fragmentUniformInfo?: WGSLUniformBufferInfo | null;
         fragmentUniformBuffer?: AUniformBaseBuffer | null;
-        vertexUniformInfo?: WGSLUniformBufferInfo;
+        vertexUniformInfo?: WGSLUniformBufferInfo | null;
         vertexUniformBuffer?: AUniformBaseBuffer | null;
     } | null;
     globalVertexSlotIndex?: number;
@@ -30,7 +30,7 @@ export interface UniformUpdateTarget {
     isBuiltInMaterial?: boolean;
     isInstanceofMaterial?: boolean;
     isInstanceofPostEffect?: boolean;
-    uniformsInfo?: WGSLUniformBufferInfo;
+    uniformsInfo?: WGSLUniformBufferInfo | null;
     uniformBuffer?: AUniformBaseBuffer | null;
 }
 
@@ -53,7 +53,7 @@ const isNumericArrayLike = (value: unknown): value is ArrayLike<number> =>
  * @category DefineProperty
  */
 const updateTargetUniform = (target: UniformUpdateTarget, propertyKey: string, newValue: UniformPropertyValue) => {
-    let targetUniformInfo: WGSLUniformBufferInfo | undefined;
+    let targetUniformInfo: WGSLUniformBufferInfo | null | undefined;
     let targetUniformBuffer: AUniformBaseBuffer | null | undefined;
     const {gpuRenderInfo, redGPUContext} = target;
     if (!redGPUContext) return;

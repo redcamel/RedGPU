@@ -7,7 +7,7 @@ import GPU_STORE_OP from "../../gpuConst/GPU_STORE_OP";
 import {getFragmentBindGroupLayoutDescriptorFromShaderInfo} from "../../material/core";
 import {IPostEffectResult} from "../../postEffect/core/types";
 import UniformBuffer from "../../resources/buffer/uniformBuffer/UniformBuffer";
-import type {WGSLParsedResult} from "../../resources/wgslParser/core/WGSLParserTypes";
+import type {WGSLParsedResult, WGSLUniformBufferInfo} from "../../resources/wgslParser/core/WGSLParserTypes";
 
 const resourceIdMap = new WeakMap<GPUTexture, number>();
 let nextResourceId = 0;
@@ -52,7 +52,7 @@ abstract class AToneMappingEffect extends RedGPUObject {
     #fragmentBindGroup1: GPUBindGroup | null = null;
     #renderPipeline: GPURenderPipeline | null = null;
     #uniformBuffer: UniformBuffer | null = null;
-    #uniformsInfo: any;
+    #uniformsInfo: WGSLUniformBufferInfo | null = null;
     #videoMemorySize: number = 0;
     #prevWidth: number = 0;
     #prevHeight: number = 0;
@@ -184,7 +184,7 @@ abstract class AToneMappingEffect extends RedGPUObject {
         this.#renderShader = resourceManager.createGPUShaderModule(this.#name, {code: shaderCode});
         const parsedShaderInfo = resourceManager.wgslParser.parse(this.#name, shaderCode);
         this.#shaderInfo = parsedShaderInfo;
-        this.#uniformsInfo = parsedShaderInfo.uniforms.uniforms;
+        this.#uniformsInfo = parsedShaderInfo.uniforms.uniforms ?? null;
 
         if (this.#uniformsInfo) {
             const uniformData = new ArrayBuffer(this.#uniformsInfo.arrayBufferByteLength);

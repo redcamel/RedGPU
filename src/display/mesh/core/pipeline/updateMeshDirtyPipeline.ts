@@ -36,7 +36,7 @@ const updateMeshDirtyPipeline = (
     const vertexShader = createMeshVertexShaderModule(mesh)
     const customLayout: GPUBindGroupLayout | undefined = Reflect.get(mesh, 'customVertexBindGroupLayout')
     const vertexBindGroupLayout = customLayout || resourceManager.getGPUBindGroupLayout(
-        gpuRenderInfo.vertexStructInfo.uniforms.vertexUniforms ? ResourceManager.PRESET_VERTEX_GPUBindGroupLayout :
+        gpuRenderInfo.vertexStructInfo?.uniforms.vertexUniforms ? ResourceManager.PRESET_VERTEX_GPUBindGroupLayout :
             mesh.animationInfo.skinInfo ? ResourceManager.PRESET_GLOBAL_VERTEX_GPUBindGroupLayout_SKIN : ResourceManager.PRESET_GLOBAL_VERTEX_GPUBindGroupLayout
     )
     if (!vertexBindGroupLayout) return

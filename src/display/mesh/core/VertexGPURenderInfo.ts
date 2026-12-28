@@ -1,6 +1,7 @@
 import StorageBuffer from "../../../resources/buffer/storageBuffer/StorageBuffer";
 import UniformBuffer from "../../../resources/buffer/uniformBuffer/UniformBuffer";
 import ShaderVariantGenerator from "../../../resources/wgslParser/core/ShaderVariantGenerator";
+import type {WGSLParsedResult, WGSLUniformBufferInfo} from "../../../resources/wgslParser/core/WGSLParserTypes";
 
 /**
  * [KO] GPU 버텍스 렌더링 파이프라인 및 리소스 정보를 관리하는 클래스입니다.
@@ -33,12 +34,12 @@ class VertexGPURenderInfo {
      * [KO] 버텍스 구조체 파싱 정보
      * [EN] Vertex structure parsing information
      */
-    vertexStructInfo: any;
+    vertexStructInfo: WGSLParsedResult | null = null;
     /**
      * [KO] 버텍스 유니폼 정보
      * [EN] Vertex uniform information
      */
-    vertexUniformInfo: any;
+    vertexUniformInfo: WGSLUniformBufferInfo | null;
     /**
      * [KO] 버텍스 바인드 그룹 레이아웃
      * [EN] Vertex bind group layout
@@ -109,7 +110,7 @@ class VertexGPURenderInfo {
         vertexShaderModule: GPUShaderModule | null,
         vertexShaderSourceVariant: ShaderVariantGenerator | null,
         vertexShaderVariantConditionalBlocks: string[] | null,
-        vertexUniformInfo: any,
+        vertexUniformInfo: WGSLUniformBufferInfo | null,
         vertexBindGroupLayout: GPUBindGroupLayout | null,
         vertexUniformBuffer: UniformBuffer | StorageBuffer | null,
         vertexUniformBindGroup: GPUBindGroup | null,

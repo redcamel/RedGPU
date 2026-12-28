@@ -6,7 +6,7 @@ import {IPostEffectResult} from "./types";
 import RedGPUObject from "../../base/RedGPUObject";
 import ColorRGB from "../../color/ColorRGB";
 import ColorRGBA from "../../color/ColorRGBA";
-import type {WGSLParsedResult} from "../../resources/wgslParser/core/WGSLParserTypes";
+import type {WGSLParsedResult, WGSLUniformBufferInfo} from "../../resources/wgslParser/core/WGSLParserTypes";
 
 const resourceIdMap = new WeakMap<GPUTexture, number>();
 let nextResourceId = 0;
@@ -43,7 +43,7 @@ abstract class ASingleComputePassPostEffect extends RedGPUObject {
     #outputBindGroup: GPUBindGroup | null = null
     #computePipeline: GPUComputePipeline | null = null
     #uniformBuffer: UniformBuffer | null = null
-    #uniformsInfo: any
+    #uniformsInfo: WGSLUniformBufferInfo | null = null
     #name: string = ''
     #passLabel: string = ''
     #shaderInfo: WGSLParsedResult | null = null
@@ -243,7 +243,7 @@ abstract class ASingleComputePassPostEffect extends RedGPUObject {
         const parsedShaderInfo = resourceManager.wgslParser.parse(this.#name, computeCode);
         this.#shaderInfo = parsedShaderInfo;
         const {uniforms} = parsedShaderInfo;
-        this.#uniformsInfo = uniforms.uniforms;
+        this.#uniformsInfo = uniforms.uniforms ?? null;
         this.#useGroup2 = Boolean(uniforms.systemUniforms);
 
         if (this.#uniformsInfo) {

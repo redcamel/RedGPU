@@ -1,5 +1,6 @@
 import UniformBuffer from "../../resources/buffer/uniformBuffer/UniformBuffer";
 import ShaderVariantGenerator from "../../resources/wgslParser/core/ShaderVariantGenerator";
+import type {WGSLUniformBufferInfo} from "../../resources/wgslParser/core/WGSLParserTypes";
 
 /**
  * [KO] 프래그먼트 셰이더의 GPU 렌더링 리소스 및 파이프라인 상태 정보를 보관하는 클래스입니다.
@@ -42,7 +43,7 @@ class FragmentGPURenderInfo {
      * [KO] 파싱된 프래그먼트 유니폼 구조체 정보
      * [EN] Parsed fragment uniform structure information
      */
-    fragmentUniformInfo: any;
+    fragmentUniformInfo: WGSLUniformBufferInfo | null | undefined;
     /**
      * [KO] 프래그먼트 바인드 그룹 레이아웃 (GPUBindGroupLayout)
      * [EN] Fragment bind group layout (GPUBindGroupLayout)
@@ -98,7 +99,7 @@ class FragmentGPURenderInfo {
         fragmentShaderModule: GPUShaderModule,
         fragmentShaderSourceVariant: ShaderVariantGenerator,
         fragmentShaderVariantConditionalBlocks: string[],
-        fragmentUniformInfo: any,
+        fragmentUniformInfo: WGSLUniformBufferInfo | null | undefined,
         fragmentBindGroupLayout: GPUBindGroupLayout,
         fragmentUniformBuffer: UniformBuffer | null,
         fragmentUniformBindGroup?: GPUBindGroup | null,

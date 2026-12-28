@@ -7,6 +7,7 @@ import getMipLevelCount from "../../../../utils/texture/getMipLevelCount";
 import UniformBuffer from "../../../buffer/uniformBuffer/UniformBuffer";
 import ManagementResourceBase from "../../../core/ManagementResourceBase";
 import ResourceStateBitmapTexture from "../../../core/resourceManager/resourceState/texture/ResourceStateBitmapTexture";
+import type {WGSLUniformBufferInfo} from "../../../wgslParser/core/WGSLParserTypes";
 
 const MANAGED_STATE_KEY = 'managedBitmapTextureState';
 
@@ -51,7 +52,7 @@ abstract class ANoiseTexture extends ManagementResourceBase {
     #textureComputePipeline: GPUComputePipeline;
     #textureDescriptor: GPUTextureDescriptor;
     #uniformBuffer: UniformBuffer | null = null;
-    #uniformInfo: any;
+    #uniformInfo: WGSLUniformBufferInfo | null = null;
     #width: number;
     #height: number;
     #currentEffect: NoiseDefine;
@@ -209,7 +210,7 @@ abstract class ANoiseTexture extends ManagementResourceBase {
      * [KO] 유니폼 정보를 반환합니다.
      * [EN] Returns the uniform information.
      */
-    get uniformInfo(): any {
+    get uniformInfo(): WGSLUniformBufferInfo | null {
         return this.#uniformInfo;
     }
 
@@ -255,8 +256,9 @@ abstract class ANoiseTexture extends ManagementResourceBase {
      * [EN] Value to set
      */
     updateUniform(name: string, value: any) {
-        if (this.#uniformInfo.members[name] && this.#uniformBuffer) {
-            this.#uniformBuffer.writeOnlyBuffer(this.#uniformInfo.members[name], value);
+        const memberInfo = this.#uniformInfo?.members[name];
+        if (memberInfo && this.#uniformBuffer) {
+            this.#uniformBuffer.writeOnlyBuffer(memberInfo, value);
             (this.#currentEffect as Record<string, any>)[name] = value;
         }
         this.#executeComputePass();
@@ -271,10 +273,11 @@ abstract class ANoiseTexture extends ManagementResourceBase {
      * [EN] Record of uniform key-value pairs to update
      */
     updateUniforms(uniforms: Record<string, any>) {
-        if (this.#uniformBuffer) {
+        if (this.#uniformBuffer && this.#uniformInfo) {
+            const {members} = this.#uniformInfo;
             Object.entries(uniforms).forEach(([name, value]) => {
-                if (this.#uniformInfo.members[name] && this.#uniformBuffer) {
-                    this.#uniformBuffer.writeOnlyBuffer(this.#uniformInfo.members[name], value);
+                if (members[name] && this.#uniformBuffer) {
+                    this.#uniformBuffer.writeOnlyBuffer(members[name], value);
                     (this.#currentEffect as Record<string, any>)[name] = value;
                 }
             });
@@ -328,8 +331,9 @@ abstract class ANoiseTexture extends ManagementResourceBase {
             textureComputeBindGroupLayout
         );
         const SHADER_INFO = redGPUContext.resourceManager.wgslParser.parse(this.cacheKey, textureComputeShader);
-        this.#uniformInfo = SHADER_INFO.uniforms.uniforms;
-        const uniformData = new ArrayBuffer(this.#uniformInfo.arrayBufferByteLength);
+        const uniformInfo = SHADER_INFO.uniforms.uniforms;
+        this.#uniformInfo = uniformInfo;
+        const uniformData = new ArrayBuffer(uniformInfo.arrayBufferByteLength);
         const uniformBuffer = new UniformBuffer(
             redGPUContext,
             uniformData,

@@ -531,7 +531,7 @@ class InstancingMesh extends Mesh {
 
     #updateDisplacementUniforms(): void {
         const gpuRenderInfo = this.gpuRenderInfo;
-        if (!gpuRenderInfo?.vertexUniformBuffer) return;
+        if (!gpuRenderInfo?.vertexUniformBuffer || !gpuRenderInfo.vertexUniformInfo) return;
         const {vertexUniformBuffer, vertexUniformInfo} = gpuRenderInfo;
         const {displacementTexture, displacementScale} = this.material || {};
         const {members} = vertexUniformInfo;
@@ -547,7 +547,7 @@ class InstancingMesh extends Mesh {
 
     #updateInstanceUniforms(): void {
         const gpuRenderInfo = this.gpuRenderInfo;
-        if (!gpuRenderInfo?.vertexUniformBuffer) return;
+        if (!gpuRenderInfo?.vertexUniformBuffer || !gpuRenderInfo.vertexUniformInfo) return;
         const {vertexUniformBuffer, vertexUniformInfo} = gpuRenderInfo;
         const {gpuDevice} = this.#redGPUContext;
         const {members} = vertexUniformInfo;
@@ -937,6 +937,7 @@ class InstancingMesh extends Mesh {
         const gpuRenderInfo = this.gpuRenderInfo;
         if (!gpuRenderInfo) return;
         const info = gpuRenderInfo.vertexUniformInfo;
+        if (!info) return;
         const newData = new ArrayBuffer(info.arrayBufferByteLength);
         const newBuffer = new StorageBuffer(
             this.#redGPUContext,

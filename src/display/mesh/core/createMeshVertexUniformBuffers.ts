@@ -23,13 +23,14 @@ const createMeshVertexUniformBuffers = (mesh: Mesh, skin: boolean = false) => {
     const {gpuRenderInfo, redGPUContext} = mesh
     if (!gpuRenderInfo) return;
     const {resourceManager} = redGPUContext;
+    const hasVertexUniforms = Boolean(gpuRenderInfo.vertexStructInfo?.uniforms.vertexUniforms);
     const bindGroupLayout = resourceManager.getGPUBindGroupLayout(
-        gpuRenderInfo.vertexStructInfo.uniforms.vertexUniforms ? ResourceManager.PRESET_VERTEX_GPUBindGroupLayout :
+        hasVertexUniforms ? ResourceManager.PRESET_VERTEX_GPUBindGroupLayout :
             skin ? ResourceManager.PRESET_GLOBAL_VERTEX_GPUBindGroupLayout_SKIN : ResourceManager.PRESET_GLOBAL_VERTEX_GPUBindGroupLayout
     );
 
     gpuRenderInfo.vertexBindGroupLayout = bindGroupLayout ?? null;
-    if (gpuRenderInfo.vertexStructInfo.uniforms.vertexUniforms) {
+    if (hasVertexUniforms && gpuRenderInfo.vertexUniformInfo) {
 
         const vertexUniformData = new ArrayBuffer(
             gpuRenderInfo.vertexUniformInfo.arrayBufferByteLength

@@ -9,7 +9,7 @@ import GPU_STORE_OP from "../../gpuConst/GPU_STORE_OP";
 import {getFragmentBindGroupLayoutDescriptorFromShaderInfo} from "../../material/core";
 import UniformBuffer from "../../resources/buffer/uniformBuffer/UniformBuffer";
 import {IPostEffectResult} from "./types";
-import type {WGSLParsedResult} from "../../resources/wgslParser/core/WGSLParserTypes";
+import type {WGSLParsedResult, WGSLUniformBufferInfo} from "../../resources/wgslParser/core/WGSLParserTypes";
 
 const resourceIdMap = new WeakMap<GPUTexture, number>();
 let nextResourceId = 0;
@@ -46,7 +46,7 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
     #renderPipeline: GPURenderPipeline | null = null
     #prevTargetFormat: GPUTextureFormat | null = null
     #uniformBuffer: UniformBuffer | null = null
-    #uniformsInfo: any
+    #uniformsInfo: WGSLUniformBufferInfo | null = null
     #name: string = ''
     #shaderInfo: WGSLParsedResult | null = null
     #prevWidth: number = 0
@@ -221,7 +221,7 @@ abstract class ASingleRenderPassPostEffect extends RedGPUObject {
         const parsedShaderInfo = resourceManager.wgslParser.parse(this.#name, shaderCode);
         this.#shaderInfo = parsedShaderInfo;
         const {uniforms} = parsedShaderInfo;
-        this.#uniformsInfo = uniforms.uniforms;
+        this.#uniformsInfo = uniforms.uniforms ?? null;
         this.#useGroup2 = Boolean(uniforms.systemUniforms);
 
         if (this.#uniformsInfo) {

@@ -81,7 +81,7 @@ class ShadowManager {
             const target = list[i];
             const {gpuRenderInfo} = target;
             if (gpuRenderInfo && !gpuRenderInfo.shadowPipeline && target.material && gpuRenderInfo.vertexShaderModule && gpuRenderInfo.vertexBindGroupLayout) {
-                gpuRenderInfo.shadowPipeline = gpuRenderInfo.vertexStructInfo.vertexEntries.includes('entryPointShadowVertex') ? createBasePipeline(target, gpuRenderInfo.vertexShaderModule, gpuRenderInfo.vertexBindGroupLayout, PIPELINE_TYPE.SHADOW) : null
+                gpuRenderInfo.shadowPipeline = gpuRenderInfo.vertexStructInfo?.vertexEntries.includes('entryPointShadowVertex') ? createBasePipeline(target, gpuRenderInfo.vertexShaderModule, gpuRenderInfo.vertexBindGroupLayout, PIPELINE_TYPE.SHADOW) : null
             }
         }
 
