@@ -1,7 +1,9 @@
 import validateNumber from "../../../runtimeChecker/validateFunc/validateNumber";
-import applyProperties from "../../core/applyProperties";
-import updateTargetUniform from "../../core/updateTargetUniform";
+import applyProperties, {type DefinePropertyTarget} from "../../core/applyProperties";
+import updateTargetUniform, {type UniformUpdateTarget} from "../../core/updateTargetUniform";
 import defineProperty_SETTING from "../../core/defineProperty_SETTING";
+
+type NumberTarget = UniformUpdateTarget & Record<symbol, number | undefined>;
 
 /**
  * [KO] `defineNumber` 함수에 전달할 속성 정의 옵션 인터페이스입니다.
@@ -38,7 +40,7 @@ function createSetter(
     min?: number,
     max?: number
 ) {
-    return function (this: any, newValue: number) {
+    return function (this: NumberTarget, newValue: number) {
         validateNumber(newValue);
         if (min !== undefined && newValue < min) {
             console.warn(`Value for ${propertyKey} is below the minimum (${min}). Received: ${newValue}. Adjusted to ${min}.`);
@@ -60,9 +62,13 @@ function defineNumber_func(
     const {key, value = 0, min: minVal, max: maxVal} = propertyInfo;
     const symbol = Symbol(key);
     return {
-        get: function (this: any): number {
-            if (this[symbol] === undefined) this[symbol] = value;
-            return this[symbol];
+        get: function (this: NumberTarget): number {
+            let current = this[symbol];
+            if (current === undefined) {
+                current = value;
+                this[symbol] = current;
+            }
+            return current;
         },
         set: createSetter(key, symbol, minVal, maxVal),
         ...defineProperty_SETTING,
@@ -98,7 +104,7 @@ function defineNumber_func(
  * [EN] Single `DefineNumberInfo` configuration or an array of configurations
  * @category DefineProperty
  */
-const defineNumber = (target: any, defineInfo: DefineNumberInfo | DefineNumberInfo[]) => applyProperties(target, defineInfo, defineNumber_func);
+const defineNumber = (target: DefinePropertyTarget, defineInfo: DefineNumberInfo | DefineNumberInfo[]) => applyProperties(target, defineInfo, defineNumber_func);
 
 Object.freeze(defineNumber);
 export default defineNumber;

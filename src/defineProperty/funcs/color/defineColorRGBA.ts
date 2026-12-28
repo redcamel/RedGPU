@@ -1,9 +1,11 @@
 import ColorRGBA from "../../../color/ColorRGBA";
 import isHexColor from "../../../runtimeChecker/isFunc/isHexColor";
 import convertHexToRgb from "../../../color/convertHexToRgb";
-import applyProperties from "../../core/applyProperties";
-import updateTargetUniform from "../../core/updateTargetUniform";
+import applyProperties, {type DefinePropertyTarget} from "../../core/applyProperties";
+import updateTargetUniform, {type UniformUpdateTarget} from "../../core/updateTargetUniform";
 import defineProperty_SETTING from "../../core/defineProperty_SETTING";
+
+type ColorRGBATarget = UniformUpdateTarget & Record<symbol, ColorRGBA | undefined>;
 
 /**
  * [KO] `defineColorRGBA` 함수에 전달할 RGBA 색상 프로퍼티 정의 옵션 인터페이스입니다.
@@ -24,7 +26,7 @@ export interface DefineColorRGBAInfo {
     value?: string;
 }
 
-function createColorRGBA(instance: any, propertyKey: string, symbol: symbol, hexValue: string) {
+function createColorRGBA(instance: ColorRGBATarget, propertyKey: string, symbol: symbol, hexValue: string): ColorRGBA {
     let r = 255, g = 255, b = 255, a = 1;
     if (isHexColor(hexValue)) {
         const t0 = convertHexToRgb(hexValue);
@@ -33,7 +35,10 @@ function createColorRGBA(instance: any, propertyKey: string, symbol: symbol, hex
         b = t0.b;
     }
     return new ColorRGBA(r, g, b, a, () => {
-        updateTargetUniform(instance, propertyKey, instance[symbol].rgbaNormalLinear);
+        const current = instance[symbol];
+        if (current) {
+            updateTargetUniform(instance, propertyKey, current.rgbaNormalLinear);
+        }
     });
 }
 
@@ -45,19 +50,22 @@ function defineColorRGBA_func(
     const symbol = Symbol(key);
 
     return {
-        get: function (this: any): ColorRGBA {
-            if (this[symbol] === undefined) {
-                this[symbol] = createColorRGBA(this, key, symbol, value);
+        get: function (this: ColorRGBATarget): ColorRGBA {
+            let current = this[symbol];
+            if (current === undefined) {
+                current = createColorRGBA(this, key, symbol, value);
+                this[symbol] = current;
             }
-            return this[symbol];
+            return current;
         },
-        set: function (this: any, newValue: string | ColorRGBA) {
+        set: function (this: ColorRGBATarget, newValue: string | ColorRGBA) {
             if (typeof newValue === 'string' && isHexColor(newValue)) {
                 const {r, g, b} = convertHexToRgb(newValue);
-                if (this[symbol]) {
-                    this[symbol].r = r;
-                    this[symbol].g = g;
-                    this[symbol].b = b;
+                const existing = this[symbol];
+                if (existing) {
+                    existing.r = r;
+                    existing.g = g;
+                    existing.b = b;
                 } else {
                     this[symbol] = createColorRGBA(this, key, symbol, newValue);
                 }
@@ -99,7 +107,7 @@ function defineColorRGBA_func(
  * [EN] Single `DefineColorRGBAInfo` configuration object or array of configurations
  * @category DefineProperty
  */
-const defineColorRGBA = (target: any, defineInfo: DefineColorRGBAInfo | DefineColorRGBAInfo[]) => applyProperties(target, defineInfo, defineColorRGBA_func);
+const defineColorRGBA = (target: DefinePropertyTarget, defineInfo: DefineColorRGBAInfo | DefineColorRGBAInfo[]) => applyProperties(target, defineInfo, defineColorRGBA_func);
 
 Object.freeze(defineColorRGBA);
 export default defineColorRGBA;

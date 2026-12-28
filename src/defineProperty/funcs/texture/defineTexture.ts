@@ -1,10 +1,14 @@
-import applyProperties from "../../core/applyProperties";
+import applyProperties, {type DefinePropertyTarget} from "../../core/applyProperties";
 import defineProperty_SETTING from "../../core/defineProperty_SETTING";
 import BitmapTexture from "../../../resources/texture/BitmapTexture";
 import ANoiseTexture from "../../../resources/texture/noiseTexture/core/ANoiseTexture";
 import HDRTexture from "../../../resources/texture/hdr/HDRTexture";
 import ADirectTexture from "../../../resources/texture/core/ADirectTexture";
-import updateTargetUniform from "../../core/updateTargetUniform";
+import updateTargetUniform, {type UniformUpdateTarget} from "../../core/updateTargetUniform";
+
+type Texture2DTarget = UniformUpdateTarget & {
+    updateTexture: (prevTexture: Texture2DSource | null | undefined, texture: Texture2DSource | null) => void;
+} & Record<symbol, Texture2DSource | null | undefined>;
 
 /**
  * [KO] 머티리얼의 2D 텍스처 슬롯에 바인딩 가능한 공용 2D 텍스처 타입입니다.
@@ -29,13 +33,13 @@ export interface DefineTextureInfo {
 
 function createSetter(propertyKey: string, symbol: symbol) {
     const useKey = `use${propertyKey.charAt(0).toUpperCase()}${propertyKey.substring(1)}`;
-    return function (this: any, texture: Texture2DSource | null) {
-        const prevTexture: Texture2DSource | null = this[symbol];
+    return function (this: Texture2DTarget, texture: Texture2DSource | null) {
+        const prevTexture = this[symbol];
         this[symbol] = texture;
         this.updateTexture(prevTexture, texture);
 
         if (useKey in this) {
-            this[useKey] = !!texture;
+            Reflect.set(this, useKey, Boolean(texture));
         }
         updateTargetUniform(this, useKey, texture ? 1 : 0);
     };
@@ -45,7 +49,7 @@ function defineTexture_func(propertyInfo: DefineTextureInfo) {
     const {key} = propertyInfo;
     const symbol = Symbol(key);
     return {
-        get: function (this: any): Texture2DSource | null {
+        get: function (this: Texture2DTarget): Texture2DSource | null | undefined {
             return this[symbol];
         },
         set: createSetter(key, symbol),
@@ -82,7 +86,7 @@ function defineTexture_func(propertyInfo: DefineTextureInfo) {
  * [EN] Single `DefineTextureInfo` configuration or an array of configurations
  * @category DefineProperty
  */
-const defineTexture = (target: any, defineInfo: DefineTextureInfo | DefineTextureInfo[]) => applyProperties(target, defineInfo, defineTexture_func);
+const defineTexture = (target: DefinePropertyTarget, defineInfo: DefineTextureInfo | DefineTextureInfo[]) => applyProperties(target, defineInfo, defineTexture_func);
 
 Object.freeze(defineTexture);
 export default defineTexture;

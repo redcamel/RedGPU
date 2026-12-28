@@ -1,9 +1,11 @@
 import ColorRGB from "../../../color/ColorRGB";
 import isHexColor from "../../../runtimeChecker/isFunc/isHexColor";
 import convertHexToRgb from "../../../color/convertHexToRgb";
-import applyProperties from "../../core/applyProperties";
-import updateTargetUniform from "../../core/updateTargetUniform";
+import applyProperties, {type DefinePropertyTarget} from "../../core/applyProperties";
+import updateTargetUniform, {type UniformUpdateTarget} from "../../core/updateTargetUniform";
 import defineProperty_SETTING from "../../core/defineProperty_SETTING";
+
+type ColorRGBTarget = UniformUpdateTarget & Record<symbol, ColorRGB | undefined>;
 
 /**
  * [KO] `defineColorRGB` 함수에 전달할 RGB 색상 프로퍼티 정의 옵션 인터페이스입니다.
@@ -24,7 +26,7 @@ export interface DefineColorRGBInfo {
     value?: string;
 }
 
-function createColorRGB(instance: any, propertyKey: string, symbol: symbol, hexValue: string) {
+function createColorRGB(instance: ColorRGBTarget, propertyKey: string, symbol: symbol, hexValue: string): ColorRGB {
     let r = 255, g = 255, b = 255;
     if (isHexColor(hexValue)) {
         const t0 = convertHexToRgb(hexValue);
@@ -33,7 +35,10 @@ function createColorRGB(instance: any, propertyKey: string, symbol: symbol, hexV
         b = t0.b;
     }
     return new ColorRGB(r, g, b, () => {
-        updateTargetUniform(instance, propertyKey, instance[symbol].rgbNormalLinear);
+        const current = instance[symbol];
+        if (current) {
+            updateTargetUniform(instance, propertyKey, current.rgbNormalLinear);
+        }
     });
 }
 
@@ -45,19 +50,22 @@ function defineColorRGB_func(
     const symbol = Symbol(key);
 
     return {
-        get: function (this: any): ColorRGB {
-            if (this[symbol] === undefined) {
-                this[symbol] = createColorRGB(this, key, symbol, value);
+        get: function (this: ColorRGBTarget): ColorRGB {
+            let current = this[symbol];
+            if (current === undefined) {
+                current = createColorRGB(this, key, symbol, value);
+                this[symbol] = current;
             }
-            return this[symbol];
+            return current;
         },
-        set: function (this: any, newValue: string | ColorRGB) {
+        set: function (this: ColorRGBTarget, newValue: string | ColorRGB) {
             if (typeof newValue === 'string' && isHexColor(newValue)) {
                 const {r, g, b} = convertHexToRgb(newValue);
-                if (this[symbol]) {
-                    this[symbol].r = r;
-                    this[symbol].g = g;
-                    this[symbol].b = b;
+                const existing = this[symbol];
+                if (existing) {
+                    existing.r = r;
+                    existing.g = g;
+                    existing.b = b;
                 } else {
                     this[symbol] = createColorRGB(this, key, symbol, newValue);
                 }
@@ -99,7 +107,7 @@ function defineColorRGB_func(
  * [EN] Single `DefineColorRGBInfo` configuration object or array of configurations
  * @category DefineProperty
  */
-const defineColorRGB = (target: any, defineInfo: DefineColorRGBInfo | DefineColorRGBInfo[]) => applyProperties(target, defineInfo, defineColorRGB_func);
+const defineColorRGB = (target: DefinePropertyTarget, defineInfo: DefineColorRGBInfo | DefineColorRGBInfo[]) => applyProperties(target, defineInfo, defineColorRGB_func);
 
 Object.freeze(defineColorRGB);
 export default defineColorRGB;

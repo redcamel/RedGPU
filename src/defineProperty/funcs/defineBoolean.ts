@@ -1,6 +1,10 @@
-import applyProperties from "../core/applyProperties";
-import updateTargetUniform from "../core/updateTargetUniform";
+import applyProperties, {type DefinePropertyTarget} from "../core/applyProperties";
+import updateTargetUniform, {type UniformUpdateTarget} from "../core/updateTargetUniform";
 import defineProperty_SETTING from "../core/defineProperty_SETTING";
+
+type BooleanTarget = UniformUpdateTarget & {
+    dirtyPipeline?: boolean;
+} & Record<symbol, boolean | undefined>;
 
 /**
  * [KO] `defineBoolean` 함수에 전달할 불리언 프로퍼티 정의 옵션 인터페이스입니다.
@@ -25,7 +29,7 @@ function createSetter(
     propertyKey: string,
     symbol: symbol
 ) {
-    return function (this: any, newValue: boolean) {
+    return function (this: BooleanTarget, newValue: boolean) {
         if (typeof newValue !== 'boolean') {
             console.warn(`Value for ${propertyKey} should be a boolean. Received: ${typeof newValue}.`);
         }
@@ -44,9 +48,13 @@ function defineBoolean_func(
     const {key, value = false} = propertyInfo;
     const symbol = Symbol(key);
     return {
-        get: function (this: any): boolean {
-            if (this[symbol] === undefined) this[symbol] = value;
-            return this[symbol];
+        get: function (this: BooleanTarget): boolean {
+            let current = this[symbol];
+            if (current === undefined) {
+                current = value;
+                this[symbol] = current;
+            }
+            return current;
         },
         set: createSetter(key, symbol),
         ...defineProperty_SETTING,
@@ -82,7 +90,7 @@ function defineBoolean_func(
  * [EN] Single `DefineBooleanInfo` configuration object or array of configurations
  * @category DefineProperty
  */
-const defineBoolean = (target: any, defineInfo: DefineBooleanInfo | DefineBooleanInfo[]) => applyProperties(target, defineInfo, defineBoolean_func);
+const defineBoolean = (target: DefinePropertyTarget, defineInfo: DefineBooleanInfo | DefineBooleanInfo[]) => applyProperties(target, defineInfo, defineBoolean_func);
 
 Object.freeze(defineBoolean);
 export default defineBoolean;

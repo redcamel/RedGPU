@@ -1,6 +1,10 @@
 import Sampler from "../../../resources/sampler/Sampler";
-import applyProperties from "../../core/applyProperties";
+import applyProperties, {type DefinePropertyTarget} from "../../core/applyProperties";
 import defineProperty_SETTING from "../../core/defineProperty_SETTING";
+
+type SamplerTarget = {
+    updateSampler: (prevSampler: Sampler | undefined, sampler: Sampler) => void;
+} & Record<symbol, Sampler | undefined>;
 
 /**
  * [KO] `defineSampler` 함수에 전달할 속성 정의 옵션 인터페이스입니다.
@@ -20,11 +24,11 @@ function defineSampler_func(propertyInfo: DefineSamplerInfo) {
     const {key} = propertyInfo;
     const symbol = Symbol(key);
     return {
-        get: function (this: any): Sampler {
+        get: function (this: SamplerTarget): Sampler | undefined {
             return this[symbol];
         },
-        set: function (this: any, sampler: Sampler) {
-            const prevSampler: Sampler = this[symbol];
+        set: function (this: SamplerTarget, sampler: Sampler) {
+            const prevSampler = this[symbol];
             this[symbol] = sampler;
             this.updateSampler(prevSampler, sampler);
         },
@@ -61,7 +65,7 @@ function defineSampler_func(propertyInfo: DefineSamplerInfo) {
  * [EN] Single `DefineSamplerInfo` configuration or an array of configurations
  * @category DefineProperty
  */
-const defineSampler = (target: any, defineInfo: DefineSamplerInfo | DefineSamplerInfo[]) => applyProperties(target, defineInfo, defineSampler_func);
+const defineSampler = (target: DefinePropertyTarget, defineInfo: DefineSamplerInfo | DefineSamplerInfo[]) => applyProperties(target, defineInfo, defineSampler_func);
 
 Object.freeze(defineSampler);
 export default defineSampler;

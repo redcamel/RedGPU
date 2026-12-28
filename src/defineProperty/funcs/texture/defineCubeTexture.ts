@@ -1,8 +1,13 @@
-import applyProperties from "../../core/applyProperties";
+import applyProperties, {type DefinePropertyTarget} from "../../core/applyProperties";
 import defineProperty_SETTING from "../../core/defineProperty_SETTING";
 import CubeTexture from "../../../resources/texture/CubeTexture";
 import DirectCubeTexture from "../../../resources/texture/DirectCubeTexture";
-import updateTargetUniform from "../../core/updateTargetUniform";
+import updateTargetUniform, {type UniformUpdateTarget} from "../../core/updateTargetUniform";
+
+type CubeTextureSource = CubeTexture | DirectCubeTexture;
+type CubeTextureTarget = UniformUpdateTarget & {
+    updateTexture: (prevTexture: CubeTextureSource | undefined, texture: CubeTextureSource) => void;
+} & Record<symbol, CubeTextureSource | undefined>;
 
 /**
  * [KO] `defineCubeTexture` 함수에 전달할 속성 정의 옵션 인터페이스입니다.
@@ -20,13 +25,13 @@ export interface DefineCubeTextureInfo {
 
 function createSetter(propertyKey: string, symbol: symbol) {
     const useKey = `use${propertyKey.charAt(0).toUpperCase()}${propertyKey.substring(1)}`;
-    return function (this: any, texture: CubeTexture | DirectCubeTexture) {
-        const prevTexture: CubeTexture | DirectCubeTexture = this[symbol];
+    return function (this: CubeTextureTarget, texture: CubeTextureSource) {
+        const prevTexture = this[symbol];
         this[symbol] = texture;
         this.updateTexture(prevTexture, texture);
 
         if (useKey in this) {
-            this[useKey] = !!texture;
+            Reflect.set(this, useKey, Boolean(texture));
         }
         updateTargetUniform(this, useKey, texture ? 1 : 0);
 
@@ -37,7 +42,7 @@ function defineCubeTexture_func(propertyInfo: DefineCubeTextureInfo) {
     const {key} = propertyInfo;
     const symbol = Symbol(key);
     return {
-        get: function (this: any): CubeTexture | DirectCubeTexture {
+        get: function (this: CubeTextureTarget): CubeTextureSource | undefined {
             return this[symbol];
         },
         set: createSetter(key, symbol),
@@ -74,7 +79,7 @@ function defineCubeTexture_func(propertyInfo: DefineCubeTextureInfo) {
  * [EN] Single `DefineCubeTextureInfo` configuration or an array of configurations
  * @category DefineProperty
  */
-const defineCubeTexture = (target: any, defineInfo: DefineCubeTextureInfo | DefineCubeTextureInfo[]) => applyProperties(target, defineInfo, defineCubeTexture_func);
+const defineCubeTexture = (target: DefinePropertyTarget, defineInfo: DefineCubeTextureInfo | DefineCubeTextureInfo[]) => applyProperties(target, defineInfo, defineCubeTexture_func);
 
 Object.freeze(defineCubeTexture);
 export default defineCubeTexture;

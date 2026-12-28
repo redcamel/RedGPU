@@ -1,3 +1,39 @@
+import type RedGPUContext from "../../context/RedGPUContext";
+import type AUniformBaseBuffer from "../../resources/buffer/core/AUniformBaseBuffer";
+import type {WGSLUniformBufferInfo} from "../../resources/wgslParser/core/WGSLParserTypes";
+
+/**
+ * [KO] `updateTargetUniform`이 기록할 수 있는 숫자 또는 숫자 배열 값 타입입니다.
+ * [EN] Numeric or numeric array-like value type accepted by `updateTargetUniform`.
+ *
+ * @category DefineProperty
+ */
+export type UniformPropertyValue = number | ArrayLike<number>;
+
+/**
+ * [KO] `updateTargetUniform`이 유니폼 데이터를 갱신할 수 있는 대상 인스턴스 인터페이스입니다.
+ * [EN] Target instance interface whose uniform data can be updated by `updateTargetUniform`.
+ *
+ * @category DefineProperty
+ */
+export interface UniformUpdateTarget {
+    redGPUContext?: RedGPUContext;
+    gpuRenderInfo?: {
+        fragmentUniformInfo?: WGSLUniformBufferInfo;
+        fragmentUniformBuffer?: AUniformBaseBuffer | null;
+        vertexUniformInfo?: WGSLUniformBufferInfo;
+        vertexUniformBuffer?: AUniformBaseBuffer | null;
+    } | null;
+    globalVertexSlotIndex?: number;
+    globalFragmentSlotIndex?: number;
+    isPBRMaterial?: boolean;
+    isBuiltInMaterial?: boolean;
+    isInstanceofMaterial?: boolean;
+    isInstanceofPostEffect?: boolean;
+    uniformsInfo?: WGSLUniformBufferInfo;
+    uniformBuffer?: AUniformBaseBuffer | null;
+}
+
 const isNumericArrayLike = (value: unknown): value is ArrayLike<number> =>
     Array.isArray(value) || (ArrayBuffer.isView(value) && !(value instanceof DataView));
 
@@ -16,26 +52,26 @@ const isNumericArrayLike = (value: unknown): value is ArrayLike<number> =>
  * [EN] New value to write to the buffer
  * @category DefineProperty
  */
-const updateTargetUniform = (target: any, propertyKey: string, newValue: any) => {
-    let targetUniformInfo;
-    let targetUniformBuffer;
-    const {gpuRenderInfo, redGPUContext} = target
-    const {globalVertexSSBO, globalFragmentSSBO_PBR, globalFragmentSSBO_BuiltIn, resourceManager} = redGPUContext
-    const {globalVertexSlotIndex, globalFragmentSlotIndex} = target
+const updateTargetUniform = (target: UniformUpdateTarget, propertyKey: string, newValue: UniformPropertyValue) => {
+    let targetUniformInfo: WGSLUniformBufferInfo | undefined;
+    let targetUniformBuffer: AUniformBaseBuffer | null | undefined;
+    const {gpuRenderInfo, redGPUContext} = target;
+    if (!redGPUContext) return;
+    const {globalVertexSSBO, globalFragmentSSBO_PBR, globalFragmentSSBO_BuiltIn, resourceManager} = redGPUContext;
+    const {globalVertexSlotIndex, globalFragmentSlotIndex} = target;
     if (globalVertexSlotIndex !== undefined && globalVertexSlotIndex !== -1) {
         const memberInfo = resourceManager.GLOBAL_VERTEX_STRUCT.members[propertyKey];
         if (memberInfo) {
             const floatOffset = memberInfo.uniformOffset / 4;
-            const isArrayLike = isNumericArrayLike(newValue);
             if (memberInfo.View === Uint32Array) {
-                const uploadValue = isArrayLike
+                const uploadValue = isNumericArrayLike(newValue)
                     ? (newValue instanceof Uint32Array ? newValue : new Uint32Array(newValue))
                     : new Uint32Array([newValue]);
                 globalVertexSSBO.updateUintData(
                     globalVertexSlotIndex, uploadValue, floatOffset
                 );
             } else {
-                const uploadValue = isArrayLike
+                const uploadValue = isNumericArrayLike(newValue)
                     ? (newValue instanceof Float32Array ? newValue : new Float32Array(newValue))
                     : new Float32Array([newValue]);
                 globalVertexSSBO.updateFloatData(
@@ -49,22 +85,26 @@ const updateTargetUniform = (target: any, propertyKey: string, newValue: any) =>
     }
 
     if (globalFragmentSlotIndex !== undefined && globalFragmentSlotIndex !== -1) {
-        const {members} = target['isPBRMaterial'] ? resourceManager.GLOBAL_FRAGMENT_STRUCT_PBR : target['isBuiltInMaterial'] ? resourceManager.GLOBAL_FRAGMENT_STRUCT_BUILT_IN : target.gpuRenderInfo.fragmentUniformInfo
-        const targetFragmentUniformBuffer = target['isPBRMaterial'] ? globalFragmentSSBO_PBR : globalFragmentSSBO_BuiltIn
+        const fragmentStruct = target.isPBRMaterial
+            ? resourceManager.GLOBAL_FRAGMENT_STRUCT_PBR
+            : target.isBuiltInMaterial
+                ? resourceManager.GLOBAL_FRAGMENT_STRUCT_BUILT_IN
+                : target.gpuRenderInfo?.fragmentUniformInfo;
+        const members = fragmentStruct?.members;
+        const targetFragmentUniformBuffer = target.isPBRMaterial ? globalFragmentSSBO_PBR : globalFragmentSSBO_BuiltIn;
 
-        const memberInfo = members[propertyKey];
+        const memberInfo = members?.[propertyKey];
         if (memberInfo) {
             const floatOffset = memberInfo.uniformOffset / 4;
-            const isArrayLike = isNumericArrayLike(newValue);
             if (memberInfo.View === Uint32Array) {
-                const uploadValue = isArrayLike
+                const uploadValue = isNumericArrayLike(newValue)
                     ? (newValue instanceof Uint32Array ? newValue : new Uint32Array(newValue))
                     : new Uint32Array([newValue]);
                 targetFragmentUniformBuffer.updateUintData(
                     globalFragmentSlotIndex, uploadValue, floatOffset
                 );
             } else {
-                const uploadValue = isArrayLike
+                const uploadValue = isNumericArrayLike(newValue)
                     ? (newValue instanceof Float32Array ? newValue : new Float32Array(newValue))
                     : new Float32Array([newValue]);
                 targetFragmentUniformBuffer.updateFloatData(
@@ -78,14 +118,14 @@ const updateTargetUniform = (target: any, propertyKey: string, newValue: any) =>
     }
 
     if (target.isInstanceofMaterial) {
-        targetUniformInfo = gpuRenderInfo.fragmentUniformInfo
-        targetUniformBuffer = gpuRenderInfo.fragmentUniformBuffer
+        targetUniformInfo = gpuRenderInfo?.fragmentUniformInfo;
+        targetUniformBuffer = gpuRenderInfo?.fragmentUniformBuffer;
     } else if (target.isInstanceofPostEffect) {
-        targetUniformInfo = target.uniformsInfo
-        targetUniformBuffer = target.uniformBuffer
+        targetUniformInfo = target.uniformsInfo;
+        targetUniformBuffer = target.uniformBuffer;
     } else if (gpuRenderInfo?.vertexUniformInfo) {
-        targetUniformInfo = gpuRenderInfo.vertexUniformInfo
-        targetUniformBuffer = gpuRenderInfo.vertexUniformBuffer
+        targetUniformInfo = gpuRenderInfo.vertexUniformInfo;
+        targetUniformBuffer = gpuRenderInfo.vertexUniformBuffer;
 
     }
 

@@ -1,7 +1,9 @@
 import validatePositiveNumberRange from "../../../runtimeChecker/validateFunc/validatePositiveNumberRange";
-import applyProperties from "../../core/applyProperties";
-import updateTargetUniform from "../../core/updateTargetUniform";
+import applyProperties, {type DefinePropertyTarget} from "../../core/applyProperties";
+import updateTargetUniform, {type UniformUpdateTarget} from "../../core/updateTargetUniform";
 import defineProperty_SETTING from "../../core/defineProperty_SETTING";
+
+type NumberTarget = UniformUpdateTarget & Record<symbol, number | undefined>;
 
 /**
  * [KO] `definePositiveNumber` 함수에 전달할 속성 정의 옵션 인터페이스입니다.
@@ -38,7 +40,7 @@ function createSetter(
     min: number = 0,
     max?: number
 ) {
-    return function (this: any, newValue: number) {
+    return function (this: NumberTarget, newValue: number) {
         validatePositiveNumberRange(newValue);
         if (min !== undefined && newValue < min) {
             console.warn(`Value for ${propertyKey} is below the minimum (${min}). Adjusted to ${min}.`);
@@ -60,9 +62,13 @@ function definePositiveNumberRange_func(
     const {key, value = 0, min: minVal = 0, max: maxVal} = propertyInfo;
     const symbol = Symbol(key);
     return {
-        get: function (this: any): number {
-            if (this[symbol] === undefined) this[symbol] = value;
-            return this[symbol];
+        get: function (this: NumberTarget): number {
+            let current = this[symbol];
+            if (current === undefined) {
+                current = value;
+                this[symbol] = current;
+            }
+            return current;
         },
         set: createSetter(key, symbol, minVal, maxVal),
         ...defineProperty_SETTING,
@@ -98,7 +104,7 @@ function definePositiveNumberRange_func(
  * [EN] Single `DefinePositiveNumberInfo` configuration or an array of configurations
  * @category DefineProperty
  */
-const definePositiveNumber = (target: any, defineInfo: DefinePositiveNumberInfo | DefinePositiveNumberInfo[]) => applyProperties(target, defineInfo, definePositiveNumberRange_func);
+const definePositiveNumber = (target: DefinePropertyTarget, defineInfo: DefinePositiveNumberInfo | DefinePositiveNumberInfo[]) => applyProperties(target, defineInfo, definePositiveNumberRange_func);
 
 Object.freeze(definePositiveNumber);
 export default definePositiveNumber;

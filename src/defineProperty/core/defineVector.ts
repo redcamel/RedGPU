@@ -1,8 +1,10 @@
 import defineProperty_SETTING from "./defineProperty_SETTING";
-import updateTargetUniform from "./updateTargetUniform";
+import updateTargetUniform, {type UniformUpdateTarget} from "./updateTargetUniform";
+
+type VectorTarget = UniformUpdateTarget & Record<symbol, number[] | undefined>;
 
 function createSetter(propertyKey: string, symbol: symbol) {
-    return function (this: any, newValue: any) {
+    return function (this: VectorTarget, newValue: number[]) {
         this[symbol] = newValue;
         updateTargetUniform(this, propertyKey, newValue);
     }
@@ -26,9 +28,13 @@ function createSetter(propertyKey: string, symbol: symbol) {
 function defineVector(propertyKey: string, initValue: number[]) {
     const symbol = Symbol(propertyKey);
     return {
-        get: function (this: any): number[] {
-            if (this[symbol] === undefined) this[symbol] = initValue.slice()
-            return this[symbol]
+        get: function (this: VectorTarget): number[] {
+            let current = this[symbol];
+            if (current === undefined) {
+                current = initValue.slice();
+                this[symbol] = current;
+            }
+            return current;
         },
         set: createSetter(propertyKey, symbol),
         ...defineProperty_SETTING

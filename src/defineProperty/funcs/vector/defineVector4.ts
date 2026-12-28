@@ -1,4 +1,4 @@
-import applyProperties from "../../core/applyProperties";
+import applyProperties, {type DefinePropertyTarget} from "../../core/applyProperties";
 import defineVector from "../../core/defineVector";
 
 /**
@@ -50,7 +50,7 @@ function defineVector4_func(propertyInfo: DefineVector4Info) {
  * [EN] Single `DefineVector4Info` configuration or an array of configurations
  * @category DefineProperty
  */
-const defineVector4 = (target: any, defineInfo: DefineVector4Info | DefineVector4Info[]) => applyProperties(target, defineInfo, defineVector4_func);
+const defineVector4 = (target: DefinePropertyTarget, defineInfo: DefineVector4Info | DefineVector4Info[]) => applyProperties(target, defineInfo, defineVector4_func);
 
 Object.freeze(defineVector4)
 export default defineVector4;
