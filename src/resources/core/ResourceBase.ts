@@ -15,7 +15,7 @@ import RedGPUObject from "../../base/RedGPUObject";
  */
 abstract class ResourceBase extends RedGPUObject {
 
-    readonly #gpuDevice: GPUDevice
+    #gpuDevice: GPUDevice
     #cacheKey: string = ''
     #dirtyListeners: any[] = [];
     #resourceManagerKey: string

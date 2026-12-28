@@ -20,9 +20,9 @@ import RedGPUObject from "../../../../base/RedGPUObject";
  */
 class MipmapGenerator extends RedGPUObject {
 
-    readonly #sampler: GPUSampler;
+    #sampler: GPUSampler;
     #pipelineLayout: GPUPipelineLayout | null = null;
-    readonly #pipelines: Map<string, GPURenderPipeline> = new Map();
+    #pipelines: Map<string, GPURenderPipeline> = new Map();
     #bindGroupLayout: GPUBindGroupLayout | null = null;
     #mipmapShaderModule: GPUShaderModule | null = null;
     #tempViewCache: Map<string, GPUTextureView> = new Map();

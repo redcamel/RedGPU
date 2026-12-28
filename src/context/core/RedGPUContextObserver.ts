@@ -14,8 +14,8 @@ import RedGPUObject from "../../base/RedGPUObject";
  */
 export default class RedGPUContextObserver extends RedGPUObject {
 
-    readonly #htmlCanvas: HTMLCanvasElement;
-    readonly #updateCallback: () => void;
+    #htmlCanvas: HTMLCanvasElement;
+    #updateCallback: () => void;
     #currentParent: HTMLElement | null = null;
     #resizeObserver: ResizeObserver | null = null;
     #mutationObserver: MutationObserver | null = null;

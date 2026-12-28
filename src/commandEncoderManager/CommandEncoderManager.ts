@@ -111,15 +111,15 @@ export type ComputePassDescriptorInput = string | GPUComputePassDescriptor;
  */
 class CommandEncoderManager extends RedGPUObject {
 
-    readonly #encoderMap: Map<CommandEncoderType, GPUCommandEncoder[]> = new Map();
-    readonly #isPassActive: Partial<Record<CommandEncoderType, boolean>> = {};
-    readonly #stats: Map<CommandEncoderType, {
+    #encoderMap: Map<CommandEncoderType, GPUCommandEncoder[]> = new Map();
+    #isPassActive: Partial<Record<CommandEncoderType, boolean>> = {};
+    #stats: Map<CommandEncoderType, {
         renderPasses: string[],
         computePasses: string[],
         rawUsages: string[]
     }> = new Map();
-    readonly #deferredDestroyList: { destroy(): void }[] = [];
-    readonly #timestampProfiler: GPUTimestampProfiler;
+    #deferredDestroyList: { destroy(): void }[] = [];
+    #timestampProfiler: GPUTimestampProfiler;
 
     /**
      * [KO] CommandEncoderManager 인스턴스를 생성합니다.

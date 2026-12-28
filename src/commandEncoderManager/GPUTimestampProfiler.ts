@@ -65,16 +65,16 @@ const EMA_ALPHA = 0.2;
  * @category CommandEncoderManager
  */
 class GPUTimestampProfiler {
-    readonly #gpuDevice: GPUDevice;
-    readonly #resourceManager: ResourceManager;
-    readonly #isSupported: boolean;
+    #gpuDevice: GPUDevice;
+    #resourceManager: ResourceManager;
+    #isSupported: boolean;
     #enabled: boolean = false;
     #destroyed: boolean = false;
     #frameActive: boolean = false;
 
     #querySet: GPUQuerySet | null = null;
     #resolveBuffer: GPUBuffer | null = null;
-    readonly #ringSlots: ReadbackRingSlot[];
+    #ringSlots: ReadbackRingSlot[];
     #ringCursor: number = 0;
     #pendingResolveSlot: ReadbackRingSlot | null = null;
 
@@ -82,10 +82,10 @@ class GPUTimestampProfiler {
     #overflowed: boolean = false;
     #droppedReadbackCount: number = 0;
 
-    readonly #framePassMeta: PassMetaSlot[];
-    readonly #timestampWritesPool: GPURenderPassTimestampWrites[];
-    readonly #passTimingsPool: GPUPassTiming[];
-    readonly #passTimingsView: GPUPassTiming[] = [];
+    #framePassMeta: PassMetaSlot[];
+    #timestampWritesPool: GPURenderPassTimestampWrites[];
+    #passTimingsPool: GPUPassTiming[];
+    #passTimingsView: GPUPassTiming[] = [];
 
     #totalGPUTimeMs: number = 0;
     #emaTotalGPUTimeMs: number = 0;

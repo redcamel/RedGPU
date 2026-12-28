@@ -16,7 +16,7 @@ import ResourceStatusInfo from "./resourceManager/resourceState/ResourceStatusIn
  * @category Resource
  */
 abstract class ManagementResourceBase<T extends ResourceState = ResourceState> extends ResourceBase {
-    readonly #targetResourceManagedState: ResourceStatusInfo<T>
+    #targetResourceManagedState: ResourceStatusInfo<T>
 
     /**
      * [KO] ManagementResourceBase 인스턴스를 생성합니다.

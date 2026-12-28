@@ -26,7 +26,7 @@ import RedGPUObject from "../../base/RedGPUObject";
  * @category Renderer
  */
 class DrawBufferManager extends RedGPUObject {
-    static readonly #INDEXED_COMMAND_SIZE = 5
+    static #INDEXED_COMMAND_SIZE = 5
 
     #bufferPool: GPUBuffer[] = []
     #dataPool: Uint32Array[] = []

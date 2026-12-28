@@ -64,7 +64,7 @@ class InstancingMeshObject3D {
     #rotationZ: number = 0
     #rotationArray: number[] = [0, 0, 0]
 
-    readonly #location: number = 0
+    #location: number = 0
     #instancingMesh: InstancingMesh | null
     #opacity: number = 1
 

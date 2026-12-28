@@ -98,8 +98,7 @@ class InstancingMesh extends Mesh {
 
     #lastUpdateMSAAID: string = '';
     #prevIsDirect2DOverlay: boolean = false;
-
-    readonly #redGPUContext: RedGPUContext;
+    #redGPUContext: RedGPUContext;
     #instanceCount: number = 1;
     #maxInstanceCount: number = 1;
     #instanceChildren: InstancingMeshObject3D[] = [];

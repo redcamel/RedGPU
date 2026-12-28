@@ -119,10 +119,10 @@ class MeshBase extends Object3DContainer {
      * [EN] Normal model matrix used for normal vector transformation.
      */
     normalModelMatrix = mat4.create()
-    readonly #redGPUContext: RedGPUContext
-    readonly #gpuDevice: GPUDevice
-    readonly #primitiveState: PrimitiveState
-    readonly #depthStencilState: DepthStencilState
+    #redGPUContext: RedGPUContext
+    #gpuDevice: GPUDevice
+    #primitiveState: PrimitiveState
+    #depthStencilState: DepthStencilState
 
     set gpuRenderInfo(value: VertexGPURenderInfo | null) {
         this.#gpuRenderInfo = value;

@@ -67,11 +67,11 @@ class View3D extends AView {
     #skybox: SkyBox | null = null
     #skyAtmosphere: SkyAtmosphere | null = null
     #ibl: IBL | null = null
-    readonly #renderViewStateData: RenderViewStateData
+    #renderViewStateData: RenderViewStateData
     #builtInEffectManager: BuiltInEffectManager | null
     #postEffectManager: PostEffectManager | null
-    readonly #toneMappingManager: ToneMappingManager
-    readonly #viewRenderTextureManager: ViewRenderTextureManager
+    #toneMappingManager: ToneMappingManager
+    #viewRenderTextureManager: ViewRenderTextureManager
     #prevInfoList: Record<string, any> = {}
     #shadowDepthSampler: GPUSampler
     #basicSampler: GPUSampler

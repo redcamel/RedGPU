@@ -16,22 +16,22 @@ import Primitive from "./Primitive";
  * @category Core
  */
 class PrimitiveUtils {
-    static readonly #BASIS_U = {x: 1, y: 0, z: 0};
-    static readonly #BASIS_V = {x: 0, y: 0, z: -1};
-    static readonly #ZERO_VECTOR = {x: 0, y: 0, z: 0};
-    static readonly #AXIS_UP = {x: 0, y: 1, z: 0};
-    static readonly #AXIS_DOWN = {x: 0, y: -1, z: 0};
+    static #BASIS_U = {x: 1, y: 0, z: 0};
+    static #BASIS_V = {x: 0, y: 0, z: -1};
+    static #ZERO_VECTOR = {x: 0, y: 0, z: 0};
+    static #AXIS_UP = {x: 0, y: 1, z: 0};
+    static #AXIS_DOWN = {x: 0, y: -1, z: 0};
 
-    static readonly #SCRATCH_V1 = {x: 0, y: 0, z: 0};
-    static readonly #SCRATCH_V2 = {x: 0, y: 0, z: 0};
-    static readonly #SCRATCH_V3 = {x: 0, y: 0, z: 0};
-    static readonly #SCRATCH_V4 = {x: 0, y: 0, z: 0};
-    static readonly #SCRATCH_V5 = {x: 0, y: 0, z: 0};
-    static readonly #SCRATCH_V6 = {x: 0, y: 0, z: 0};
-    static readonly #SCRATCH_V7 = {x: 0, y: 0, z: 0};
-    static readonly #SCRATCH_V8 = {x: 0, y: 0, z: 0};
-    static readonly #SCRATCH_V9 = {x: 0, y: 0, z: 0};
-    static readonly #SCRATCH_V10 = {x: 0, y: 0, z: 0};
+    static #SCRATCH_V1 = {x: 0, y: 0, z: 0};
+    static #SCRATCH_V2 = {x: 0, y: 0, z: 0};
+    static #SCRATCH_V3 = {x: 0, y: 0, z: 0};
+    static #SCRATCH_V4 = {x: 0, y: 0, z: 0};
+    static #SCRATCH_V5 = {x: 0, y: 0, z: 0};
+    static #SCRATCH_V6 = {x: 0, y: 0, z: 0};
+    static #SCRATCH_V7 = {x: 0, y: 0, z: 0};
+    static #SCRATCH_V8 = {x: 0, y: 0, z: 0};
+    static #SCRATCH_V9 = {x: 0, y: 0, z: 0};
+    static #SCRATCH_V10 = {x: 0, y: 0, z: 0};
 
     static get #STRIDE_FLOATS(): number {
         return Primitive.primitiveInterleaveStruct.arrayStride / 4;

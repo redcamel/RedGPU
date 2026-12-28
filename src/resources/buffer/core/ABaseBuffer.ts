@@ -23,7 +23,7 @@ abstract class ABaseBuffer<T extends ResourceState = ResourceState> extends Mana
     [GPU_BUFFER_SYMBOL]: GPUBuffer | null = null;
     [GPU_BUFFER_DATA_SYMBOL]: { byteLength: number } | null = null;
     [GPU_BUFFER_CACHE_KEY]: string = ''
-    readonly #usage: GPUBufferUsageFlags
+    #usage: GPUBufferUsageFlags
 
     /**
      * [KO] 버퍼 공통 상태를 초기화합니다.

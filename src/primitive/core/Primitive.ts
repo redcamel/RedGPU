@@ -22,8 +22,7 @@ import RedGPUObject from "../../base/RedGPUObject";
  * @category Core
  */
 class Primitive extends RedGPUObject {
-
-    static readonly #INTERLEAVE_STRUCT = new VertexInterleavedStruct(
+    static #INTERLEAVE_STRUCT = new VertexInterleavedStruct(
         {
             vertexPosition: VertexInterleaveType.float32x3,
             vertexNormal: VertexInterleaveType.float32x3,

@@ -31,11 +31,11 @@ class ViewTransform extends RedGPUObject {
     #projectionMatrix = mat4.create()
     #noneJitterProjectionMatrix = mat4.create()
     #inverseProjectionMatrix = mat4.create()
-    readonly #frustumPlanesBuffer: number[][] = [
+    #frustumPlanesBuffer: number[][] = [
         new Array(4), new Array(4), new Array(4),
         new Array(4), new Array(4), new Array(4)
     ];
-    readonly #frustumPlanesFlatBuffer: Float32Array = new Float32Array(24);
+    #frustumPlanesFlatBuffer: Float32Array = new Float32Array(24);
     #camera: PerspectiveCamera | OrthographicCamera | AController | Camera2D | null = null
     #x: number | string = 0
     #y: number | string = 0

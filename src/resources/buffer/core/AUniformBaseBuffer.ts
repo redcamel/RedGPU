@@ -55,8 +55,8 @@ abstract class AUniformBaseBuffer<T extends ResourceState = ResourceState> exten
     [GPU_BUFFER_DATA_SYMBOL]: ArrayBuffer | null = null;
     [GPU_BUFFER_DATA_SYMBOL_F32]: Float32Array | null = null;
     [GPU_BUFFER_DATA_SYMBOL_U32]: Uint32Array | null = null;
-    readonly #uniformBufferDescriptor: GPUBufferDescriptor
-    readonly #size: number = 0
+    #uniformBufferDescriptor: GPUBufferDescriptor
+    #size: number = 0
     #destroyed: boolean = false
 
     /**

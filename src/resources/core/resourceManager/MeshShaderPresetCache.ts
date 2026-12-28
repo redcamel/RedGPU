@@ -70,13 +70,13 @@ export interface WGSLStructFormat {
  * @category Resource
  */
 class MeshShaderPresetCache {
-    readonly #shaderInfoPBR: WGSLParsedResult;
-    readonly #shaderInfoBasic: WGSLParsedResult;
-    readonly #shaderInfoOnlyFragmentPBR: WGSLParsedResult;
-    readonly #shaderInfoOnlyVertexPBR: WGSLParsedResult;
-    readonly #globalVertexStruct: WGSLStructFormat;
-    readonly #globalFragmentStructPBR: WGSLStructFormat;
-    readonly #globalFragmentStructBuiltIn: WGSLStructFormat;
+    #shaderInfoPBR: WGSLParsedResult;
+    #shaderInfoBasic: WGSLParsedResult;
+    #shaderInfoOnlyFragmentPBR: WGSLParsedResult;
+    #shaderInfoOnlyVertexPBR: WGSLParsedResult;
+    #globalVertexStruct: WGSLStructFormat;
+    #globalFragmentStructPBR: WGSLStructFormat;
+    #globalFragmentStructBuiltIn: WGSLStructFormat;
 
     constructor(wgslParser: WGSLParser) {
         this.#shaderInfoPBR = wgslParser.parse('MESH_PBR', [

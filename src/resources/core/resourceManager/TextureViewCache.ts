@@ -19,9 +19,9 @@ export type TextureViewSource =
  * @category Resource
  */
 class TextureViewCache {
-    readonly #bitmapTextureViewCache: WeakMap<GPUTexture, Map<string, GPUTextureView>> = new WeakMap();
-    readonly #cubeTextureViewCache: WeakMap<GPUTexture, Map<string, GPUTextureView>> = new WeakMap();
-    readonly #emptyResourcePool: EmptyResourcePool;
+    #bitmapTextureViewCache: WeakMap<GPUTexture, Map<string, GPUTextureView>> = new WeakMap();
+    #cubeTextureViewCache: WeakMap<GPUTexture, Map<string, GPUTextureView>> = new WeakMap();
+    #emptyResourcePool: EmptyResourcePool;
 
     constructor(emptyResourcePool: EmptyResourcePool) {
         this.#emptyResourcePool = emptyResourcePool;

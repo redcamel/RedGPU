@@ -102,22 +102,23 @@ abstract class ABaseMaterial extends ResourceBase {
         this.#transparent = value;
         this.dirtyPipeline = true;
     }
-    readonly #blendColorState: BlendState
-    readonly #blendAlphaState: BlendState
+
+    #blendColorState: BlendState
+    #blendAlphaState: BlendState
     #writeMaskState: GPUFlagsConstant = GPUColorWrite.ALL
-    readonly #basicGPUSampler: GPUSampler
-    readonly #emptyBitmapGPUTextureView: GPUTextureView
-    readonly #FRAGMENT_SHADER_MODULE_NAME: string
-    readonly #FRAGMENT_BIND_GROUP_DESCRIPTOR_NAME: string
-    readonly #FRAGMENT_BIND_GROUP_LAYOUT_NAME: string
-    readonly #SHADER_INFO: any
-    readonly #STORAGE_STRUCT: any
-    readonly #UNIFORM_STRUCT: any
+    #basicGPUSampler: GPUSampler
+    #emptyBitmapGPUTextureView: GPUTextureView
+    #FRAGMENT_SHADER_MODULE_NAME: string
+    #FRAGMENT_BIND_GROUP_DESCRIPTOR_NAME: string
+    #FRAGMENT_BIND_GROUP_LAYOUT_NAME: string
+    #SHADER_INFO: any
+    #STORAGE_STRUCT: any
+    #UNIFORM_STRUCT: any
     #TEXTURE_STRUCT: any
     #SAMPLER_STRUCT: any
-    readonly #MODULE_NAME: string
-    readonly #bindGroupLayout: GPUBindGroupLayout
-    readonly #targetGroupIndex: number;
+    #MODULE_NAME: string
+    #bindGroupLayout: GPUBindGroupLayout
+    #targetGroupIndex: number;
     #tintBlendMode: number = TINT_BLEND_MODE.MULTIPLY;
     #globalFragmentSlotIndex: number = -1
 

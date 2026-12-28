@@ -17,7 +17,7 @@ import {TypeInterleave} from "./VertexInterleaveType";
  */
 export default class VertexInterleavedStruct {
     #define: Record<string, VertexInterleavedStructElement>;
-    readonly #name: string = ''
+    #name: string = ''
     #attributes: any[] = []
     #arrayStride: number = 0
 

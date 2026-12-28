@@ -204,8 +204,8 @@ class ResourceManager extends RedGPUObject {
     #managedIndexBufferState: ResourceStatusInfo<ResourceStateIndexBuffer> = new ResourceStatusInfo()
     #managedStorageBufferState: ResourceStatusInfo<ResourceStateStorageBuffer> = new ResourceStatusInfo()
     #cachedBufferState: Map<string, CachedBufferValue> = new Map()
-    readonly #emptyResourcePool: EmptyResourcePool = new EmptyResourcePool();
-    readonly #textureViewCache: TextureViewCache = new TextureViewCache(this.#emptyResourcePool);
+    #emptyResourcePool: EmptyResourcePool = new EmptyResourcePool();
+    #textureViewCache: TextureViewCache = new TextureViewCache(this.#emptyResourcePool);
     #mipmapGenerator: MipmapGenerator | null = null
     #downSampleCubeMapGenerator: DownSampleCubeMapGenerator | null = null
     #brdfGenerator: BRDFGenerator | null = null
@@ -215,7 +215,7 @@ class ResourceManager extends RedGPUObject {
     #packedTextureManager: PackedTextureManager | null = null
     #wgslParser: WGSLParser | null = null
     #gltfCacheManager: GLTFCacheManager | null = null
-    readonly #samplerCache: Map<string, GPUSampler> = new Map();
+    #samplerCache: Map<string, GPUSampler> = new Map();
     #basicSampler: Sampler | null = null
     #basicDisplacementSampler: Sampler | null = null
     #trackedResources: WeakSet<object> = new WeakSet();
@@ -236,7 +236,7 @@ class ResourceManager extends RedGPUObject {
         },
     };
 
-    readonly #meshShaderPresetCache: MeshShaderPresetCache;
+    #meshShaderPresetCache: MeshShaderPresetCache;
 
     /**
      * [KO] ResourceManager 인스턴스를 생성합니다.

@@ -67,7 +67,7 @@ class RedGPUContext extends RedGPUContextViewContainer {
     #detector: RedGPUContextDetector | null
     #resourceManager: ResourceManager | null
     #commandEncoderManager: CommandEncoderManager | null
-    readonly #antialiasingManager: AntialiasingManager
+    #antialiasingManager: AntialiasingManager
     #backgroundColor: ColorRGBA = new ColorRGBA(0, 0, 0, 1)
     #keyboardKeyBuffer: { [key: string]: boolean } = {}
     #globalVertexSSBO: GlobalStorageBufferManager | null

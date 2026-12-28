@@ -18,7 +18,7 @@ class ImmutableKeyMap<K = unknown, V = unknown> extends Map<K, V> {
      * [KO] 초기 `[key, value]` 엔트리 배열
      * [EN] Initial `[key, value]` entry array
      */
-    constructor(initValues: readonly (readonly [K, V])[] = []) {
+    constructor(initValues: [K, V][] = []) {
         super();
         initValues?.forEach(([key, value]) => super.set(key, value));
     }

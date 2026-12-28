@@ -151,7 +151,7 @@ class Mesh extends MeshBase {
     #pivotX: number = 0
     #pivotY: number = 0
     #pivotZ: number = 0
-    readonly #pickingId: number
+    #pickingId: number
     #scaleX: number = 1
     #scaleY: number = 1
     #scaleZ: number = 1

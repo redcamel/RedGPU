@@ -79,9 +79,9 @@ class CubeTexture extends ManagementResourceBase<ResourceStateCubeTexture> {
     #mipLevelCount: number = 0
     #useMipmap: boolean
     #videoMemorySize: number = 0
-    readonly #format: GPUTextureFormat
-    readonly #onLoad?: (cubeTextureInstance?: CubeTexture) => void;
-    readonly #onError?: (error: Error) => void;
+    #format: GPUTextureFormat
+    #onLoad?: (cubeTextureInstance?: CubeTexture) => void;
+    #onError?: (error: Error) => void;
 
     /**
      * [KO] `CubeTexture` 인스턴스 식별자입니다. 번들러 난독화 환경에서도 안전하게 타입을 판별합니다.
