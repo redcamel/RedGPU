@@ -28,7 +28,7 @@ const createMeshVertexUniformBuffers = (mesh: Mesh, skin: boolean = false) => {
             skin ? ResourceManager.PRESET_GLOBAL_VERTEX_GPUBindGroupLayout_SKIN : ResourceManager.PRESET_GLOBAL_VERTEX_GPUBindGroupLayout
     );
 
-    gpuRenderInfo.vertexBindGroupLayout = bindGroupLayout;
+    gpuRenderInfo.vertexBindGroupLayout = bindGroupLayout ?? null;
     if (gpuRenderInfo.vertexStructInfo.uniforms.vertexUniforms) {
 
         const vertexUniformData = new ArrayBuffer(

@@ -814,9 +814,10 @@ class InstancingMesh extends Mesh {
             `${VERTEX_SHADER_MODULE_NAME}_${this.#maxInstanceCount}_${this.uuid}`,
             vModuleDescriptor,
         );
-        const vertexBindGroupLayout: GPUBindGroupLayout = resourceManager.getGPUBindGroupLayout(
+        const vertexBindGroupLayout = resourceManager.getGPUBindGroupLayout(
             ResourceManager.PRESET_GLOBAL_VERTEX_GPUBindGroupLayout_Instancing,
         );
+        if (!vertexBindGroupLayout) return;
 
         const gpuRenderInfo = this.gpuRenderInfo;
         if (!gpuRenderInfo) return;
@@ -874,9 +875,12 @@ class InstancingMesh extends Mesh {
         const vertexUniformBuffer = this.gpuRenderInfo?.vertexUniformBuffer;
         const {material} = this;
         const {basicDisplacementSampler, emptyBitmapTextureView} = resourceManager;
-        const vertexBindGroupLayout: GPUBindGroupLayout = resourceManager.getGPUBindGroupLayout(
+        const vertexBindGroupLayout = resourceManager.getGPUBindGroupLayout(
             ResourceManager.PRESET_GLOBAL_VERTEX_GPUBindGroupLayout_Instancing,
         );
+        if (!vertexBindGroupLayout) {
+            throw new Error("InstancingMesh: PRESET_GLOBAL_VERTEX_GPUBindGroupLayout_Instancing is not initialized.");
+        }
         const stride = this.#visibilityStrideBytes;
         const offset = stride * index;
         const size = stride;

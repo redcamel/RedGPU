@@ -398,8 +398,10 @@ class SkyBox extends RedGPUObject {
         )
         const materialRenderInfo = material.gpuRenderInfo;
         if (!materialRenderInfo) return null;
+        const systemBindGroupLayout = resourceManager.getGPUBindGroupLayout(ResourceManager.PRESET_GPUBindGroupLayout_System);
+        if (!systemBindGroupLayout) return null;
         const bindGroupLayouts: GPUBindGroupLayout[] = [
-            resourceManager.getGPUBindGroupLayout(ResourceManager.PRESET_GPUBindGroupLayout_System),
+            systemBindGroupLayout,
             vertex_BindGroupLayout,
             materialRenderInfo.fragmentBindGroupLayout
         ]

@@ -1956,9 +1956,10 @@ class Mesh extends MeshBase {
         const {redGPUContext} = this
         const {resourceManager} = redGPUContext
         this.#lodGPURenderInfoList.length = 0;
-        const vertexBindGroupLayout: GPUBindGroupLayout = resourceManager.getGPUBindGroupLayout(
+        const vertexBindGroupLayout = resourceManager.getGPUBindGroupLayout(
             ResourceManager.PRESET_GLOBAL_VERTEX_GPUBindGroupLayout,
         );
+        if (!vertexBindGroupLayout) return;
 
         this.LODManager.LODList.forEach((lod, index) => {
             const vModuleDescriptor: GPUShaderModuleDescriptor = {

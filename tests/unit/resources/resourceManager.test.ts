@@ -330,4 +330,12 @@ describe('Phase 5 ResourceManager Modernization', () => {
         expect(map.get('b')).toBe(2);
         expect(() => map.set('a', 99)).toThrow('Cannot change the value of an existing key');
     });
+
+    it('getGPUBindGroupLayout and getGPUShaderModule return undefined on cache miss without throwing', () => {
+        const mockContext = createMockRedGPUContext();
+        const resourceManager = new ResourceManager(mockContext);
+
+        expect(resourceManager.getGPUBindGroupLayout('NON_EXISTENT_LAYOUT')).toBeUndefined();
+        expect(resourceManager.getGPUShaderModule('NON_EXISTENT_SHADER')).toBeUndefined();
+    });
 });

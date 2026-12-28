@@ -693,9 +693,10 @@ class View3D extends AView {
         const systemUniformBuffer = this.#systemUniform_Vertex_UniformBuffer;
         const clusterLightManager = this.#clusterLightManager;
         const emptySkyAtmosphereCubeArrayView = this.#emptySkyAtmosphereCubeArrayView;
-        if (!systemUniformBuffer || !clusterLightManager || !emptySkyAtmosphereCubeArrayView) return;
+        const systemBindGroupLayout = resourceManager.getGPUBindGroupLayout(ResourceManager.PRESET_GPUBindGroupLayout_System);
+        if (!systemUniformBuffer || !clusterLightManager || !emptySkyAtmosphereCubeArrayView || !systemBindGroupLayout) return;
         const systemUniform_Vertex_BindGroupDescriptor: GPUBindGroupDescriptor = {
-            layout: resourceManager.getGPUBindGroupLayout(ResourceManager.PRESET_GPUBindGroupLayout_System),
+            layout: systemBindGroupLayout,
             label: `SYSTEM_UNIFORM_bindGroup_${key}`,
             entries: [
                 {

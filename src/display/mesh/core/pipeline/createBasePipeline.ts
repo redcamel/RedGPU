@@ -73,8 +73,12 @@ const createBasePipeline = (
         entryPoint,
         buffers: mesh.vertexStateBuffers
     }
+    const systemBindGroupLayout = resourceManager.getGPUBindGroupLayout(ResourceManager.PRESET_GPUBindGroupLayout_System);
+    if (!systemBindGroupLayout) {
+        throw new Error('createBasePipeline: PRESET_GPUBindGroupLayout_System is not initialized.');
+    }
     const bindGroupLayouts: GPUBindGroupLayout[] = [
-        resourceManager.getGPUBindGroupLayout(ResourceManager.PRESET_GPUBindGroupLayout_System),
+        systemBindGroupLayout,
         vertexBindGroupLayout
     ]
     if (pipelineType !== PIPELINE_TYPE.SHADOW) bindGroupLayouts.push(material_gpuRenderInfo.fragmentBindGroupLayout)

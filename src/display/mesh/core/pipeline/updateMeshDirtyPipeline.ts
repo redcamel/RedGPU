@@ -35,10 +35,11 @@ const updateMeshDirtyPipeline = (
     if (material.dirtyPipeline) material._updateFragmentState()
     const vertexShader = createMeshVertexShaderModule(mesh)
     const customLayout: GPUBindGroupLayout | undefined = Reflect.get(mesh, 'customVertexBindGroupLayout')
-    const vertexBindGroupLayout: GPUBindGroupLayout = customLayout || resourceManager.getGPUBindGroupLayout(
+    const vertexBindGroupLayout = customLayout || resourceManager.getGPUBindGroupLayout(
         gpuRenderInfo.vertexStructInfo.uniforms.vertexUniforms ? ResourceManager.PRESET_VERTEX_GPUBindGroupLayout :
             mesh.animationInfo.skinInfo ? ResourceManager.PRESET_GLOBAL_VERTEX_GPUBindGroupLayout_SKIN : ResourceManager.PRESET_GLOBAL_VERTEX_GPUBindGroupLayout
     )
+    if (!vertexBindGroupLayout) return
     gpuRenderInfo.vertexShaderModule = vertexShader
     const pipelineType = (renderViewStateData?.isDirect2DOverlay && !material.isDebuggerMaterial)
         ? PIPELINE_TYPE.DIRECT_2D_OVERLAY
