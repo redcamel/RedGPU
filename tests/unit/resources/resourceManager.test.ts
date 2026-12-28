@@ -2,7 +2,12 @@ import {describe, expect, it, vi} from 'vitest';
 import RedGPUContext from '../../../src/context/RedGPUContext';
 import ResourceManager, {
     GPU_ALLOCATION_CATEGORY,
-    ImmutableKeyMap
+    ImmutableKeyMap,
+    type ResourceStateBitmapTexture,
+    type ResourceStateCubeTexture,
+    type ResourceStateHDRTexture,
+    type ResourceStateIndexBuffer,
+    type ResourceStateVertexBuffer
 } from '../../../src/resources/core/resourceManager/ResourceManager';
 
 vi.hoisted(() => {
@@ -206,7 +211,7 @@ describe('Phase 5 ResourceManager Modernization', () => {
         resourceManager.managedBitmapTextureState.table.set('unused_bmp', {
             texture: unusedBitmap,
             useNum: 0,
-        });
+        } as unknown as ResourceStateBitmapTexture);
 
         // 2. Active BitmapTexture (useNum > 0 -> protected)
         const activeBitmap = {
@@ -217,7 +222,7 @@ describe('Phase 5 ResourceManager Modernization', () => {
         resourceManager.managedBitmapTextureState.table.set('active_bmp', {
             texture: activeBitmap,
             useNum: 2,
-        });
+        } as unknown as ResourceStateBitmapTexture);
 
         // 3. DirectTexture (useNum === 0, no isBitmapTexture -> protected)
         const directTexture = {
@@ -227,7 +232,7 @@ describe('Phase 5 ResourceManager Modernization', () => {
         resourceManager.managedBitmapTextureState.table.set('direct_tex', {
             texture: directTexture,
             useNum: 0,
-        });
+        } as unknown as ResourceStateBitmapTexture);
 
         // 4. Unused CubeTexture (should be pruned) & DirectCubeTexture (protected)
         const unusedCube = {
@@ -241,8 +246,14 @@ describe('Phase 5 ResourceManager Modernization', () => {
             videoMemorySize: 6144,
             destroy: vi.fn(),
         };
-        resourceManager.managedCubeTextureState.table.set('unused_cube', {texture: unusedCube, useNum: 0});
-        resourceManager.managedCubeTextureState.table.set('direct_cube', {texture: directCube, useNum: 0});
+        resourceManager.managedCubeTextureState.table.set('unused_cube', {
+            texture: unusedCube,
+            useNum: 0
+        } as unknown as ResourceStateCubeTexture);
+        resourceManager.managedCubeTextureState.table.set('direct_cube', {
+            texture: directCube,
+            useNum: 0
+        } as unknown as ResourceStateCubeTexture);
 
         // 5. Unused HDRTexture (should be pruned)
         const unusedHdr = {
@@ -251,7 +262,10 @@ describe('Phase 5 ResourceManager Modernization', () => {
                 resourceManager.managedHDRTextureState.table.delete('unused_hdr');
             }),
         };
-        resourceManager.managedHDRTextureState.table.set('unused_hdr', {texture: unusedHdr, useNum: 0});
+        resourceManager.managedHDRTextureState.table.set('unused_hdr', {
+            texture: unusedHdr,
+            useNum: 0
+        } as unknown as ResourceStateHDRTexture);
 
         // 6. Unused VertexBuffer & IndexBuffer (should be pruned)
         const unusedVB = {
@@ -266,8 +280,14 @@ describe('Phase 5 ResourceManager Modernization', () => {
                 resourceManager.managedIndexBufferState.table.delete('unused_ib');
             }),
         };
-        resourceManager.managedVertexBufferState.table.set('unused_vb', {buffer: unusedVB, useNum: 0});
-        resourceManager.managedIndexBufferState.table.set('unused_ib', {buffer: unusedIB, useNum: 0});
+        resourceManager.managedVertexBufferState.table.set('unused_vb', {
+            buffer: unusedVB,
+            useNum: 0
+        } as unknown as ResourceStateVertexBuffer);
+        resourceManager.managedIndexBufferState.table.set('unused_ib', {
+            buffer: unusedIB,
+            useNum: 0
+        } as unknown as ResourceStateIndexBuffer);
 
         // 7. System cached buffers in #cachedBufferState (direct buffer + Geometry.vertexBuffer/indexBuffer -> protected)
         const gridVB = {size: 48, destroy: vi.fn()};
@@ -278,9 +298,18 @@ describe('Phase 5 ResourceManager Modernization', () => {
         resourceManager.setCachedBufferState('GRID_VB', gridVB as unknown as Parameters<ResourceManager['setCachedBufferState']>[1]);
         resourceManager.setCachedBufferState('PRIM_BOX', primGeo as unknown as Parameters<ResourceManager['setCachedBufferState']>[1]);
 
-        resourceManager.managedVertexBufferState.table.set('grid_vb', {buffer: gridVB, useNum: 0});
-        resourceManager.managedVertexBufferState.table.set('prim_vb', {buffer: primVB, useNum: 0});
-        resourceManager.managedIndexBufferState.table.set('prim_ib', {buffer: primIB, useNum: 0});
+        resourceManager.managedVertexBufferState.table.set('grid_vb', {
+            buffer: gridVB,
+            useNum: 0
+        } as unknown as ResourceStateVertexBuffer);
+        resourceManager.managedVertexBufferState.table.set('prim_vb', {
+            buffer: primVB,
+            useNum: 0
+        } as unknown as ResourceStateVertexBuffer);
+        resourceManager.managedIndexBufferState.table.set('prim_ib', {
+            buffer: primIB,
+            useNum: 0
+        } as unknown as ResourceStateIndexBuffer);
 
         // Execute textures-only prune first
         const texResult = resourceManager.pruneUnusedResources({textures: true, buffers: false});
@@ -337,5 +366,15 @@ describe('Phase 5 ResourceManager Modernization', () => {
 
         expect(resourceManager.getGPUBindGroupLayout('NON_EXISTENT_LAYOUT')).toBeUndefined();
         expect(resourceManager.getGPUShaderModule('NON_EXISTENT_SHADER')).toBeUndefined();
+    });
+
+    it('preserves uninitialized EmptyResourcePool fallback contracts for bitmap vs cube texture views', () => {
+        const mockContext = createMockRedGPUContext();
+        const resourceManager = new ResourceManager(mockContext);
+
+        expect(resourceManager.getGPUResourceCubeTextureView(null)).toBeNull();
+        expect(() => resourceManager.getGPUResourceBitmapTextureView(null)).toThrow(
+            'ResourceManager.emptyBitmapTextureView is not initialized or already destroyed.'
+        );
     });
 });

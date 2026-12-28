@@ -15,7 +15,7 @@ const MANAGED_STATE_KEY = 'managedUniformBufferState'
  * ```
  * @category Buffer
  */
-class UniformBuffer extends AUniformBaseBuffer {
+class UniformBuffer extends AUniformBaseBuffer<ResourceStateUniformBuffer> {
     /**
      * [KO] UniformBuffer 인스턴스를 생성합니다.
      * [EN] Creates a UniformBuffer instance.

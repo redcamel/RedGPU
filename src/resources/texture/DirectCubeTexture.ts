@@ -16,7 +16,7 @@ const MANAGED_STATE_KEY = 'managedCubeTextureState';
  *
  * @category Texture
  */
-class DirectCubeTexture extends ADirectTexture {
+class DirectCubeTexture extends ADirectTexture<ResourceStateCubeTexture> {
     #dimension: GPUTextureDimension = '2d';
 
     /**
@@ -43,7 +43,7 @@ class DirectCubeTexture extends ADirectTexture {
 
         const {table} = this.targetResourceManagedState;
         if (cacheKey) {
-            const target: ResourceStateCubeTexture = table.get(cacheKey);
+            const target = table.get(cacheKey);
             if (target && target.texture instanceof DirectCubeTexture) {
                 return target.texture;
             }

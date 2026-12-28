@@ -1,6 +1,7 @@
 import RedGPUContext from "../../../context/RedGPUContext";
 import calculateTextureByteSize from "../../../utils/texture/calculateTextureByteSize";
 import ManagementResourceBase from "../../core/ManagementResourceBase";
+import type {ResourceState} from "../../core/resourceManager/ResourceManager";
 
 /**
  * [KO] 직접 주입형 텍스처(DirectTexture, DirectCubeTexture)의 공통 로직을 정의하는 추상 클래스입니다.
@@ -13,7 +14,7 @@ import ManagementResourceBase from "../../core/ManagementResourceBase";
  *
  * @category Texture
  */
-abstract class ADirectTexture extends ManagementResourceBase {
+abstract class ADirectTexture<T extends ResourceState = ResourceState> extends ManagementResourceBase<T> {
     #gpuTexture: GPUTexture | null = null;
     #gpuTextureView: GPUTextureView | null = null;
     #videoMemorySize: number = 0;

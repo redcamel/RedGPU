@@ -195,7 +195,7 @@ const BufferDetailList = ({type, redGPUContext, onPreview, sortByVram, showUuid}
                     >
                         <div style={resourceCardTopRowStyle}>
                             <div style={resourceCardTitleGroupStyle}>
-                                <span style={resourceCardTitleStyle} title={displayTitle}>{displayTitle}</span>
+                                <span style={resourceCardTitleStyle} title={String(displayTitle)}>{displayTitle}</span>
                             </div>
                             <div style={resourceCardRightMetaStyle}>
                                 <VramStatusDot level={warnLevel}/>
@@ -213,7 +213,7 @@ const BufferDetailList = ({type, redGPUContext, onPreview, sortByVram, showUuid}
                                 {showUuid && (
                                     <div style={resourceMetaRowStyle}>
                                         <span style={resourceMetaKeyStyle}>UUID</span>
-                                        <span style={resourceMetaValueStyle} title={item.uuid}>{item.uuid}</span>
+                                        <span style={resourceMetaValueStyle} title={item.uuid !== undefined ? String(item.uuid) : undefined}>{item.uuid}</span>
                                     </div>
                                 )}
                                 {usageText && (

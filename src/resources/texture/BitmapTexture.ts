@@ -71,7 +71,7 @@ export interface BitmapTextureOptions {
  * @see [KTX2 basic example](/RedGPU/examples/3d/texture/ktx2/basic/)
  * @category Texture
  */
-class BitmapTexture extends ManagementResourceBase {
+class BitmapTexture extends ManagementResourceBase<ResourceStateBitmapTexture> {
     #gpuTexture: GPUTexture | null = null
     #src: string = ''
     #mimeType: string = ''
@@ -137,7 +137,7 @@ class BitmapTexture extends ManagementResourceBase {
             this.#src = this.#getParsedSrc(src);
             this.cacheKey = this.#getCacheKey(src)
             const {table} = this.targetResourceManagedState
-            let target: ResourceStateBitmapTexture = table.get(this.cacheKey)
+            const target = table.get(this.cacheKey)
             if (target && target.texture instanceof BitmapTexture) {
                 const targetTexture = target.texture
                 if (onLoad || onError) {

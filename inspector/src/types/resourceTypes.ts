@@ -13,7 +13,7 @@ export interface InterleavedStructInfo {
 export interface BufferLike {
     gpuBuffer?: GPUBuffer;
     data?: ArrayBuffer | ArrayBufferView;
-    label?: string;
+    label?: string | number;
     name?: string;
     size?: number;
     usage?: number;
@@ -26,19 +26,20 @@ export interface BufferLike {
 export interface BufferResourceItem extends BufferLike {
     buffer?: BufferLike;
     isRaw?: boolean;
-    uuid?: string;
+    uuid?: string | number;
+    label?: string | number;
     useNum?: number;
 }
 
 export interface TextureResourceItem {
-    uuid?: string;
-    label?: string;
+    uuid?: string | number;
+    label?: string | number;
     src?: string;
     srcList?: string[];
     cacheKey?: string;
     useNum?: number;
     texture?: {
-        gpuTexture?: GPUTexture;
+        gpuTexture?: GPUTexture | null;
         videoMemorySize?: number;
     };
 }

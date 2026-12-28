@@ -15,7 +15,7 @@ const MANAGED_STATE_KEY = 'managedBitmapTextureState';
  *
  * @category Texture
  */
-class DirectTexture extends ADirectTexture {
+class DirectTexture extends ADirectTexture<ResourceStateBitmapTexture> {
     /**
      * [KO] DirectTexture 인스턴스를 생성합니다.
      * [EN] Creates a DirectTexture instance.
@@ -40,7 +40,7 @@ class DirectTexture extends ADirectTexture {
 
         const {table} = this.targetResourceManagedState;
         if (cacheKey) {
-            const target: ResourceStateBitmapTexture = table.get(cacheKey);
+            const target = table.get(cacheKey);
             if (target && target.texture instanceof DirectTexture) {
                 return target.texture;
             }

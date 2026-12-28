@@ -15,7 +15,7 @@ const MANAGED_STATE_KEY = 'managedStorageBufferState'
  * ```
  * @category Buffer
  */
-class StorageBuffer extends AUniformBaseBuffer {
+class StorageBuffer extends AUniformBaseBuffer<ResourceStateStorageBuffer> {
     /**
      * [KO] StorageBuffer 인스턴스를 생성합니다.
      * [EN] Creates a StorageBuffer instance.

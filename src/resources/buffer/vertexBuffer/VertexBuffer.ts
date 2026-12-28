@@ -17,7 +17,7 @@ const EMPTY_FLOAT32_ARRAY = new Float32Array(0);
  * ```
  * @category Buffer
  */
-class VertexBuffer extends ABaseBuffer {
+class VertexBuffer extends ABaseBuffer<ResourceStateVertexBuffer> {
     /**
      * [KO] 정점 데이터가 저장되는 내부 버퍼입니다.
      * [EN] Internal buffer where vertex data is stored.

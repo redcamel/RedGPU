@@ -1,6 +1,7 @@
 import RedGPUContext from "../../context/RedGPUContext";
 import consoleAndThrowError from "../../utils/consoleAndThrowError";
 import ResourceBase from "./ResourceBase";
+import type {ResourceState} from "./resourceManager/ResourceManager";
 import ResourceStatusInfo from "./resourceManager/resourceState/ResourceStatusInfo";
 
 /**
@@ -14,8 +15,8 @@ import ResourceStatusInfo from "./resourceManager/resourceState/ResourceStatusIn
  *
  * @category Resource
  */
-abstract class ManagementResourceBase extends ResourceBase {
-    readonly #targetResourceManagedState: ResourceStatusInfo
+abstract class ManagementResourceBase<T extends ResourceState = ResourceState> extends ResourceBase {
+    readonly #targetResourceManagedState: ResourceStatusInfo<T>
 
     /**
      * [KO] ManagementResourceBase 인스턴스를 생성합니다.
@@ -47,7 +48,7 @@ abstract class ManagementResourceBase extends ResourceBase {
      * [KO] 리소스 관리 상태 정보 객체
      * [EN] Resource managed status info object
      */
-    get targetResourceManagedState(): ResourceStatusInfo {
+    get targetResourceManagedState(): ResourceStatusInfo<T> {
         return this.#targetResourceManagedState;
     }
 }

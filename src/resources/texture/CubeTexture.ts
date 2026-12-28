@@ -61,7 +61,7 @@ export interface CubeTextureOptions {
  * @see [SkyBox transition example](/RedGPU/examples/3d/skybox/transition/skyboxTransition/)
  * @category Texture
  */
-class CubeTexture extends ManagementResourceBase {
+class CubeTexture extends ManagementResourceBase<ResourceStateCubeTexture> {
     /**
      * [KO] 큐브 텍스처의 기본 `GPUTextureViewDescriptor` 설정입니다.
      * [EN] Default `GPUTextureViewDescriptor` configuration for cube textures.
@@ -139,7 +139,7 @@ class CubeTexture extends ManagementResourceBase {
         this.cacheKey = this.#getCacheKey(srcList);
         const {table} = this.targetResourceManagedState
         if (srcList) {
-            let target: ResourceStateCubeTexture = table.get(this.cacheKey)
+            const target = table.get(this.cacheKey)
             if (target && target.texture instanceof CubeTexture) {
                 const targetTexture = target.texture
                 this.#onLoad?.(targetTexture)

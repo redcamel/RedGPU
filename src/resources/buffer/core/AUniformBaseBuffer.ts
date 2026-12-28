@@ -1,4 +1,5 @@
 import RedGPUContext from "../../../context/RedGPUContext";
+import type {ResourceState} from "../../core/resourceManager/ResourceManager";
 import ABaseBuffer, {
     GPU_BUFFER_DATA_SYMBOL,
     GPU_BUFFER_DATA_SYMBOL_F32,
@@ -50,7 +51,7 @@ const getScratchViews = (ViewCtor: any) => {
  *
  * @category Buffer
  */
-abstract class AUniformBaseBuffer extends ABaseBuffer {
+abstract class AUniformBaseBuffer<T extends ResourceState = ResourceState> extends ABaseBuffer<T> {
     [GPU_BUFFER_DATA_SYMBOL]: ArrayBuffer | null = null;
     [GPU_BUFFER_DATA_SYMBOL_F32]: Float32Array | null = null;
     [GPU_BUFFER_DATA_SYMBOL_U32]: Uint32Array | null = null;

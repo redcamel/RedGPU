@@ -44,7 +44,7 @@ export interface HDRTextureOptions {
  * ```
  * @category Texture
  */
-class HDRTexture extends ManagementResourceBase {
+class HDRTexture extends ManagementResourceBase<ResourceStateHDRTexture> {
     #gpuTexture: GPUTexture | null = null
     #src: string = ''
     #videoMemorySize: number = 0
@@ -94,7 +94,7 @@ class HDRTexture extends ManagementResourceBase {
             this.#src = parsedSrc;
             this.cacheKey = this.#getCacheKey(src)
             const {table} = this.targetResourceManagedState
-            let target: ResourceStateHDRTexture = table.get(this.cacheKey)
+            const target = table.get(this.cacheKey)
             if (target) {
                 const targetTexture = target.texture
                 this.#onLoad?.(targetTexture)

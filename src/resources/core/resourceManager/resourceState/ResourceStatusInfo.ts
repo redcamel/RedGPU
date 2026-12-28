@@ -1,3 +1,5 @@
+import type {ResourceState} from "../ResourceManager";
+
 /**
  * [KO] 리소스 카테고리별 캐시 테이블과 비디오 메모리 사용량을 관리하는 상태 정보 클래스입니다.
  * [EN] Status information class that manages the cache table and video memory usage per resource category.
@@ -9,12 +11,12 @@
  *
  * @category Resource
  */
-class ResourceStatusInfo {
+class ResourceStatusInfo<T = ResourceState> {
     /**
-     * [KO] 캐시 키별 리소스 상태를 저장하는 맵 (`Map<string, any>`)
-     * [EN] Map storing resource states by cache key (`Map<string, any>`)
+     * [KO] 캐시 키별 리소스 상태를 저장하는 맵 (`Map<string, T>`)
+     * [EN] Map storing resource states by cache key (`Map<string, T>`)
      */
-    table: Map<string, any> = new Map();
+    table: Map<string, T> = new Map();
     /**
      * [KO] 해당 리소스 카테고리의 총 비디오 메모리 사용량(바이트)
      * [EN] Total video memory usage (in bytes) of the resource category

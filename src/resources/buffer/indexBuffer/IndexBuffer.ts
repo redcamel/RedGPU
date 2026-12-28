@@ -22,7 +22,7 @@ export type NumberArray = Array<number> | Uint32Array | Uint16Array;
  * ```
  * @category Buffer
  */
-class IndexBuffer extends ABaseBuffer {
+class IndexBuffer extends ABaseBuffer<ResourceStateIndexBuffer> {
     /**
      * [KO] 인덱스 데이터가 저장되는 내부 버퍼입니다.
      * [EN] Internal buffer where index data is stored.

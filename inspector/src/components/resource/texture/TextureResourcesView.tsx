@@ -219,7 +219,7 @@ const TextureDetailList = ({type, redGPUContext, onPreview, sortByVram, showUuid
                                 {showUuid && (
                                     <div style={resourceMetaRowStyle}>
                                         <span style={resourceMetaKeyStyle}>UUID</span>
-                                        <span style={resourceMetaValueStyle} title={item.uuid}>{item.uuid}</span>
+                                        <span style={resourceMetaValueStyle} title={item.uuid !== undefined ? String(item.uuid) : undefined}>{item.uuid}</span>
                                     </div>
                                 )}
                                 {usageText && (

@@ -1,5 +1,6 @@
 import RedGPUContext from "../../../context/RedGPUContext";
 import ManagementResourceBase from "../../core/ManagementResourceBase";
+import type {ResourceState} from "../../core/resourceManager/ResourceManager";
 
 export const GPU_BUFFER_SYMBOL = Symbol('gpuBuffer');
 export const GPU_BUFFER_DATA_SYMBOL = Symbol('gpuBufferData');
@@ -18,7 +19,7 @@ export const GPU_BUFFER_CACHE_KEY = Symbol('gpuBufferCacheKey');
  *
  * @category Buffer
  */
-abstract class ABaseBuffer extends ManagementResourceBase {
+abstract class ABaseBuffer<T extends ResourceState = ResourceState> extends ManagementResourceBase<T> {
     [GPU_BUFFER_SYMBOL]: GPUBuffer | null = null;
     [GPU_BUFFER_DATA_SYMBOL]: { byteLength: number } | null = null;
     [GPU_BUFFER_CACHE_KEY]: string = ''

@@ -60,7 +60,7 @@ export interface TextureArrayOptions {
  *
  * @category Texture
  */
-class TextureArray extends ManagementResourceBase {
+class TextureArray extends ManagementResourceBase<ResourceStateBitmapTexture> {
     #gpuTexture: GPUTexture | null = null
     #srcList: string[] = []
     #format: GPUTextureFormat
