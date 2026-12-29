@@ -1,8 +1,4 @@
-import fs from 'fs';
-import path from 'path';
 import {createSharedWebGPUHarness, expect, type SharedWebGPUHarness, test} from '../fixtures/webgpuTest';
-
-const LOCAL_GLB_BYTES = fs.readFileSync(path.resolve(process.cwd(), 'examples/assets/gltf/breakdance.glb'));
 
 test.describe('Phase 9-B PointLight 6-Face Omnidirectional Shadow (WebGPU E2E)', () => {
     let harness: SharedWebGPUHarness;
@@ -140,7 +136,7 @@ test.describe('Phase 9-B PointLight 6-Face Omnidirectional Shadow (WebGPU E2E)',
             route.fulfill({
                 status: 200,
                 contentType: 'model/gltf-binary',
-                body: LOCAL_GLB_BYTES,
+                path: 'examples/assets/gltf/breakdance.glb',
             })
         );
 

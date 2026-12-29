@@ -1,5 +1,11 @@
 import {throwIfAborted} from "../../../utils/abort/abortUtils";
 
+const EXP_LUT = new Float32Array(256);
+EXP_LUT[0] = 0;
+for (let e = 1; e < 256; e++) {
+    EXP_LUT[e] = Math.pow(2, e - 128 - 8);
+}
+
 /**
  * [KO] HDR 텍스처 데이터를 나타내는 인터페이스입니다.
  * [EN] Interface representing HDR texture data.
@@ -10,6 +16,28 @@ export interface HDRData {
      * [EN] Floating-point pixel data (RGBA order)
      */
     data: Float32Array;
+    /**
+     * [KO] 이미지 너비
+     * [EN] Image width
+     */
+    width: number;
+    /**
+     * [KO] 이미지 높이
+     * [EN] Image height
+     */
+    height: number;
+}
+
+/**
+ * [KO] RLE 압축만 해제된 원시 RGBE 픽셀 데이터를 나타내는 인터페이스입니다.
+ * [EN] Interface representing raw RGBE pixel data after RLE decompression.
+ */
+export interface HDRRawRGBEData {
+    /**
+     * [KO] 원시 RGBE 바이트 데이터 (픽셀당 4바이트: R, G, B, E)
+     * [EN] Raw RGBE byte data (4 bytes per pixel: R, G, B, E)
+     */
+    data: Uint8Array;
     /**
      * [KO] 이미지 너비
      * [EN] Image width
@@ -108,6 +136,37 @@ class HDRLoader {
      * [EN] Throws Error on HTTP failure or invalid format
      */
     async loadHDRFile(src: string, signal?: AbortSignal): Promise<HDRData> {
+        const raw = await this.loadHDRRawRGBE(src, signal);
+        const {data: rgbeData, width, height} = raw;
+        const pixelCount = width * height;
+        const pixelData = new Float32Array(pixelCount * 4);
+        for (let i = 0, len = pixelCount * 4; i < len; i += 4) {
+            const e = rgbeData[i + 3];
+            if (e === 0) {
+                pixelData[i] = 0;
+                pixelData[i + 1] = 0;
+                pixelData[i + 2] = 0;
+                pixelData[i + 3] = 1;
+            } else {
+                const f = EXP_LUT[e];
+                pixelData[i] = rgbeData[i] * f;
+                pixelData[i + 1] = rgbeData[i + 1] * f;
+                pixelData[i + 2] = rgbeData[i + 2] * f;
+                pixelData[i + 3] = 1;
+            }
+        }
+        return {
+            data: pixelData,
+            width,
+            height,
+        };
+    }
+
+    /**
+     * [KO] HDR 파일을 로드하고 RLE만 해제된 원시 RGBE(`Uint8Array`) 데이터를 반환합니다. (GPU 직결 업로드용 고속 경로)
+     * [EN] Loads an HDR file and returns RLE-decompressed raw RGBE (`Uint8Array`) data for direct GPU upload.
+     */
+    async loadHDRRawRGBE(src: string, signal?: AbortSignal): Promise<HDRRawRGBEData> {
         throwIfAborted(signal);
         const response = await fetch(src, {signal});
         if (!response.ok) {
@@ -116,28 +175,25 @@ class HDRLoader {
         const buffer = await response.arrayBuffer();
         throwIfAborted(signal);
         const uint8Array = new Uint8Array(buffer);
-        const rawHdrData = this.#parseHDRFile(uint8Array, src);
-        return {
-            ...rawHdrData,
-        }
+        return this.#parseHDRRawRGBE(uint8Array, src);
     }
 
-    #parseHDRFile(uint8Array: Uint8Array, src: string): HDRData {
+    #parseHDRRawRGBE(uint8Array: Uint8Array, src: string): HDRRawRGBEData {
         const validation = this.#validateHDRFile(uint8Array);
         if (!validation.isValid) {
             throw new Error(validation.error || '지원되지 않는 파일 형식입니다');
         }
-        if (src.split('?')[0].toLowerCase().endsWith('.hdr')) {
-            const hdrData = this.#parseRGBE(uint8Array);
-            return hdrData;
-        } else if (src.split('?')[0].toLowerCase().endsWith('.exr')) {
+        const cleanSrc = src.split('?')[0].split('#')[0].toLowerCase();
+        if (cleanSrc.endsWith('.hdr')) {
+            return this.#parseRGBERaw(uint8Array);
+        } else if (cleanSrc.endsWith('.exr')) {
             throw new Error('EXR format not supported yet');
         } else {
             throw new Error(`Unsupported HDR format: ${src}`);
         }
     }
 
-    #parseRGBE(uint8Array: Uint8Array): HDRData {
+    #parseRGBERaw(uint8Array: Uint8Array): HDRRawRGBEData {
         let offset = 0;
         let line = '';
         const header: Record<string, string> = {};
@@ -173,35 +229,15 @@ class HDRLoader {
         if (!resolutionMatch) {
             throw new Error('Invalid resolution format in HDR file');
         }
-        const height = parseInt(resolutionMatch[1]);
-        const width = parseInt(resolutionMatch[2]);
-        const pixelData = new Float32Array(width * height * 4);
-        let pixelIndex = 0;
+        const height = parseInt(resolutionMatch[1], 10);
+        const width = parseInt(resolutionMatch[2], 10);
+        const rgbeData = new Uint8Array(width * height * 4);
+        const rowStride = width * 4;
         for (let y = 0; y < height; y++) {
-            const scanline = this.#readRGBEScanline(uint8Array, offset, width);
-            offset = scanline.nextOffset;
-            for (let x = 0; x < width; x++) {
-                const rgbeIndex = x * 4;
-                const r = scanline.data[rgbeIndex];
-                const g = scanline.data[rgbeIndex + 1];
-                const b = scanline.data[rgbeIndex + 2];
-                const e = scanline.data[rgbeIndex + 3];
-                if (e === 0) {
-                    pixelData[pixelIndex++] = 0;
-                    pixelData[pixelIndex++] = 0;
-                    pixelData[pixelIndex++] = 0;
-                    pixelData[pixelIndex++] = 1;
-                } else {
-                    const f = Math.pow(2, e - 128 - 8);
-                    pixelData[pixelIndex++] = r * f;
-                    pixelData[pixelIndex++] = g * f;
-                    pixelData[pixelIndex++] = b * f;
-                    pixelData[pixelIndex++] = 1;
-                }
-            }
+            offset = this.#readRGBEScanlineInto(uint8Array, offset, width, rgbeData, y * rowStride);
         }
         return {
-            data: pixelData,
+            data: rgbeData,
             width,
             height,
         };
@@ -216,7 +252,7 @@ class HDRLoader {
             };
         }
         const header = new TextDecoder('ascii', {fatal: false})
-            .decode(data.slice(0, 50));
+            .decode(data.subarray(0, 50));
         if (header.startsWith('#?RADIANCE') || header.startsWith('#?RGBE')) {
             return {isValid: true, format: 'RGBE/Radiance'};
         }
@@ -230,41 +266,64 @@ class HDRLoader {
         };
     }
 
-    #readRGBEScanline(data: Uint8Array, offset: number, width: number): {
+    #readRGBEScanlineInto(
         data: Uint8Array,
-        nextOffset: number
-    } {
-        const scanlineData = new Uint8Array(width * 4);
-        if (data[offset] === 0x02 && data[offset + 1] === 0x02 &&
+        offset: number,
+        width: number,
+        outData: Uint8Array,
+        outOffset: number
+    ): number {
+        const dataLen = data.length;
+        const rowEnd = outOffset + width * 4;
+        if (
+            offset + 4 <= dataLen &&
+            data[offset] === 0x02 &&
+            data[offset + 1] === 0x02 &&
             data[offset + 2] === ((width >> 8) & 0xff) &&
-            data[offset + 3] === (width & 0xff)) {
+            data[offset + 3] === (width & 0xff)
+        ) {
             offset += 4;
             for (let channel = 0; channel < 4; channel++) {
-                let pixelIndex = channel;
-                while (pixelIndex < width * 4) {
+                let pixelIndex = outOffset + channel;
+                while (pixelIndex < rowEnd) {
+                    if (offset >= dataLen) {
+                        throw new Error('Invalid RGBE RLE scanline data: unexpected end of buffer');
+                    }
                     const code = data[offset++];
+                    if (code === 0) {
+                        throw new Error('Invalid RGBE RLE scanline data: zero run length');
+                    }
                     if (code > 128) {
                         const count = code - 128;
+                        if (offset >= dataLen) {
+                            throw new Error('Invalid RGBE RLE scanline data: unexpected end of buffer');
+                        }
                         const value = data[offset++];
-                        for (let i = 0; i < count && pixelIndex < width * 4; i++) {
-                            scanlineData[pixelIndex] = value;
+                        for (let i = 0; i < count && pixelIndex < rowEnd; i++) {
+                            outData[pixelIndex] = value;
                             pixelIndex += 4;
                         }
                     } else {
                         const count = code;
-                        for (let i = 0; i < count && pixelIndex < width * 4; i++) {
-                            scanlineData[pixelIndex] = data[offset++];
+                        if (offset + count > dataLen) {
+                            throw new Error('Invalid RGBE RLE scanline data: unexpected end of buffer');
+                        }
+                        for (let i = 0; i < count && pixelIndex < rowEnd; i++) {
+                            outData[pixelIndex] = data[offset++];
                             pixelIndex += 4;
                         }
                     }
                 }
             }
         } else {
-            for (let i = 0; i < width * 4; i++) {
-                scanlineData[i] = data[offset++];
+            const byteCount = width * 4;
+            if (offset + byteCount > dataLen) {
+                throw new Error('Invalid RGBE scanline data: unexpected end of buffer');
             }
+            outData.set(data.subarray(offset, offset + byteCount), outOffset);
+            offset += byteCount;
         }
-        return {data: scanlineData, nextOffset: offset};
+        return offset;
     }
 }
 

@@ -3,8 +3,8 @@ import getAbsoluteURL from "../../../utils/file/getAbsoluteURL";
 import calculateTextureByteSize from "../../../utils/texture/calculateTextureByteSize";
 import ManagementResourceBase from "../../core/ManagementResourceBase";
 import ResourceStateHDRTexture from "../../core/resourceManager/resourceState/texture/ResourceStateHDRTexture";
-import HDRLoader, {HDRData} from "./HDRLoader";
-import {float32ToFloat16Linear} from "./tone/float32ToFloat16Linear";
+import HDRLoader, {HDRRawRGBEData} from "./HDRLoader";
+import {rgbeToFloat16Linear} from "./tone/rgbeToFloat16Linear";
 import {isAbortError, linkAbortSignal, throwIfAborted} from "../../../utils/abort/abortUtils";
 
 const MANAGED_STATE_KEY = 'managedHDRTextureState'
@@ -245,14 +245,14 @@ class HDRTexture extends ManagementResourceBase<ResourceStateHDRTexture> {
         try {
             if (this.redGPUContext?.destroyed) return;
             throwIfAborted(signal);
-            const hdrData = await this.#hdrLoader.loadHDRFile(src, signal);
+            const hdrRawData = await this.#hdrLoader.loadHDRRawRGBE(src, signal);
             if (this.redGPUContext?.destroyed || signal.aborted) {
                 throwIfAborted(signal);
                 return;
             }
-            this.#width = hdrData.width;
-            this.#height = hdrData.height;
-            await this.#createGPUTexture(hdrData, signal);
+            this.#width = hdrRawData.width;
+            this.#height = hdrRawData.height;
+            await this.#createGPUTexture(hdrRawData, signal);
             if (this.redGPUContext?.destroyed || signal.aborted) {
                 throwIfAborted(signal);
                 return;
@@ -277,7 +277,7 @@ class HDRTexture extends ManagementResourceBase<ResourceStateHDRTexture> {
         }
     }
 
-    async #createGPUTexture(hdrData: HDRData, signal?: AbortSignal) {
+    async #createGPUTexture(hdrRawData: HDRRawRGBEData, signal?: AbortSignal) {
         if (this.redGPUContext?.destroyed || signal?.aborted) return;
         const {resourceManager} = this.redGPUContext;
         const oldTexture = this.#gpuTexture;
@@ -291,9 +291,9 @@ class HDRTexture extends ManagementResourceBase<ResourceStateHDRTexture> {
 
         const newGPUTexture = resourceManager.createManagedTexture(textureDescriptor);
 
-        await float32ToFloat16Linear(
+        await rgbeToFloat16Linear(
             this.redGPUContext,
-            hdrData.data,
+            hdrRawData.data,
             {
                 width: this.#width,
                 height: this.#height,
