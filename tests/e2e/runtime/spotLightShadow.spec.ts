@@ -1,4 +1,8 @@
+import fs from 'fs';
+import path from 'path';
 import {createSharedWebGPUHarness, expect, type SharedWebGPUHarness, test} from '../fixtures/webgpuTest';
+
+const LOCAL_GLB_BYTES = fs.readFileSync(path.resolve(process.cwd(), 'examples/assets/gltf/breakdance.glb'));
 
 test.describe('Phase 9-A SpotLight Shadow Atlas (WebGPU E2E)', () => {
     let harness: SharedWebGPUHarness;
@@ -136,6 +140,14 @@ test.describe('Phase 9-A SpotLight Shadow Atlas (WebGPU E2E)', () => {
                 errors.push(`console.error: ${msg.text()}`);
             }
         });
+
+        await page.route('https://raw.githubusercontent.com/**', (route) =>
+            route.fulfill({
+                status: 200,
+                contentType: 'model/gltf-binary',
+                body: LOCAL_GLB_BYTES,
+            })
+        );
 
         await page.goto('/examples/3d/shadow/spotLightShadow/index.html');
         await page.waitForSelector('canvas', {timeout: 15000});

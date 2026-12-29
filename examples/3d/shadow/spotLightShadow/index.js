@@ -32,6 +32,7 @@ RedGPU.init(
 
         createFloor(redGPUContext, scene);
         const centerGroup = createShadowCasters(redGPUContext, scene);
+        loadAnimatedGLTF(redGPUContext, scene, [-3.0, 1.2, 1.8], 1.6);
 
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
@@ -130,6 +131,22 @@ const createShadowCasters = (redGPUContext, scene) => {
     }
 
     return centerGroup;
+};
+
+const loadAnimatedGLTF = (redGPUContext, scene, position, scale) => {
+    new RedGPU.GLTFLoader(
+        redGPUContext,
+        'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/BoxAnimated/glTF-Binary/BoxAnimated.glb',
+        (result) => {
+            const mesh = result.resultMesh;
+            mesh.setPosition(position[0], position[1], position[2]);
+            mesh.setScale(scale);
+            mesh.setCastShadowRecursively(true);
+            mesh.setReceiveShadowRecursively(true);
+            scene.addChild(mesh);
+        },
+        RedGPUExampleHelper.loadingProgressInfoHandler
+    );
 };
 
 const renderTestPane = (redGPUContext, scene, mainLight, subLight) => {
