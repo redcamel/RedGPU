@@ -4,6 +4,7 @@ import PICKING_EVENT_TYPE from "../picking/PICKING_EVENT_TYPE";
 import type {PickingNativeEventPayload} from "../picking/core/PickingEvent";
 import ResourceManager from "../resources/core/resourceManager/ResourceManager";
 import consoleAndThrowError from "../utils/consoleAndThrowError";
+import validateUintRange from "../runtimeChecker/validateFunc/validateUintRange";
 import getPreferredSrgbFormat from "../utils/texture/getPreferredSrgbFormat";
 import AntialiasingManager from "../antialiasing/AntialiasingManager";
 import RedGPUContextDetector from "./core/RedGPUContextDetector";
@@ -16,6 +17,8 @@ import GlobalStorageBufferManager from "../resources/buffer/globalStorageBufferM
 import DrawBufferManager from "../renderer/core/DrawBufferManager";
 
 import Renderer from "../renderer/Renderer";
+
+const UNCAPTURED_ERROR_WINDOW_MS = 1000;
 
 /**
  * [KO] WebGPU 초기화 후 생성되는 최상위 컨텍스트 클래스로, GPU 디바이스/어댑터, 캔버스, `View3D` 컨테이너, 리소스·커맨드·안티앨리어싱 매니저를 통합 관리합니다.
@@ -48,6 +51,11 @@ class RedGPUContext extends RedGPUContextViewContainer {
      * [EN] Resize event callback invoked when the canvas size changes (`RedResizeEvent<RedGPUContext>`)
      */
     onResize: ((event: RedResizeEvent<RedGPUContext>) => void) | null = null;
+    /**
+     * [KO] 캡처되지 않은 WebGPU 에러(`uncapturederror`) 발생 시 호출되는 선택적 콜백
+     * [EN] Optional callback invoked when an uncaptured WebGPU error (`uncapturederror`) occurs
+     */
+    onUncapturedError: ((event: GPUUncapturedErrorEvent, errorCountInWindow: number, isCircuitBreakerTripped: boolean) => void) | null = null;
     /**
      * [KO] 현재 프레임의 타임스탬프 (ms)
      * [EN] Timestamp of the current frame (ms)
@@ -86,6 +94,9 @@ class RedGPUContext extends RedGPUContextViewContainer {
     #onBlur: (() => void) | null = null
     #canvasListeners: { eventName: string, listener: EventListener }[] = []
     #observer: RedGPUContextObserver | null = null
+    #uncapturedErrorWindowStart: number = 0
+    #uncapturedErrorCountInWindow: number = 0
+    #maxUncapturedErrorsPerSecond: number = 10
 
     /**
      * [KO] RedGPUContext 인스턴스를 생성합니다.
@@ -584,6 +595,19 @@ class RedGPUContext extends RedGPUContextViewContainer {
         this.sizeManager.setSize(w, h)
     }
 
+    /**
+     * [KO] 1초(`1000ms`) 윈도우 내 `uncapturederror` 발생 시 렌더 루프 서킷브레이커가 발동되는 임계 횟수를 반환하거나 설정합니다. (기본값: `10`, 최소 `1`)
+     * [EN] Gets or sets the `uncapturederror` threshold within a 1-second (`1000ms`) window at which the render-loop circuit breaker trips. (default: `10`, minimum: `1`)
+     */
+    get maxUncapturedErrorsPerSecond(): number {
+        return this.#maxUncapturedErrorsPerSecond;
+    }
+
+    set maxUncapturedErrorsPerSecond(value: number) {
+        validateUintRange(value, 1);
+        this.#maxUncapturedErrorsPerSecond = value;
+    }
+
     #clearEvent() {
         if (this.#onKeyUp) window?.removeEventListener('keyup', this.#onKeyUp)
         if (this.#onKeyDown) window?.removeEventListener('keydown', this.#onKeyDown)
@@ -601,15 +625,40 @@ class RedGPUContext extends RedGPUContextViewContainer {
         this.#canvasListeners = [];
 
         this.onResize = null;
+        this.onUncapturedError = null;
         this.#keyboardKeyBuffer = {};
     }
 
     #initializeLifecycleEvents() {
         const device = this.gpuDevice;
         const uncapturedErrorHandler = (event: GPUUncapturedErrorEvent) => {
-            console.warn('TODO A WebGPU error was not captured:', event);
-            console.warn(event.error?.message);
-            window.cancelAnimationFrame(this.currentRequestAnimationFrame);
+            if (this.#destroyed) return;
+            const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+            if (this.#uncapturedErrorCountInWindow === 0 || now - this.#uncapturedErrorWindowStart > UNCAPTURED_ERROR_WINDOW_MS) {
+                this.#uncapturedErrorWindowStart = now;
+                this.#uncapturedErrorCountInWindow = 0;
+            }
+            const errorCount = ++this.#uncapturedErrorCountInWindow;
+            const tripped = errorCount >= this.#maxUncapturedErrorsPerSecond;
+
+            console.warn(
+                `[RedGPU] Uncaptured WebGPU error (${errorCount}/${this.#maxUncapturedErrorsPerSecond} in 1s):`,
+                event.error?.message ?? event
+            );
+
+            if (tripped) {
+                console.error('[RedGPU] Circuit breaker tripped due to uncaptured WebGPU error burst. Stopping render loop.');
+                this.#uncapturedErrorWindowStart = 0;
+                this.#uncapturedErrorCountInWindow = 0;
+                if (this.targetRenderer) {
+                    this.targetRenderer.stop(this);
+                } else {
+                    window?.cancelAnimationFrame(this.currentRequestAnimationFrame);
+                    this.currentRequestAnimationFrame = 0;
+                }
+            }
+
+            this.onUncapturedError?.(event, errorCount, tripped);
         };
         device.addEventListener('uncapturederror', uncapturedErrorHandler, {signal: this.#deviceEventController.signal});
 
