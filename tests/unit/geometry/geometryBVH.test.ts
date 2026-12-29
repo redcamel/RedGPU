@@ -1,7 +1,8 @@
 import {mat4, vec3} from 'gl-matrix';
 import {describe, expect, it, vi} from 'vitest';
 import AABB from '../../../src/bound/AABB';
-import GeometryBVH, {BVH_SHAPECAST_RESULT} from '../../../src/geometry/bvh/GeometryBVH';
+import GeometryBVH, {BVH_SHAPECAST_RESULT, BVHClosestPointResult} from '../../../src/geometry/bvh/GeometryBVH';
+import {closestPointOnTriangle, distSqPointToAABB} from '../../../src/geometry/bvh/bvhMath';
 import Ray from '../../../src/math/Ray';
 import Raycaster3D from '../../../src/picking/Raycaster3D';
 
@@ -383,5 +384,143 @@ describe('Phase 11 GeometryBVH', () => {
         );
         expect(emptyResult).toBe(false);
         expect(emptyCalls).toBe(0);
+    });
+
+    it('bvhMath.closestPointOnTriangle()이 7개 보로노이 영역과 퇴화 삼각형에서 정확히 동작해야 한다', () => {
+        const out = vec3.create();
+        // XY 평면 직각삼각형 A(0,0,0), B(2,0,0), C(0,2,0)
+        const testCases: { p: [number, number, number]; expected: [number, number, number] }[] = [
+            {p: [-1, -1, 3], expected: [0, 0, 0]},          // Region A
+            {p: [4, -1, -2], expected: [2, 0, 0]},          // Region B
+            {p: [-1, 4, 1], expected: [0, 2, 0]},           // Region C
+            {p: [1, -2, 0], expected: [1, 0, 0]},           // Edge AB
+            {p: [-2, 1, 0], expected: [0, 1, 0]},           // Edge AC
+            {p: [2, 2, 0], expected: [1, 1, 0]},            // Edge BC
+            {p: [0.5, 0.5, 4], expected: [0.5, 0.5, 0]},    // Face ABC interior
+        ];
+
+        for (const tc of testCases) {
+            const distSq = closestPointOnTriangle(
+                tc.p[0], tc.p[1], tc.p[2],
+                0, 0, 0,
+                2, 0, 0,
+                0, 2, 0,
+                out
+            );
+            expect(out[0]).toBeCloseTo(tc.expected[0], 5);
+            expect(out[1]).toBeCloseTo(tc.expected[1], 5);
+            expect(out[2]).toBeCloseTo(tc.expected[2], 5);
+            const expectedDistSq =
+                (tc.p[0] - tc.expected[0]) ** 2 +
+                (tc.p[1] - tc.expected[1]) ** 2 +
+                (tc.p[2] - tc.expected[2]) ** 2;
+            expect(distSq).toBeCloseTo(expectedDistSq, 5);
+        }
+
+        // 퇴화 삼각형(3정점 동일) NaN 방지
+        const degDistSq = closestPointOnTriangle(1, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, out);
+        expect(Number.isFinite(degDistSq)).toBe(true);
+        expect(degDistSq).toBeCloseTo(14, 5);
+
+        // distSqPointToAABB 내부(0) / 외부
+        expect(distSqPointToAABB(0, 0, 0, -1, -1, -1, 1, 1, 1)).toBe(0);
+        expect(distSqPointToAABB(4, 0, 0, -1, -1, -1, 1, 1, 1)).toBe(9);
+    });
+
+    it('closestPointToPoint()가 고폴리곤 구면에서 브루트포스와 오차 < 1e-5로 일치하고 Zero-GC/maxDistance/가속을 만족해야 한다', () => {
+        const sphere = createIndexedSphereGrid(32, 24, 3.0);
+        const bvh = new GeometryBVH(sphere.vertexData, sphere.stride, sphere.indexData, sphere.vertexCount);
+
+        const queries: [number, number, number][] = [
+            [5.0, 2.0, -1.5],
+            [-4.2, -3.1, 2.7],
+            [0.4, 0.2, -0.3], // 구면 내부
+            [0.0, 3.0, 0.0],  // 정확히 표면 위
+        ];
+
+        const reusableOut: BVHClosestPointResult = {
+            point: vec3.create(),
+            distance: 0,
+            faceIndex: -1,
+        };
+        const tempBrutePt = vec3.create();
+
+        for (const q of queries) {
+            // 브루트포스 전수 최근접점 계산
+            let bruteBestDistSq = Infinity;
+            let bruteX = 0, bruteY = 0, bruteZ = 0;
+            for (let t = 0; t < sphere.triCount; t++) {
+                const base = t * 3;
+                const o0 = sphere.indexData[base] * sphere.stride;
+                const o1 = sphere.indexData[base + 1] * sphere.stride;
+                const o2 = sphere.indexData[base + 2] * sphere.stride;
+                const dSq = closestPointOnTriangle(
+                    q[0], q[1], q[2],
+                    sphere.vertexData[o0], sphere.vertexData[o0 + 1], sphere.vertexData[o0 + 2],
+                    sphere.vertexData[o1], sphere.vertexData[o1 + 1], sphere.vertexData[o1 + 2],
+                    sphere.vertexData[o2], sphere.vertexData[o2 + 1], sphere.vertexData[o2 + 2],
+                    tempBrutePt
+                );
+                if (dSq < bruteBestDistSq) {
+                    bruteBestDistSq = dSq;
+                    bruteX = tempBrutePt[0];
+                    bruteY = tempBrutePt[1];
+                    bruteZ = tempBrutePt[2];
+                }
+            }
+
+            const res = bvh.closestPointToPoint(q, reusableOut);
+            expect(res).toBe(reusableOut); // Zero-GC 인플레이스 반환 참조 일치
+            expect(res!.distance).toBeCloseTo(Math.sqrt(bruteBestDistSq), 5);
+            expect(res!.point[0]).toBeCloseTo(bruteX, 4);
+            expect(res!.point[1]).toBeCloseTo(bruteY, 4);
+            expect(res!.point[2]).toBeCloseTo(bruteZ, 4);
+            expect(res!.faceIndex).toBeGreaterThanOrEqual(0);
+        }
+
+        // maxDistance 조기 컷 & 경계 & 음수 & 빈 BVH 가드
+        expect(bvh.closestPointToPoint([10, 0, 0], undefined, 5.0)).toBeNull();
+        expect(bvh.closestPointToPoint([10, 0, 0], undefined, -1)).toBeNull();
+        const within = bvh.closestPointToPoint([10, 0, 0], undefined, 7.5);
+        expect(within).not.toBeNull();
+        expect(within!.distance).toBeCloseTo(7.0, 3);
+
+        const emptyBvh = new GeometryBVH(new Float32Array(0), 8, null, 0);
+        expect(emptyBvh.closestPointToPoint([0, 0, 0])).toBeNull();
+
+        // 64,000 삼각형 성능 가속 검증
+        const highPoly = createIndexedSphereGrid(200, 160, 5.0);
+        const highBvh = new GeometryBVH(highPoly.vertexData, highPoly.stride, highPoly.indexData, highPoly.vertexCount);
+        const queryPt = vec3.fromValues(7.2, 3.1, -2.4);
+
+        // Warmup
+        highBvh.closestPointToPoint(queryPt, reusableOut);
+
+        const tBrute0 = performance.now();
+        let bruteMin = Infinity;
+        for (let t = 0; t < highPoly.triCount; t++) {
+            const base = t * 3;
+            const o0 = highPoly.indexData[base] * highPoly.stride;
+            const o1 = highPoly.indexData[base + 1] * highPoly.stride;
+            const o2 = highPoly.indexData[base + 2] * highPoly.stride;
+            const dSq = closestPointOnTriangle(
+                queryPt[0], queryPt[1], queryPt[2],
+                highPoly.vertexData[o0], highPoly.vertexData[o0 + 1], highPoly.vertexData[o0 + 2],
+                highPoly.vertexData[o1], highPoly.vertexData[o1 + 1], highPoly.vertexData[o1 + 2],
+                highPoly.vertexData[o2], highPoly.vertexData[o2 + 1], highPoly.vertexData[o2 + 2],
+                tempBrutePt
+            );
+            if (dSq < bruteMin) bruteMin = dSq;
+        }
+        const bruteMs = performance.now() - tBrute0;
+
+        const tBvh0 = performance.now();
+        for (let i = 0; i < 50; i++) {
+            highBvh.closestPointToPoint(queryPt, reusableOut);
+        }
+        const bvhMs = (performance.now() - tBvh0) / 50;
+
+        expect(reusableOut.distance).toBeCloseTo(Math.sqrt(bruteMin), 5);
+        expect(bvhMs).toBeLessThan(bruteMs * 0.2);
     });
 });

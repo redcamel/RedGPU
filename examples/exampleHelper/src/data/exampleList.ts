@@ -1106,6 +1106,14 @@ export const ExampleList: ExampleListType = [
                                         },
                                     },
                                     {
+                                        name: 'Closest Point BVH (Surface Snap)',
+                                        path: '3d/interaction/closestPointBVH',
+                                        description: {
+                                            ko: '13만+ 삼각형 고폴리곤 메쉬에서 GeometryBVH.closestPointToPoint()로 가장 가까운 표면 점과 최단 거리를 실시간 탐색합니다.',
+                                            en: 'Demonstrates real-time closest surface point and distance queries on a 130K+ triangle mesh using GeometryBVH.closestPointToPoint().'
+                                        },
+                                    },
+                                    {
                                         name: 'Multi-View Picking',
                                         path: '3d/interaction/mouseEvent/multiView',
                                         description: {

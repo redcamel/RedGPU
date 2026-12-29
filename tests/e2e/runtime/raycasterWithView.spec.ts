@@ -208,4 +208,20 @@ test.describe('Raycaster3D & Raycaster2D with Live View', () => {
 
         expect(errors).toEqual([]);
     });
+
+    test('official example examples/3d/interaction/closestPointBVH/ renders cleanly with 0 console/WebGPU errors', async ({page}) => {
+        const errors: string[] = [];
+        page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
+        page.on('console', (msg) => {
+            if (msg.type() === 'error') {
+                errors.push(`console.error: ${msg.text()}`);
+            }
+        });
+
+        await page.goto('/examples/3d/interaction/closestPointBVH/index.html');
+        await page.waitForSelector('canvas', {timeout: 15000});
+        await page.waitForTimeout(1500);
+
+        expect(errors).toEqual([]);
+    });
 });

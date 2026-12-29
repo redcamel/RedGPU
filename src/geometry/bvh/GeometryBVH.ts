@@ -1,4 +1,6 @@
+import {vec3} from "gl-matrix";
 import Ray from "../../math/Ray";
+import {closestPointOnTriangle, distSqPointToAABB} from "./bvhMath";
 
 const FLOATS_PER_NODE = 8; // 6 f32 (min/max) + 2 u32 (leftOrTriOffset, triCount) = 32 bytes
 const BYTES_PER_NODE = FLOATS_PER_NODE * 4;
@@ -16,6 +18,7 @@ const g_binMaxY = new Float32Array(SAH_BINS);
 const g_binMaxZ = new Float32Array(SAH_BINS);
 const g_leftArea = new Float32Array(SAH_BINS - 1);
 const g_leftCount = new Int32Array(SAH_BINS - 1);
+const g_tempClosestPoint = vec3.create();
 
 /**
  * [KO] `GeometryBVH.shapecast()`의 경계 박스(`intersectsBounds`) 판정 결과 상수입니다.
@@ -37,6 +40,29 @@ export const BVH_SHAPECAST_RESULT = Object.freeze({
  * @category Geometry
  */
 export type BVHShapecastResult = (typeof BVH_SHAPECAST_RESULT)[keyof typeof BVH_SHAPECAST_RESULT];
+
+/**
+ * [KO] `GeometryBVH.closestPointToPoint()`의 탐색 결과 인터페이스입니다.
+ * [EN] Result interface returned by `GeometryBVH.closestPointToPoint()`.
+ * @category Geometry
+ */
+export interface BVHClosestPointResult {
+    /**
+     * [KO] 지오메트리 로컬 공간 상의 메쉬 표면 최근접 좌표
+     * [EN] Closest point on the mesh surface in geometry local space
+     */
+    point: vec3;
+    /**
+     * [KO] 기준점(`targetPoint`)과 최근접 표면 점 사이의 유클리드 거리
+     * [EN] Euclidean distance between `targetPoint` and the closest surface point
+     */
+    distance: number;
+    /**
+     * [KO] 최근접 점이 속한 삼각형의 인덱스
+     * [EN] Index of the triangle containing the closest point
+     */
+    faceIndex: number;
+}
 
 /**
  * [KO] `GeometryBVH` 생성 옵션 인터페이스입니다.
@@ -613,6 +639,164 @@ class GeometryBVH {
         }
 
         return false;
+    }
+
+    /**
+     * [KO] 로컬 공간 좌표(`targetPoint`)에서 메쉬 표면 위 가장 가까운 점·거리·면 인덱스를 Branch-and-Bound로 탐색합니다.
+     * [EN] Finds the closest point, distance, and triangle index on the mesh surface to a local-space `targetPoint` using Branch-and-Bound.
+     *
+     * @param targetPoint -
+     * [KO] 지오메트리 로컬 공간 기준 질의 좌표
+     * [EN] Query point in geometry local space
+     * @param outResult -
+     * [KO] 결과를 인플레이스 기록할 재사용 객체 (전달 시 Zero-GC)
+     * [EN] Optional reusable result object written in-place (Zero-GC when provided)
+     * @param maxDistance -
+     * [KO] 탐색 최대 거리 상한 (기본값: `Infinity`). 이 거리보다 먼 서브트리는 즉시 가지치기합니다.
+     * [EN] Maximum search distance threshold (default: `Infinity`). Subtrees farther than this are pruned immediately.
+     * @returns
+     * [KO] 최근접 표면 점 결과 객체, 또는 `maxDistance` 이내 후보가 없으면 `null`
+     * [EN] Closest surface point result, or `null` if no triangle lies within `maxDistance`
+     */
+    closestPointToPoint(
+        targetPoint: vec3 | [number, number, number],
+        outResult?: BVHClosestPointResult,
+        maxDistance: number = Infinity
+    ): BVHClosestPointResult | null {
+        if (this.#nodeCount === 0 || maxDistance < 0) return null;
+
+        const px = targetPoint[0];
+        const py = targetPoint[1];
+        const pz = targetPoint[2];
+
+        const nodesF32 = this.#nodesF32;
+        const nodesU32 = this.#nodesU32;
+        const triIndices = this.#triIndices;
+        const vertexData = this.#vertexData;
+        const stride = this.#stride;
+        const indexData = this.#indexData;
+        const stack = this.#stack;
+        const stackDist = this.#stackDist;
+
+        let bestDistSq = maxDistance === Infinity ? Infinity : maxDistance * maxDistance;
+
+        const rootDistSq = distSqPointToAABB(
+            px, py, pz,
+            nodesF32[0], nodesF32[1], nodesF32[2],
+            nodesF32[3], nodesF32[4], nodesF32[5]
+        );
+        if (rootDistSq > bestDistSq) return null;
+
+        let bestFaceIndex = -1;
+        let bestX = 0;
+        let bestY = 0;
+        let bestZ = 0;
+
+        let sp = 0;
+        stack[sp] = 0;
+        stackDist[sp] = rootDistSq;
+        sp++;
+
+        while (sp > 0) {
+            sp--;
+            const nodeDistSq = stackDist[sp];
+            if (bestFaceIndex !== -1 ? nodeDistSq >= bestDistSq : nodeDistSq > bestDistSq) {
+                continue;
+            }
+
+            const nodeIdx = stack[sp];
+            const nodeOff = nodeIdx * FLOATS_PER_NODE;
+            const triCount = nodesU32[nodeOff + 7];
+
+            if (triCount > 0) {
+                const triStart = nodesU32[nodeOff + 6];
+                const triEnd = triStart + triCount;
+                for (let i = triStart; i < triEnd; i++) {
+                    const triIndex = triIndices[i];
+                    const base = triIndex * 3;
+                    const o0 = (indexData ? indexData[base] : base) * stride;
+                    const o1 = (indexData ? indexData[base + 1] : base + 1) * stride;
+                    const o2 = (indexData ? indexData[base + 2] : base + 2) * stride;
+
+                    const distSq = closestPointOnTriangle(
+                        px, py, pz,
+                        vertexData[o0], vertexData[o0 + 1], vertexData[o0 + 2],
+                        vertexData[o1], vertexData[o1 + 1], vertexData[o1 + 2],
+                        vertexData[o2], vertexData[o2 + 1], vertexData[o2 + 2],
+                        g_tempClosestPoint
+                    );
+
+                    if (distSq < bestDistSq || (bestFaceIndex === -1 && distSq <= bestDistSq)) {
+                        bestDistSq = distSq;
+                        bestX = g_tempClosestPoint[0];
+                        bestY = g_tempClosestPoint[1];
+                        bestZ = g_tempClosestPoint[2];
+                        bestFaceIndex = triIndex;
+                    }
+                }
+            } else {
+                const leftIdx = nodeIdx + 1;
+                const rightIdx = nodesU32[nodeOff + 6];
+                const leftOff = leftIdx * FLOATS_PER_NODE;
+                const rightOff = rightIdx * FLOATS_PER_NODE;
+
+                const leftDistSq = distSqPointToAABB(
+                    px, py, pz,
+                    nodesF32[leftOff], nodesF32[leftOff + 1], nodesF32[leftOff + 2],
+                    nodesF32[leftOff + 3], nodesF32[leftOff + 4], nodesF32[leftOff + 5]
+                );
+                const rightDistSq = distSqPointToAABB(
+                    px, py, pz,
+                    nodesF32[rightOff], nodesF32[rightOff + 1], nodesF32[rightOff + 2],
+                    nodesF32[rightOff + 3], nodesF32[rightOff + 4], nodesF32[rightOff + 5]
+                );
+
+                const checkLeft = bestFaceIndex !== -1 ? leftDistSq < bestDistSq : leftDistSq <= bestDistSq;
+                const checkRight = bestFaceIndex !== -1 ? rightDistSq < bestDistSq : rightDistSq <= bestDistSq;
+
+                if (checkLeft && checkRight) {
+                    // 가까운 자식을 나중에 push -> 먼저 pop하여 bestDistSq를 빠르게 축소
+                    if (leftDistSq < rightDistSq) {
+                        stack[sp] = rightIdx;
+                        stackDist[sp] = rightDistSq;
+                        sp++;
+                        stack[sp] = leftIdx;
+                        stackDist[sp] = leftDistSq;
+                        sp++;
+                    } else {
+                        stack[sp] = leftIdx;
+                        stackDist[sp] = leftDistSq;
+                        sp++;
+                        stack[sp] = rightIdx;
+                        stackDist[sp] = rightDistSq;
+                        sp++;
+                    }
+                } else if (checkLeft) {
+                    stack[sp] = leftIdx;
+                    stackDist[sp] = leftDistSq;
+                    sp++;
+                } else if (checkRight) {
+                    stack[sp] = rightIdx;
+                    stackDist[sp] = rightDistSq;
+                    sp++;
+                }
+            }
+        }
+
+        if (bestFaceIndex === -1) return null;
+
+        const distance = Math.sqrt(bestDistSq);
+        if (outResult) {
+            vec3.set(outResult.point, bestX, bestY, bestZ);
+            outResult.distance = distance;
+            outResult.faceIndex = bestFaceIndex;
+            return outResult;
+        }
+        return {
+            point: vec3.fromValues(bestX, bestY, bestZ),
+            distance,
+            faceIndex: bestFaceIndex,
+        };
     }
 }
 
