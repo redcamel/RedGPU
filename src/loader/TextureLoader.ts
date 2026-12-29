@@ -2,6 +2,7 @@ import RedGPUContext from "../context/RedGPUContext";
 import BitmapTexture from "../resources/texture/BitmapTexture";
 import CubeTexture from "../resources/texture/CubeTexture";
 import RedGPUObject from "../base/RedGPUObject";
+import {linkAbortSignal} from "../utils/abort/abortUtils";
 
 /**
  * [KO] `TextureLoader` 진행률 콜백에 전달되는 진행 정보 인터페이스입니다.
@@ -156,6 +157,8 @@ export default class TextureLoader<TSrcInfo extends TextureLoaderSrcInput = Text
     #srcInfoList;
     #callback;
     #progressCallback;
+    #abortController: AbortController = new AbortController();
+    #unlinkAbortSignal: (() => void) | null = null;
 
     /**
      * [KO] 새로운 TextureLoader 인스턴스를 생성하고 텍스처 목록 로딩을 시작합니다.
@@ -176,13 +179,17 @@ export default class TextureLoader<TSrcInfo extends TextureLoaderSrcInput = Text
      * @param maxConcurrency -
      * [KO] 이 로더 인스턴스에서 동시에 로드할 최대 텍스처 수 (기본값: `4`, 동일 `RedGPUContext` 전역 상한과 함께 적용)
      * [EN] Maximum number of textures to load concurrently in this loader instance (default: `4`, also bounded by the per-`RedGPUContext` shared limit)
+     * @param signal -
+     * [KO] 배치 텍스처 로딩 취소를 위한 `AbortSignal` (선택)
+     * [EN] Optional `AbortSignal` to cancel batch texture loading
      */
     constructor(
         redGPUContext: RedGPUContext,
         srcInfoList: TSrcInfo[] = [],
         callback: (result: TextureLoader<TSrcInfo>) => void,
         progressCallback?: (info: TextureLoaderProgressInfo) => void,
-        maxConcurrency: number = DEFAULT_MAX_CONCURRENCY
+        maxConcurrency: number = DEFAULT_MAX_CONCURRENCY,
+        signal?: AbortSignal
     ) {
         super(redGPUContext);
         this.#srcInfoList = srcInfoList;
@@ -190,6 +197,12 @@ export default class TextureLoader<TSrcInfo extends TextureLoaderSrcInput = Text
         this.#progressCallback = progressCallback;
         this.#maxConcurrency = Math.max(1, Math.floor(maxConcurrency) || DEFAULT_MAX_CONCURRENCY);
         this.#sharedQueue = getSharedTextureQueue(redGPUContext);
+        this.#unlinkAbortSignal = linkAbortSignal(signal, this.#abortController);
+        if (this.#abortController.signal.aborted) {
+            this.#unlinkAbortSignal?.();
+            this.#unlinkAbortSignal = null;
+            return;
+        }
         if (this.#srcInfoList.length) {
             this.textures = new Array(this.#srcInfoList.length);
             this.#checkProgress();
@@ -197,6 +210,18 @@ export default class TextureLoader<TSrcInfo extends TextureLoaderSrcInput = Text
         } else {
             this.#reportCompletion();
         }
+    }
+
+    /**
+     * [KO] 진행 중인 모든 텍스처 로딩을 취소하고 대기열 처리를 중단합니다.
+     * [EN] Aborts all in-flight texture loading requests and stops processing the queue.
+     */
+    abort(): void {
+        if (!this.#abortController.signal.aborted) {
+            this.#abortController.abort();
+        }
+        this.#unlinkAbortSignal?.();
+        this.#unlinkAbortSignal = null;
     }
 
     /**
@@ -230,7 +255,7 @@ export default class TextureLoader<TSrcInfo extends TextureLoaderSrcInput = Text
     }
 
     #pumpQueue(): void {
-        if (this.#isPumping) return;
+        if (this.#isPumping || this.#abortController.signal.aborted) return;
         this.#isPumping = true;
         try {
             const total = this.#srcInfoList.length;
@@ -239,7 +264,8 @@ export default class TextureLoader<TSrcInfo extends TextureLoaderSrcInput = Text
                 this.#activeCount < this.#maxConcurrency &&
                 sharedQueue.activeCount < CONTEXT_SHARED_MAX_CONCURRENCY &&
                 this.#nextIndex < total &&
-                !this.redGPUContext?.destroyed
+                !this.redGPUContext?.destroyed &&
+                !this.#abortController.signal.aborted
                 ) {
                 const index = this.#nextIndex++;
                 this.#activeCount++;
@@ -250,12 +276,15 @@ export default class TextureLoader<TSrcInfo extends TextureLoaderSrcInput = Text
                 this.#nextIndex < total &&
                 this.#activeCount < this.#maxConcurrency &&
                 !this.#isQueuedForSharedSlot &&
-                !this.redGPUContext?.destroyed
+                !this.redGPUContext?.destroyed &&
+                !this.#abortController.signal.aborted
             ) {
                 this.#isQueuedForSharedSlot = true;
                 sharedQueue.waiters.push(() => {
                     this.#isQueuedForSharedSlot = false;
-                    this.#pumpQueue();
+                    if (!this.#abortController.signal.aborted) {
+                        this.#pumpQueue();
+                    }
                 });
             }
         } finally {
@@ -275,6 +304,7 @@ export default class TextureLoader<TSrcInfo extends TextureLoaderSrcInput = Text
         const onSettled = (success: boolean) => {
             if (settled) return;
             settled = true;
+            this.#abortController.signal.removeEventListener('abort', onAbortHandler);
             this.#activeCount = Math.max(0, this.#activeCount - 1);
             this.#sharedQueue.activeCount = Math.max(0, this.#sharedQueue.activeCount - 1);
             targetTexture.loadSuccess = success;
@@ -283,12 +313,18 @@ export default class TextureLoader<TSrcInfo extends TextureLoaderSrcInput = Text
                 this.#sharedQueue.waiters.length = 0;
                 return;
             }
+            if (this.#abortController.signal.aborted) {
+                this.#wakeSharedWaiters();
+                return;
+            }
             this.#checkCompletion();
             if (this.#nextIndex < this.#srcInfoList.length) {
                 this.#pumpQueue();
             }
             this.#wakeSharedWaiters();
         };
+        const onAbortHandler = () => onSettled(false);
+        this.#abortController.signal.addEventListener('abort', onAbortHandler, {once: true});
         const onLoadHandler = () => onSettled(true);
         const onErrorHandler = () => onSettled(false);
 
@@ -303,7 +339,8 @@ export default class TextureLoader<TSrcInfo extends TextureLoaderSrcInput = Text
                     onLoad: onLoadHandler,
                     onError: onErrorHandler,
                     format: srcObj?.format,
-                    usePremultiplyAlpha: false
+                    usePremultiplyAlpha: false,
+                    signal: this.#abortController.signal
                 });
             } else {
                 const cubeSrc = srcObj?.cacheKey ? {srcList: srcTarget, cacheKey: srcObj.cacheKey} : srcTarget;
@@ -311,7 +348,8 @@ export default class TextureLoader<TSrcInfo extends TextureLoaderSrcInput = Text
                     useMipMap: srcObj?.useMipmap,
                     onLoad: onLoadHandler,
                     onError: onErrorHandler,
-                    format: srcObj?.format
+                    format: srcObj?.format,
+                    signal: this.#abortController.signal
                 });
             }
         } catch {
@@ -338,8 +376,10 @@ export default class TextureLoader<TSrcInfo extends TextureLoaderSrcInput = Text
     }
 
     #reportCompletion() {
+        this.#unlinkAbortSignal?.();
+        this.#unlinkAbortSignal = null;
         requestAnimationFrame(() => {
-            if (this.redGPUContext?.destroyed) return;
+            if (this.redGPUContext?.destroyed || this.#abortController.signal.aborted) return;
             if (typeof this.#callback === 'function') this.#callback.call(this, this);
         });
     }

@@ -14,6 +14,7 @@ import {
     createGPUTextureFromKTX2,
     type RedGPUKTX2Container
 } from "../../utils/texture/textureParser/createGPUTextureFromKTX2";
+import {isAbortError, linkAbortSignal, throwIfAborted} from "../../utils/abort/abortUtils";
 
 const MANAGED_STATE_KEY = 'managedBitmapTextureState'
 /**
@@ -55,6 +56,11 @@ export interface BitmapTextureOptions {
      * [EN] Whether to use premultiplied alpha (default: `false`)
      */
     usePremultiplyAlpha?: boolean;
+    /**
+     * [KO] 비동기 텍스처 로딩 취소를 위한 `AbortSignal` (선택)
+     * [EN] Optional `AbortSignal` to cancel asynchronous texture loading
+     */
+    signal?: AbortSignal;
 }
 
 /**
@@ -86,6 +92,9 @@ class BitmapTexture extends ManagementResourceBase<ResourceStateBitmapTexture> {
     #onErrorListeners: Array<(error: Error) => void> = [];
     #isLoaded: boolean = false;
     #loadError: Error | null = null;
+    #abortController: AbortController | null = null;
+    #unlinkAbortSignal: (() => void) | null = null;
+    #externalSignal?: AbortSignal;
 
     /**
      * [KO] BitmapTexture 인스턴스를 생성합니다. 동일한 `cacheKey`가 이미 존재할 경우 기존 캐시된 인스턴스를 반환합니다.
@@ -126,8 +135,10 @@ class BitmapTexture extends ManagementResourceBase<ResourceStateBitmapTexture> {
             onLoad,
             onError,
             format,
-            usePremultiplyAlpha = false
+            usePremultiplyAlpha = false,
+            signal
         } = options || {};
+        this.#externalSignal = signal;
         if (onLoad) this.#onLoadListeners.push(onLoad);
         if (onError) this.#onErrorListeners.push(onError);
         this.#usePremultiplyAlpha = usePremultiplyAlpha
@@ -300,6 +311,10 @@ class BitmapTexture extends ManagementResourceBase<ResourceStateBitmapTexture> {
      * [EN] Releases the texture GPU resource and unregisters it from the resource manager.
      */
     destroy() {
+        this.#abortController?.abort();
+        this.#abortController = null;
+        this.#unlinkAbortSignal?.();
+        this.#unlinkAbortSignal = null;
         const temp = this.#gpuTexture
         this.#setGpuTexture(null);
         this.notifyUpdate(true)
@@ -382,21 +397,33 @@ class BitmapTexture extends ManagementResourceBase<ResourceStateBitmapTexture> {
     }
 
     async #loadBitmapTexture(src: string) {
+        this.#abortController?.abort();
+        this.#unlinkAbortSignal?.();
+        const abortController = new AbortController();
+        this.#abortController = abortController;
+        this.#unlinkAbortSignal = linkAbortSignal(this.#externalSignal, abortController);
+        const {signal} = abortController;
+
         try {
             if (this.redGPUContext?.destroyed) return;
+            throwIfAborted(signal);
             let imgBitmap: ImageBitmap | null = null;
             const premultiplyAlpha = this.#usePremultiplyAlpha ? 'premultiply' : 'none';
             const ext = getFileExtension(src).toLowerCase();
             const isKtx2 = ext === "ktx2" || src.endsWith(".ktx2") || this.#mimeType === "image/ktx2" || src.startsWith("data:image/ktx2");
             if (ext === "svg" || src.endsWith(".svg")) {
                 imgBitmap = await convertSvgToImageBitmap(src, premultiplyAlpha);
-                if (this.redGPUContext?.destroyed) {
+                if (this.redGPUContext?.destroyed || signal.aborted) {
                     imgBitmap?.close?.();
+                    throwIfAborted(signal);
                     return;
                 }
             } else if (isKtx2) {
-                const {container} = await loadKtx2Container(src);
-                if (this.redGPUContext?.destroyed) return;
+                const {container} = await loadKtx2Container(src, signal);
+                if (this.redGPUContext?.destroyed || signal.aborted) {
+                    throwIfAborted(signal);
+                    return;
+                }
 
                 if (this.#gpuTexture) {
                     this.redGPUContext.commandEncoderManager.addDeferredDestroy(this.#gpuTexture);
@@ -409,12 +436,14 @@ class BitmapTexture extends ManagementResourceBase<ResourceStateBitmapTexture> {
                     device: this.gpuDevice,
                     container: container,
                     label: this.cacheKey,
+                    signal,
                 });
-                if (this.redGPUContext?.destroyed) {
+                if (this.redGPUContext?.destroyed || signal.aborted) {
                     try {
                         newGPUTexture?.destroy();
                     } catch {
                     }
+                    throwIfAborted(signal);
                     return;
                 }
                 this.redGPUContext.resourceManager.trackExistingTexture(newGPUTexture);
@@ -428,9 +457,10 @@ class BitmapTexture extends ManagementResourceBase<ResourceStateBitmapTexture> {
 
                 this.#setGpuTexture(newGPUTexture);
             } else {
-                imgBitmap = await loadImageToImageBitmap(src, "none", premultiplyAlpha);
-                if (this.redGPUContext?.destroyed) {
+                imgBitmap = await loadImageToImageBitmap(src, "none", premultiplyAlpha, signal);
+                if (this.redGPUContext?.destroyed || signal.aborted) {
                     imgBitmap?.close?.();
+                    throwIfAborted(signal);
                     return;
                 }
             }
@@ -438,17 +468,31 @@ class BitmapTexture extends ManagementResourceBase<ResourceStateBitmapTexture> {
                 this.#createGPUTextureFromImageBitmap(imgBitmap);
             }
 
-            if (this.redGPUContext?.destroyed) return;
+            if (this.redGPUContext?.destroyed || signal.aborted) return;
             this.#isLoaded = true;
             const listeners = [...this.#onLoadListeners];
             listeners.forEach(cb => cb(this));
         } catch (error) {
             if (this.redGPUContext?.destroyed) return;
+            if (isAbortError(error) || signal.aborted) {
+                if (this.#externalSignal?.aborted && this.#abortController === abortController) {
+                    const normalizedError = error instanceof Error ? error : new Error(String(error));
+                    this.#loadError = normalizedError;
+                    const listeners = [...this.#onErrorListeners];
+                    listeners.forEach(cb => cb(normalizedError));
+                }
+                return;
+            }
             console.error(error);
             const normalizedError = error instanceof Error ? error : new Error(String(error));
             this.#loadError = normalizedError;
             const listeners = [...this.#onErrorListeners];
             listeners.forEach(cb => cb(normalizedError));
+        } finally {
+            if (this.#abortController === abortController) {
+                this.#unlinkAbortSignal?.();
+                this.#unlinkAbortSignal = null;
+            }
         }
     }
 
@@ -510,13 +554,15 @@ export function isKtx2Magic(bytes: Uint8Array): boolean {
     return true;
 }
 
-export async function loadKtx2Container(src: string): Promise<KTX2ParseResult> {
-    const response = await fetch(src);
+export async function loadKtx2Container(src: string, signal?: AbortSignal): Promise<KTX2ParseResult> {
+    throwIfAborted(signal);
+    const response = await fetch(src, {signal});
     if (!response.ok) {
         throw new Error(`[loadKtx2Container ❌] Failed to fetch KTX2 from ${src}: ${response.status} ${response.statusText}`);
     }
 
     const arrayBuffer = await response.arrayBuffer();
+    throwIfAborted(signal);
     const uint8 = new Uint8Array(arrayBuffer);
 
     if (!isKtx2Magic(uint8)) {

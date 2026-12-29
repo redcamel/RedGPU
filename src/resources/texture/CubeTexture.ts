@@ -6,6 +6,7 @@ import loadImageToImageBitmap from "../../utils/texture/textureParser/imageBitma
 import imageBitmapToGPUTexture from "../../utils/texture/textureParser/imageBitmap/imageBitmapToGPUTexture";
 import ManagementResourceBase from "../core/ManagementResourceBase";
 import ResourceStateCubeTexture from "../core/resourceManager/resourceState/texture/ResourceStateCubeTexture";
+import {isAbortError, linkAbortSignal, throwIfAborted} from "../../utils/abort/abortUtils";
 
 const MANAGED_STATE_KEY = 'managedCubeTextureState'
 /**
@@ -42,6 +43,11 @@ export interface CubeTextureOptions {
      * [EN] GPU texture pixel format (default: preferred canvas format with `-srgb`)
      */
     format?: GPUTextureFormat;
+    /**
+     * [KO] 비동기 큐브 텍스처 로딩 취소를 위한 `AbortSignal` (선택)
+     * [EN] Optional `AbortSignal` to cancel asynchronous cube texture loading
+     */
+    signal?: AbortSignal;
 }
 
 /**
@@ -82,6 +88,9 @@ class CubeTexture extends ManagementResourceBase<ResourceStateCubeTexture> {
     #format: GPUTextureFormat
     #onLoad?: (cubeTextureInstance?: CubeTexture) => void;
     #onError?: (error: Error) => void;
+    #abortController: AbortController | null = null;
+    #unlinkAbortSignal: (() => void) | null = null;
+    #externalSignal?: AbortSignal;
 
     /**
      * [KO] `CubeTexture` 인스턴스 식별자입니다. 번들러 난독화 환경에서도 안전하게 타입을 판별합니다.
@@ -129,8 +138,10 @@ class CubeTexture extends ManagementResourceBase<ResourceStateCubeTexture> {
             useMipMap = true,
             onLoad,
             onError,
-            format
+            format,
+            signal
         } = options || {};
+        this.#externalSignal = signal;
         this.#onLoad = onLoad
         this.#onError = onError
         this.#useMipmap = useMipMap
@@ -243,6 +254,10 @@ class CubeTexture extends ManagementResourceBase<ResourceStateCubeTexture> {
      * [EN] Releases the texture GPU resource and unregisters it from the resource manager.
      */
     destroy() {
+        this.#abortController?.abort();
+        this.#abortController = null;
+        this.#unlinkAbortSignal?.();
+        this.#unlinkAbortSignal = null;
         const temp = this.#gpuTexture
         this.#setGpuTexture(null);
         this.notifyUpdate(true)
@@ -355,24 +370,44 @@ class CubeTexture extends ManagementResourceBase<ResourceStateCubeTexture> {
     }
 
     async #loadBitmapTexture(srcList: string[]) {
+        this.#abortController?.abort();
+        this.#unlinkAbortSignal?.();
+        const abortController = new AbortController();
+        this.#abortController = abortController;
+        this.#unlinkAbortSignal = linkAbortSignal(this.#externalSignal, abortController);
+        const {signal} = abortController;
+
         try {
             if (this.redGPUContext?.destroyed) return;
-            const imgBitmaps = await loadAndCreateBitmapImages(srcList);
-            if (this.redGPUContext?.destroyed) {
+            throwIfAborted(signal);
+            const imgBitmaps = await loadAndCreateBitmapImages(srcList, signal);
+            if (this.redGPUContext?.destroyed || signal.aborted) {
                 imgBitmaps.forEach(bitmap => {
                     try {
                         bitmap?.close();
                     } catch {
                     }
                 });
+                throwIfAborted(signal);
                 return;
             }
             this.#createGPUTextureFromImageBitmaps(imgBitmaps)
             this.#onLoad?.(this)
         } catch (error) {
             if (this.redGPUContext?.destroyed) return;
+            if (isAbortError(error) || signal.aborted) {
+                if (this.#externalSignal?.aborted && this.#abortController === abortController) {
+                    this.#onError?.(error instanceof Error ? error : new Error(String(error)));
+                }
+                return;
+            }
             console.error(error);
             this.#onError?.(error instanceof Error ? error : new Error(String(error)))
+        } finally {
+            if (this.#abortController === abortController) {
+                this.#unlinkAbortSignal?.();
+                this.#unlinkAbortSignal = null;
+            }
         }
     }
 }
@@ -391,7 +426,23 @@ export default CubeTexture
  * [KO] `ImageBitmap` 배열을 담은 `Promise<ImageBitmap[]>`
  * [EN] `Promise<ImageBitmap[]>` containing an array of `ImageBitmap` objects
  */
-async function loadAndCreateBitmapImages(srcList: string[]): Promise<ImageBitmap[]> {
-    const promises = srcList.map(src => loadImageToImageBitmap(src));
-    return await Promise.all(promises)
+async function loadAndCreateBitmapImages(srcList: string[], signal?: AbortSignal): Promise<ImageBitmap[]> {
+    const loaded: ImageBitmap[] = [];
+    try {
+        const promises = srcList.map(src =>
+            loadImageToImageBitmap(src, 'none', 'premultiply', signal).then(bitmap => {
+                loaded.push(bitmap);
+                return bitmap;
+            })
+        );
+        return await Promise.all(promises);
+    } catch (error) {
+        loaded.forEach(bitmap => {
+            try {
+                bitmap?.close();
+            } catch {
+            }
+        });
+        throw error;
+    }
 }

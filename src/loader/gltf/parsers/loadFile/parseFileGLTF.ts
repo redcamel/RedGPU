@@ -1,4 +1,5 @@
 import getAbsoluteURL from "../../../../utils/file/getAbsoluteURL";
+import {awaitSharedPending} from "../../../../utils/abort/abortUtils";
 import {hasDracoCompression} from "../../core/decodeDracoPrimitives";
 import {hasMeshoptCompression} from "../../core/decodeMeshoptBufferViews";
 import {nextFrame, throwIfAborted} from "../../core/gltfAsyncUtils";
@@ -90,29 +91,19 @@ const parseFileGLTF = async (
         await parseGLTF(gltfLoader, resolvedGltfData, callBack, onProgress, signal, onParsed);
         return;
     }
-    if (pending.has(loadFilePath)) {
-        await pending.get(loadFilePath);
-        throwIfAborted(signal);
-        cachedProgress();
-        const pendingGltf = cache.get(loadFilePath);
-        if (pendingGltf) {
-            const resolvedGltfData = getData(pendingGltf);
-            await nextFrame(signal);
-            await parseGLTF(gltfLoader, resolvedGltfData, callBack, onProgress, signal, onParsed);
-        }
-        return;
-    }
-    const promise = new Promise<GLTF>(async (resolve, reject) => {
-        try {
-            const response = await fetch(gltfLoader.url);
+    const wasPending = pending.has(loadFilePath);
+    const gltfData = await awaitSharedPending<GLTF>(
+        pending,
+        loadFilePath,
+        async (sharedSignal) => {
+            const response = await fetch(gltfLoader.url, {signal: sharedSignal});
             if (!response.ok) throw new Error('GLTF network error: ' + response.status);
 
             const contentLength = response.headers.get('content-length');
             const totalSize = contentLength ? parseInt(contentLength, 10) : 0;
 
-
-            const gltfData = await response.json();
-            cache.set(loadFilePath, gltfData);
+            const parsedData: GLTF = await response.json();
+            cache.set(loadFilePath, parsedData);
             gltfLoader.loadingProgressInfo.model = {
                 loaded: totalSize,
                 total: totalSize,
@@ -121,7 +112,7 @@ const parseFileGLTF = async (
                 transferred: formatBytes(totalSize),
                 totalSize: formatBytes(totalSize)
             }
-            const totalBuffers = gltfData.buffers ? gltfData.buffers.length : 0;
+            const totalBuffers = parsedData.buffers ? parsedData.buffers.length : 0;
             if (totalBuffers) {
                 gltfLoader.loadingProgressInfo.buffers = {
                     loaded: 0,
@@ -132,16 +123,12 @@ const parseFileGLTF = async (
             if (!signal?.aborted) {
                 onProgress?.(gltfLoader.loadingProgressInfo);
             }
-            resolve(gltfData);
-        } catch (e) {
-            reject(e);
-        } finally {
-            pending.delete(loadFilePath);
-        }
-    });
-    pending.set(loadFilePath, promise);
-    const gltfData = await promise;
+            return parsedData;
+        },
+        signal
+    );
     throwIfAborted(signal);
+    if (wasPending) cachedProgress();
     const resolvedGltfData = getData(gltfData);
     await nextFrame(signal);
     await parseGLTF(gltfLoader, resolvedGltfData, callBack, onProgress, signal, onParsed);

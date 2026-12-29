@@ -5,6 +5,7 @@ import ManagementResourceBase from "../../core/ManagementResourceBase";
 import ResourceStateHDRTexture from "../../core/resourceManager/resourceState/texture/ResourceStateHDRTexture";
 import HDRLoader, {HDRData} from "./HDRLoader";
 import {float32ToFloat16Linear} from "./tone/float32ToFloat16Linear";
+import {isAbortError, linkAbortSignal, throwIfAborted} from "../../../utils/abort/abortUtils";
 
 const MANAGED_STATE_KEY = 'managedHDRTextureState'
 /**
@@ -29,6 +30,11 @@ export interface HDRTextureOptions {
      * [EN] Error callback
      */
     onError?: (error: Error) => void;
+    /**
+     * [KO] 비동기 HDR 텍스처 로딩 취소를 위한 `AbortSignal` (선택)
+     * [EN] Optional `AbortSignal` to cancel asynchronous HDR texture loading
+     */
+    signal?: AbortSignal;
 }
 
 /**
@@ -54,6 +60,9 @@ class HDRTexture extends ManagementResourceBase<ResourceStateHDRTexture> {
     #onError?: (error: Error) => void;
     #width: number = 0;
     #height: number = 0;
+    #abortController: AbortController | null = null;
+    #unlinkAbortSignal: (() => void) | null = null;
+    #externalSignal?: AbortSignal;
 
     /**
      * [KO] HDRTexture 인스턴스를 생성합니다.
@@ -84,9 +93,10 @@ class HDRTexture extends ManagementResourceBase<ResourceStateHDRTexture> {
         options?: HDRTextureOptions
     ) {
         super(redGPUContext, MANAGED_STATE_KEY);
-        const {onLoad, onError} = options || {};
+        const {onLoad, onError, signal} = options || {};
         this.#onLoad = onLoad
         this.#onError = onError
+        this.#externalSignal = signal;
 
         if (src) {
             const parsedSrc = this.#getParsedSrc(src)
@@ -187,6 +197,10 @@ class HDRTexture extends ManagementResourceBase<ResourceStateHDRTexture> {
      * [EN] Destroys the texture resource.
      */
     destroy() {
+        this.#abortController?.abort();
+        this.#abortController = null;
+        this.#unlinkAbortSignal?.();
+        this.#unlinkAbortSignal = null;
         const temp = this.#gpuTexture;
         this.#setGpuTexture(null);
         this.notifyUpdate(true);
@@ -221,25 +235,50 @@ class HDRTexture extends ManagementResourceBase<ResourceStateHDRTexture> {
     }
 
     async #loadHDRTexture(src: string) {
+        this.#abortController?.abort();
+        this.#unlinkAbortSignal?.();
+        const abortController = new AbortController();
+        this.#abortController = abortController;
+        this.#unlinkAbortSignal = linkAbortSignal(this.#externalSignal, abortController);
+        const {signal} = abortController;
+
         try {
             if (this.redGPUContext?.destroyed) return;
-            const hdrData = await this.#hdrLoader.loadHDRFile(src);
-            if (this.redGPUContext?.destroyed) return;
+            throwIfAborted(signal);
+            const hdrData = await this.#hdrLoader.loadHDRFile(src, signal);
+            if (this.redGPUContext?.destroyed || signal.aborted) {
+                throwIfAborted(signal);
+                return;
+            }
             this.#width = hdrData.width;
             this.#height = hdrData.height;
-            await this.#createGPUTexture(hdrData);
-            if (this.redGPUContext?.destroyed) return;
+            await this.#createGPUTexture(hdrData, signal);
+            if (this.redGPUContext?.destroyed || signal.aborted) {
+                throwIfAborted(signal);
+                return;
+            }
             this.#onLoad?.(this);
             this.notifyUpdate();
         } catch (error) {
             if (this.redGPUContext?.destroyed) return;
+            if (isAbortError(error) || signal.aborted) {
+                if (this.#externalSignal?.aborted && this.#abortController === abortController) {
+                    this.#onError?.(error instanceof Error ? error : new Error(String(error)));
+                }
+                return;
+            }
             console.error('HDR loading error:', error);
             this.#onError?.(error instanceof Error ? error : new Error(String(error)));
+        } finally {
+            if (this.#abortController === abortController) {
+                this.#unlinkAbortSignal?.();
+                this.#unlinkAbortSignal = null;
+            }
         }
     }
 
-    async #createGPUTexture(hdrData: HDRData) {
-        if (this.redGPUContext?.destroyed) return;
+    async #createGPUTexture(hdrData: HDRData, signal?: AbortSignal) {
+        if (this.redGPUContext?.destroyed || signal?.aborted) return;
         const {resourceManager} = this.redGPUContext;
         const oldTexture = this.#gpuTexture;
 
@@ -262,7 +301,7 @@ class HDRTexture extends ManagementResourceBase<ResourceStateHDRTexture> {
             }
         );
 
-        if (this.redGPUContext?.destroyed) {
+        if (this.redGPUContext?.destroyed || signal?.aborted) {
             try {
                 newGPUTexture?.destroy();
             } catch {

@@ -1,4 +1,5 @@
 import getAbsoluteURL from "../../../utils/file/getAbsoluteURL";
+import {awaitSharedPending} from "../../../utils/abort/abortUtils";
 import {GLTF} from "../GLTF";
 import GLTFLoader, {GLTFLoadingProgressInfo} from "../GLTFLoader";
 import decodeMeshoptBufferViews, {hasMeshoptCompression, isMeshoptFallbackBuffer} from "./decodeMeshoptBufferViews";
@@ -138,7 +139,8 @@ const getGLTFBuffersResources = (
                 },
                 function (error: unknown) {
                     fail(error);
-                }
+                },
+                signal
             );
         }
 
@@ -185,7 +187,13 @@ export default getGLTFBuffersResources
  * [KO] 로드 실패 시 호출될 콜백 함수
  * [EN] Callback function invoked on load failure
  */
-const arrayBufferLoader = (gltfLoader: GLTFLoader, url: string, onSuccess: (data: ArrayBuffer) => void, onError: (error: unknown) => void) => {
+const arrayBufferLoader = (
+    gltfLoader: GLTFLoader,
+    url: string,
+    onSuccess: (data: ArrayBuffer) => void,
+    onError: (error: unknown) => void,
+    signal?: AbortSignal
+) => {
     const {cache, pending} = gltfLoader.redGPUContext.resourceManager.gltfCacheManager.bufferCache;
 
     url = getAbsoluteURL(window.location.href, url)
@@ -194,24 +202,21 @@ const arrayBufferLoader = (gltfLoader: GLTFLoader, url: string, onSuccess: (data
         onSuccess?.(cachedBuffer);
         return;
     }
-    const pendingPromise = pending.get(url);
-    if (pendingPromise) {
-        pendingPromise.then(data => onSuccess?.(data)).catch(err => onError?.(err));
-        return;
-    }
-    const promise = fetch(url)
-        .then(response => {
-            if (!response.ok) throw new Error(`Network response was not ok: ${response.statusText}`);
-            return response.arrayBuffer();
-        })
-        .then(data => {
-            cache.set(url, data);
-            return data;
-        })
-        .finally(() => {
-            pending.delete(url);
-        });
-    pending.set(url, promise);
-    promise.then(data => onSuccess?.(data)).catch(err => onError?.(err));
+    awaitSharedPending<ArrayBuffer>(
+        pending,
+        url,
+        (sharedSignal) => fetch(url, {signal: sharedSignal})
+            .then(response => {
+                if (!response.ok) throw new Error(`Network response was not ok: ${response.statusText}`);
+                return response.arrayBuffer();
+            })
+            .then(data => {
+                cache.set(url, data);
+                return data;
+            }),
+        signal
+    )
+        .then(data => onSuccess?.(data))
+        .catch(err => onError?.(err));
 };
 

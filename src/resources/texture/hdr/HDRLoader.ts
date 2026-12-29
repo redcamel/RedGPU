@@ -1,4 +1,4 @@
-
+import {throwIfAborted} from "../../../utils/abort/abortUtils";
 
 /**
  * [KO] HDR 텍스처 데이터를 나타내는 인터페이스입니다.
@@ -107,12 +107,14 @@ class HDRLoader {
      * [KO] HTTP 로드 실패 또는 잘못된 포맷일 경우 Error 발생
      * [EN] Throws Error on HTTP failure or invalid format
      */
-    async loadHDRFile(src: string): Promise<HDRData> {
-        const response = await fetch(src);
+    async loadHDRFile(src: string, signal?: AbortSignal): Promise<HDRData> {
+        throwIfAborted(signal);
+        const response = await fetch(src, {signal});
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}: ${response.statusText}`);
         }
         const buffer = await response.arrayBuffer();
+        throwIfAborted(signal);
         const uint8Array = new Uint8Array(buffer);
         const rawHdrData = this.#parseHDRFile(uint8Array, src);
         return {

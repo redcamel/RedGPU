@@ -1,4 +1,5 @@
 import getAbsoluteURL from "../../../../utils/file/getAbsoluteURL";
+import {awaitSharedPending} from "../../../../utils/abort/abortUtils";
 import getArrayBufferFromSrc from "../../core/getArrayBufferFromSrc";
 import {throwIfAborted} from "../../core/gltfAsyncUtils";
 import {GLTF} from "../../GLTF";
@@ -79,41 +80,32 @@ const parseFileGLB = async (
         await parseArrayBuffer(gltfLoader, cachedBuffer, callBack, onProgress, signal, onParsed);
         return;
     }
-    if (pending.has(loadFilePath)) {
-        await pending.get(loadFilePath);
-        throwIfAborted(signal);
-        progress()
-        const resolvedBuffer = cache.get(loadFilePath);
-        if (resolvedBuffer) {
-            await parseArrayBuffer(gltfLoader, resolvedBuffer, callBack, onProgress, signal, onParsed);
-        }
-        return;
-    }
-    const promise = new Promise<ArrayBuffer>((resolve, reject) => {
-
-        getArrayBufferFromSrc(
-            loadFilePath,
-            (buffer) => {
-                cache.set(loadFilePath, buffer);
-
-                pending.delete(loadFilePath);
-                resolve(buffer);
-            },
-            (error) => {
-                pending.delete(loadFilePath);
-                reject(error);
-            },
-            (info) => {
-                if (signal?.aborted) return;
-                gltfLoader.loadingProgressInfo.model = info
-                onProgress?.(gltfLoader.loadingProgressInfo);
-            }
-        );
-    });
-    pending.set(loadFilePath, promise);
-
-    const buffer = await promise;
+    const wasPending = pending.has(loadFilePath);
+    const buffer = await awaitSharedPending<ArrayBuffer>(
+        pending,
+        loadFilePath,
+        (sharedSignal) => new Promise<ArrayBuffer>((resolve, reject) => {
+            getArrayBufferFromSrc(
+                loadFilePath,
+                (loadedBuffer) => {
+                    cache.set(loadFilePath, loadedBuffer);
+                    resolve(loadedBuffer);
+                },
+                (error) => {
+                    reject(error);
+                },
+                (info) => {
+                    if (signal?.aborted) return;
+                    gltfLoader.loadingProgressInfo.model = info
+                    onProgress?.(gltfLoader.loadingProgressInfo);
+                },
+                sharedSignal
+            );
+        }),
+        signal
+    );
     throwIfAborted(signal);
+    if (wasPending) progress();
     await parseArrayBuffer(gltfLoader, buffer, callBack, onProgress, signal, onParsed);
 }
 /**

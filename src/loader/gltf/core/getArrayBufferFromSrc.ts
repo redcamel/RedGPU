@@ -1,4 +1,5 @@
 import formatBytes from "../../../utils/formatBytes";
+import {throwIfAborted} from "../../../utils/abort/abortUtils";
 
 /**
  * [KO] `ArrayBuffer` 로딩 완료 시 호출되는 콜백 함수 타입입니다.
@@ -54,10 +55,12 @@ const getArrayBufferFromSrc = async (
     onError: ErrorCallback = () => {
     },
     onProgress: ProgressCallback = () => {
-    }
+    },
+    signal?: AbortSignal
 ): Promise<void> => {
     try {
-        const response = await fetch(src);
+        throwIfAborted(signal);
+        const response = await fetch(src, {signal});
 
         if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
@@ -79,6 +82,11 @@ const getArrayBufferFromSrc = async (
         const chunks: Uint8Array[] = [];
 
         while (true) {
+            if (signal?.aborted) {
+                await reader.cancel().catch(() => {
+                });
+                throwIfAborted(signal);
+            }
             const {done, value} = await reader.read();
 
             if (done) break;
@@ -97,6 +105,8 @@ const getArrayBufferFromSrc = async (
                 });
             }
         }
+
+        throwIfAborted(signal);
 
         if (loaded === 0) {
             onLoad(new ArrayBuffer(0));

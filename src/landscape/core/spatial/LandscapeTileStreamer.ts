@@ -8,6 +8,7 @@ import LandscapeVNTGenerator from "../generator/LandscapeVNTGenerator";
 import LandscapeVHTGenerator from "../generator/LandscapeVHTGenerator";
 import LandscapeVBTGenerator from "../generator/LandscapeVBTGenerator";
 import LandscapeMaterial from "../../LandscapeMaterial";
+import {isAbortError} from "../../../utils/abort/abortUtils";
 
 const NEIGHBOR_OFFSETS: [number, number][] = [
     [-1, 0],
@@ -76,7 +77,8 @@ class LandscapeTileStreamer extends RedGPUObject {
     #activeComponentsBuffer: LandscapeComponent[] = [];
     #pendingQueue: LandscapeComponent[] = [];
 
-    #loadingMap: Map<string, boolean> = new Map();
+    #loadingControllers: Map<string, AbortController> = new Map();
+    #globalHeightmapController: AbortController | null = null;
     #loadedMap: Map<string, boolean> = new Map();
     #cpuHeightMap: Map<string, {
         width: number;
@@ -314,7 +316,7 @@ class LandscapeTileStreamer extends RedGPUObject {
             const comp = activeBuffer[i];
             const key = comp.key;
 
-            if (this.#loadedMap.has(key) || this.#loadingMap.has(key)) {
+            if (this.#loadedMap.has(key) || this.#loadingControllers.has(key)) {
                 continue;
             }
 
@@ -345,7 +347,10 @@ class LandscapeTileStreamer extends RedGPUObject {
      * [EN] Clears all tile loading state maps, failure records, pending queues, and CPU heightmap caches.
      */
     resetTileState(): void {
-        this.#loadingMap.clear();
+        for (const controller of this.#loadingControllers.values()) {
+            controller.abort();
+        }
+        this.#loadingControllers.clear();
         this.#loadedMap.clear();
         this.#failedMap.clear();
         this.#cpuHeightMap.clear();
@@ -532,6 +537,8 @@ class LandscapeTileStreamer extends RedGPUObject {
      */
     destroy(): void {
         this.resetTileState();
+        this.#globalHeightmapController?.abort();
+        this.#globalHeightmapController = null;
 
         this.#vhtGenerator?.destroy();
         this.#vhtGenerator = null;
@@ -828,17 +835,21 @@ class LandscapeTileStreamer extends RedGPUObject {
         if (!this.#tileUrlResolver) return;
 
         const key = comp.key;
-        this.#loadingMap.set(key, true);
+        const controller = new AbortController();
+        const {signal} = controller;
+        this.#loadingControllers.set(key, controller);
 
         try {
             const url = this.#tileUrlResolver(comp.componentZ, comp.componentX, comp);
             if (!url) return;
 
-            const response = await fetch(url);
+            const response = await fetch(url, {signal});
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const buffer = await response.arrayBuffer();
+            if (signal.aborted || this.redGPUContext?.destroyed) return;
 
             const cpuParsed = await parse16BitPngBuffer(buffer);
+            if (signal.aborted || this.redGPUContext?.destroyed) return;
 
             if (cpuParsed) {
                 const {width, height, pixels} = cpuParsed;
@@ -950,20 +961,29 @@ class LandscapeTileStreamer extends RedGPUObject {
                 }
             }
         } catch (e) {
+            if (isAbortError(e) || signal.aborted || this.redGPUContext?.destroyed) return;
             console.warn(`[LandscapeTileStreamer ⚠️] Tile (${key}) load failed:`, e);
             this.#failedMap.set(key, performance.now());
         } finally {
-            this.#loadingMap.delete(key);
+            if (this.#loadingControllers.get(key) === controller) {
+                this.#loadingControllers.delete(key);
+            }
         }
     }
 
     async #loadGlobalHeightmapAsync(): Promise<void> {
         if (!this.#globalHeightmapUrl) return;
+        this.#globalHeightmapController?.abort();
+        const controller = new AbortController();
+        this.#globalHeightmapController = controller;
+        const {signal} = controller;
         try {
-            const response = await fetch(this.#globalHeightmapUrl);
+            const response = await fetch(this.#globalHeightmapUrl, {signal});
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const buffer = await response.arrayBuffer();
+            if (signal.aborted || this.redGPUContext?.destroyed) return;
             const cpuParsed = await parse16BitPngBuffer(buffer);
+            if (signal.aborted || this.redGPUContext?.destroyed) return;
 
             if (cpuParsed) {
                 const {width, height, pixels} = cpuParsed;
@@ -999,7 +1019,12 @@ class LandscapeTileStreamer extends RedGPUObject {
                 this.#onGlobalHeightmapBaked?.();
             }
         } catch (e) {
+            if (isAbortError(e) || signal.aborted || this.redGPUContext?.destroyed) return;
             console.warn('[LandscapeTileStreamer ⚠️] Failed to load globalHeightmapUrl:', this.#globalHeightmapUrl, e);
+        } finally {
+            if (this.#globalHeightmapController === controller) {
+                this.#globalHeightmapController = null;
+            }
         }
     }
 }

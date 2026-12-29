@@ -1,4 +1,5 @@
 import {KTX2Container, read} from 'ktx-parse';
+import {throwIfAborted} from "../../abort/abortUtils";
 import {decompress as decompressZstd} from 'fzstd';
 import keepLog from "../../keepLog";
 import createUUID from "../../uuid/createUUID";
@@ -45,6 +46,11 @@ export interface CreateKTX2Options {
      * [EN] `GPUTexture` usage flags (`GPUTextureUsageFlags`)
      */
     usage?: GPUTextureUsageFlags;
+    /**
+     * [KO] 로딩 취소를 제어할 `AbortSignal` (선택)
+     * [EN] Optional `AbortSignal` to cancel loading
+     */
+    signal?: AbortSignal;
 }
 
 /**
@@ -436,18 +442,21 @@ export async function createGPUTextureFromKTX2({
                                                    container: inputContainer,
                                                    swapRedBlue,
                                                    label,
-                                                   usage = GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST
+                                                   usage = GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+                                                   signal
                                                }: CreateKTX2Options): Promise<GPUTexture> {
 
+    throwIfAborted(signal);
     let rawBuffer: Uint8Array | null = null;
     let container: RedGPUKTX2Container;
 
     if (typeof inputContainer === 'string') {
-        const response = await fetch(inputContainer);
+        const response = await fetch(inputContainer, {signal});
         if (!response.ok) {
             throw new Error(`[RedGPU KTX2] Failed to fetch KTX2 file (${response.status}): ${inputContainer}`);
         }
         const arrayBuffer = await response.arrayBuffer();
+        throwIfAborted(signal);
         rawBuffer = new Uint8Array(arrayBuffer);
         container = read(rawBuffer);
     } else if (inputContainer instanceof ArrayBuffer) {
@@ -491,6 +500,7 @@ export async function createGPUTextureFromKTX2({
 
     if (isBasisContainer) {
         const Module = await initBasisTranscoder();
+        throwIfAborted(signal);
 
         ktx2FileInstance = new Module.KTX2File(rawBuffer);
 
