@@ -450,7 +450,7 @@ class LocalShadowManager {
     #computeSpotLightViewProjection(light: SpotLight, outMatrix: mat4): void {
         const fovy = Math.min(Math.max(light.outerCutoff * 2 * DEG2RAD, 0.05), Math.PI * 0.98);
         const far = Math.max(light.radius, 0.1);
-        const near = Math.min(Math.max(light.shadowNear, 0.01), far * 0.5);
+        const near = Math.min(Math.max(far * 0.005, 0.05), 0.5, far * 0.5);
 
         mat4.perspectiveZO(g_projMat, fovy, 1.0, near, far);
 

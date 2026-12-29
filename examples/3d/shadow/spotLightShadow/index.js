@@ -150,7 +150,6 @@ const renderTestPane = (redGPUContext, scene, mainLight, subLight) => {
                 const folder = pane.addFolder({title, expanded});
                 folder.addBinding(light, 'castShadow');
                 folder.addBinding(light, 'shadowBias', {min: 0.0, max: 0.002, step: 0.00001});
-                folder.addBinding(light, 'shadowNear', {min: 0.05, max: 5.0, step: 0.05});
                 folder.addBinding(light, 'shadowMapSize', {
                     options: {
                         '128': 128,

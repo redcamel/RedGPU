@@ -117,16 +117,13 @@ describe('Phase 9-A SpotLight Shadow Atlas', () => {
             const light = new SpotLight('#ffffff', 1000);
             expect(light.castShadow).toBe(false);
             expect(light.shadowBias).toBe(0.00005);
-            expect(light.shadowNear).toBe(0.1);
             expect(light.shadowMapSize).toBe(512);
 
             light.castShadow = true;
             light.shadowBias = 0.001;
-            light.shadowNear = 0.2;
             light.shadowMapSize = 1024;
             expect(light.castShadow).toBe(true);
             expect(light.shadowBias).toBe(0.001);
-            expect(light.shadowNear).toBe(0.2);
             expect(light.shadowMapSize).toBe(1024);
 
             expect(() => {

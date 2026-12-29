@@ -41,7 +41,6 @@ class SpotLight extends ABaseLight {
     #drawDebugger: DrawDebuggerSpotLight | null = null;
     #castShadow: boolean = false;
     #shadowBias: number = 0.00005;
-    #shadowNear: number = 0.1;
     #shadowMapSize: number = 512;
 
     /**
@@ -354,19 +353,6 @@ class SpotLight extends ABaseLight {
     set shadowBias(value: number) {
         validatePositiveNumberRange(value, 0, 1);
         this.#shadowBias = value;
-    }
-
-    /**
-     * [KO] 스포트라이트 그림자 투영의 근평면(Near) 거리를 가져오거나 설정합니다. (기본값: `0.1`)
-     * [EN] Gets or sets the shadow projection near plane distance. (default: `0.1`)
-     */
-    get shadowNear(): number {
-        return this.#shadowNear;
-    }
-
-    set shadowNear(value: number) {
-        validatePositiveNumberRange(value, 0.01, 100);
-        this.#shadowNear = value;
     }
 
     /**
