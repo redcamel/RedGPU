@@ -1,7 +1,7 @@
 import {mat4, vec3} from 'gl-matrix';
 import {describe, expect, it, vi} from 'vitest';
 import AABB from '../../../src/bound/AABB';
-import GeometryBVH from '../../../src/geometry/bvh/GeometryBVH';
+import GeometryBVH, {BVH_SHAPECAST_RESULT} from '../../../src/geometry/bvh/GeometryBVH';
 import Ray from '../../../src/math/Ray';
 import Raycaster3D from '../../../src/picking/Raycaster3D';
 
@@ -233,5 +233,155 @@ describe('Phase 11 GeometryBVH', () => {
         const bvhMs = (performance.now() - t1) / 50;
 
         expect(bvhMs).toBeLessThan(bruteMs * 0.2);
+    });
+
+    it('shapecast()가 전체 삼각형 및 (triIndex, i0, i1, i2)를 브루트포스와 100% 일치하게 순회해야 한다', () => {
+        const sphere = createIndexedSphereGrid(16, 12, 2.5);
+        const bvh = new GeometryBVH(sphere.vertexData, sphere.stride, sphere.indexData, sphere.vertexCount);
+
+        expect(bvh.vertexData).toBe(sphere.vertexData);
+        expect(bvh.stride).toBe(sphere.stride);
+        expect(bvh.indexData).toBe(sphere.indexData);
+
+        const visited = new Set<number>();
+        const stopped = bvh.shapecast(
+            () => true,
+            (triIndex, i0, i1, i2) => {
+                visited.add(triIndex);
+                const base = triIndex * 3;
+                expect(i0).toBe(sphere.indexData[base]);
+                expect(i1).toBe(sphere.indexData[base + 1]);
+                expect(i2).toBe(sphere.indexData[base + 2]);
+                return false;
+            }
+        );
+
+        expect(stopped).toBe(false);
+        expect(visited.size).toBe(sphere.triCount);
+
+        // 특정 로컬 AABB 쿼리: shapecast vs 브루트포스 삼각형 AABB 겹침 100% 일치
+        const qMinX = -0.5, qMinY = 0.0, qMinZ = -0.5;
+        const qMaxX = 1.8, qMaxY = 2.6, qMaxZ = 1.8;
+
+        const bvhCandidateTris = new Set<number>();
+        bvh.shapecast(
+            (minX, minY, minZ, maxX, maxY, maxZ) => {
+                if (maxX < qMinX || minX > qMaxX || maxY < qMinY || minY > qMaxY || maxZ < qMinZ || minZ > qMaxZ) {
+                    return BVH_SHAPECAST_RESULT.NOT_INTERSECTED;
+                }
+                if (minX >= qMinX && maxX <= qMaxX && minY >= qMinY && maxY <= qMaxY && minZ >= qMinZ && maxZ <= qMaxZ) {
+                    return BVH_SHAPECAST_RESULT.CONTAINED;
+                }
+                return BVH_SHAPECAST_RESULT.INTERSECTED;
+            },
+            (triIndex, i0, i1, i2) => {
+                const vd = bvh.vertexData;
+                const st = bvh.stride;
+                const x0 = vd[i0 * st], y0 = vd[i0 * st + 1], z0 = vd[i0 * st + 2];
+                const x1 = vd[i1 * st], y1 = vd[i1 * st + 1], z1 = vd[i1 * st + 2];
+                const x2 = vd[i2 * st], y2 = vd[i2 * st + 1], z2 = vd[i2 * st + 2];
+                const tMinX = Math.min(x0, x1, x2), tMaxX = Math.max(x0, x1, x2);
+                const tMinY = Math.min(y0, y1, y2), tMaxY = Math.max(y0, y1, y2);
+                const tMinZ = Math.min(z0, z1, z2), tMaxZ = Math.max(z0, z1, z2);
+                if (tMaxX >= qMinX && tMinX <= qMaxX && tMaxY >= qMinY && tMinY <= qMaxY && tMaxZ >= qMinZ && tMinZ <= qMaxZ) {
+                    bvhCandidateTris.add(triIndex);
+                }
+                return false;
+            }
+        );
+
+        const bruteTris = new Set<number>();
+        for (let t = 0; t < sphere.triCount; t++) {
+            const base = t * 3;
+            const i0 = sphere.indexData[base] * sphere.stride;
+            const i1 = sphere.indexData[base + 1] * sphere.stride;
+            const i2 = sphere.indexData[base + 2] * sphere.stride;
+            const tMinX = Math.min(sphere.vertexData[i0], sphere.vertexData[i1], sphere.vertexData[i2]);
+            const tMaxX = Math.max(sphere.vertexData[i0], sphere.vertexData[i1], sphere.vertexData[i2]);
+            const tMinY = Math.min(sphere.vertexData[i0 + 1], sphere.vertexData[i1 + 1], sphere.vertexData[i2 + 1]);
+            const tMaxY = Math.max(sphere.vertexData[i0 + 1], sphere.vertexData[i1 + 1], sphere.vertexData[i2 + 1]);
+            const tMinZ = Math.min(sphere.vertexData[i0 + 2], sphere.vertexData[i1 + 2], sphere.vertexData[i2 + 2]);
+            const tMaxZ = Math.max(sphere.vertexData[i0 + 2], sphere.vertexData[i1 + 2], sphere.vertexData[i2 + 2]);
+            if (tMaxX >= qMinX && tMinX <= qMaxX && tMaxY >= qMinY && tMinY <= qMaxY && tMaxZ >= qMinZ && tMinZ <= qMaxZ) {
+                bruteTris.add(t);
+            }
+        }
+        expect(bvhCandidateTris.size).toBeGreaterThan(0);
+        expect(bvhCandidateTris).toEqual(bruteTris);
+    });
+
+    it('shapecast()가 조기 종료(true 반환), CONTAINED 서브트리 전파, 빈 지오메트리를 정확히 처리해야 한다', () => {
+        const sphere = createIndexedSphereGrid(12, 8, 2.0);
+        const bvh = new GeometryBVH(sphere.vertexData, sphere.stride, sphere.indexData, sphere.vertexCount);
+
+        // 1. 조기 종료 검증
+        let visitCount = 0;
+        const earlyStopped = bvh.shapecast(
+            () => BVH_SHAPECAST_RESULT.INTERSECTED,
+            () => {
+                visitCount++;
+                return visitCount === 5;
+            }
+        );
+        expect(earlyStopped).toBe(true);
+        expect(visitCount).toBe(5);
+
+        // 2. CONTAINED 전파 검증: 루트가 CONTAINED 반환 시 bounds 콜백 1회만 호출되고 전체 삼각형 방문
+        let boundsChecks = 0;
+        let containedTris = 0;
+        const containedStopped = bvh.shapecast(
+            () => {
+                boundsChecks++;
+                return BVH_SHAPECAST_RESULT.CONTAINED;
+            },
+            () => {
+                containedTris++;
+                return false;
+            }
+        );
+        expect(containedStopped).toBe(false);
+        expect(boundsChecks).toBe(1);
+        expect(containedTris).toBe(sphere.triCount);
+
+        // 3. 비인덱스 지오메트리(indexData === null) (triIndex, i0, i1, i2) 검증
+        const nonIndexedData = new Float32Array([
+            0, 0, 0, 0, 0, 1, 0, 0,
+            1, 0, 0, 0, 0, 1, 1, 0,
+            0, 1, 0, 0, 0, 1, 0, 1,
+            2, 0, 0, 0, 0, 1, 0, 0,
+            3, 0, 0, 0, 0, 1, 1, 0,
+            2, 1, 0, 0, 0, 1, 0, 1,
+        ]);
+        const nonIndexedBvh = new GeometryBVH(nonIndexedData, 8, null, 6, {maxLeafTriangles: 1});
+        expect(nonIndexedBvh.indexData).toBeNull();
+        const nonIndexedVisited: [number, number, number, number][] = [];
+        nonIndexedBvh.shapecast(
+            () => true,
+            (triIndex, i0, i1, i2) => {
+                nonIndexedVisited.push([triIndex, i0, i1, i2]);
+                return false;
+            }
+        );
+        nonIndexedVisited.sort((a, b) => a[0] - b[0]);
+        expect(nonIndexedVisited).toEqual([
+            [0, 0, 1, 2],
+            [1, 3, 4, 5],
+        ]);
+
+        // 4. 빈 지오메트리(triCount === 0) 가드
+        const emptyBvh = new GeometryBVH(new Float32Array(0), 8, null, 0);
+        let emptyCalls = 0;
+        const emptyResult = emptyBvh.shapecast(
+            () => {
+                emptyCalls++;
+                return true;
+            },
+            () => {
+                emptyCalls++;
+                return true;
+            }
+        );
+        expect(emptyResult).toBe(false);
+        expect(emptyCalls).toBe(0);
     });
 });

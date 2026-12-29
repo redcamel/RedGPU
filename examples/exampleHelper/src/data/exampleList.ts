@@ -1090,6 +1090,22 @@ export const ExampleList: ExampleListType = [
                                         },
                                     },
                                     {
+                                        name: 'Raycasting BVH (High-Poly)',
+                                        path: '3d/interaction/mouseEvent/raycastingBVH',
+                                        description: {
+                                            ko: '13만+ 삼각형 고폴리곤 메쉬에서 GeometryBVH 플랫 32B 공간 가속으로 60fps 정밀 레이캐스팅을 시연합니다.',
+                                            en: 'Demonstrates 60fps precision raycasting on 130K+ triangle meshes using flat 32B GeometryBVH acceleration.'
+                                        },
+                                    },
+                                    {
+                                        name: 'Shapecast BVH (3D Volume Query)',
+                                        path: '3d/interaction/shapecastBVH',
+                                        description: {
+                                            ko: '13만+ 삼각형 고폴리곤 메쉬에 3D 프로브 구체를 대어 GeometryBVH.shapecast()로 겹치는 삼각형을 실시간 탐지합니다.',
+                                            en: 'Demonstrates real-time 3D volume triangle queries on a 130K+ triangle mesh using GeometryBVH.shapecast().'
+                                        },
+                                    },
+                                    {
                                         name: 'Multi-View Picking',
                                         path: '3d/interaction/mouseEvent/multiView',
                                         description: {

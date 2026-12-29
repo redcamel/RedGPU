@@ -18,6 +18,27 @@ const g_leftArea = new Float32Array(SAH_BINS - 1);
 const g_leftCount = new Int32Array(SAH_BINS - 1);
 
 /**
+ * [KO] `GeometryBVH.shapecast()`의 경계 박스(`intersectsBounds`) 판정 결과 상수입니다.
+ * [EN] Result constants for the `intersectsBounds` callback in `GeometryBVH.shapecast()`.
+ * @category Geometry
+ */
+export const BVH_SHAPECAST_RESULT = Object.freeze({
+    /** [KO] 미교차 — 해당 노드와 하위 서브트리를 건너뜁니다. / [EN] Not intersected — skips this node and its subtree. */
+    NOT_INTERSECTED: 0,
+    /** [KO] 경계 교차 — 자식 노드로 계속 탐색합니다. / [EN] Intersected — continues traversal into child nodes. */
+    INTERSECTED: 1,
+    /** [KO] 완전 포함 — 하위 박스 검사를 생략하고 모든 리프 삼각형을 즉시 순회합니다. / [EN] Fully contained — skips child bounds tests and visits all descendant triangles directly. */
+    CONTAINED: 2,
+} as const);
+
+/**
+ * [KO] `BVH_SHAPECAST_RESULT`의 값 유니언 타입입니다.
+ * [EN] Union type of `BVH_SHAPECAST_RESULT` values.
+ * @category Geometry
+ */
+export type BVHShapecastResult = (typeof BVH_SHAPECAST_RESULT)[keyof typeof BVH_SHAPECAST_RESULT];
+
+/**
  * [KO] `GeometryBVH` 생성 옵션 인터페이스입니다.
  * [EN] Options interface for constructing a `GeometryBVH`.
  * @category Geometry
@@ -45,6 +66,9 @@ class GeometryBVH {
     #triIndices: Uint32Array;
     #nodeCount: number;
     #triangleCount: number;
+    #vertexData: Float32Array;
+    #stride: number;
+    #indexData: ArrayLike<number> | null;
     #stack: Int32Array = new Int32Array(MAX_DEPTH);
     #stackDist: Float32Array = new Float32Array(MAX_DEPTH);
 
@@ -59,6 +83,9 @@ class GeometryBVH {
         const triCount = Math.floor(rawCount / 3);
         const maxLeafTris = Math.max(1, options?.maxLeafTriangles ?? DEFAULT_MAX_LEAF_TRIS);
 
+        this.#vertexData = vertexData;
+        this.#stride = stride;
+        this.#indexData = indexData;
         this.#triangleCount = triCount;
         this.#triIndices = new Uint32Array(triCount);
 
@@ -352,6 +379,30 @@ class GeometryBVH {
     }
 
     /**
+     * [KO] BVH 구축에 사용된 정점 데이터(`Float32Array`) 참조를 반환합니다.
+     * [EN] Returns a reference to the vertex data (`Float32Array`) used to build this BVH.
+     */
+    get vertexData(): Float32Array {
+        return this.#vertexData;
+    }
+
+    /**
+     * [KO] 정점 1개당 `float32` 요소 수(Stride)를 반환합니다.
+     * [EN] Returns the number of `float32` elements per vertex (stride).
+     */
+    get stride(): number {
+        return this.#stride;
+    }
+
+    /**
+     * [KO] BVH 구축에 사용된 인덱스 데이터 참조를 반환합니다. (비인덱스 지오메트리는 `null`)
+     * [EN] Returns a reference to the index data used to build this BVH (`null` for non-indexed geometry).
+     */
+    get indexData(): ArrayLike<number> | null {
+        return this.#indexData;
+    }
+
+    /**
      * [KO] 로컬 공간 광선(`localRay`)으로 BVH를 Zero-GC 비재귀 순회하며 후보 삼각형 인덱스를 콜백으로 전달합니다.
      * [EN] Traverses the BVH iteratively (Zero-GC) with a local-space ray and invokes the callback for candidate triangles.
      *
@@ -463,6 +514,105 @@ class GeometryBVH {
                 }
             }
         }
+    }
+
+    /**
+     * [KO] 로컬 공간에서 임의의 도형(구체·박스·프러스텀·브러시 등)으로 BVH를 Zero-GC 비재귀 순회합니다.
+     * [EN] Traverses the BVH iteratively (Zero-GC) in local space for arbitrary shapes (sphere, box, frustum, brush, etc.).
+     *
+     * @param intersectsBounds -
+     * [KO] 노드의 로컬 AABB와 리프 여부를 받아 `BVH_SHAPECAST_RESULT` (`NOT_INTERSECTED` / `INTERSECTED` / `CONTAINED`) 또는 `boolean`을 반환하는 콜백
+     * [EN] Callback receiving the node's local AABB and leaf flag; returns `BVH_SHAPECAST_RESULT` or `boolean`
+     * @param intersectsTriangle -
+     * [KO] 리프 삼각형 인덱스(`triIndex`)와 정점 인덱스(`i0, i1, i2`)를 받아 조기 종료 시 `true`를 반환하는 콜백
+     * [EN] Callback receiving triangle index (`triIndex`) and vertex indices (`i0, i1, i2`); return `true` to terminate traversal early
+     * @returns
+     * [KO] `intersectsTriangle`이 `true`를 반환하여 조기 종료되었으면 `true`, 아니면 `false`
+     * [EN] `true` if terminated early by `intersectsTriangle`, otherwise `false`
+     */
+    shapecast(
+        intersectsBounds: (
+            minX: number, minY: number, minZ: number,
+            maxX: number, maxY: number, maxZ: number,
+            isLeaf: boolean
+        ) => BVHShapecastResult | boolean,
+        intersectsTriangle: (triIndex: number, i0: number, i1: number, i2: number) => boolean
+    ): boolean {
+        if (this.#nodeCount === 0) return false;
+
+        const nodesF32 = this.#nodesF32;
+        const nodesU32 = this.#nodesU32;
+        const triIndices = this.#triIndices;
+        const indexData = this.#indexData;
+        const stack = this.#stack;
+
+        const rootIsLeaf = nodesU32[7] > 0;
+        const rootRes = intersectsBounds(
+            nodesF32[0], nodesF32[1], nodesF32[2],
+            nodesF32[3], nodesF32[4], nodesF32[5],
+            rootIsLeaf
+        );
+        if (!rootRes) return false;
+
+        let sp = 0;
+        stack[sp++] = rootRes === BVH_SHAPECAST_RESULT.CONTAINED ? ~0 : 0;
+
+        while (sp > 0) {
+            const raw = stack[--sp];
+            const isContained = raw < 0;
+            const nodeIdx = isContained ? ~raw : raw;
+            const nodeOff = nodeIdx * FLOATS_PER_NODE;
+            const triCount = nodesU32[nodeOff + 7];
+
+            if (triCount > 0) {
+                const triStart = nodesU32[nodeOff + 6];
+                const triEnd = triStart + triCount;
+                for (let i = triStart; i < triEnd; i++) {
+                    const triIndex = triIndices[i];
+                    const base = triIndex * 3;
+                    const i0 = indexData ? indexData[base] : base;
+                    const i1 = indexData ? indexData[base + 1] : base + 1;
+                    const i2 = indexData ? indexData[base + 2] : base + 2;
+                    if (intersectsTriangle(triIndex, i0, i1, i2)) {
+                        return true;
+                    }
+                }
+            } else {
+                const leftIdx = nodeIdx + 1;
+                const rightIdx = nodesU32[nodeOff + 6];
+
+                if (isContained) {
+                    stack[sp++] = ~rightIdx;
+                    stack[sp++] = ~leftIdx;
+                } else {
+                    const rightOff = rightIdx * FLOATS_PER_NODE;
+                    const rightRes = intersectsBounds(
+                        nodesF32[rightOff], nodesF32[rightOff + 1], nodesF32[rightOff + 2],
+                        nodesF32[rightOff + 3], nodesF32[rightOff + 4], nodesF32[rightOff + 5],
+                        nodesU32[rightOff + 7] > 0
+                    );
+                    if (rightRes === BVH_SHAPECAST_RESULT.CONTAINED) {
+                        stack[sp++] = ~rightIdx;
+                    } else if (rightRes) {
+                        stack[sp++] = rightIdx;
+                    }
+
+                    const leftOff = leftIdx * FLOATS_PER_NODE;
+                    const leftRes = intersectsBounds(
+                        nodesF32[leftOff], nodesF32[leftOff + 1], nodesF32[leftOff + 2],
+                        nodesF32[leftOff + 3], nodesF32[leftOff + 4], nodesF32[leftOff + 5],
+                        nodesU32[leftOff + 7] > 0
+                    );
+                    if (leftRes === BVH_SHAPECAST_RESULT.CONTAINED) {
+                        stack[sp++] = ~leftIdx;
+                    } else if (leftRes) {
+                        stack[sp++] = leftIdx;
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 }
 

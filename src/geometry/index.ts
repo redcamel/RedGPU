@@ -4,12 +4,14 @@
  * @packageDocumentation
  */
 import Geometry from "./Geometry";
-import GeometryBVH, {GeometryBVHOptions} from "./bvh/GeometryBVH";
+import GeometryBVH, {BVH_SHAPECAST_RESULT, BVHShapecastResult, GeometryBVHOptions} from "./bvh/GeometryBVH";
 
 export {
     Geometry,
     GeometryBVH,
+    BVH_SHAPECAST_RESULT,
 };
 export type {
     GeometryBVHOptions,
+    BVHShapecastResult,
 };
