@@ -9,56 +9,44 @@ import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js";
  * [EN] Walk along a circular forest trail as bird Sound3D emitters placed across left/right and low/high branches spatialize via HRTF.
  */
 
+const TREE_LOCAL_TOP_Y = 6.2;
+
 const BIRD_PRESETS = [
     {
-        name: 'SPARROW (L · Low)',
+        name: 'SPARROW (Left · Close)',
         url: '../../../assets/sound/bird_sparrow.wav',
         color: '#38bdf8',
-        angle: 0.55,
-        radius: 11.2,
-        y: 2.6,
+        angle: 0.45,
+        radius: 11.6,
         rate: 1.06,
-        treeScale: 0.9
+        treeScale: 0.55
     },
     {
-        name: 'CUCKOO (R · High)',
+        name: 'CUCKOO (Right · High)',
         url: '../../../assets/sound/bird_cuckoo.wav',
-        color: '#facc15',
-        angle: 1.75,
-        radius: 18.2,
-        y: 7.4,
+        color: '#fde047',
+        angle: 2.02,
+        radius: 17.2,
         rate: 0.96,
-        treeScale: 1.45
+        treeScale: 1.25
     },
     {
-        name: 'ROBIN (R · Near)',
+        name: 'ROBIN (Left · Mid)',
         url: '../../../assets/sound/bird_robin.wav',
-        color: '#fb7185',
-        angle: 3.05,
-        radius: 16.6,
-        y: 4.2,
+        color: '#ff6b81',
+        angle: 3.59,
+        radius: 11.2,
         rate: 1.02,
-        treeScale: 1.05
+        treeScale: 0.85
     },
     {
-        name: 'SPARROW (L · High)',
+        name: 'SPARROW (Right · Close)',
         url: '../../../assets/sound/bird_sparrow.wav',
         color: '#38bdf8',
-        angle: 4.35,
-        radius: 10.2,
-        y: 6.5,
+        angle: 5.16,
+        radius: 16.4,
         rate: 0.94,
-        treeScale: 1.3
-    },
-    {
-        name: 'CUCKOO (R · Near)',
-        url: '../../../assets/sound/bird_cuckoo.wav',
-        color: '#facc15',
-        angle: 5.55,
-        radius: 16.8,
-        y: 3.8,
-        rate: 1.08,
-        treeScale: 1.0
+        treeScale: 0.60
     },
 ];
 
@@ -68,14 +56,14 @@ document.body.appendChild(canvas);
 RedGPU.init(
     canvas,
     (redGPUContext) => {
-        redGPUContext.backgroundColor.setColorByHEX('#7ea8be');
+        redGPUContext.backgroundColor.setColorByHEX('#8ecae6');
 
         const camera = new RedGPU.Camera.PerspectiveCamera();
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, camera);
         redGPUContext.addView(view);
 
-        const sunLight = new RedGPU.Light.DirectionalLight('#fff5e0', 1.4);
+        const sunLight = new RedGPU.Light.DirectionalLight('#fff7e6', 1.5);
         sunLight.direction = [-0.6, -1.0, -0.4];
         scene.lightManager.addDirectionalLight(sunLight);
 
@@ -83,13 +71,13 @@ RedGPU.init(
         const {birdSounds, updateRings} = createBirdSounds(redGPUContext, scene);
         createAudioUnlockButton(scene.soundListener);
 
-        const WALK_SPEED = 0.22;
+        const WALK_SPEED = 0.20;
         const WALK_RADIUS = 14.0;
         const EYE_HEIGHT = 2.4;
 
         const audioConfig = {
-            refDistance: 2.4,
-            rolloffFactor: 2.4,
+            refDistance: 1.8,
+            rolloffFactor: 3.0,
         };
 
         let walkAngle = 0;
@@ -128,8 +116,8 @@ RedGPU.init(
 
 const createForestScene = (redGPUContext, scene) => {
     const groundMat = new RedGPU.Material.PBRMaterial(redGPUContext);
-    groundMat.baseColorFactor = [0.16, 0.30, 0.15, 1.0];
-    groundMat.roughnessFactor = 0.95;
+    groundMat.baseColorFactor = [0.22, 0.42, 0.20, 1.0];
+    groundMat.roughnessFactor = 0.92;
 
     const ground = new RedGPU.Display.Mesh(
         redGPUContext,
@@ -140,8 +128,8 @@ const createForestScene = (redGPUContext, scene) => {
     scene.addChild(ground);
 
     const trailMat = new RedGPU.Material.PBRMaterial(redGPUContext);
-    trailMat.baseColorFactor = [0.46, 0.36, 0.24, 1.0];
-    trailMat.roughnessFactor = 0.95;
+    trailMat.baseColorFactor = [0.62, 0.50, 0.35, 1.0];
+    trailMat.roughnessFactor = 0.94;
 
     const trail = new RedGPU.Display.Mesh(
         redGPUContext,
@@ -157,13 +145,13 @@ const createForestScene = (redGPUContext, scene) => {
     const crownUpperGeo = new RedGPU.Primitive.Cylinder(redGPUContext, 0.0, 1.25, 2.6, 9);
 
     const trunkMat = new RedGPU.Material.PBRMaterial(redGPUContext);
-    trunkMat.baseColorFactor = [0.34, 0.22, 0.13, 1.0];
-    trunkMat.roughnessFactor = 0.9;
+    trunkMat.baseColorFactor = [0.40, 0.27, 0.17, 1.0];
+    trunkMat.roughnessFactor = 0.88;
 
     const foliageColors = [
-        [0.12, 0.36, 0.18, 1.0],
-        [0.16, 0.42, 0.20, 1.0],
-        [0.10, 0.30, 0.16, 1.0],
+        [0.15, 0.46, 0.23, 1.0],
+        [0.22, 0.54, 0.26, 1.0],
+        [0.12, 0.38, 0.22, 1.0],
     ];
     const foliageMats = foliageColors.map((rgba) => {
         const mat = new RedGPU.Material.PBRMaterial(redGPUContext);
@@ -223,13 +211,15 @@ const createBirdSounds = (redGPUContext, scene) => {
     const birdSounds = BIRD_PRESETS.map((preset, idx) => {
         const x = Math.cos(preset.angle) * preset.radius;
         const z = Math.sin(preset.angle) * preset.radius;
+        const treeTopY = TREE_LOCAL_TOP_Y * preset.treeScale;
+        const birdY = treeTopY + 0.35;
 
         const marker = new RedGPU.Display.Mesh(
             redGPUContext,
             birdGeo,
             new RedGPU.Material.ColorMaterial(redGPUContext, preset.color)
         );
-        marker.setPosition(x, preset.y, z);
+        marker.setPosition(x, birdY, z);
         scene.addChild(marker);
 
         const sound = new RedGPU.Sound.Sound3D(scene, {
@@ -238,9 +228,9 @@ const createBirdSounds = (redGPUContext, scene) => {
             autoPlay: true,
             volume: 1.0,
             playbackRate: preset.rate,
-            refDistance: 2.4,
-            rolloffFactor: 2.4,
-            maxDistance: 30,
+            refDistance: 1.8,
+            rolloffFactor: 3.0,
+            maxDistance: 24,
         });
         marker.addChild(sound);
 
@@ -248,7 +238,7 @@ const createBirdSounds = (redGPUContext, scene) => {
         ringMat.transparent = true;
         ringMat.opacity = 0.6;
         const ring = new RedGPU.Display.Mesh(redGPUContext, ringGeo, ringMat);
-        ring.setPosition(x, preset.y, z);
+        ring.setPosition(x, birdY, z);
         ring.visible = false;
         scene.addChild(ring);
         rings.push({ring, ringMat, sound, phaseOffset: idx * 0.27, rate: preset.rate});
@@ -256,9 +246,9 @@ const createBirdSounds = (redGPUContext, scene) => {
         const label = new RedGPU.Display.TextField3D(redGPUContext);
         label.text = preset.name;
         label.color = preset.color;
-        label.worldSize = 0.45;
+        label.worldSize = 0.5;
         label.useBillboard = true;
-        label.setPosition(x, preset.y + 0.85, z);
+        label.setPosition(x, treeTopY + 1.15, z);
         scene.addChild(label);
 
         return sound;
