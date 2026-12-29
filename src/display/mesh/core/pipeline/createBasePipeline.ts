@@ -9,7 +9,7 @@ import PIPELINE_TYPE from "./PIPELINE_TYPE";
 
 interface CreateBasePipelineTarget {
     redGPUContext: RedGPUContext;
-    material: (ABaseMaterial & { isDebuggerMaterial?: boolean }) | null;
+    material: ABaseMaterial | null;
     vertexStateBuffers: GPUVertexBufferLayout[];
     primitiveState: PrimitiveState;
     depthStencilState: DepthStencilState;
