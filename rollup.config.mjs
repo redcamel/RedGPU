@@ -12,7 +12,6 @@ const terserOptions = {
 	mangle: {
 		properties: false,
 		keep_classnames: true,
-		keep_fnames: true,
 	},
 	compress: {
 		dead_code: true,
@@ -45,7 +44,6 @@ export default [
 				}
 			),
 			terser(terserOptions),
-			// removeSpacesAndTabs()
 		]
 	},
 	{
@@ -66,29 +64,10 @@ export default [
 				declarationDir: null
 			}),
 			terser(terserOptions),
-			// removeSpacesAndTabs()
 		]
 	}
 ]
 
-function removeSpacesAndTabs() {
-	return {
-		name: 'remove-spaces-and-tabs',
-		renderChunk(code) {
-			return code.replace(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)/g, (match) => {
-
-				let content = match.substring(1, match.length - 1);
-				content.replace(/\/\*[\s\S]*?\*\//g, '')
-					.replace(/\/\/.*?(\\n|\\r|$)/g, '$1')
-					.replace(/\\r\\n|\\n|\\r|\\t/g, ' ')
-					.replace(/\s+/g, ' ')
-					.replace(/\s*(&&|\|\||[=+\-*/<>:;,{}()[\]])\s*/g, '$1')
-					.trim();
-				return match;
-			});
-		}
-	};
-}
 function stringWgsl() {
 	const filter = createFilter('**/*.wgsl');
 	return {
