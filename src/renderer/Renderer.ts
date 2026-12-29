@@ -260,6 +260,7 @@ class Renderer {
             const {scene} = view
             const {shadowManager} = scene
 
+            shadowManager.localShadowManager.update(view);
             view.clusterLightManager.updateClusterLights();
 
             {
@@ -321,7 +322,7 @@ class Renderer {
                     depthStencilAttachment,
                 }
 
-                if (scene.lightManager.directionalLightCount > 0) {
+                if (scene.lightManager.directionalLightCount > 0 || shadowManager.localShadowManager.activeTileCount > 0) {
                     shadowManager.render(view);
                 }
 

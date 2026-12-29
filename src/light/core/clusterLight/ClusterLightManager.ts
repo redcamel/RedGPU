@@ -142,22 +142,31 @@ class ClusterLightManager extends RedGPUObject {
             this.#prevHeight = height
         }
 
+        const localShadowManager = scene.shadowManager?.localShadowManager;
+
         if (pointLightNum) {
+            const stride = 16
             let i = pointLightNum
             while (i--) {
                 const tLight = pointLights[i]
-                const stride = 16
                 const offset = 4 + stride * i
-                clusterLightsBufferData.set(
-                    [
-                        ...tLight.position, tLight.radius,
-                        ...tLight.color.rgbNormalLinear, tLight.intensityMultiplier * tLight.lumen * INV_FOUR_PI, 0
-                    ],
-                    offset,
-                )
-                if (tLight.enableDebugger) {
-
-                }
+                const colorLinear = tLight.color.rgbNormalLinear
+                clusterLightsBufferData[offset] = tLight.x
+                clusterLightsBufferData[offset + 1] = tLight.y
+                clusterLightsBufferData[offset + 2] = tLight.z
+                clusterLightsBufferData[offset + 3] = tLight.radius
+                clusterLightsBufferData[offset + 4] = colorLinear[0]
+                clusterLightsBufferData[offset + 5] = colorLinear[1]
+                clusterLightsBufferData[offset + 6] = colorLinear[2]
+                clusterLightsBufferData[offset + 7] = tLight.intensityMultiplier * tLight.lumen * INV_FOUR_PI
+                clusterLightsBufferData[offset + 8] = 0
+                clusterLightsBufferData[offset + 9] = 0
+                clusterLightsBufferData[offset + 10] = 0
+                clusterLightsBufferData[offset + 11] = 0
+                clusterLightsBufferData[offset + 12] = 0
+                clusterLightsBufferData[offset + 13] = 0
+                clusterLightsBufferData[offset + 14] = -1
+                clusterLightsBufferData[offset + 15] = 0
             }
         }
         if (spotLightNum) {
@@ -167,22 +176,30 @@ class ClusterLightManager extends RedGPUObject {
             while (i--) {
                 const tLight = spotLights[i]
                 const offset = 4 + stride * i + prevOffset;
-                clusterLightsBufferData.set(
-                    [
-                        ...tLight.position, tLight.radius,
-                        ...tLight.color.rgbNormalLinear, tLight.intensityMultiplier * tLight.lumen * INV_FOUR_PI, 1, ...tLight.direction, tLight.outerCutoff, tLight.innerCutoff
-                    ],
-                    offset,
-                )
-                if (tLight.enableDebugger) {
-
-                }
+                const colorLinear = tLight.color.rgbNormalLinear
+                const shadowIndex = localShadowManager ? localShadowManager.getShadowIndexForLight(tLight) : -1
+                clusterLightsBufferData[offset] = tLight.x
+                clusterLightsBufferData[offset + 1] = tLight.y
+                clusterLightsBufferData[offset + 2] = tLight.z
+                clusterLightsBufferData[offset + 3] = tLight.radius
+                clusterLightsBufferData[offset + 4] = colorLinear[0]
+                clusterLightsBufferData[offset + 5] = colorLinear[1]
+                clusterLightsBufferData[offset + 6] = colorLinear[2]
+                clusterLightsBufferData[offset + 7] = tLight.intensityMultiplier * tLight.lumen * INV_FOUR_PI
+                clusterLightsBufferData[offset + 8] = 1
+                clusterLightsBufferData[offset + 9] = tLight.directionX
+                clusterLightsBufferData[offset + 10] = tLight.directionY
+                clusterLightsBufferData[offset + 11] = tLight.directionZ
+                clusterLightsBufferData[offset + 12] = tLight.outerCutoff
+                clusterLightsBufferData[offset + 13] = tLight.innerCutoff
+                clusterLightsBufferData[offset + 14] = shadowIndex
+                clusterLightsBufferData[offset + 15] = tLight.shadowBias
             }
         }
-        clusterLightsBufferData.set(
-            [pointLightNum, spotLightNum, 0, 0],
-            0,
-        )
+        clusterLightsBufferData[0] = pointLightNum
+        clusterLightsBufferData[1] = spotLightNum
+        clusterLightsBufferData[2] = 0
+        clusterLightsBufferData[3] = 0
         this.gpuDevice.queue.writeBuffer(clusterLightsBuffer, 0, clusterLightsBufferData as BufferSource);
         passClustersLight.render()
     }

@@ -1,6 +1,10 @@
 import {describe, expect, it, vi} from 'vitest';
-import renderShadowLayer from '../../../src/renderer/renderLayers/renderShadowLayer';
+import DirectionalShadowManager from '../../../src/shadow/DirectionalShadowManager';
 import {collectStats} from '../../../inspector/src/utils/collectStats';
+
+vi.mock('../../../src/resources/core/resourceManager/ResourceManager', () => ({
+    GPU_ALLOCATION_CATEGORY: {SHADOW: 'SHADOW'},
+}));
 
 describe('Phase 4-A Telemetry Accuracy Invariants', () => {
     it('does not inflate num3DObjects during shadow pass while still counting draw calls and triangles', () => {
@@ -41,29 +45,30 @@ describe('Phase 4-A Telemetry Accuracy Invariants', () => {
             }
         };
 
+        const directionalShadowManager = new DirectionalShadowManager();
+        directionalShadowManager.castingList.push(mockCaster as never);
+        directionalShadowManager.cascadeBoundingSpheres.set([
+            0, 0, 0, 100,
+            0, 0, 0, 100,
+            0, 0, 0, 100,
+            0, 0, 0, 100
+        ]);
+        directionalShadowManager.cascadeLightDistances.set([50, 50, 50, 50]);
+
         const mockView: any = {
             renderViewStateData: {renderResults, currentRenderPassEncoder: null},
             getCascadeUniformBindGroup: vi.fn(() => ({})),
             scene: {
                 lightManager: {directionalLights: []},
                 shadowManager: {
-                    directionalShadowManager: {
-                        castingList: [mockCaster],
-                        cascadeBoundingSpheres: new Float32Array([
-                            0, 0, 0, 100,
-                            0, 0, 0, 100,
-                            0, 0, 0, 100,
-                            0, 0, 0, 100
-                        ]),
-                        cascadeLightDistances: new Float32Array([50, 50, 50, 50])
-                    }
+                    directionalShadowManager
                 }
             }
         };
 
         // Simulate 4 shadow cascades rendering the same caster
         for (let c = 0; c < 4; c++) {
-            renderShadowLayer(mockView, mockPassEncoder, c);
+            directionalShadowManager.render(mockView, mockPassEncoder, c);
         }
 
         // num3DObjects must remain unchanged (no 4x inflation)

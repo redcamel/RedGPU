@@ -1457,6 +1457,16 @@ class ResourceManager extends RedGPUObject {
                             visibility: GPUShaderStage.FRAGMENT,
                             texture: {sampleType: "depth"}
                         },
+                        {
+                            binding: 21,
+                            visibility: GPUShaderStage.FRAGMENT,
+                            texture: {sampleType: "depth"}
+                        },
+                        {
+                            binding: 22,
+                            visibility: GPUShaderStage.FRAGMENT,
+                            buffer: {type: 'read-only-storage'}
+                        },
                     ],
                 }
             )

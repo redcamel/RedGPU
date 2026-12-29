@@ -50,6 +50,7 @@ import getShadowClipPosition_wgsl from './shader/shadow/getShadowClipPosition.wg
 import getDirectionalShadowVisibility_wgsl from './shader/shadow/getDirectionalShadowVisibility.wgsl';
 import getDirectionalShadowVisibilityLandscape_wgsl from './shader/shadow/getDirectionalShadowVisibilityLandscape.wgsl';
 import getDirectionalShadowVisibilityFoliage_wgsl from './shader/shadow/getDirectionalShadowVisibilityFoliage.wgsl';
+import getLocalShadowVisibility_wgsl from './shader/shadow/getLocalShadowVisibility.wgsl';
 import getMotionVector_wgsl from './shader/math/getMotionVector.wgsl';
 import getBillboardMatrix_wgsl from './shader/math/billboard/getBillboardMatrix.wgsl';
 import getBillboardResult_wgsl from './shader/math/billboard/getBillboardResult.wgsl';
@@ -1651,6 +1652,11 @@ export namespace ShadowLibrary {
      * ```
      */
     export const getDirectionalShadowVisibilityFoliage = getDirectionalShadowVisibilityFoliage_wgsl;
+    /**
+     * [KO] Shadow Atlas에서 로컬 광원(`SpotLight` · `PointLight`)의 그림자 가시성을 4-Tap PCF로 샘플링하는 WGSL 함수입니다.
+     * [EN] WGSL function that samples local light (`SpotLight` / `PointLight`) shadow visibility from the Shadow Atlas using 4-tap PCF.
+     */
+    export const getLocalShadowVisibility = getLocalShadowVisibility_wgsl;
 }
 
 export namespace ColorLibrary {

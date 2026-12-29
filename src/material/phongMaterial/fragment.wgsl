@@ -1,6 +1,7 @@
 #redgpu_include SYSTEM_UNIFORM;
 #redgpu_include color.getTintBlendMode;
 #redgpu_include shadow.getDirectionalShadowVisibility;
+#redgpu_include shadow.getLocalShadowVisibility;
 #redgpu_include math.tnb.getTBNFromVertexTangent
 #redgpu_include math.tnb.getNormalFromNormalMap
 #redgpu_include displacement.getDisplacementNormal;
@@ -284,6 +285,17 @@ fn main(inputData:InputData) -> OutputFragment {
          if (tLight.isSpotLight > 0.0) {
              let spotDir = normalize(vec3<f32>(tLight.directionX, tLight.directionY, tLight.directionZ));
              attenuation *= getLightAngleAttenuation(normalize(-L), spotDir, tLight.innerCutoff, tLight.outerCutoff);
+         }
+         if (attenuation <= 0.0) { continue; }
+         if (inputData.receiveShadow != 0.0 && tLight.shadowIndex >= 0.0) {
+             attenuation *= getLocalShadowVisibility(
+                 input_vertexPosition,
+                 N,
+                 L,
+                 tLight.shadowIndex,
+                 tLight.shadowBias,
+                 inputData.position.xy
+             );
          }
          if (attenuation <= 0.0) { continue; }
 

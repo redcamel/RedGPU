@@ -4,6 +4,7 @@
  * @packageDocumentation
  */
 import DirectionalShadowManager from "./DirectionalShadowManager";
+import LocalShadowManager from "./LocalShadowManager";
 import ShadowManager from "./ShadowManager";
 
-export {DirectionalShadowManager, ShadowManager}
+export {DirectionalShadowManager, LocalShadowManager, ShadowManager}

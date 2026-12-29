@@ -1,12 +1,12 @@
 import RedGPUContext from "../context/RedGPUContext";
 import DirectionalShadowManager from "./DirectionalShadowManager";
+import LocalShadowManager from "./LocalShadowManager";
 import View3D from "../display/view/View3D";
 import createBasePipeline from "../display/mesh/core/pipeline/createBasePipeline";
 import PIPELINE_TYPE from "../display/mesh/core/pipeline/PIPELINE_TYPE";
 import GPU_STORE_OP from "../gpuConst/GPU_STORE_OP";
 import GPU_LOAD_OP from "../gpuConst/GPU_LOAD_OP";
 import updateViewportAndScissor from "../renderer/helperFunc/updateViewportAndScissor";
-import renderShadowLayer from "../renderer/renderLayers/renderShadowLayer";
 
 
 /**
@@ -22,9 +22,11 @@ import renderShadowLayer from "../renderer/renderLayers/renderShadowLayer";
  */
 class ShadowManager {
     #directionalShadowManager: DirectionalShadowManager | null = new DirectionalShadowManager();
+    #localShadowManager: LocalShadowManager | null = new LocalShadowManager();
     #needsClear: boolean = true;
     #cascadePassDescriptors: GPURenderPassDescriptor[] = [];
     #clearPassDescriptors: GPURenderPassDescriptor[] = [];
+    #localAtlasPassDescriptor: GPURenderPassDescriptor | null = null;
 
     constructor() {
     }
@@ -45,6 +47,21 @@ class ShadowManager {
     }
 
     /**
+     * [KO] 로컬 광원(`SpotLight` · `PointLight`) Shadow Atlas 매니저를 반환합니다.
+     * [EN] Returns the `LocalShadowManager` for `SpotLight` and `PointLight` Shadow Atlas rendering.
+     *
+     * @returns
+     * [KO] LocalShadowManager 인스턴스
+     * [EN] LocalShadowManager instance
+     */
+    get localShadowManager(): LocalShadowManager {
+        if (!this.#localShadowManager) {
+            throw new Error('ShadowManager has been destroyed.');
+        }
+        return this.#localShadowManager;
+    }
+
+    /**
      * [KO] 그림자 렌더링을 수행합니다.
      * [EN] Performs shadow rendering.
      *
@@ -55,7 +72,11 @@ class ShadowManager {
     render(view: View3D) {
         const {redGPUContext, scene} = view;
         const lightManager = scene?.lightManager;
-        if (!lightManager || lightManager.directionalLightCount === 0) {
+        const hasDirectional = Boolean(lightManager && lightManager.directionalLightCount > 0);
+        const localTileCount = this.#localShadowManager?.activeTileCount ?? 0;
+        const hasLocal = localTileCount > 0;
+
+        if (!hasDirectional && !hasLocal) {
             this.#directionalShadowManager?.resetCastingList();
             this.#needsClear = true;
             return;
@@ -65,14 +86,19 @@ class ShadowManager {
 
         if (!hasCasters) {
             this.#directionalShadowManager?.resetCastingList();
-            if (this.#needsClear) {
+            if (hasDirectional && this.#needsClear) {
                 this.#clearShadowDepthTextures(view);
                 this.#needsClear = false;
+            }
+            if (hasLocal) {
+                this.#clearLocalShadowAtlas(view);
             }
             return;
         }
 
-        this.#needsClear = true;
+        if (hasDirectional) {
+            this.#needsClear = true;
+        }
 
         if (!this.#directionalShadowManager) return;
         const list = this.#directionalShadowManager.castingList;
@@ -85,30 +111,47 @@ class ShadowManager {
             }
         }
 
-        const cascadeCount = Math.min(4, Math.max(1, this.directionalShadowManager.cascadeCount || 3));
-        const {landscape} = scene;
-        const foliageManager = landscape?.foliageManager;
-        const grassManager = landscape?.grassManager;
+        if (hasDirectional) {
+            const cascadeCount = Math.min(4, Math.max(1, this.directionalShadowManager.cascadeCount || 3));
+            const {landscape} = scene;
+            const foliageManager = landscape?.foliageManager;
+            const grassManager = landscape?.grassManager;
 
-        for (let c = 0; c < cascadeCount; c++) {
-            const cascadePassDescriptor = this.#getCascadePassDescriptor(c);
+            for (let c = 0; c < cascadeCount; c++) {
+                const cascadePassDescriptor = this.#getCascadePassDescriptor(c);
 
-            redGPUContext.commandEncoderManager.addMainRenderPass(cascadePassDescriptor, (viewShadowRenderPassEncoder) => {
-                view.currentCascadeIndex = c;
-                updateViewportAndScissor(view, viewShadowRenderPassEncoder, 'SHADOW');
+                redGPUContext.commandEncoderManager.addMainRenderPass(cascadePassDescriptor, (viewShadowRenderPassEncoder) => {
+                    view.currentCascadeIndex = c;
+                    updateViewportAndScissor(view, viewShadowRenderPassEncoder, 'SHADOW');
 
-                if (this.#directionalShadowManager?.castingList.length) {
-                    renderShadowLayer(view, viewShadowRenderPassEncoder, c);
-                }
+                    if (this.#directionalShadowManager?.castingList.length) {
+                        this.#directionalShadowManager.render(view, viewShadowRenderPassEncoder, c);
+                    }
 
-                foliageManager?.renderShadow(view, viewShadowRenderPassEncoder);
+                    foliageManager?.renderShadow(view, viewShadowRenderPassEncoder);
 
-                if (c <= 1) {
-                    grassManager?.renderShadow(view, viewShadowRenderPassEncoder);
-                }
+                    if (c <= 1) {
+                        grassManager?.renderShadow(view, viewShadowRenderPassEncoder);
+                    }
 
-                view.currentCascadeIndex = undefined;
-            });
+                    view.currentCascadeIndex = undefined;
+                });
+            }
+        }
+
+        if (hasLocal && this.#localShadowManager) {
+            const localAtlasPassDescriptor = this.#getLocalAtlasPassDescriptor();
+            if (localAtlasPassDescriptor) {
+                const localShadowManager = this.#localShadowManager;
+                redGPUContext.commandEncoderManager.addMainRenderPass(localAtlasPassDescriptor, (passEncoder) => {
+                    for (let t = 0; t < localTileCount; t++) {
+                        const {pixelX, pixelY, pixelSize} = localShadowManager.getTileInfo(t).rect;
+                        passEncoder.setViewport(pixelX, pixelY, pixelSize, pixelSize, 0, 1);
+                        passEncoder.setScissorRect(pixelX, pixelY, pixelSize, pixelSize);
+                        localShadowManager.render(view, passEncoder, t);
+                    }
+                });
+            }
         }
     }
 
@@ -121,9 +164,13 @@ class ShadowManager {
             this.#directionalShadowManager.destroy();
             this.#directionalShadowManager = null;
         }
+        if (this.#localShadowManager) {
+            this.#localShadowManager.destroy();
+            this.#localShadowManager = null;
+        }
         this.#cascadePassDescriptors.length = 0;
         this.#clearPassDescriptors.length = 0;
-
+        this.#localAtlasPassDescriptor = null;
     }
 
     /**
@@ -138,6 +185,35 @@ class ShadowManager {
         if (this.#directionalShadowManager && this.#directionalShadowManager.update(redGPUContext)) {
             this.#needsClear = true;
         }
+        this.#localShadowManager?.ensureBaseResources(redGPUContext);
+    }
+
+    #getLocalAtlasPassDescriptor(): GPURenderPassDescriptor | null {
+        const atlasView = this.#localShadowManager?.atlasTextureView;
+        if (!atlasView) return null;
+        if (!this.#localAtlasPassDescriptor) {
+            const depthStencilAttachment: GPURenderPassDepthStencilAttachment = {
+                view: atlasView,
+                depthClearValue: 1.0,
+                depthLoadOp: GPU_LOAD_OP.CLEAR,
+                depthStoreOp: GPU_STORE_OP.STORE,
+            };
+            this.#localAtlasPassDescriptor = {
+                label: 'Local Shadow Atlas Pass',
+                colorAttachments: [],
+                depthStencilAttachment,
+            };
+        } else if (this.#localAtlasPassDescriptor.depthStencilAttachment) {
+            this.#localAtlasPassDescriptor.depthStencilAttachment.view = atlasView;
+        }
+        return this.#localAtlasPassDescriptor;
+    }
+
+    #clearLocalShadowAtlas(view: View3D): void {
+        const localAtlasPassDescriptor = this.#getLocalAtlasPassDescriptor();
+        if (!localAtlasPassDescriptor) return;
+        view.redGPUContext.commandEncoderManager.addMainRenderPass(localAtlasPassDescriptor, () => {
+        });
     }
 
     #getCascadePassDescriptor(c: number): GPURenderPassDescriptor {

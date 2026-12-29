@@ -1,6 +1,7 @@
 #redgpu_include SYSTEM_UNIFORM;
 #redgpu_include shadow.getDirectionalShadowVisibility;
 #redgpu_include shadow.getDirectionalShadowVisibilityFoliage;
+#redgpu_include shadow.getLocalShadowVisibility;
 #redgpu_include color.getTintBlendMode;
 #redgpu_include entryPoint.mesh.entryPointPickingFragment;
 #redgpu_include systemStruct.OutputFragment;
@@ -590,7 +591,7 @@ fn main(inputData:InputData) -> OutputFragment {
 
     // Final Orchestration
     let totalDirectLighting = getDirectPbrLighting(
-        input_vertexPosition, inputData.position, visibility,
+        input_vertexPosition, inputData.position, visibility, inputData.receiveShadow,
         N, V, NdotV,
         roughnessParameter, metallicParameter, albedo,
         F0_dielectric_base, ior,
@@ -1052,6 +1053,7 @@ fn getDirectPbrLighting(
     input_vertexPosition: vec3<f32>,
     inputData_position: vec4<f32>,
     visibility: f32,
+    receiveShadow: f32,
     N: vec3<f32>, V: vec3<f32>, NdotV: f32,
     roughnessParameter: f32, metallicParameter: f32, albedo: vec3<f32>,
     F0_dielectric_base: vec3<f32>, ior: f32,
@@ -1110,6 +1112,16 @@ fn getDirectPbrLighting(
                 let u_clusterLightDirection = normalize(vec3<f32>(targetLight.directionX, targetLight.directionY, targetLight.directionZ));
                 let lightToVertex = normalize(-L);
                 finalAttenuation *= getLightAngleAttenuation(lightToVertex, u_clusterLightDirection, targetLight.innerCutoff, targetLight.outerCutoff);
+            }
+            if (receiveShadow != 0.0 && finalAttenuation > 0.0 && targetLight.shadowIndex >= 0.0) {
+                finalAttenuation *= getLocalShadowVisibility(
+                    input_vertexPosition,
+                    N,
+                    L,
+                    targetLight.shadowIndex,
+                    targetLight.shadowBias,
+                    inputData_position.xy
+                );
             }
             var finalLightColor = targetLight.color * targetLight.intensity * finalAttenuation * systemUniforms.preExposure;
             totalDirectLighting += getDirectPbrLight(

@@ -66,6 +66,17 @@ struct SystemUniform {
 
 @group(0) @binding(20) var renderPath1DepthTexture: texture_depth_2d;
 
+/**
+ * [KO] Shadow Atlas 내 단일 로컬 광원 타일의 투영 행렬 및 아틀라스 UV 영역 정보입니다. (80 Bytes, 16바이트 정렬)
+ * [EN] Projection matrix and atlas UV rect for a single local light tile in the Shadow Atlas. (80 Bytes, 16-byte aligned)
+ */
+struct LocalShadowEntry {
+    viewProjectionMatrix: mat4x4<f32>,
+    atlasRect: vec4<f32>,
+};
+@group(0) @binding(21) var localShadowAtlasTexture: texture_depth_2d;
+@group(0) @binding(22) var<storage, read> localShadowData: array<LocalShadowEntry>;
+
 #redgpu_include depth.getLinearizeDepth
 
 const clusterLight_indicesLength:u32 = u32(REDGPU_DEFINE_MAX_LIGHTS_PER_CLUSTERu * REDGPU_DEFINE_TOTAL_TILESu);
@@ -98,7 +109,7 @@ struct ClusterLight {
     position : vec3<f32>, radius : f32,
     color : vec3<f32>,    intensity : f32,
     isSpotLight:f32,    directionX:f32,    directionY:f32,    directionZ:f32,
-    outerCutoff:f32,    innerCutoff:f32,
+    outerCutoff:f32,    innerCutoff:f32,    shadowIndex:f32,    shadowBias:f32,
 };
 
 /**

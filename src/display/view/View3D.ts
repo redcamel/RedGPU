@@ -44,6 +44,8 @@ interface View3DPrevBindGroupInfo {
     renderPath1ResultTextureView: GPUTextureView | undefined;
     renderPath1DepthTextureView: GPUTextureView | undefined;
     shadowDepthTextureView: GPUTextureView | null | undefined;
+    localShadowAtlasTextureView: GPUTextureView | null | undefined;
+    localShadowDataBuffer: GPUBuffer | null | undefined;
     globalSSAOVertexGPUBuffer: GPUBuffer | undefined;
     globalSSAOFragmentGPUBuffer: GPUBuffer | undefined;
     globalSSAOFragmentBuiltInGPUBuffer: GPUBuffer | undefined;
@@ -108,6 +110,9 @@ class View3D extends AView {
     #currentCascadeIndex: number | undefined = undefined
     #systemUniform_Cascade_Buffers: UniformBuffer[] = []
     #systemUniform_Cascade_BindGroups: GPUBindGroup[] = []
+    #systemUniform_LocalShadow_Buffers: UniformBuffer[] = []
+    #systemUniform_LocalShadow_BindGroups: GPUBindGroup[] = []
+    #localShadowBindGroupEntriesBase: GPUBindGroupEntry[] | null = null
     #cascadeUniformData: ArrayBuffer
     #cascadeUniformDataF32: Float32Array
     #cascadeUniformDataU8: Uint8Array
@@ -522,7 +527,46 @@ class View3D extends AView {
             this.#emptySkyAtmosphereCubeArrayView = null;
         }
 
+        for (let i = 0; i < this.#systemUniform_LocalShadow_Buffers.length; i++) {
+            this.#systemUniform_LocalShadow_Buffers[i].destroy();
+        }
+        this.#systemUniform_LocalShadow_Buffers.length = 0;
+        this.#systemUniform_LocalShadow_BindGroups.length = 0;
+        this.#localShadowBindGroupEntriesBase = null;
+    }
 
+    /**
+     * [KO] 지정된 로컬 그림자 타일 인덱스에 대응하는 시스템 유니폼 바인드 그룹(`@group(0)`)을 지연 생성하여 반환합니다.
+     * [EN] Lazily creates and returns the system uniform bind group (`@group(0)`) for the specified local shadow tile index.
+     */
+    getLocalShadowTileUniformBindGroup(tileIndex: number): GPUBindGroup | null {
+        const existing = this.#systemUniform_LocalShadow_BindGroups[tileIndex];
+        if (existing) return existing;
+
+        const baseEntries = this.#localShadowBindGroupEntriesBase;
+        const systemBindGroupLayout = this.redGPUContext.resourceManager.getGPUBindGroupLayout(ResourceManager.PRESET_GPUBindGroupLayout_System);
+        if (!baseEntries || !systemBindGroupLayout) return null;
+
+        this.#ensureLocalShadowTileBuffers(tileIndex + 1);
+        const buf = this.#systemUniform_LocalShadow_Buffers[tileIndex];
+        if (!buf) return null;
+
+        const entries = [...baseEntries];
+        entries[0] = {
+            binding: 0,
+            resource: {
+                buffer: buf.gpuBuffer,
+                offset: 0,
+                size: buf.size
+            }
+        };
+        const bindGroup = this.redGPUContext.gpuDevice.createBindGroup({
+            layout: systemBindGroupLayout,
+            label: `SYSTEM_UNIFORM_LOCAL_SHADOW_BindGroup_${tileIndex}`,
+            entries
+        });
+        this.#systemUniform_LocalShadow_BindGroups[tileIndex] = bindGroup;
+        return bindGroup;
     }
 
     /**
@@ -540,7 +584,7 @@ class View3D extends AView {
         const {scene, redGPUContext, ibl, skyAtmosphere} = this
         const {shadowManager,} = scene
         shadowManager.update(redGPUContext)
-        const {directionalShadowManager} = shadowManager
+        const {directionalShadowManager, localShadowManager} = shadowManager
 
         if (skyAtmosphere) {
             skyAtmosphere.updateUniformParams(this);
@@ -553,6 +597,8 @@ class View3D extends AView {
         const ibl_prefilterTexture = ibl?.prefilterTexture?.gpuTexture
         const ibl_irradianceTexture = ibl?.irradianceTexture?.gpuTexture
         const shadowDepthTextureView = directionalShadowManager.shadowDepthTextureView
+        const localShadowAtlasTextureView = localShadowManager.atlasTextureView
+        const localShadowDataBuffer = localShadowManager.localShadowDataBuffer
         const index = this.redGPUContext.viewList.indexOf(this)
         const viewKey = index > -1 ? index : this.uuid
         const key = `${viewKey}_basic_2path${!!renderPath1ResultTextureView}_depth${!!renderPath1DepthTextureView}`
@@ -578,6 +624,8 @@ class View3D extends AView {
                     prevInfo.renderPath1ResultTextureView !== renderPath1ResultTextureView ||
                     prevInfo.renderPath1DepthTextureView !== renderPath1DepthTextureView ||
                     prevInfo.shadowDepthTextureView !== shadowDepthTextureView ||
+                    prevInfo.localShadowAtlasTextureView !== localShadowAtlasTextureView ||
+                    prevInfo.localShadowDataBuffer !== localShadowDataBuffer ||
                     prevInfo.globalSSAOVertexGPUBuffer !== globalSSAOVertexGPUBuffer ||
                     prevInfo.globalSSAOFragmentGPUBuffer !== globalSSAOFragmentGPUBuffer ||
                     prevInfo.globalSSAOFragmentBuiltInGPUBuffer !== globalSSAOFragmentBuiltInGPUBuffer ||
@@ -600,12 +648,28 @@ class View3D extends AView {
                 renderPath1ResultTextureView,
                 renderPath1DepthTextureView,
                 shadowDepthTextureView,
+                localShadowAtlasTextureView,
+                localShadowDataBuffer,
                 globalSSAOVertexGPUBuffer,
                 globalSSAOFragmentGPUBuffer,
                 globalSSAOFragmentBuiltInGPUBuffer,
                 vertexUniformBindGroup: this.#systemUniform_Vertex_UniformBindGroup,
                 debuggerUniformBindGroup: this.#systemUniform_Debugger_UniformBindGroup
             }
+        }
+    }
+
+    #ensureLocalShadowTileBuffers(requiredCount: number): void {
+        const existingCount = this.#systemUniform_LocalShadow_Buffers.length;
+        if (requiredCount <= existingCount) return;
+        const uniformBufferSize = this.#systemUniform_Vertex_StructInfo.arrayBufferByteLength;
+        for (let i = existingCount; i < requiredCount; i++) {
+            const buf = new UniformBuffer(
+                this.redGPUContext,
+                new ArrayBuffer(uniformBufferSize),
+                `View3D_LocalShadowTileUniform_${i}`
+            );
+            this.#systemUniform_LocalShadow_Buffers.push(buf);
         }
     }
 
@@ -686,6 +750,22 @@ class View3D extends AView {
             }
         }
 
+        const localShadowManager = shadowManager?.localShadowManager;
+        const activeLocalTileCount = localShadowManager?.activeTileCount ?? 0;
+        if (dirLightVPInfo && activeLocalTileCount > 0 && localShadowManager) {
+            const vpOffsetF32 = dirLightVPInfo.uniformOffset / Float32Array.BYTES_PER_ELEMENT;
+            this.#ensureLocalShadowTileBuffers(activeLocalTileCount);
+            this.#cascadeUniformDataU8.set(this.#uniformDataU8);
+            for (let t = 0; t < activeLocalTileCount; t++) {
+                const tileBuffer = this.#systemUniform_LocalShadow_Buffers[t];
+                if (tileBuffer) {
+                    const tileVP = localShadowManager.getTileInfo(t).viewProjectionMatrix;
+                    this.#cascadeUniformDataF32.set(tileVP, vpOffsetF32);
+                    gpuDevice.queue.writeBuffer(tileBuffer.gpuBuffer, 0, this.#cascadeUniformData);
+                }
+            }
+        }
+
         if (rawCamera.useAutoExposure && this.constructor === View3D && members.preExposure) {
             this.builtInEffectManager.autoExposure.syncVertexSystemUniformBuffers(
                 systemUniform_Vertex_UniformBuffer.gpuBuffer,
@@ -712,7 +792,9 @@ class View3D extends AView {
         const clusterLightManager = this.#clusterLightManager;
         const emptySkyAtmosphereCubeArrayView = this.#emptySkyAtmosphereCubeArrayView;
         const systemBindGroupLayout = resourceManager.getGPUBindGroupLayout(ResourceManager.PRESET_GPUBindGroupLayout_System);
-        if (!systemUniformBuffer || !clusterLightManager || !emptySkyAtmosphereCubeArrayView || !systemBindGroupLayout) return;
+        const localShadowManager = this.scene?.shadowManager?.localShadowManager;
+        const localShadowDataBuffer = localShadowManager?.localShadowDataBuffer;
+        if (!systemUniformBuffer || !clusterLightManager || !emptySkyAtmosphereCubeArrayView || !systemBindGroupLayout || !localShadowDataBuffer) return;
         const systemUniform_Vertex_BindGroupDescriptor: GPUBindGroupDescriptor = {
             layout: systemBindGroupLayout,
             label: `SYSTEM_UNIFORM_bindGroup_${key}`,
@@ -804,15 +886,30 @@ class View3D extends AView {
                     binding: 20,
                     resource: renderPath1DepthTextureView || resourceManager.emptyDepthTextureView
                 },
+                {
+                    binding: 21,
+                    resource: localShadowManager?.atlasTextureView || resourceManager.emptyDepthTextureView
+                },
+                {
+                    binding: 22,
+                    resource: {
+                        buffer: localShadowDataBuffer,
+                        offset: 0,
+                        size: localShadowDataBuffer.size
+                    }
+                },
             ]
         }
         this.#systemUniform_Vertex_UniformBindGroup = gpuDevice.createBindGroup(systemUniform_Vertex_BindGroupDescriptor);
 
         const debuggerEntries = [...systemUniform_Vertex_BindGroupDescriptor.entries];
-        debuggerEntries[debuggerEntries.length - 1] = {
-            binding: 20,
-            resource: resourceManager.emptyDepthTextureView
-        };
+        const binding20Idx = debuggerEntries.findIndex(e => e.binding === 20);
+        if (binding20Idx !== -1) {
+            debuggerEntries[binding20Idx] = {
+                binding: 20,
+                resource: resourceManager.emptyDepthTextureView
+            };
+        }
         this.#systemUniform_Debugger_UniformBindGroup = gpuDevice.createBindGroup({
             layout: systemUniform_Vertex_BindGroupDescriptor.layout,
             label: `SYSTEM_UNIFORM_DEBUGGER_BindGroup_${key}`,
@@ -820,8 +917,24 @@ class View3D extends AView {
         });
 
         const shadowDepthTextureViewEmpty = this.scene?.shadowManager?.directionalShadowManager?.shadowDepthTextureViewEmpty || shadowDepthTextureView;
+        const localShadowAtlasTextureViewEmpty = this.scene?.shadowManager?.localShadowManager?.atlasTextureViewEmpty || resourceManager.emptyDepthTextureView;
+        const localShadowBaseEntries = [...systemUniform_Vertex_BindGroupDescriptor.entries];
+        const binding21Idx = localShadowBaseEntries.findIndex(e => e.binding === 21);
+        localShadowBaseEntries[2] = {
+            binding: 2,
+            resource: shadowDepthTextureViewEmpty
+        };
+        if (binding21Idx !== -1) {
+            localShadowBaseEntries[binding21Idx] = {
+                binding: 21,
+                resource: localShadowAtlasTextureViewEmpty
+            };
+        }
+        this.#localShadowBindGroupEntriesBase = localShadowBaseEntries;
+        this.#systemUniform_LocalShadow_BindGroups.length = 0;
+
         this.#systemUniform_Cascade_BindGroups = this.#systemUniform_Cascade_Buffers.map((buf, c) => {
-            const entries = [...systemUniform_Vertex_BindGroupDescriptor.entries];
+            const entries = [...localShadowBaseEntries];
             entries[0] = {
                 binding: 0,
                 resource: {
@@ -829,10 +942,6 @@ class View3D extends AView {
                     offset: 0,
                     size: buf.size
                 }
-            };
-            entries[2] = {
-                binding: 2,
-                resource: shadowDepthTextureViewEmpty
             };
             return gpuDevice.createBindGroup({
                 layout: systemUniform_Vertex_BindGroupDescriptor.layout,
