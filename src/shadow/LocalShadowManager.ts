@@ -1,6 +1,7 @@
 import {mat4, vec3} from "gl-matrix";
 import RedGPUContext from "../context/RedGPUContext";
 import View3D from "../display/view/View3D";
+import PointLight from "../light/lights/PointLight";
 import SpotLight from "../light/lights/SpotLight";
 import {GPU_ALLOCATION_CATEGORY} from "../resources/core/resourceManager/ResourceManager";
 import validateUintRange from "../runtimeChecker/validateFunc/validateUintRange";
@@ -8,14 +9,36 @@ import calculateTextureByteSize from "../utils/texture/calculateTextureByteSize"
 import LocalShadowAtlasPacker, {LocalShadowTileRect} from "./localShadowAtlasPacker";
 
 const DEG2RAD = Math.PI / 180;
+const HALF_PI = Math.PI * 0.5;
+const POINT_FACE_COUNT = 6;
 const FLOATS_PER_ENTRY = 20; // mat4x4<f32> (16) + vec4<f32> atlasRect (4) = 80 bytes
 const BYTES_PER_ENTRY = FLOATS_PER_ENTRY * Float32Array.BYTES_PER_ELEMENT;
+
+const POINT_FACE_DIRS: readonly (readonly [number, number, number])[] = Object.freeze([
+    Object.freeze([1, 0, 0] as const),   // 0: +X
+    Object.freeze([-1, 0, 0] as const),  // 1: -X
+    Object.freeze([0, 1, 0] as const),   // 2: +Y
+    Object.freeze([0, -1, 0] as const),  // 3: -Y
+    Object.freeze([0, 0, 1] as const),   // 4: +Z
+    Object.freeze([0, 0, -1] as const),  // 5: -Z
+]);
+
+const POINT_FACE_UPS: readonly (readonly [number, number, number])[] = Object.freeze([
+    Object.freeze([0, 1, 0] as const),   // 0: +X
+    Object.freeze([0, 1, 0] as const),   // 1: -X
+    Object.freeze([0, 0, -1] as const),  // 2: +Y
+    Object.freeze([0, 0, 1] as const),   // 3: -Y
+    Object.freeze([0, 1, 0] as const),   // 4: +Z
+    Object.freeze([0, 1, 0] as const),   // 5: -Z
+]);
 
 const g_projMat = mat4.create();
 const g_viewMat = mat4.create();
 const g_pos = vec3.create();
 const g_target = vec3.create();
 const g_up = vec3.create();
+
+type LocalShadowLight = SpotLight | PointLight;
 
 /**
  * [KO] Shadow Atlas에 배치된 단일 로컬 그림자 타일의 런타임 메타데이터입니다.
@@ -30,11 +53,14 @@ export interface LocalShadowTileInfo {
     lightY: number;
     lightZ: number;
     lightRadius: number;
+    dirX: number;
+    dirY: number;
+    dirZ: number;
 }
 
 /**
- * [KO] `SpotLight`(1타일) 및 `PointLight`(6타일 확장 예정)의 그림자를 단일 2D Depth Shadow Atlas(`depth32float`)로 통합 관리하는 클래스입니다.
- * [EN] Manager class that packs `SpotLight` (1 tile) and `PointLight` (6 tiles, planned) shadows into a single 2D Depth Shadow Atlas (`depth32float`).
+ * [KO] `SpotLight`(1타일) 및 `PointLight`(6면 큐브맵 6타일)의 그림자를 단일 2D Depth Shadow Atlas(`depth32float`)로 통합 관리하는 클래스입니다.
+ * [EN] Manager class that packs `SpotLight` (1 tile) and `PointLight` (6-face cubemap, 6 tiles) shadows into a single 2D Depth Shadow Atlas (`depth32float`).
  *
  * ::: warning
  * [KO] 이 클래스는 시스템에 의해 자동으로 생성됩니다.<br/>'new' 키워드를 사용하여 직접 인스턴스를 생성하지 마십시오.
@@ -60,8 +86,9 @@ class LocalShadowManager {
 
     #packer: LocalShadowAtlasPacker = new LocalShadowAtlasPacker();
     #tilePool: LocalShadowTileInfo[] = [];
+    #batchRects: LocalShadowTileRect[] = [];
     #lightShadowIndexMap: Map<object, number> = new Map();
-    #candidateSpotLights: SpotLight[] = [];
+    #candidates: LocalShadowLight[] = [];
 
     #sortCamX: number = 0;
     #sortCamY: number = 0;
@@ -84,6 +111,20 @@ class LocalShadowManager {
                 lightY: 0,
                 lightZ: 0,
                 lightRadius: 0,
+                dirX: 0,
+                dirY: -1,
+                dirZ: 0,
+            });
+        }
+        for (let i = 0; i < POINT_FACE_COUNT; i++) {
+            this.#batchRects.push({
+                pixelX: 0,
+                pixelY: 0,
+                pixelSize: 0,
+                uvOffsetX: 0,
+                uvOffsetY: 0,
+                uvScaleX: 0,
+                uvScaleY: 0,
             });
         }
     }
@@ -167,11 +208,14 @@ class LocalShadowManager {
      * [EN] Checks whether the scene has at least one local light with `castShadow === true`.
      */
     hasAnyLocalShadowCaster(view: View3D): boolean {
-        const spotLights = view.scene?.lightManager?.spotLights;
-        if (spotLights) {
-            for (let i = 0, len = spotLights.length; i < len; i++) {
-                if (spotLights[i].castShadow) return true;
-            }
+        const lightManager = view.scene?.lightManager;
+        if (!lightManager) return false;
+        const {spotLights, pointLights} = lightManager;
+        for (let i = 0, len = spotLights.length; i < len; i++) {
+            if (spotLights[i].castShadow) return true;
+        }
+        for (let i = 0, len = pointLights.length; i < len; i++) {
+            if (pointLights[i].castShadow) return true;
         }
         return false;
     }
@@ -225,13 +269,20 @@ class LocalShadowManager {
         this.#lightShadowIndexMap.clear();
         this.#activeTileCount = 0;
 
-        const spotLights = scene?.lightManager?.spotLights;
-        const candidates = this.#candidateSpotLights;
+        const lightManager = scene?.lightManager;
+        const candidates = this.#candidates;
         candidates.length = 0;
 
-        if (spotLights) {
+        if (lightManager) {
+            const {spotLights, pointLights} = lightManager;
             for (let i = 0, len = spotLights.length; i < len; i++) {
                 const light = spotLights[i];
+                if (light.castShadow && light.radius > 0) {
+                    candidates.push(light);
+                }
+            }
+            for (let i = 0, len = pointLights.length; i < len; i++) {
+                const light = pointLights[i];
                 if (light.castShadow && light.radius > 0) {
                     candidates.push(light);
                 }
@@ -252,21 +303,31 @@ class LocalShadowManager {
             this.#sortCamY = rawCamera.y;
             this.#sortCamZ = rawCamera.z;
             candidates.sort(this.#sortByDistanceCompare);
+        }
 
-            // 카메라 거리순 우선순위를 보장하면서 아틀라스 면적 예산 내 광원만 선별
-            const maxAtlasArea = this.#atlasSize * this.#atlasSize;
-            let usedArea = 0;
-            let keptCount = 0;
-            for (let i = 0, len = candidates.length; i < len && keptCount < LocalShadowManager.MAX_TILES; i++) {
-                const light = candidates[i];
-                const tileSize = Math.min(light.shadowMapSize, this.#atlasSize);
-                const tileArea = tileSize * tileSize;
-                if (usedArea + tileArea > maxAtlasArea) continue;
-                usedArea += tileArea;
-                candidates[keptCount++] = light;
-            }
-            candidates.length = keptCount;
+        // 카메라 거리순 우선순위를 보장하면서 타일 개수(64) 및 아틀라스 면적 예산 내 광원만 원자적 선별
+        const maxAtlasArea = this.#atlasSize * this.#atlasSize;
+        let usedTiles = 0;
+        let usedArea = 0;
+        let keptCount = 0;
+        for (let i = 0, len = candidates.length; i < len; i++) {
+            const light = candidates[i];
+            const reqTiles = light instanceof SpotLight ? 1 : POINT_FACE_COUNT;
+            if (usedTiles + reqTiles > LocalShadowManager.MAX_TILES) continue;
+            const tileSize = Math.min(light.shadowMapSize, this.#atlasSize);
+            const reqArea = reqTiles * tileSize * tileSize;
+            if (usedArea + reqArea > maxAtlasArea) continue;
+            usedTiles += reqTiles;
+            usedArea += reqArea;
+            candidates[keptCount++] = light;
+        }
+        candidates.length = keptCount;
 
+        if (candidates.length === 0) {
+            return 0;
+        }
+
+        if (candidates.length > 1) {
             // 선별된 광원들에 한해 Shelf 패킹 효율 극대화를 위해 타일 크기 내림차순 정렬
             candidates.sort(this.#sortByTileSizeDescCompare);
         }
@@ -275,31 +336,44 @@ class LocalShadowManager {
         const dataF32 = this.#localShadowDataF32;
 
         for (let i = 0, len = candidates.length; i < len; i++) {
-            if (this.#activeTileCount >= LocalShadowManager.MAX_TILES) break;
             const light = candidates[i];
-            const tileIndex = this.#activeTileCount;
-            const tile = this.#tilePool[tileIndex];
             const clampedTileSize = Math.min(light.shadowMapSize, this.#atlasSize);
 
-            if (!this.#packer.allocate(clampedTileSize, tile.rect)) {
-                continue;
+            if (light instanceof SpotLight) {
+                if (this.#activeTileCount >= LocalShadowManager.MAX_TILES) continue;
+                const tileIndex = this.#activeTileCount;
+                const tile = this.#tilePool[tileIndex];
+
+                if (!this.#packer.allocate(clampedTileSize, tile.rect)) {
+                    continue;
+                }
+
+                this.#computeSpotLightViewProjection(light, tile);
+                tile.lightX = light.x;
+                tile.lightY = light.y;
+                tile.lightZ = light.z;
+                tile.lightRadius = light.radius;
+
+                const baseOffset = tileIndex * FLOATS_PER_ENTRY;
+                dataF32.set(tile.viewProjectionMatrix, baseOffset);
+                dataF32[baseOffset + 16] = tile.rect.uvOffsetX;
+                dataF32[baseOffset + 17] = tile.rect.uvOffsetY;
+                dataF32[baseOffset + 18] = tile.rect.uvScaleX;
+                dataF32[baseOffset + 19] = tile.rect.uvScaleY;
+
+                this.#lightShadowIndexMap.set(light, tileIndex);
+                this.#activeTileCount++;
+            } else {
+                if (this.#activeTileCount + POINT_FACE_COUNT > LocalShadowManager.MAX_TILES) continue;
+                if (!this.#packer.allocateBatch(POINT_FACE_COUNT, clampedTileSize, this.#batchRects, 0)) {
+                    continue;
+                }
+
+                const baseTileIndex = this.#activeTileCount;
+                this.#computePointLightFaces(light, baseTileIndex, dataF32);
+                this.#lightShadowIndexMap.set(light, baseTileIndex);
+                this.#activeTileCount += POINT_FACE_COUNT;
             }
-
-            this.#computeSpotLightViewProjection(light, tile.viewProjectionMatrix);
-            tile.lightX = light.x;
-            tile.lightY = light.y;
-            tile.lightZ = light.z;
-            tile.lightRadius = light.radius;
-
-            const baseOffset = tileIndex * FLOATS_PER_ENTRY;
-            dataF32.set(tile.viewProjectionMatrix, baseOffset);
-            dataF32[baseOffset + 16] = tile.rect.uvOffsetX;
-            dataF32[baseOffset + 17] = tile.rect.uvOffsetY;
-            dataF32[baseOffset + 18] = tile.rect.uvScaleX;
-            dataF32[baseOffset + 19] = tile.rect.uvScaleY;
-
-            this.#lightShadowIndexMap.set(light, tileIndex);
-            this.#activeTileCount++;
         }
 
         if (this.#activeTileCount > 0 && this.#localShadowDataBuffer) {
@@ -340,7 +414,7 @@ class LocalShadowManager {
         if (!tileBindGroup) return;
 
         const tileInfo = this.#tilePool[tileIndex];
-        const {lightX, lightY, lightZ, lightRadius} = tileInfo;
+        const {lightX, lightY, lightZ, lightRadius, dirX, dirY, dirZ} = tileInfo;
         const {renderResults} = renderViewStateData;
 
         renderPassEncoder.setBindGroup(0, tileBindGroup);
@@ -360,6 +434,10 @@ class LocalShadowManager {
                 const dz = aabb.centerZ - lightZ;
                 const maxDist = lightRadius + aabb.geometryRadius;
                 if (dx * dx + dy * dy + dz * dz > maxDist * maxDist) {
+                    continue;
+                }
+                const along = dx * dirX + dy * dirY + dz * dirZ;
+                if (along < -aabb.geometryRadius) {
                     continue;
                 }
             }
@@ -410,11 +488,11 @@ class LocalShadowManager {
         this.#videoMemorySize = 0;
         this.#activeTileCount = 0;
         this.#lightShadowIndexMap.clear();
-        this.#candidateSpotLights.length = 0;
+        this.#candidates.length = 0;
         this.#redGPUContext = null;
     }
 
-    readonly #sortByDistanceCompare = (a: SpotLight, b: SpotLight): number => {
+    readonly #sortByDistanceCompare = (a: LocalShadowLight, b: LocalShadowLight): number => {
         const ax = a.x - this.#sortCamX;
         const ay = a.y - this.#sortCamY;
         const az = a.z - this.#sortCamZ;
@@ -424,7 +502,7 @@ class LocalShadowManager {
         return (ax * ax + ay * ay + az * az) - (bx * bx + by * by + bz * bz);
     };
 
-    readonly #sortByTileSizeDescCompare = (a: SpotLight, b: SpotLight): number => {
+    readonly #sortByTileSizeDescCompare = (a: LocalShadowLight, b: LocalShadowLight): number => {
         return b.shadowMapSize - a.shadowMapSize;
     };
 
@@ -447,7 +525,7 @@ class LocalShadowManager {
         this.#videoMemorySize = calculateTextureByteSize(this.#atlasTexture);
     }
 
-    #computeSpotLightViewProjection(light: SpotLight, outMatrix: mat4): void {
+    #computeSpotLightViewProjection(light: SpotLight, tile: LocalShadowTileInfo): void {
         const fovy = Math.min(Math.max(light.outerCutoff * 2 * DEG2RAD, 0.05), Math.PI * 0.98);
         const far = Math.max(light.radius, 0.1);
         const near = Math.min(Math.max(far * 0.005, 0.05), 0.5, far * 0.5);
@@ -469,6 +547,10 @@ class LocalShadowManager {
             dz = 0;
         }
 
+        tile.dirX = dx;
+        tile.dirY = dy;
+        tile.dirZ = dz;
+
         vec3.set(g_pos, light.x, light.y, light.z);
         vec3.set(g_target, light.x + dx, light.y + dy, light.z + dz);
         if (Math.abs(dy) > 0.99) {
@@ -478,7 +560,52 @@ class LocalShadowManager {
         }
 
         mat4.lookAt(g_viewMat, g_pos, g_target, g_up);
-        mat4.multiply(outMatrix, g_projMat, g_viewMat);
+        mat4.multiply(tile.viewProjectionMatrix, g_projMat, g_viewMat);
+    }
+
+    #computePointLightFaces(light: PointLight, baseTileIndex: number, dataF32: Float32Array): void {
+        const far = Math.max(light.radius, 0.1);
+        const near = Math.min(Math.max(far * 0.005, 0.05), 0.5, far * 0.5);
+
+        mat4.perspectiveZO(g_projMat, HALF_PI, 1.0, near, far);
+        vec3.set(g_pos, light.x, light.y, light.z);
+
+        for (let face = 0; face < POINT_FACE_COUNT; face++) {
+            const tileIndex = baseTileIndex + face;
+            const tile = this.#tilePool[tileIndex];
+            const srcRect = this.#batchRects[face];
+            const dstRect = tile.rect;
+
+            dstRect.pixelX = srcRect.pixelX;
+            dstRect.pixelY = srcRect.pixelY;
+            dstRect.pixelSize = srcRect.pixelSize;
+            dstRect.uvOffsetX = srcRect.uvOffsetX;
+            dstRect.uvOffsetY = srcRect.uvOffsetY;
+            dstRect.uvScaleX = srcRect.uvScaleX;
+            dstRect.uvScaleY = srcRect.uvScaleY;
+
+            const dir = POINT_FACE_DIRS[face];
+            const up = POINT_FACE_UPS[face];
+            vec3.set(g_target, light.x + dir[0], light.y + dir[1], light.z + dir[2]);
+            vec3.set(g_up, up[0], up[1], up[2]);
+            mat4.lookAt(g_viewMat, g_pos, g_target, g_up);
+            mat4.multiply(tile.viewProjectionMatrix, g_projMat, g_viewMat);
+
+            tile.lightX = light.x;
+            tile.lightY = light.y;
+            tile.lightZ = light.z;
+            tile.lightRadius = light.radius;
+            tile.dirX = dir[0];
+            tile.dirY = dir[1];
+            tile.dirZ = dir[2];
+
+            const baseOffset = tileIndex * FLOATS_PER_ENTRY;
+            dataF32.set(tile.viewProjectionMatrix, baseOffset);
+            dataF32[baseOffset + 16] = dstRect.uvOffsetX;
+            dataF32[baseOffset + 17] = dstRect.uvOffsetY;
+            dataF32[baseOffset + 18] = dstRect.uvScaleX;
+            dataF32[baseOffset + 19] = dstRect.uvScaleY;
+        }
     }
 }
 

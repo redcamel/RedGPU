@@ -876,6 +876,38 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
+                                name: 'SpotLight Shadow',
+                                path: '3d/shadow/spotLightShadow',
+                                description: {
+                                    ko: '단일 2D Shadow Atlas 기반의 다중 SpotLight 실시간 원뿔 그림자 예제입니다.',
+                                    en: 'Demonstrates real-time cone shadows from multiple SpotLights using a single 2D Shadow Atlas.'
+                                },
+                            },
+                            {
+                                name: 'SpotLight Shadow (Multi)',
+                                path: '3d/shadow/spotLightShadowMulti',
+                                description: {
+                                    ko: '단일 2D Shadow Atlas에 최대 64개의 SpotLight 그림자를 동시 배치하는 대량 그림자 예제입니다.',
+                                    en: 'Demonstrates up to 64 simultaneous shadow-casting SpotLights packed into a single 2D Shadow Atlas.'
+                                },
+                            },
+                            {
+                                name: 'PointLight Shadow',
+                                path: '3d/shadow/pointLightShadow',
+                                description: {
+                                    ko: '단일 2D Shadow Atlas에 6면 큐브맵 타일을 패킹하는 다중 PointLight 360° 전방위 그림자 예제입니다.',
+                                    en: 'Demonstrates 360° omnidirectional shadows from multiple PointLights packed as 6-face cubemap tiles into a single 2D Shadow Atlas.'
+                                },
+                            },
+                            {
+                                name: 'PointLight Shadow (Multi)',
+                                path: '3d/shadow/pointLightShadowMulti',
+                                description: {
+                                    ko: '단일 2D Shadow Atlas에 최대 10개(60타일)의 PointLight 전방위 그림자를 동시 패킹하고 거리순 우선순위를 시연하는 대량 그림자 예제입니다.',
+                                    en: 'Demonstrates up to 10 simultaneous omnidirectional PointLight shadows (60 tiles) with camera-distance prioritization in a single 2D Shadow Atlas.'
+                                },
+                            },
+                            {
                                 name: 'glTF DirectionalLight Shadow',
                                 path: '3d/shadow/gltfDirectionalShadow',
                                 description: {

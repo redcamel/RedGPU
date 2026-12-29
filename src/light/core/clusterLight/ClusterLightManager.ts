@@ -143,6 +143,8 @@ class ClusterLightManager extends RedGPUObject {
         }
 
         const localShadowManager = scene.shadowManager?.localShadowManager;
+        const activeLocalShadowManager =
+            localShadowManager && localShadowManager.activeTileCount > 0 ? localShadowManager : null;
 
         if (pointLightNum) {
             const stride = 16
@@ -151,6 +153,9 @@ class ClusterLightManager extends RedGPUObject {
                 const tLight = pointLights[i]
                 const offset = 4 + stride * i
                 const colorLinear = tLight.color.rgbNormalLinear
+                const shadowIndex = (activeLocalShadowManager && tLight.castShadow)
+                    ? activeLocalShadowManager.getShadowIndexForLight(tLight)
+                    : -1
                 clusterLightsBufferData[offset] = tLight.x
                 clusterLightsBufferData[offset + 1] = tLight.y
                 clusterLightsBufferData[offset + 2] = tLight.z
@@ -165,8 +170,8 @@ class ClusterLightManager extends RedGPUObject {
                 clusterLightsBufferData[offset + 11] = 0
                 clusterLightsBufferData[offset + 12] = 0
                 clusterLightsBufferData[offset + 13] = 0
-                clusterLightsBufferData[offset + 14] = -1
-                clusterLightsBufferData[offset + 15] = 0
+                clusterLightsBufferData[offset + 14] = shadowIndex
+                clusterLightsBufferData[offset + 15] = shadowIndex >= 0 ? tLight.shadowBias : 0
             }
         }
         if (spotLightNum) {
@@ -177,7 +182,9 @@ class ClusterLightManager extends RedGPUObject {
                 const tLight = spotLights[i]
                 const offset = 4 + stride * i + prevOffset;
                 const colorLinear = tLight.color.rgbNormalLinear
-                const shadowIndex = localShadowManager ? localShadowManager.getShadowIndexForLight(tLight) : -1
+                const shadowIndex = (activeLocalShadowManager && tLight.castShadow)
+                    ? activeLocalShadowManager.getShadowIndexForLight(tLight)
+                    : -1
                 clusterLightsBufferData[offset] = tLight.x
                 clusterLightsBufferData[offset + 1] = tLight.y
                 clusterLightsBufferData[offset + 2] = tLight.z
@@ -193,7 +200,7 @@ class ClusterLightManager extends RedGPUObject {
                 clusterLightsBufferData[offset + 12] = tLight.outerCutoff
                 clusterLightsBufferData[offset + 13] = tLight.innerCutoff
                 clusterLightsBufferData[offset + 14] = shadowIndex
-                clusterLightsBufferData[offset + 15] = tLight.shadowBias
+                clusterLightsBufferData[offset + 15] = shadowIndex >= 0 ? tLight.shadowBias : 0
             }
         }
         clusterLightsBufferData[0] = pointLightNum

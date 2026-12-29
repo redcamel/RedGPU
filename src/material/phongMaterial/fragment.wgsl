@@ -292,6 +292,8 @@ fn main(inputData:InputData) -> OutputFragment {
                  input_vertexPosition,
                  N,
                  L,
+                 tLight.position,
+                 tLight.isSpotLight,
                  tLight.shadowIndex,
                  tLight.shadowBias,
                  inputData.position.xy

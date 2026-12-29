@@ -18,6 +18,8 @@ fn getLocalShadowVisibility(
     worldPos: vec3<f32>,
     normal: vec3<f32>,
     lightDir: vec3<f32>,
+    lightPos: vec3<f32>,
+    isSpotLight: f32,
     shadowIndex: f32,
     shadowBias: f32,
     screenPos: vec2<f32>
@@ -26,11 +28,27 @@ fn getLocalShadowVisibility(
         return 1.0;
     }
 
-    let entry = localShadowData[u32(shadowIndex)];
     let nDotL = max(dot(normal, lightDir), 0.0);
     let slopeFactor = saturate(1.0 - nDotL);
-    let normalOffset = normal * (0.01 + 0.03 * slopeFactor);
-    let clipPos = entry.viewProjectionMatrix * vec4<f32>(worldPos + normalOffset, 1.0);
+    let offsetPos = worldPos + normal * (0.01 + 0.03 * slopeFactor);
+
+    var entryIndex: u32 = u32(shadowIndex);
+    if (isSpotLight <= 0.5) {
+        let v = offsetPos - lightPos;
+        let av = abs(v);
+        var faceIdx: u32 = 0u;
+        if (av.x >= av.y && av.x >= av.z) {
+            faceIdx = select(1u, 0u, v.x >= 0.0);
+        } else if (av.y >= av.x && av.y >= av.z) {
+            faceIdx = select(3u, 2u, v.y >= 0.0);
+        } else {
+            faceIdx = select(5u, 4u, v.z >= 0.0);
+        }
+        entryIndex = entryIndex + faceIdx;
+    }
+
+    let entry = localShadowData[entryIndex];
+    let clipPos = entry.viewProjectionMatrix * vec4<f32>(offsetPos, 1.0);
     if (clipPos.w <= 0.0) {
         return 1.0;
     }

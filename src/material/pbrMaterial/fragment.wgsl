@@ -1118,6 +1118,8 @@ fn getDirectPbrLighting(
                     input_vertexPosition,
                     N,
                     L,
+                    u_clusterLightPosition,
+                    u_isSpotLight,
                     targetLight.shadowIndex,
                     targetLight.shadowBias,
                     inputData_position.xy

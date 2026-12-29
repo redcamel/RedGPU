@@ -2,6 +2,8 @@ import ColorRGB from "../../color/ColorRGB";
 import convertHexToRgb from "../../color/convertHexToRgb";
 import DrawDebuggerPointLight from "../../display/drawDebugger/light/DrawDebuggerPointLight";
 import RenderViewStateData from "../../display/view/core/RenderViewStateData";
+import validatePositiveNumberRange from "../../runtimeChecker/validateFunc/validatePositiveNumberRange";
+import validateUintRange from "../../runtimeChecker/validateFunc/validateUintRange";
 import ABaseLight from "../core/ABaseLight";
 
 /**
@@ -30,6 +32,9 @@ class PointLight extends ABaseLight {
     #z: number = 0;
     #lumen: number;
     #drawDebugger: DrawDebuggerPointLight | null = null;
+    #castShadow: boolean = false;
+    #shadowBias: number = 0.00005;
+    #shadowMapSize: number = 512;
 
     /**
      * [KO] PointLight 인스턴스를 생성합니다.
@@ -142,6 +147,44 @@ class PointLight extends ABaseLight {
 
     set radius(value: number) {
         this.#radius = value;
+    }
+
+    /**
+     * [KO] 점광원의 그림자 투사 활성화 여부를 가져오거나 설정합니다. (기본값: `false`)
+     * [EN] Gets or sets whether this point light casts shadows. (default: `false`)
+     */
+    get castShadow(): boolean {
+        return this.#castShadow;
+    }
+
+    set castShadow(value: boolean) {
+        this.#castShadow = Boolean(value);
+    }
+
+    /**
+     * [KO] 점광원 그림자 뎁스 바이어스를 가져오거나 설정합니다. (기본값: `0.00005`)
+     * [EN] Gets or sets the shadow depth bias for this point light. (default: `0.00005`)
+     */
+    get shadowBias(): number {
+        return this.#shadowBias;
+    }
+
+    set shadowBias(value: number) {
+        validatePositiveNumberRange(value, 0, 1);
+        this.#shadowBias = value;
+    }
+
+    /**
+     * [KO] Shadow Atlas 내 이 점광원의 각 면(6면)에 할당될 타일 해상도(px)를 가져오거나 설정합니다. (기본값: `512`, 범위 `128`~`2048`)
+     * [EN] Gets or sets the Shadow Atlas tile resolution in pixels per cube face (6 faces) for this point light. (default: `512`, range `128`–`2048`)
+     */
+    get shadowMapSize(): number {
+        return this.#shadowMapSize;
+    }
+
+    set shadowMapSize(value: number) {
+        validateUintRange(value, 128, 2048);
+        this.#shadowMapSize = value;
     }
 
     /**
