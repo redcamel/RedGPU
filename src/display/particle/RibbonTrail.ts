@@ -1,4 +1,5 @@
 import RedGPUContext from "../../context/RedGPUContext";
+import type ABaseMaterial from "../../material/core/ABaseMaterial";
 import Geometry from "../../geometry/Geometry";
 import GPU_CULL_MODE from "../../gpuConst/GPU_CULL_MODE";
 import Primitive from "../../primitive/core/Primitive";
@@ -242,11 +243,11 @@ class RibbonTrail extends Mesh {
         this.#emitting = Boolean(value);
     }
 
-    get material(): any {
+    get material(): ABaseMaterial | null {
         return super.material;
     }
 
-    set material(value: any) {
+    set material(value: ABaseMaterial | null) {
         super.material = value;
         this.#syncColorLutToMaterial();
     }

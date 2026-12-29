@@ -15,7 +15,7 @@ let cachedDebuggerShaderInfo: WGSLParsedResult | null = null;
 
 const determineShaderConfig = (mesh: Mesh) => {
     const {geometry, material} = mesh;
-    if (material.isDebuggerMaterial) {
+    if (material?.isDebuggerMaterial) {
         if (!cachedDebuggerShaderInfo) {
             cachedDebuggerShaderInfo = mesh.redGPUContext.resourceManager.wgslParser.parse('MESH_DEBUGGER', debuggerMeshVertexSource);
         }

@@ -272,13 +272,15 @@ function traverseHierarchy(
         mat4.invert(normalMatrix, currentRelativeMatrix);
         mat4.transpose(normalMatrix, normalMatrix);
 
-        rawList.push({
-            geometry,
-            material: mat,
-            currentRelativeMatrix,
-            normalMatrix,
-            rawStride,
-        });
+        if (mat) {
+            rawList.push({
+                geometry,
+                material: mat,
+                currentRelativeMatrix,
+                normalMatrix,
+                rawStride,
+            });
+        }
     }
 
     if (children?.length > 0) {

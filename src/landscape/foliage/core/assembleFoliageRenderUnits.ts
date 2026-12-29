@@ -53,7 +53,7 @@ function createOctahedralImpostorGeometry(
 function prepareFoliageMaterials(node: Mesh): void {
     const {material, children} = node;
     if (material) {
-        const mat = material;
+        const mat: ScatterMaterial = material;
         const {useCutOff, alphaBlend, transparent, cutOff = 0} = mat;
         const isMasked = !!useCutOff || alphaBlend === 1 || alphaBlend === 2 || !!transparent;
         mat.isFoliage = true;

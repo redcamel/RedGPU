@@ -9,7 +9,7 @@ import PIPELINE_TYPE from "./PIPELINE_TYPE";
 
 interface CreateBasePipelineTarget {
     redGPUContext: RedGPUContext;
-    material: ABaseMaterial & { isDebuggerMaterial?: boolean };
+    material: (ABaseMaterial & { isDebuggerMaterial?: boolean }) | null;
     vertexStateBuffers: GPUVertexBufferLayout[];
     primitiveState: PrimitiveState;
     depthStencilState: DepthStencilState;
@@ -49,8 +49,9 @@ const createBasePipeline = (
 ): GPURenderPipeline => {
     const {redGPUContext} = mesh
     const {gpuDevice, resourceManager} = redGPUContext
-    const material_gpuRenderInfo = mesh.material.gpuRenderInfo
-    if (!material_gpuRenderInfo) {
+    const material = mesh.material;
+    const material_gpuRenderInfo = material?.gpuRenderInfo;
+    if (!material || !material_gpuRenderInfo) {
         throw new Error('createBasePipeline: material.gpuRenderInfo is not initialized.');
     }
     let entryPoint: string;
@@ -136,10 +137,10 @@ const createBasePipeline = (
                     {
                         format: srgbFormat,
                         blend: {
-                            color: mesh.material.blendColorState.state,
-                            alpha: mesh.material.blendAlphaState.state,
+                            color: material.blendColorState.state,
+                            alpha: material.blendAlphaState.state,
                         },
-                        writeMask: mesh.material.writeMaskState,
+                        writeMask: material.writeMaskState,
                     }
                 ]
             }
@@ -152,7 +153,7 @@ const createBasePipeline = (
             pipelineDescriptor.fragment = material_gpuRenderInfo.fragmentState ?? undefined
             pipelineDescriptor.depthStencil = mesh.depthStencilState.state
             pipelineDescriptor.multisample = {
-                count: mesh.material.isDebuggerMaterial ? 1 : (redGPUContext.antialiasingManager.useMSAA ? 4 : 1),
+                count: material.isDebuggerMaterial ? 1 : (redGPUContext.antialiasingManager.useMSAA ? 4 : 1),
             }
     }
     return gpuDevice.createRenderPipeline(pipelineDescriptor)

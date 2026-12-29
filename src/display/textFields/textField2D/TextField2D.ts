@@ -80,7 +80,8 @@ class TextField2D extends BaseTextField2D {
 
     set useSmoothing(value: boolean) {
         this.#useSmoothing = value;
-        const {diffuseTextureSampler} = this.material;
+        const diffuseTextureSampler = this.material?.diffuseTextureSampler;
+        if (!diffuseTextureSampler) return;
         if (this.useSmoothing) {
             diffuseTextureSampler.minFilter = GPU_FILTER_MODE.LINEAR;
             diffuseTextureSampler.magFilter = GPU_FILTER_MODE.LINEAR;
@@ -88,7 +89,7 @@ class TextField2D extends BaseTextField2D {
         } else {
             diffuseTextureSampler.minFilter = GPU_FILTER_MODE.NEAREST;
             diffuseTextureSampler.magFilter = GPU_FILTER_MODE.NEAREST;
-            diffuseTextureSampler.mipmapFilter = null;
+            diffuseTextureSampler.mipmapFilter = GPU_MIPMAP_FILTER_MODE.NEAREST;
         }
     }
 

@@ -25,6 +25,12 @@ import vertexModuleSourceOutputPbr from "./shader/instanceMeshVertex_output_Pbr.
 import vertexModuleSourceShadow from "./shader/instanceMeshVertex_shadow.wgsl";
 import PBRMaterial from "../../material/pbrMaterial/PBRMaterial";
 import {ABaseMaterial} from "../../material/core";
+import type BitmapTexture from "../../resources/texture/BitmapTexture";
+
+type InstancingMaterialExtended = ABaseMaterial & {
+    displacementTexture?: BitmapTexture | null;
+    displacementScale?: number;
+};
 
 const VERTEX_SHADER_MODULE_NAME = "VERTEX_MODULE_INSTANCING";
 const VERTEX_MODULE_SOURCE_ONLY_FRAGMENT_PBR = vertexModuleSourceBasic.replace(
@@ -75,7 +81,7 @@ const TEMP_VEC3 = new Float32Array(3);
  * @see [InstancingMesh GPU LOD Material example](/RedGPU/examples/3d/lod/InstanceMeshGPULOD_material/)
  * @category Mesh
  */
-class InstancingMesh extends Mesh {
+class InstancingMesh<TMaterial extends ABaseMaterial = ABaseMaterial> extends Mesh<TMaterial> {
     /**
      * [KO] `InstancingMesh` 인스턴스 식별자입니다. 번들러 난독화 환경에서도 안전하게 타입을 판별합니다.
      * [EN] Type guard flag for `InstancingMesh` instances, safe under bundler class-name minification.
@@ -148,7 +154,7 @@ class InstancingMesh extends Mesh {
         maxInstanceCount: number,
         instanceCount: number,
         geometry?: Geometry | Primitive,
-        material?: any
+        material?: TMaterial | null
     ) {
         super(redGPUContext, geometry, material);
         this.#redGPUContext = redGPUContext;
@@ -399,11 +405,12 @@ class InstancingMesh extends Mesh {
 
     #updatePipelineState(renderViewStateData: RenderViewStateData): void {
         this.dirtyTransform = true;
-        if (this.material.dirtyPipeline) {
-            this.material._updateFragmentState();
+        const material = this.material;
+        if (material?.dirtyPipeline) {
+            material._updateFragmentState();
         }
         this.#updatePipelines(renderViewStateData.isDirect2DOverlay);
-        this.material.dirtyPipeline = false;
+        if (material) material.dirtyPipeline = false;
         this.dirtyPipeline = false;
         renderViewStateData.renderResults.numDirtyPipelines++;
     }
@@ -419,7 +426,7 @@ class InstancingMesh extends Mesh {
         const {view, renderResults, renderBundleResults} = renderViewStateData
         this.#updateDisplacementUniforms();
         this.#updateInstanceUniforms();
-        const fragmentUniformBindGroup = this.material.gpuRenderInfo?.fragmentUniformBindGroup ?? null;
+        const fragmentUniformBindGroup = this.material?.gpuRenderInfo?.fragmentUniformBindGroup ?? null;
         const presentationFormat = navigator.gpu.getPreferredCanvasFormat();
         const srgbFormat: GPUTextureFormat = getPreferredSrgbFormat(presentationFormat);
         let bundleEncoder: GPURenderBundleEncoder | null = null;
@@ -533,7 +540,9 @@ class InstancingMesh extends Mesh {
         const gpuRenderInfo = this.gpuRenderInfo;
         if (!gpuRenderInfo?.vertexUniformBuffer || !gpuRenderInfo.vertexUniformInfo) return;
         const {vertexUniformBuffer, vertexUniformInfo} = gpuRenderInfo;
-        const {displacementTexture, displacementScale} = this.material || {};
+        const extMat: InstancingMaterialExtended | null = this.material;
+        const displacementTexture = extMat?.displacementTexture;
+        const displacementScale = extMat?.displacementScale ?? 0;
         const {members} = vertexUniformInfo;
         if (members.displacementScale !== undefined && this.#displacementScale !== displacementScale) {
             this.#displacementScale = displacementScale;
@@ -554,12 +563,12 @@ class InstancingMesh extends Mesh {
 
         if (members.lodGlobalFragmentBufferSlotIndex !== undefined) {
             TEMP_LOD_SLOT_INDEXES.fill(0);
-            TEMP_LOD_SLOT_INDEXES[0] = Math.max(0, this.material.globalFragmentSlotIndex);
+            TEMP_LOD_SLOT_INDEXES[0] = Math.max(0, this.material?.globalFragmentSlotIndex ?? 0);
             const lodList = this.LODManager.LODList;
             const lodLen = lodList.length < 7 ? lodList.length : 7;
             for (let index = 0; index < lodLen; index++) {
                 const mat = lodList[index].material || this.material;
-                TEMP_LOD_SLOT_INDEXES[index + 1] = Math.max(0, mat.globalFragmentSlotIndex);
+                TEMP_LOD_SLOT_INDEXES[index + 1] = Math.max(0, mat?.globalFragmentSlotIndex ?? 0);
             }
 
             let changed = false;
@@ -894,6 +903,7 @@ class InstancingMesh extends Mesh {
         if (!vertexUniformBuffer) {
             throw new Error("InstancingMesh vertexUniformBuffer is null.");
         }
+        const extMaterial: InstancingMaterialExtended | null = material;
         return {
             layout: vertexBindGroupLayout,
             label: VERTEX_BIND_GROUP_DESCRIPTOR_NAME,
@@ -912,7 +922,7 @@ class InstancingMesh extends Mesh {
                 },
                 {
                     binding: 2,
-                    resource: resourceManager.getGPUResourceBitmapTextureView(material?.displacementTexture)
+                    resource: resourceManager.getGPUResourceBitmapTextureView(extMaterial?.displacementTexture)
                         || emptyBitmapTextureView,
                 },
                 {
@@ -966,7 +976,7 @@ class InstancingMesh extends Mesh {
         ].join('\n');
     }
 
-    #getVertexModuleSource(geometry: Geometry | Primitive | null, material: ABaseMaterial): string {
+    #getVertexModuleSource(geometry: Geometry | Primitive | null, material: ABaseMaterial | null): string {
         const label = geometry?.vertexBuffer.interleavedStruct.label;
         const isPbrMaterial = material instanceof PBRMaterial;
 

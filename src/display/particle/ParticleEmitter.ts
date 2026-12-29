@@ -1,4 +1,5 @@
 import RedGPUContext from "../../context/RedGPUContext";
+import type ABaseMaterial from "../../material/core/ABaseMaterial";
 import Geometry from "../../geometry/Geometry";
 import Plane from "../../primitive/Plane";
 import Primitive from "../../primitive/core/Primitive";
@@ -330,11 +331,11 @@ class ParticleEmitter extends Mesh {
         }
     }
 
-    get material(): any {
+    get material(): ABaseMaterial | null {
         return super.material;
     }
 
-    set material(value: any) {
+    set material(value: ABaseMaterial | null) {
         super.material = value;
         if (this.#colorOverLifetime) {
             this.#syncColorLutToMaterial();

@@ -1,4 +1,5 @@
 import RedGPUContext from "../../../context/RedGPUContext";
+import type ABaseMaterial from "../../../material/core/ABaseMaterial";
 import GPU_CULL_MODE from "../../../gpuConst/GPU_CULL_MODE";
 import Plane from "../../../primitive/Plane";
 import validatePositiveNumberRange from "../../../runtimeChecker/validateFunc/validatePositiveNumberRange";
@@ -50,7 +51,7 @@ class Sprite2D extends BaseSprite2D {
      * [KO] 스프라이트에 적용할 머티리얼 (선택)
      * [EN] Material to apply to the sprite (optional)
      */
-    constructor(redGPUContext: RedGPUContext, material?: any) {
+    constructor(redGPUContext: RedGPUContext, material?: ABaseMaterial | null) {
         super(redGPUContext, new Plane(redGPUContext, 1, 1, 1, 1, true), material);
         this.primitiveState.cullMode = GPU_CULL_MODE.FRONT
     }

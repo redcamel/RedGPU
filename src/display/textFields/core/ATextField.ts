@@ -145,7 +145,7 @@ const isPixelNeeded = (key: string) => !['lineHeight', 'fontWeight'].includes(ke
  * @see [TextField3D MouseEvent Example](/RedGPU/examples/3d/interaction/mouseEvent/textField3D/)
  * @category Core
  */
-class ATextField extends Mesh {
+class ATextField extends Mesh<TextFieldMaterial> {
     #textureCvs: OffscreenCanvas | HTMLCanvasElement;
     #textureCtx: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
     #svg: SVGSVGElement | null;
@@ -179,19 +179,21 @@ class ATextField extends Mesh {
         super(redGPUContext, geometry, new TextFieldMaterial(redGPUContext));
         this.#redGPUContext = redGPUContext
         this.#textureImgOnload = imgOnload
-        this.material.transparent = true
-        if (mode3dYn) {
-            this.material.diffuseTextureSampler = new Sampler(redGPUContext, {
-                minFilter: GPU_FILTER_MODE.LINEAR,
-                magFilter: GPU_FILTER_MODE.LINEAR,
-                mipmapFilter: GPU_MIPMAP_FILTER_MODE.LINEAR
-            })
-        } else {
-            this.material.diffuseTextureSampler = new Sampler(redGPUContext, {
-                minFilter: GPU_FILTER_MODE.NEAREST,
-                magFilter: GPU_FILTER_MODE.NEAREST,
-                mipmapFilter: undefined
-            })
+        if (this.material) {
+            this.material.transparent = true
+            if (mode3dYn) {
+                this.material.diffuseTextureSampler = new Sampler(redGPUContext, {
+                    minFilter: GPU_FILTER_MODE.LINEAR,
+                    magFilter: GPU_FILTER_MODE.LINEAR,
+                    mipmapFilter: GPU_MIPMAP_FILTER_MODE.LINEAR
+                })
+            } else {
+                this.material.diffuseTextureSampler = new Sampler(redGPUContext, {
+                    minFilter: GPU_FILTER_MODE.NEAREST,
+                    magFilter: GPU_FILTER_MODE.NEAREST,
+                    mipmapFilter: undefined
+                })
+            }
         }
         this.depthStencilState.depthWriteEnabled = false
         const {textureCvs, textureCtx} = this.#createCanvasAndContext();
@@ -385,16 +387,18 @@ class ATextField extends Mesh {
                     if (this.#needsUpdate) this.#updateTexture();
                     return;
                 }
-                if (this.material.diffuseTexture) {
-                    const prevSrc = this.material.diffuseTexture.src
+                const material = this.material;
+                if (!material) return;
+                if (material.diffuseTexture) {
+                    const prevSrc = material.diffuseTexture.src
                     const isObjectURL = typeof prevSrc === 'string' && prevSrc?.startsWith?.('blob:');
-                    this.material.diffuseTexture.destroy()
-                    this.material.diffuseTexture = null
+                    material.diffuseTexture.destroy()
+                    material.diffuseTexture = null
                     if (isObjectURL) {
                         URL.revokeObjectURL(prevSrc);
                     }
                 }
-                this.material.diffuseTexture = new BitmapTexture(this.#redGPUContext, URL.createObjectURL(blob), {
+                material.diffuseTexture = new BitmapTexture(this.#redGPUContext, URL.createObjectURL(blob), {
                     onLoad: () => {
                         if (requestVersion !== this.#updateVersion) {
                             if (this.#needsUpdate) this.#updateTexture();

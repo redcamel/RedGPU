@@ -1,4 +1,5 @@
 import RedGPUContext from "../../../context/RedGPUContext";
+import type ABaseMaterial from "../../../material/core/ABaseMaterial";
 import Geometry from "../../../geometry/Geometry";
 import GPU_CULL_MODE from "../../../gpuConst/GPU_CULL_MODE";
 import BitmapMaterial from "../../../material/bitmapMaterial/BitmapMaterial";
@@ -32,7 +33,7 @@ const VERTEX_SHADER_MODULE_NAME = 'VERTEX_MODULE_SPRITE_3D'
  * @see [Sprite3D MouseEvent example](/RedGPU/examples/3d/interaction/mouseEvent/sprite3D/)
  * @category Sprite
  */
-class Sprite3D extends Mesh {
+class Sprite3D<TMaterial extends ABaseMaterial = ABaseMaterial> extends Mesh<TMaterial> {
     #billboard: Billboard3DController;
     #pixelSize: number = 0
 
@@ -55,7 +56,7 @@ class Sprite3D extends Mesh {
      * [KO] 지오메트리 또는 프리미티브 인스턴스 (생략 시 기본 `Plane` 사용)
      * [EN] Geometry or Primitive instance (defaults to `Plane` if omitted)
      */
-    constructor(redGPUContext: RedGPUContext, material?: any, geometry?: Geometry | Primitive,) {
+    constructor(redGPUContext: RedGPUContext, material?: TMaterial | null, geometry?: Geometry | Primitive,) {
         super(redGPUContext, geometry || new Plane(redGPUContext), material);
         this.#billboard = new Billboard3DController(this);
         if (this.material) this.material.transparent = true

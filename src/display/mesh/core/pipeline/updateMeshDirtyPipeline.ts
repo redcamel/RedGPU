@@ -29,7 +29,7 @@ const updateMeshDirtyPipeline = (
     renderViewStateData?: RenderViewStateData
 ) => {
     const {material, gpuRenderInfo, redGPUContext} = mesh
-    if (!gpuRenderInfo) return
+    if (!gpuRenderInfo || !material) return
     const {resourceManager} = redGPUContext
     mesh.dirtyTransform = true
     if (material.dirtyPipeline) material._updateFragmentState()

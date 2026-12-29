@@ -52,6 +52,17 @@ interface Mesh2DLike {
     height: number;
 }
 
+type MeshMaterialExtended = ABaseMaterial & {
+    displacementTexture?: unknown;
+    displacementScale?: number;
+    dirtyTextureTransform?: boolean;
+    textureOffset?: [number, number];
+    textureScale?: [number, number];
+    softParticleDistance?: number;
+    alphaBlend?: number;
+    opacity?: number;
+};
+
 type MeshRenderBundle = GPURenderBundle & {
     mesh?: Mesh | null;
 };
@@ -69,7 +80,7 @@ function isParticleEmitter(target: Mesh): target is ParticleEmitter {
 }
 const up = new Float32Array([0, 1, 0]);
 
-interface Mesh {
+interface Mesh<TMaterial extends ABaseMaterial = ABaseMaterial> {
     /**
      * [KO] 그림자 수신 여부
      * [EN] Whether to receive shadows
@@ -117,7 +128,7 @@ const LOOKAT_ROT = [0, 0, 0];
  * @see [Mesh CPU LOD](/RedGPU/examples/3d/lod/MeshCPULOD/)
  * @category Mesh
  */
-class Mesh extends MeshBase {
+class Mesh<TMaterial extends ABaseMaterial = ABaseMaterial> extends MeshBase {
 
     /**
      * [KO] 그림자 캐스팅 여부
@@ -195,7 +206,7 @@ class Mesh extends MeshBase {
     #globalVertexSlotIndex: number = -1;
     #prevLodIDX: number = -1;
 
-    #material: any;
+    #material: TMaterial | null = null;
 
     /**
      * [KO] 글로벌 버퍼 슬롯 인덱스를 반환합니다.
@@ -292,11 +303,11 @@ class Mesh extends MeshBase {
      * [KO] 메시 이름(선택)
      * [EN] Mesh name (optional)
      */
-    constructor(redGPUContext: RedGPUContext, geometry?: Geometry | Primitive | null, material?: any, name?: string) {
+    constructor(redGPUContext: RedGPUContext, geometry?: Geometry | Primitive | null, material?: TMaterial | null, name?: string) {
         super(redGPUContext);
         if (name) this.name = name;
         this.#geometry = geometry ?? null;
-        this.#material = material;
+        this.#material = material ?? null;
         this.#pickingId = uuidToUint(this.uuid);
         this.#drawBufferManager = redGPUContext.drawBufferManager;
         this.#checkDrawCommandSlot();
@@ -316,11 +327,11 @@ class Mesh extends MeshBase {
      * [KO] 설정된 머티리얼 인스턴스
      * [EN] Configured material instance
      */
-    get material() {
+    get material(): TMaterial | null {
         return this.#material;
     }
 
-    set material(value) {
+    set material(value: TMaterial | null) {
         this.#material = value;
         this.dirtyPipeline = true;
         if ("blendMode" in this) {
@@ -1697,7 +1708,8 @@ class Mesh extends MeshBase {
         const {redGPUContext} = this
         const {antialiasingManager, resourceManager} = redGPUContext
         const {dirtyVertexUniformFromMaterial} = renderViewStateData
-        const currentMaterial = this.#material
+        const currentMaterial: MeshMaterialExtended | null = this.#material
+        if (!currentMaterial) return currentDirtyPipeline
 
         renderViewStateData.renderResults.num3DObjects++
         if (this.#lastUpdateMSAAID !== antialiasingManager.msaaID) {
@@ -1774,8 +1786,9 @@ class Mesh extends MeshBase {
         const {resourceManager} = redGPUContext
         const {members: vertexUniformInfoMembers} = resourceManager.GLOBAL_VERTEX_STRUCT
         const currentGeometry = this.#geometry
-        const currentMaterial = this.#material
-        const displacementScale = currentMaterial.displacementScale
+        const currentMaterial: MeshMaterialExtended | null = this.#material
+        if (!currentMaterial) return false
+        const displacementScale = currentMaterial.displacementScale ?? 0
         let dirtyOpacityForChildren = false
 
         if (vertexUniformInfoMembers.displacementScale !== undefined &&
@@ -1812,7 +1825,7 @@ class Mesh extends MeshBase {
             bundleListBasicList,
             bundleListDebuggerLayer
         } = renderViewStateData.renderBundleResults
-        const {fragmentUniformBindGroup} = currentMaterial.gpuRenderInfo
+        const fragmentUniformBindGroup = currentMaterial.gpuRenderInfo?.fragmentUniformBindGroup ?? null
         if (
             currentDirtyPipeline
             || this.#prevFragmentBindGroup !== fragmentUniformBindGroup
@@ -1863,13 +1876,13 @@ class Mesh extends MeshBase {
             renderBundle.mesh = this
         } else if (isParticle) {
             bundleListParticleLayer[bundleListParticleLayer.length] = renderBundle
-            if (currentMaterial['softParticleDistance'] > 0) {
+            if ((currentMaterial.softParticleDistance ?? 0) > 0) {
                 renderViewStateData.hasSoftParticle = true
             }
         } else if (currentMaterial.transparent) {
             bundleListTransparentLayer[bundleListTransparentLayer.length] = renderBundle
             renderBundle.mesh = this
-        } else if (currentMaterial.alphaBlend === 2 || currentMaterial.opacity < 1 || !this.depthStencilState.depthWriteEnabled) {
+        } else if (currentMaterial.alphaBlend === 2 || (currentMaterial.opacity ?? 1) < 1 || !this.depthStencilState.depthWriteEnabled) {
             bundleListAlphaLayer[bundleListAlphaLayer.length] = renderBundle
         } else {
             bundleListBasicList[bundleListBasicList.length] = renderBundle
@@ -1940,7 +1953,7 @@ class Mesh extends MeshBase {
 
         const targetIdx = viewLODBundleList.indexOf(renderBundle)
         const lodMaterial = lodList[targetIdx]?.material || currentMaterial
-        if (this.#prevLodIDX !== targetIdx && lodMaterial.globalFragmentSlotIndex !== undefined && lodMaterial.globalFragmentSlotIndex > -1) {
+        if (this.#prevLodIDX !== targetIdx && lodMaterial && lodMaterial.globalFragmentSlotIndex !== undefined && lodMaterial.globalFragmentSlotIndex > -1) {
             tempUint32_1[0] = lodMaterial.globalFragmentSlotIndex;
             redGPUContext.globalVertexSSBO.updateUintData(
                 this.#globalVertexSlotIndex,
@@ -2001,7 +2014,7 @@ class Mesh extends MeshBase {
         const {redGPUContext} = this
         const {resourceManager} = redGPUContext
         const currentMaterial = this.#material
-        if (currentMaterial.globalFragmentSlotIndex !== undefined && currentMaterial.globalFragmentSlotIndex > -1) {
+        if (currentMaterial && currentMaterial.globalFragmentSlotIndex !== undefined && currentMaterial.globalFragmentSlotIndex > -1) {
             tempUint32_1[0] = currentMaterial.globalFragmentSlotIndex;
             redGPUContext.globalVertexSSBO.updateUintData(
                 this.#globalVertexSlotIndex,
@@ -2015,8 +2028,8 @@ class Mesh extends MeshBase {
             this.#updateLODPipeline()
             this.dirtyLOD = false
         }
-        if (this.#geometry) {
-            this.#renderBundleList[viewIndex] = this.#createRenderBundle(view, this.#geometry, this.#material)
+        if (this.#geometry && currentMaterial) {
+            this.#renderBundleList[viewIndex] = this.#createRenderBundle(view, this.#geometry, currentMaterial)
         }
         let viewLODBundleList = this.#renderBundle_LODList[viewIndex]
         if (!viewLODBundleList) {
@@ -2025,8 +2038,10 @@ class Mesh extends MeshBase {
             viewLODBundleList.length = 0
         }
         this.LODManager.LODList.forEach((lod, index) => {
-            const currentMaterial = lod.material || this.#material
-            viewLODBundleList[index] = this.#createRenderBundle(view, lod.geometry, currentMaterial, index)
+            const lodMat = lod.material || this.#material
+            if (lodMat) {
+                viewLODBundleList[index] = this.#createRenderBundle(view, lod.geometry, lodMat, index)
+            }
         });
     }
 

@@ -52,7 +52,7 @@ interface ASpriteSheet {
  * @see [SpriteSheet3D MouseEvent Example](/RedGPU/examples/3d/interaction/mouseEvent/spriteSheet3D/)
  * @category Core
  */
-class ASpriteSheet extends Mesh {
+class ASpriteSheet extends Mesh<BitmapMaterial> {
     #frameRate: number = 0
     #nextFrameTime: number = 0
     #perFrameTime: number = 0
@@ -81,14 +81,18 @@ class ASpriteSheet extends Mesh {
     constructor(redGPUContext: RedGPUContext, spriteSheetInfo: SpriteSheetInfo, setRenderSize: (texture: BitmapTexture, segmentW: number, segmentH: number) => void, geometry?: Geometry | Primitive | null) {
         super(redGPUContext, geometry, new BitmapMaterial(redGPUContext));
         this.#setRenderSize = setRenderSize
-        this.material.transparent = true
+        if (this.material) {
+            this.material.transparent = true
+        }
         this.dirtyPipeline = true
         this.dirtyTransform = true
         this.#spriteSheetInfo = spriteSheetInfo;
         this.spriteSheetInfo = spriteSheetInfo;
-        this.material.diffuseTextureSampler = new Sampler(redGPUContext)
-        this.material.diffuseTextureSampler.addressModeU = GPU_ADDRESS_MODE.REPEAT
-        this.material.diffuseTextureSampler.addressModeV = GPU_ADDRESS_MODE.REPEAT
+        if (this.material) {
+            this.material.diffuseTextureSampler = new Sampler(redGPUContext)
+            this.material.diffuseTextureSampler.addressModeU = GPU_ADDRESS_MODE.REPEAT
+            this.material.diffuseTextureSampler.addressModeV = GPU_ADDRESS_MODE.REPEAT
+        }
     }
 
     /**
@@ -242,7 +246,9 @@ class ASpriteSheet extends Mesh {
         this.currentIndex = this.#startIndex;
         this.#loop = value.loop;
         this.#nextFrameTime = 0;
-        this.material.diffuseTexture = value.texture;
+        if (this.material) {
+            this.material.diffuseTexture = value.texture;
+        }
     }
 
     /**
@@ -352,8 +358,12 @@ class ASpriteSheet extends Mesh {
      * [EN] View rendering state data
      */
     render(renderViewStateData: RenderViewStateData) {
-        const {diffuseTexture} = this.material;
-        this.#setRenderSize(diffuseTexture, this.segmentW, this.segmentH)
+        if (this.material) {
+            const {diffuseTexture} = this.material;
+            if (diffuseTexture instanceof BitmapTexture) {
+                this.#setRenderSize(diffuseTexture, this.segmentW, this.segmentH)
+            }
+        }
         const {timestamp} = renderViewStateData;
         if (!this.#nextFrameTime) this.#nextFrameTime = this.#perFrameTime + timestamp;
         if (this.#playYn && this.#nextFrameTime < timestamp && this.#frameRate) {

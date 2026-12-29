@@ -392,7 +392,7 @@ describe('Phase 2-4 Stage 2: Subclass copy()/clone() (8 display classes)', () =>
         expect(cloned.fontSize).toBe(32);
         expect(cloned.color).toBe('#00ffcc');
         expect(cloned.useSmoothing).toBe(false);
-        expect(cloned.material.diffuseTextureSampler.minFilter).toBe(GPU_FILTER_MODE.NEAREST);
+        expect(cloned.material?.diffuseTextureSampler.minFilter).toBe(GPU_FILTER_MODE.NEAREST);
         expect(cloned.rotation).toBe(15);
         expect(cloned.blendMode).toBe('LINEAR_DODGE');
     });

@@ -17,7 +17,7 @@ interface TextFieldMaterial {
      * [KO] 텍스트 비트맵 디퓨즈 텍스처
      * [EN] Text bitmap diffuse texture
      */
-    diffuseTexture: BitmapTexture
+    diffuseTexture: BitmapTexture | null
     /**
      * [KO] 디퓨즈 텍스처 샘플러
      * [EN] Diffuse texture sampler

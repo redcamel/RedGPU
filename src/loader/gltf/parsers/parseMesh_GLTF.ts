@@ -406,17 +406,20 @@ const parseMesh_GLTF = function (
             }
         }
         tMesh.primitiveState.topology = tDrawMode;
-        if (tMesh.material.doubleSided) {
-            tMesh.primitiveState.cullMode = GPU_CULL_MODE.NONE;
-        }
-        if (tMesh.material.use2PathRender) {
-            tMesh.primitiveState.cullMode = GPU_CULL_MODE.NONE;
-            tMesh.depthStencilState.depthCompare = GPU_COMPARE_FUNCTION.LESS_EQUAL;
-        }
-        if (tMesh.material.alphaBlend === 2) {
-            tMesh.depthStencilState.depthCompare = GPU_COMPARE_FUNCTION.LESS_EQUAL;
-            if (!tMesh.material.use2PathRender) {
-                tMesh.depthStencilState.depthWriteEnabled = false;
+        const meshMaterial = tMesh.material;
+        if (meshMaterial) {
+            if (meshMaterial.doubleSided) {
+                tMesh.primitiveState.cullMode = GPU_CULL_MODE.NONE;
+            }
+            if (meshMaterial.use2PathRender) {
+                tMesh.primitiveState.cullMode = GPU_CULL_MODE.NONE;
+                tMesh.depthStencilState.depthCompare = GPU_COMPARE_FUNCTION.LESS_EQUAL;
+            }
+            if (meshMaterial.alphaBlend === 2) {
+                tMesh.depthStencilState.depthCompare = GPU_COMPARE_FUNCTION.LESS_EQUAL;
+                if (!meshMaterial.use2PathRender) {
+                    tMesh.depthStencilState.depthWriteEnabled = false;
+                }
             }
         }
         tMesh.animationInfo.morphInfo = morphInfo;
