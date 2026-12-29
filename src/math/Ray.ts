@@ -6,6 +6,8 @@ const TEMP_EDGE2 = vec3.create();
 const TEMP_H = vec3.create();
 const TEMP_S = vec3.create();
 const TEMP_Q = vec3.create();
+const TEMP_DIR = vec3.create();
+const TEMP_MAT4 = mat4.create();
 
 /**
  * [KO] 3D 공간의 시작점(`origin`)과 방향 벡터(`direction`)를 가지며 AABB 및 삼각형과의 교차 판정을 수행하는 광선(Ray) 클래스입니다.
@@ -98,11 +100,10 @@ class Ray {
      */
     applyMatrix4(matrix: mat4): Ray {
         vec3.transformMat4(this.origin, this.origin, matrix);
-        const dir = vec3.create();
-        vec3.copy(dir, this.direction);
-        const m = mat4.clone(matrix);
-        m[12] = m[13] = m[14] = 0;
-        vec3.transformMat4(this.direction, dir, m);
+        vec3.copy(TEMP_DIR, this.direction);
+        mat4.copy(TEMP_MAT4, matrix);
+        TEMP_MAT4[12] = TEMP_MAT4[13] = TEMP_MAT4[14] = 0;
+        vec3.transformMat4(this.direction, TEMP_DIR, TEMP_MAT4);
         vec3.normalize(this.direction, this.direction);
         return this;
     }

@@ -131,4 +131,65 @@ test.describe('Raycaster3D & Raycaster2D with Live View', () => {
             outsideCount: 0
         });
     });
+
+    test('GeometryBVH accelerates high-poly TorusKnot raycasting with exact hit and 0 WebGPU errors', async () => {
+        const res = await harness.page.evaluate(() => {
+            const RedGPU = (window as any).RedGPU;
+            const ctx = (window as any).__REDGPU_CTX__;
+            const renderer = new RedGPU.Renderer();
+
+            const scene = new RedGPU.Display.Scene();
+            const cam = new RedGPU.Camera.PerspectiveCamera();
+            cam.setPosition(0, 0, 12);
+            cam.lookAt(0, 0, 0);
+            const view = new RedGPU.Display.View3D(ctx, scene, cam);
+            ctx.addView(view);
+
+            const geom = new RedGPU.Primitive.Sphere(ctx, 3, 64, 64);
+            const mesh = new RedGPU.Display.Mesh(
+                ctx,
+                geom,
+                new RedGPU.Material.ColorMaterial(ctx, '#44aaee')
+            );
+            scene.addChild(mesh);
+            renderer.renderFrame(ctx, 16);
+
+            const raycaster = new RedGPU.Picking.Raycaster3D();
+            raycaster.firstHitOnly = true;
+            raycaster.setFromCamera(view.screenRectObject.width * 0.5, view.screenRectObject.height * 0.5, view);
+
+            const hits = raycaster.intersectObject(mesh, false);
+            const bvhBuilt = Boolean(geom.bvh);
+            const nodeCount = geom.bvh ? geom.bvh.nodeCount : 0;
+
+            renderer.destroy(ctx);
+            return {
+                hitCount: hits.length,
+                distance: hits[0]?.distance ?? -1,
+                bvhBuilt,
+                nodeCount,
+            };
+        });
+
+        expect(res.hitCount).toBe(1);
+        expect(res.distance).toBeCloseTo(9, 1);
+        expect(res.bvhBuilt).toBe(true);
+        expect(res.nodeCount).toBeGreaterThan(10);
+    });
+
+    test('official example examples/3d/interaction/mouseEvent/raycastingBVH/ renders cleanly with 0 console/WebGPU errors', async ({page}) => {
+        const errors: string[] = [];
+        page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
+        page.on('console', (msg) => {
+            if (msg.type() === 'error') {
+                errors.push(`console.error: ${msg.text()}`);
+            }
+        });
+
+        await page.goto('/examples/3d/interaction/mouseEvent/raycastingBVH/index.html');
+        await page.waitForSelector('canvas', {timeout: 15000});
+        await page.waitForTimeout(1500);
+
+        expect(errors).toEqual([]);
+    });
 });

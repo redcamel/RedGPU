@@ -1,6 +1,7 @@
 import consoleAndThrowError from "../../utils/consoleAndThrowError";
 import RedGPUContext from "../../context/RedGPUContext";
 import Geometry from "../../geometry/Geometry";
+import GeometryBVH, {GeometryBVHOptions} from "../../geometry/bvh/GeometryBVH";
 import IndexBuffer from "../../resources/buffer/indexBuffer/IndexBuffer";
 import VertexBuffer from "../../resources/buffer/vertexBuffer/VertexBuffer";
 import VertexInterleavedStruct from "../../resources/buffer/vertexBuffer/VertexInterleavedStruct";
@@ -32,6 +33,7 @@ class Primitive extends RedGPUObject {
         `primitiveInterleaveStruct`
     );
     #gpuRenderInfo: GeometryGPURenderInfo;
+    #geometry: Geometry;
     #vertexBuffer: VertexBuffer;
     #indexBuffer: IndexBuffer;
     #volume: AABB | null = null;
@@ -59,6 +61,7 @@ class Primitive extends RedGPUObject {
             geometry = makeData()
             resourceManager.setCachedBufferState(uniqueKey, geometry)
         }
+        this.#geometry = geometry
         this.#vertexBuffer = geometry.vertexBuffer
         if (!geometry.indexBuffer) consoleAndThrowError('Primitive requires a geometry with an indexBuffer.')
         this.#indexBuffer = geometry.indexBuffer
@@ -132,6 +135,38 @@ class Primitive extends RedGPUObject {
     get volume(): AABB {
         if (!this.#volume) this.#volume = calculateGeometryAABB(this.#vertexBuffer);
         return this.#volume;
+    }
+
+    /**
+     * [KO] 내부 공유 `Geometry`에 생성된 `GeometryBVH`를 반환합니다. (미생성 시 `null`)
+     * [EN] Returns the `GeometryBVH` built on the shared underlying `Geometry`, or `null` if not yet built.
+     */
+    get bvh(): GeometryBVH | null {
+        return this.#geometry.bvh;
+    }
+
+    /**
+     * [KO] 내부 공유 `Geometry`에 `GeometryBVH`를 명시적으로 생성(또는 재구축)합니다.
+     * [EN] Explicitly builds (or rebuilds) a `GeometryBVH` on the shared underlying `Geometry`.
+     */
+    computeBVH(options?: GeometryBVHOptions): GeometryBVH | null {
+        return this.#geometry.computeBVH(options);
+    }
+
+    /**
+     * [KO] `Raycaster3D` 내부 가속용 지연 BVH 조회 메서드입니다.
+     * [EN] Lazy BVH accessor used internally by `Raycaster3D`.
+     */
+    getOrBuildBVH(): GeometryBVH | null {
+        return this.#geometry.getOrBuildBVH();
+    }
+
+    /**
+     * [KO] 캐싱된 `GeometryBVH`를 해제합니다.
+     * [EN] Disposes the cached `GeometryBVH`.
+     */
+    disposeBVH(): void {
+        this.#geometry.disposeBVH();
     }
 
     /**

@@ -492,7 +492,7 @@ class LocalShadowManager {
         this.#redGPUContext = null;
     }
 
-    readonly #sortByDistanceCompare = (a: LocalShadowLight, b: LocalShadowLight): number => {
+    #sortByDistanceCompare = (a: LocalShadowLight, b: LocalShadowLight): number => {
         const ax = a.x - this.#sortCamX;
         const ay = a.y - this.#sortCamY;
         const az = a.z - this.#sortCamZ;
@@ -502,7 +502,7 @@ class LocalShadowManager {
         return (ax * ax + ay * ay + az * az) - (bx * bx + by * by + bz * bz);
     };
 
-    readonly #sortByTileSizeDescCompare = (a: LocalShadowLight, b: LocalShadowLight): number => {
+    #sortByTileSizeDescCompare = (a: LocalShadowLight, b: LocalShadowLight): number => {
         return b.shadowMapSize - a.shadowMapSize;
     };
 

@@ -424,6 +424,7 @@ class PickingManager extends RedGPUObject {
             this.#raycaster2D.setFromCamera(mouseX, mouseY, this.#view);
             raycaster = this.#raycaster2D;
         } else {
+            this.#raycaster3D.firstHitOnly = true;
             this.#raycaster3D.setFromCamera(mouseX, mouseY, this.#view);
             raycaster = this.#raycaster3D;
         }

@@ -48,12 +48,25 @@ class Raycaster3D {
      */
     far: number = Infinity;
 
+    /**
+     * [KO] `true`로 설정하면 `GeometryBVH` 근거리 우선 가지치기를 활성화하여 가장 가까운 1건의 교차 결과만 반환합니다. (기본값: `false`)
+     * [EN] When `true`, enables `GeometryBVH` near-first subtree pruning and returns only the closest hit. (default: `false`)
+     */
+    firstHitOnly: boolean = false;
+
     #tempMat4 = mat4.create();
     #tempMat4_2 = mat4.create();
     #tempMat4_3 = mat4.create();
     #tempVec3 = vec3.create();
     #tempVec4 = vec4.create();
     #tempVec4_2 = vec4.create();
+    #localRay = new Ray();
+    #v0 = vec3.create();
+    #v1 = vec3.create();
+    #v2 = vec3.create();
+    #uv0 = vec2.create();
+    #uv1 = vec2.create();
+    #uv2 = vec2.create();
     #view: AView | null = null;
     #screenPoint: vec2 = vec2.create();
 
@@ -181,7 +194,11 @@ class Raycaster3D {
     intersectObject(mesh: Mesh, recursive: boolean = true): RayIntersectResult[] {
         const intersects: RayIntersectResult[] = [];
         this.#intersectObject(mesh, recursive, intersects);
-        return intersects.sort((a, b) => a.distance - b.distance);
+        intersects.sort((a, b) => a.distance - b.distance);
+        if (this.firstHitOnly && intersects.length > 1) {
+            intersects.length = 1;
+        }
+        return intersects;
     }
 
     /**
@@ -208,7 +225,11 @@ class Raycaster3D {
         for (const mesh of meshes) {
             this.#intersectObject(mesh, recursive, intersects);
         }
-        return intersects.sort((a, b) => a.distance - b.distance);
+        intersects.sort((a, b) => a.distance - b.distance);
+        if (this.firstHitOnly && intersects.length > 1) {
+            intersects.length = 1;
+        }
+        return intersects;
     }
 
     #intersectObject(mesh: PickableBillboardMesh, recursive: boolean, intersects: RayIntersectResult[]): void {
@@ -332,78 +353,149 @@ class Raycaster3D {
     }
 
     #intersectNarrowPhase(mesh: Mesh, modelMatrix: mat4, intersects: RayIntersectResult[], backfaceCulling: boolean): void {
-        const localRay = new Ray();
+        const localRay = this.#localRay;
         vec3.copy(localRay.origin, this.ray.origin);
         vec3.copy(localRay.direction, this.ray.direction);
 
         const invModelMatrix = mat4.invert(this.#tempMat4, modelMatrix);
-        if (invModelMatrix) {
-            localRay.applyMatrix4(invModelMatrix);
+        if (!invModelMatrix) return;
 
-            const geometry = mesh.geometry;
-            if (!geometry) return;
-            const vertexBuffer = geometry.vertexBuffer;
-            const indexBuffer = geometry.indexBuffer;
-            const data = vertexBuffer.data;
-            const stride = vertexBuffer.interleavedStruct.arrayStride / 4;
+        localRay.applyMatrix4(invModelMatrix);
 
-            if (indexBuffer) {
-                const indices = indexBuffer.data;
-                for (let i = 0; i < indices.length; i += 3) {
-                    this.#checkTriangle(localRay, mesh, modelMatrix, data, stride, indices[i], indices[i + 1], indices[i + 2], intersects, backfaceCulling);
+        const geometry = mesh.geometry;
+        if (!geometry) return;
+        const vertexBuffer = geometry.vertexBuffer;
+        const indexBuffer = geometry.indexBuffer;
+        const data = vertexBuffer.data;
+        const stride = vertexBuffer.interleavedStruct.arrayStride / 4;
+        const indices = indexBuffer ? indexBuffer.data : null;
+
+        const bvh = typeof geometry.getOrBuildBVH === 'function' ? geometry.getOrBuildBVH() : null;
+        if (bvh) {
+            if (this.firstHitOnly) {
+                let bestHit: RayIntersectResult | null = null;
+                let bestDist = Infinity;
+                bvh.raycast(localRay, (triIndex: number) => {
+                    const base = triIndex * 3;
+                    const i0 = indices ? indices[base] : base;
+                    const i1 = indices ? indices[base + 1] : base + 1;
+                    const i2 = indices ? indices[base + 2] : base + 2;
+                    const hit = this.#testTriangle(localRay, mesh, modelMatrix, data, stride, i0, i1, i2, triIndex, backfaceCulling);
+                    if (hit && hit.result.distance < bestDist) {
+                        bestDist = hit.result.distance;
+                        bestHit = hit.result;
+                        return hit.localT;
+                    }
+                    return -1;
+                }, true);
+                if (bestHit) {
+                    intersects.push(bestHit);
                 }
             } else {
-                const count = vertexBuffer.vertexCount;
-                for (let i = 0; i < count; i += 3) {
-                    this.#checkTriangle(localRay, mesh, modelMatrix, data, stride, i, i + 1, i + 2, intersects, backfaceCulling);
+                bvh.raycast(localRay, (triIndex: number) => {
+                    const base = triIndex * 3;
+                    const i0 = indices ? indices[base] : base;
+                    const i1 = indices ? indices[base + 1] : base + 1;
+                    const i2 = indices ? indices[base + 2] : base + 2;
+                    const hit = this.#testTriangle(localRay, mesh, modelMatrix, data, stride, i0, i1, i2, triIndex, backfaceCulling);
+                    if (hit) {
+                        intersects.push(hit.result);
+                    }
+                    return -1;
+                }, false);
+            }
+            return;
+        }
+
+        if (indices) {
+            const triCount = Math.floor(indices.length / 3);
+            for (let triIndex = 0; triIndex < triCount; triIndex++) {
+                const base = triIndex * 3;
+                const hit = this.#testTriangle(localRay, mesh, modelMatrix, data, stride, indices[base], indices[base + 1], indices[base + 2], triIndex, backfaceCulling);
+                if (hit) {
+                    intersects.push(hit.result);
+                }
+            }
+        } else {
+            const triCount = Math.floor(vertexBuffer.vertexCount / 3);
+            for (let triIndex = 0; triIndex < triCount; triIndex++) {
+                const base = triIndex * 3;
+                const hit = this.#testTriangle(localRay, mesh, modelMatrix, data, stride, base, base + 1, base + 2, triIndex, backfaceCulling);
+                if (hit) {
+                    intersects.push(hit.result);
                 }
             }
         }
     }
 
-    #checkTriangle(
+    #testTriangle(
         localRay: Ray,
         mesh: Mesh,
         modelMatrix: mat4,
         data: Float32Array,
         stride: number,
         i0: number, i1: number, i2: number,
-        intersects: RayIntersectResult[],
+        triIndex: number,
         backfaceCulling: boolean
-    ) {
-        const v0 = vec3.fromValues(data[i0 * stride], data[i0 * stride + 1], data[i0 * stride + 2]);
-        const v1 = vec3.fromValues(data[i1 * stride], data[i1 * stride + 1], data[i1 * stride + 2]);
-        const v2 = vec3.fromValues(data[i2 * stride], data[i2 * stride + 1], data[i2 * stride + 2]);
+    ): { result: RayIntersectResult; localT: number } | null {
+        const v0 = this.#v0;
+        const v1 = this.#v1;
+        const v2 = this.#v2;
+        const o0 = i0 * stride;
+        const o1 = i1 * stride;
+        const o2 = i2 * stride;
 
-        const result = localRay.intersectTriangleBarycentric(v0, v1, v2, backfaceCulling);
-        if (result) {
-            const {point: localIntersectPoint, u, v} = result;
-            const worldIntersectPoint = vec3.create();
-            vec3.transformMat4(worldIntersectPoint, localIntersectPoint, modelMatrix);
+        v0[0] = data[o0];
+        v0[1] = data[o0 + 1];
+        v0[2] = data[o0 + 2];
+        v1[0] = data[o1];
+        v1[1] = data[o1 + 1];
+        v1[2] = data[o1 + 2];
+        v2[0] = data[o2];
+        v2[1] = data[o2 + 1];
+        v2[2] = data[o2 + 2];
 
-            const distance = vec3.distance(this.ray.origin, worldIntersectPoint);
-            if (distance >= this.near && distance <= this.far) {
-                const uv0 = vec2.fromValues(data[i0 * stride + 6], data[i0 * stride + 7]);
-                const uv1 = vec2.fromValues(data[i1 * stride + 6], data[i1 * stride + 7]);
-                const uv2 = vec2.fromValues(data[i2 * stride + 6], data[i2 * stride + 7]);
+        const hit = localRay.intersectTriangleBarycentric(v0, v1, v2, backfaceCulling);
+        if (!hit) return null;
 
-                const hitUV = vec2.create();
-                const w = 1 - u - v;
-                vec2.scaleAndAdd(hitUV, hitUV, uv0, w);
-                vec2.scaleAndAdd(hitUV, hitUV, uv1, u);
-                vec2.scaleAndAdd(hitUV, hitUV, uv2, v);
+        const {point: localIntersectPoint, t: localT, u, v} = hit;
+        const worldIntersectPoint = vec3.create();
+        vec3.transformMat4(worldIntersectPoint, localIntersectPoint, modelMatrix);
 
-                intersects.push({
-                    distance,
-                    point: worldIntersectPoint,
-                    localPoint: localIntersectPoint,
-                    object: mesh,
-                    faceIndex: Math.floor(i0 / 3),
-                    uv: hitUV,
-                    ray: this.ray.clone()
-                });
-            }
+        const distance = vec3.distance(this.ray.origin, worldIntersectPoint);
+        if (distance < this.near || distance > this.far) return null;
+
+        let hitUV: vec2 | undefined;
+        if (stride >= 8) {
+            const uv0 = this.#uv0;
+            const uv1 = this.#uv1;
+            const uv2 = this.#uv2;
+            uv0[0] = data[o0 + 6];
+            uv0[1] = data[o0 + 7];
+            uv1[0] = data[o1 + 6];
+            uv1[1] = data[o1 + 7];
+            uv2[0] = data[o2 + 6];
+            uv2[1] = data[o2 + 7];
+
+            hitUV = vec2.create();
+            const w = 1 - u - v;
+            vec2.scaleAndAdd(hitUV, hitUV, uv0, w);
+            vec2.scaleAndAdd(hitUV, hitUV, uv1, u);
+            vec2.scaleAndAdd(hitUV, hitUV, uv2, v);
         }
+
+        return {
+            localT,
+            result: {
+                distance,
+                point: worldIntersectPoint,
+                localPoint: localIntersectPoint,
+                object: mesh,
+                faceIndex: triIndex,
+                uv: hitUV,
+                ray: this.ray.clone()
+            }
+        };
     }
 }
 

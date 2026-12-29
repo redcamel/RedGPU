@@ -4,7 +4,12 @@
  * @packageDocumentation
  */
 import Geometry from "./Geometry";
+import GeometryBVH, {GeometryBVHOptions} from "./bvh/GeometryBVH";
 
 export {
     Geometry,
-}
+    GeometryBVH,
+};
+export type {
+    GeometryBVHOptions,
+};

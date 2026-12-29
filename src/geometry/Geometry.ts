@@ -5,6 +5,9 @@ import VertexBuffer from "../resources/buffer/vertexBuffer/VertexBuffer";
 import ResourceBase from "../resources/core/ResourceBase";
 import AABB from "../bound/AABB";
 import calculateGeometryAABB from "../bound/math/calculateGeometryAABB";
+import GeometryBVH, {GeometryBVHOptions} from "./bvh/GeometryBVH";
+
+const DEFAULT_BVH_MIN_TRIANGLES = 64;
 
 /**
  * [KO] 정점 버퍼(`VertexBuffer`)와 인덱스 버퍼(`IndexBuffer`)를 결합하여 GPU 렌더링 레이아웃 및 AABB 경계 상자 정보를 관리하는 지오메트리 클래스입니다.
@@ -23,6 +26,7 @@ class Geometry extends ResourceBase {
     #vertexBuffer: VertexBuffer | null
     #indexBuffer: IndexBuffer | null = null
     #volume: AABB | null = null;
+    #bvh: GeometryBVH | null = null;
 
     /**
      * [KO] Geometry 인스턴스를 생성합니다.
@@ -109,6 +113,55 @@ class Geometry extends ResourceBase {
     }
 
     /**
+     * [KO] 현재 생성된 `GeometryBVH`를 반환합니다. 아직 생성되지 않았으면 `null`을 반환합니다.
+     * [EN] Returns the currently built `GeometryBVH`, or `null` if not yet built.
+     */
+    get bvh(): GeometryBVH | null {
+        return this.#bvh;
+    }
+
+    /**
+     * [KO] 현재 정점·인덱스 버퍼를 기준으로 `GeometryBVH`를 명시적으로 생성(또는 재구축)합니다.
+     * [EN] Explicitly builds (or rebuilds) a `GeometryBVH` from the current vertex and index buffers.
+     */
+    computeBVH(options?: GeometryBVHOptions): GeometryBVH | null {
+        if (!this.#vertexBuffer) return null;
+        const vertexData = this.#vertexBuffer.data;
+        const stride = this.#vertexBuffer.interleavedStruct.arrayStride / 4;
+        const indexData = this.#indexBuffer ? this.#indexBuffer.data : null;
+        const vertexCount = this.#vertexBuffer.vertexCount;
+        const triCount = Math.floor((indexData ? indexData.length : vertexCount) / 3);
+        if (triCount === 0) {
+            this.#bvh = null;
+            return null;
+        }
+        this.#bvh = new GeometryBVH(vertexData, stride, indexData, vertexCount, options);
+        return this.#bvh;
+    }
+
+    /**
+     * [KO] `Raycaster3D` 내부 가속용 지연 BVH 조회 메서드입니다. 삼각형 수가 64개 미만이면 `null`을 반환합니다.
+     * [EN] Lazy BVH accessor used internally by `Raycaster3D`. Returns `null` for low-poly geometries (< 64 triangles).
+     */
+    getOrBuildBVH(): GeometryBVH | null {
+        if (this.#bvh) return this.#bvh;
+        if (!this.#vertexBuffer) return null;
+        const rawCount = this.#indexBuffer ? this.#indexBuffer.data.length : this.#vertexBuffer.vertexCount;
+        if (Math.floor(rawCount / 3) < DEFAULT_BVH_MIN_TRIANGLES) {
+            return null;
+        }
+        return this.computeBVH();
+    }
+
+    /**
+     * [KO] 캐싱된 `GeometryBVH`를 해제하여 CPU 메모리를 반환합니다.
+     * [EN] Disposes the cached `GeometryBVH` to free CPU memory.
+     */
+    disposeBVH(): void {
+        this.#bvh = null;
+    }
+
+    /**
      * [KO] Geometry 인스턴스를 파기하고 할당된 정점 및 인덱스 GPU 버퍼를 해제합니다.
      * [EN] Destroys the Geometry instance and releases the allocated vertex and index GPU buffers.
      */
@@ -123,6 +176,7 @@ class Geometry extends ResourceBase {
         }
         this.#gpuRenderInfo = null;
         this.#volume = null;
+        this.#bvh = null;
 
     }
 
@@ -135,10 +189,12 @@ class Geometry extends ResourceBase {
 
     #updateVertexBufferState = () => {
         this.#volume = null;
+        this.#bvh = null;
         this.notifyUpdate();
     }
 
     #updateIndexBufferState = () => {
+        this.#bvh = null;
         this.notifyUpdate();
     }
 }
