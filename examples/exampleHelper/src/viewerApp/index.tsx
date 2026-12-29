@@ -4,9 +4,12 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import {GuiConfig, useExampleHelperStore} from '../store';
 import {findCurrentExample} from '../utils/exampleFinder';
+import {initSeoBotFallback, isSearchEngineBot, revealStaticSeoContent} from '../utils/seoBotFallback';
 import View3D from "@redgpu/src/display/view/View3D.ts";
 import updateObject3DMatrix from "@redgpu/src/math/updateObject3DMatrix";
 import {OrbitController} from "@redgpu/src/camera";
+
+initSeoBotFallback();
 
 const calcTargetMeshMatrix = (mesh: any, view: View3D) => {
     updateObject3DMatrix(mesh, view);
@@ -111,9 +114,13 @@ class RedGPUExampleHelper {
     private isDestroyed = false;
 
     constructor(redGPUContext: RedGPUContext, guiConfig?: GuiConfig | ((gui: any) => void)) {
-        const staticSeo = document.getElementById('seo-static-content');
-        if (staticSeo) {
-            staticSeo.remove();
+        if (isSearchEngineBot()) {
+            revealStaticSeoContent();
+        } else {
+            const staticSeo = document.getElementById('seo-static-content');
+            if (staticSeo) {
+                staticSeo.remove();
+            }
         }
         useExampleHelperStore.getState().setRedGPUContext(redGPUContext);
         if (guiConfig) {

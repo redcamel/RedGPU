@@ -1,12 +1,9 @@
 import RedGPUContext from "./context/RedGPUContext";
-import keepLog from "./utils/keepLog";
 
 const DEFAULT_REQUEST_ADAPTER_OPTIONS: GPURequestAdapterOptions = {
     powerPreference: "high-performance",
     forceFallbackAdapter: false,
 };
-
-const BOT_PATTERN = /googlebot|bingbot|slurp|duckduckbot|baiduspider|yandexbot|facebookexternalhit|twitterbot|rogerbot|linkedinbot|embedly|quora link preview|showyoubot|outbrain|pinterest\/0\.|developers\.google.com\/\+\/web\/snippet|www\.google\.com\/webmasters\/tools\/richsnippets|slackbot|vkshare|w3c_validator|redditbot|applebot|whatsapp|flipboard|tumblr|bitlybot|skypeuripreview|nuzzel|line|discordbot|telegrambot|crawler|spider|bot/;
 
 
 /**
@@ -61,11 +58,6 @@ const init = async (
     alphaMode: GPUCanvasAlphaMode = 'premultiplied',
     requestAdapterOptions: GPURequestAdapterOptions = DEFAULT_REQUEST_ADAPTER_OPTIONS,
 ) => {
-    if (isSearchEngineBot()) {
-        keepLog('🤖 Search engine bot detected - skipping WebGPU initialization');
-        revealStaticSeoContent();
-        return;
-    }
     const gpu = typeof navigator !== 'undefined' ? navigator.gpu : undefined;
     if (!gpu) {
         const msg = 'WebGPU is not supported in this browser. Please use a modern browser with WebGPU enabled.';
@@ -180,25 +172,3 @@ const generateErrorMessage = (e: unknown, defaultMsg: string): string => {
     }
     return msg;
 }
-const isSearchEngineBot = (): boolean => {
-    if (typeof navigator === 'undefined' || typeof window === 'undefined') {
-        return true;
-    }
-    const userAgent = navigator.userAgent.toLowerCase();
-    return BOT_PATTERN.test(userAgent);
-};
-
-const revealStaticSeoContent = (): void => {
-    if (typeof document === 'undefined') return;
-    const staticSeo = document.getElementById('seo-static-content');
-    if (staticSeo) {
-        Object.assign(staticSeo.style, {
-            opacity: '1',
-            pointerEvents: 'auto',
-            userSelect: 'auto',
-            zIndex: '1',
-            overflowY: 'auto',
-            background: '#0d0d10'
-        });
-    }
-};
