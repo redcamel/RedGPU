@@ -18,9 +18,9 @@
  * @category Utility
  */
 function consoleAndThrowError(...arg: unknown[]): never {
-    const msg = Array.prototype.slice.call(arg).join(' ')
+    const msg = arg.join(' ')
     console.log('//////////////////////////////////////////////////////////')
     console.log(msg)
-    throw new Error(msg) ;
+    throw new Error(msg);
 }
 export default consoleAndThrowError
