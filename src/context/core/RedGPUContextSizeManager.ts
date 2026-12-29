@@ -58,13 +58,6 @@ export interface RedResizeEvent<T = unknown> {
     pixelRectObject: IRedGPURectObject;
 }
 
-type ParentRect = {
-    x: number,
-    y: number,
-    width: number;
-    height: number;
-}
-
 /**
  * [KO] 픽셀(`px`) 또는 백분율(`%`) 단위로 캔버스 크기를 제어하고 렌더링 해상도 배율(`renderScale`)을 관리하는 클래스입니다.
  * [EN] Class that controls canvas dimensions in pixels (`px`) or percentages (`%`) and manages the rendering resolution scale (`renderScale`).
@@ -201,7 +194,7 @@ class RedGPUContextSizeManager extends RedGPUObject {
      * [KO] 부모 DOM 요소의 위치 및 크기 정보
      * [EN] Position and dimension information of the parent DOM element
      */
-    get parentDomRect(): ParentRect {
+    get parentDomRect(): IRedGPURectObject {
         const htmlCanvas = this.#htmlCanvas;
         if (!htmlCanvas) {
             return {x: 0, y: 0, width: 0, height: 0};
@@ -316,7 +309,7 @@ class RedGPUContextSizeManager extends RedGPUObject {
      * [KO] 픽셀 단위로 환산된 숫자 값
      * [EN] Calculated value in pixels
      */
-    static getPixelDimension(parentRect: ParentRect, key: 'x' | 'y' | 'width' | 'height', value: string | number): number {
+    static getPixelDimension(parentRect: IRedGPURectObject, key: 'x' | 'y' | 'width' | 'height', value: string | number): number {
         return typeof value === 'number' ? value : RedGPUContextSizeManager.calculateSizeFromString(parentRect, key, value);
     }
 
@@ -337,12 +330,7 @@ class RedGPUContextSizeManager extends RedGPUObject {
      * [KO] 변환된 픽셀 단위 숫자 값
      * [EN] Converted number value in pixels
      */
-    static calculateSizeFromString(rect: {
-        x: number,
-        y: number,
-        width: number,
-        height: number
-    }, key: 'x' | 'y' | 'width' | 'height', value: string) {
+    static calculateSizeFromString(rect: IRedGPURectObject, key: 'x' | 'y' | 'width' | 'height', value: string) {
         if (value.includes('%')) {
             return Math.round(rect[key] * (+value.replace('%', '')) / 100)
         } else {
