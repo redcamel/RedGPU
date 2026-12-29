@@ -39,7 +39,7 @@ class PrimitiveState {
      * [EN] Final generated `GPUPrimitiveState` state object
      */
     state: GPUPrimitiveState;
-    #targetObject3D: DirtyPipelineTarget;
+    #targetObject3D: DirtyPipelineTarget | null;
     #topology: GPUPrimitiveTopology = GPU_PRIMITIVE_TOPOLOGY.TRIANGLE_LIST;
     #stripIndexFormat: GPUIndexFormat | undefined;
     #frontFace: GPUFrontFace = GPU_FRONT_FACE.CCW;
@@ -54,7 +54,7 @@ class PrimitiveState {
      * [KO] 상태가 적용될 대상 3D 객체
      * [EN] Target 3D object to which the state is applied
      */
-    constructor(targetObject3D: DirtyPipelineTarget) {
+    constructor(targetObject3D: DirtyPipelineTarget | null = null) {
         this.#targetObject3D = targetObject3D;
         this.state = this.#update();
     }
@@ -183,7 +183,7 @@ class PrimitiveState {
             cullMode: this.#cullMode,
             unclippedDepth: this.#unclippedDepth,
         };
-        this.#targetObject3D.dirtyPipeline = true;
+        if (this.#targetObject3D) this.#targetObject3D.dirtyPipeline = true;
         return this.state;
     }
 }

@@ -108,9 +108,9 @@ class SkyBox extends RedGPUObject {
         this.#texture = texture
         this.#material = new SkyBoxMaterial(redGPUContext, this.#texture)
         this.luminance = this.#luminance = luminance;
-        this.#primitiveState = new PrimitiveState(this)
+        this.#primitiveState = new PrimitiveState()
         this.#primitiveState.cullMode = GPU_CULL_MODE.FRONT
-        this.#depthStencilState = new DepthStencilState(this)
+        this.#depthStencilState = new DepthStencilState()
         this.#depthStencilState.depthWriteEnabled = false
     }
 

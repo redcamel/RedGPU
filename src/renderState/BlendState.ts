@@ -8,9 +8,8 @@ import consoleAndThrowError from "../utils/consoleAndThrowError";
  * @category RenderState
  */
 export interface DirtyPipelineTarget {
-    dirtyPipeline?: boolean;
+    dirtyPipeline: boolean;
     primitiveState?: { topology: GPUPrimitiveTopology };
-    uuid?: string;
 }
 
 const BLEND_FACTOR_LIST = Object.values(GPU_BLEND_FACTOR)

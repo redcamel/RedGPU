@@ -1,10 +1,16 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import {quat, vec3} from 'gl-matrix';
+import type Group3D from '../../display/group/Group3D';
+import type Object3DContainer from '../../display/mesh/core/Object3DContainer';
 import Mesh from '../../display/mesh/Mesh';
 import {BodyParams, IPhysicsEngine} from '../../physics/IPhysicsEngine';
 import {PHYSICS_BODY_TYPE} from '../../physics/PhysicsBodyType';
 import {PHYSICS_SHAPE} from '../../physics/PhysicsShape';
 import {RapierBody} from './RapierBody';
+
+function isTransformableParent(node: Object3DContainer): node is Group3D | Mesh {
+    return 'x' in node && 'rotationX' in node && 'scaleX' in node && 'parent' in node;
+}
 
 /**
  * [KO] Rapier 물리 엔진을 사용하는 RedGPU 물리 플러그인 구현체입니다.
@@ -356,41 +362,21 @@ export class RapierPhysics implements IPhysicsEngine {
         const worldQuat = quat.create();
         quat.fromEuler(worldQuat, mesh.rotationX || 0, mesh.rotationY || 0, mesh.rotationZ || 0);
 
-        type TransformableParent = NonNullable<Mesh['parent']> & {
-            x?: number;
-            y?: number;
-            z?: number;
-            rotationX?: number;
-            rotationY?: number;
-            rotationZ?: number;
-            scaleX?: number;
-            scaleY?: number;
-            scaleZ?: number;
-            parent?: TransformableParent | null;
-        };
-        let parent: TransformableParent | null = mesh.parent;
+        let parent: Object3DContainer | null = mesh.parent;
         while (parent) {
-            const px = parent.x || 0;
-            const py = parent.y || 0;
-            const pz = parent.z || 0;
-            const prX = parent.rotationX || 0;
-            const prY = parent.rotationY || 0;
-            const prZ = parent.rotationZ || 0;
-            const psX = parent.scaleX !== undefined ? parent.scaleX : 1;
-            const psY = parent.scaleY !== undefined ? parent.scaleY : 1;
-            const psZ = parent.scaleZ !== undefined ? parent.scaleZ : 1;
+            if (!isTransformableParent(parent)) break;
 
-            const parentPos = vec3.fromValues(px, py, pz);
+            const parentPos = vec3.fromValues(parent.x || 0, parent.y || 0, parent.z || 0);
             const parentQuat = quat.create();
-            quat.fromEuler(parentQuat, prX, prY, prZ);
-            const parentScale = vec3.fromValues(psX, psY, psZ);
+            quat.fromEuler(parentQuat, parent.rotationX || 0, parent.rotationY || 0, parent.rotationZ || 0);
+            const parentScale = vec3.fromValues(parent.scaleX, parent.scaleY, parent.scaleZ);
 
             vec3.multiply(worldPos, worldPos, parentScale);
             vec3.transformQuat(worldPos, worldPos, parentQuat);
             vec3.add(worldPos, worldPos, parentPos);
             quat.multiply(worldQuat, parentQuat, worldQuat);
 
-            parent = parent.parent ?? null;
+            parent = parent.parent;
         }
 
         desc.setTranslation(worldPos[0], worldPos[1], worldPos[2]);
