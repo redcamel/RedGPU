@@ -2,7 +2,7 @@ import {mat4, vec3} from 'gl-matrix';
 import {describe, expect, it, vi} from 'vitest';
 import AABB from '../../../src/bound/AABB';
 import GeometryBVH, {BVH_SHAPECAST_RESULT, BVHClosestPointResult} from '../../../src/geometry/bvh/GeometryBVH';
-import {closestPointOnTriangle, distSqPointToAABB} from '../../../src/geometry/bvh/bvhMath';
+import {closestPointOnTriangle, distSqPointToAABB, triangleIntersectsAABB} from '../../../src/geometry/bvh/bvhMath';
 import Ray from '../../../src/math/Ray';
 import Raycaster3D from '../../../src/picking/Raycaster3D';
 
@@ -522,5 +522,106 @@ describe('Phase 11 GeometryBVH', () => {
 
         expect(reusableOut.distance).toBeCloseTo(Math.sqrt(bruteMin), 5);
         expect(bvhMs).toBeLessThan(bruteMs * 0.2);
+    });
+
+    it('bvhMath.triangleIntersectsAABB()가 접촉·내부·관통·대각선 SAT 분리축·0두께·퇴화 삼각형을 정확히 판정해야 한다', () => {
+        // 단위 박스 [-1, 1]^3 (중심 0, 반치수 1)
+        // 1. 완전 내부 삼각형
+        expect(triangleIntersectsAABB(0, 0, 0, 1, 1, 1, -0.5, 0, 0, 0.5, 0, 0, 0, 0.5, 0)).toBe(true);
+        // 2. 면 관통 (박스 중심을 가로지르는 큰 삼각형)
+        expect(triangleIntersectsAABB(0, 0, 0, 1, 1, 1, -5, -5, 0, 5, -5, 0, 0, 5, 0)).toBe(true);
+        // 3. 꼭짓점 경계 접촉 (1, 1, 1)
+        expect(triangleIntersectsAABB(0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 2, 1)).toBe(true);
+        // 4. 대각선 SAT 분리축: 삼각형 AABB [0, 3.5]^3은 박스와 겹치지만 평면(x+y+z=3.5 > 3.0)이 박스 모서리 (1,1,1) 밖으로 비켜감
+        expect(triangleIntersectsAABB(0, 0, 0, 1, 1, 1, 3.5, 0, 0, 0, 3.5, 0, 0, 0, 3.5)).toBe(false);
+        // 5. 완전 외부
+        expect(triangleIntersectsAABB(0, 0, 0, 1, 1, 1, 5, 5, 5, 6, 5, 5, 5, 6, 5)).toBe(false);
+        // 6. 0두께 평면 박스 (hx = 0, x = 0 평면)
+        expect(triangleIntersectsAABB(0, 0, 0, 0, 1, 1, -1, 0, 0, 1, 0, 0, 0, 0.5, 0)).toBe(true);
+        // 7. 퇴화 삼각형(박스 내부 점 vs 외부 점)
+        expect(triangleIntersectsAABB(0, 0, 0, 1, 1, 1, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2)).toBe(true);
+        expect(triangleIntersectsAABB(0, 0, 0, 1, 1, 1, 2.0, 0.2, 0.2, 2.0, 0.2, 0.2, 2.0, 0.2, 0.2)).toBe(false);
+    });
+
+    it('intersectsSphere() 및 intersectsBox()가 브루트포스와 100% 일치하고 방어 가드를 준수해야 한다', () => {
+        const sphere = createIndexedSphereGrid(24, 18, 3.0); // 반지름 3.0 속이 빈 구면
+        const bvh = new GeometryBVH(sphere.vertexData, sphere.stride, sphere.indexData, sphere.vertexCount);
+
+        const tempPt = vec3.create();
+        const bruteSphere = (c: [number, number, number], r: number): boolean => {
+            const rSq = r * r;
+            for (let t = 0; t < sphere.triCount; t++) {
+                const base = t * 3;
+                const o0 = sphere.indexData[base] * sphere.stride;
+                const o1 = sphere.indexData[base + 1] * sphere.stride;
+                const o2 = sphere.indexData[base + 2] * sphere.stride;
+                if (closestPointOnTriangle(
+                    c[0], c[1], c[2],
+                    sphere.vertexData[o0], sphere.vertexData[o0 + 1], sphere.vertexData[o0 + 2],
+                    sphere.vertexData[o1], sphere.vertexData[o1 + 1], sphere.vertexData[o1 + 2],
+                    sphere.vertexData[o2], sphere.vertexData[o2 + 1], sphere.vertexData[o2 + 2],
+                    tempPt
+                ) <= rSq) {
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        const sphereCases: { c: [number, number, number]; r: number; expected: boolean }[] = [
+            {c: [3.5, 0, 0], r: 0.6, expected: true},   // 표면 관통
+            {c: [3.5, 0, 0], r: 0.3, expected: false},  // 외부 근접 미충돌
+            {c: [0, 0, 0], r: 1.5, expected: false},    // 속이 빈 구면 내부 (AABB 겹침, BVH 미충돌!)
+            {c: [0, 3.0, 0], r: 0.0, expected: true},   // 반지름 0 점 접촉
+            {c: [10, 10, 10], r: 1.0, expected: false}, // 완전 외부
+        ];
+
+        for (const sc of sphereCases) {
+            expect(bvh.intersectsSphere(sc.c, sc.r)).toBe(sc.expected);
+            expect(bvh.intersectsSphere(sc.c, sc.r)).toBe(bruteSphere(sc.c, sc.r));
+        }
+
+        // intersectsSphere 방어 가드 (음수, NaN, 빈 BVH)
+        expect(bvh.intersectsSphere([3, 0, 0], -0.5)).toBe(false);
+        expect(bvh.intersectsSphere([3, 0, 0], Number.NaN)).toBe(false);
+
+        const bruteBox = (aabb: AABB): boolean => {
+            const hx = aabb.xSize * 0.5, hy = aabb.ySize * 0.5, hz = aabb.zSize * 0.5;
+            for (let t = 0; t < sphere.triCount; t++) {
+                const base = t * 3;
+                const o0 = sphere.indexData[base] * sphere.stride;
+                const o1 = sphere.indexData[base + 1] * sphere.stride;
+                const o2 = sphere.indexData[base + 2] * sphere.stride;
+                if (triangleIntersectsAABB(
+                    aabb.centerX, aabb.centerY, aabb.centerZ, hx, hy, hz,
+                    sphere.vertexData[o0], sphere.vertexData[o0 + 1], sphere.vertexData[o0 + 2],
+                    sphere.vertexData[o1], sphere.vertexData[o1 + 1], sphere.vertexData[o1 + 2],
+                    sphere.vertexData[o2], sphere.vertexData[o2 + 1], sphere.vertexData[o2 + 2]
+                )) {
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        const boxCases: { aabb: AABB; expected: boolean }[] = [
+            {aabb: new AABB(2.5, 3.5, -0.5, 0.5, -0.5, 0.5), expected: true},   // 표면 관통
+            {aabb: new AABB(3.2, 4.2, -0.5, 0.5, -0.5, 0.5), expected: false},  // 외부 근접 미충돌
+            {aabb: new AABB(-1.0, 1.0, -1.0, 1.0, -1.0, 1.0), expected: false}, // 구면 내부 빈 공간
+            {aabb: new AABB(8, 10, 8, 10, 8, 10), expected: false},             // 완전 외부
+        ];
+
+        for (const bc of boxCases) {
+            expect(bvh.intersectsBox(bc.aabb)).toBe(bc.expected);
+            expect(bvh.intersectsBox(bc.aabb)).toBe(bruteBox(bc.aabb));
+        }
+
+        // intersectsBox 방어 가드 (빈 AABB, NaN AABB, 빈 BVH)
+        expect(bvh.intersectsBox(new AABB(5, -5, -1, 1, -1, 1))).toBe(false);
+        expect(bvh.intersectsBox(new AABB(Number.NaN, 1, -1, 1, -1, 1))).toBe(false);
+
+        const emptyBvh = new GeometryBVH(new Float32Array(0), 8, null, 0);
+        expect(emptyBvh.intersectsSphere([0, 0, 0], 5)).toBe(false);
+        expect(emptyBvh.intersectsBox(new AABB(-5, 5, -5, 5, -5, 5))).toBe(false);
     });
 });

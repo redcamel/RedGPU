@@ -193,7 +193,7 @@ test.describe('Raycaster3D & Raycaster2D with Live View', () => {
         expect(errors).toEqual([]);
     });
 
-    test('official example examples/3d/interaction/shapecastBVH/ renders cleanly with 0 console/WebGPU errors', async ({page}) => {
+    test('official example examples/3d/interaction/collisionBVH/ renders cleanly with 0 console/WebGPU errors', async ({page}) => {
         const errors: string[] = [];
         page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
         page.on('console', (msg) => {
@@ -202,7 +202,7 @@ test.describe('Raycaster3D & Raycaster2D with Live View', () => {
             }
         });
 
-        await page.goto('/examples/3d/interaction/shapecastBVH/index.html');
+        await page.goto('/examples/3d/interaction/collisionBVH/index.html');
         await page.waitForSelector('canvas', {timeout: 15000});
         await page.waitForTimeout(1500);
 

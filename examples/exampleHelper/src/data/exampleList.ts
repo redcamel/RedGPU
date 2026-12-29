@@ -1098,19 +1098,19 @@ export const ExampleList: ExampleListType = [
                                         },
                                     },
                                     {
-                                        name: 'Shapecast BVH (3D Volume Query)',
-                                        path: '3d/interaction/shapecastBVH',
-                                        description: {
-                                            ko: '13만+ 삼각형 고폴리곤 메쉬에 3D 프로브 구체를 대어 GeometryBVH.shapecast()로 겹치는 삼각형을 실시간 탐지합니다.',
-                                            en: 'Demonstrates real-time 3D volume triangle queries on a 130K+ triangle mesh using GeometryBVH.shapecast().'
-                                        },
-                                    },
-                                    {
                                         name: 'Closest Point BVH (Surface Snap)',
                                         path: '3d/interaction/closestPointBVH',
                                         description: {
                                             ko: '13만+ 삼각형 고폴리곤 메쉬에서 GeometryBVH.closestPointToPoint()로 가장 가까운 표면 점과 최단 거리를 실시간 탐색합니다.',
                                             en: 'Demonstrates real-time closest surface point and distance queries on a 130K+ triangle mesh using GeometryBVH.closestPointToPoint().'
+                                        },
+                                    },
+                                    {
+                                        name: 'Collision BVH (Sphere / Box)',
+                                        path: '3d/interaction/collisionBVH',
+                                        description: {
+                                            ko: '13만+ 삼각형 고폴리곤 메쉬에서 Broad-phase AABB와 GeometryBVH.intersectsSphere() · intersectsBox() 정밀 충돌을 실시간 비교합니다.',
+                                            en: 'Compares Broad-phase AABB overlap against Narrow-phase GeometryBVH.intersectsSphere() and intersectsBox() on a 130K+ triangle mesh.'
                                         },
                                     },
                                     {

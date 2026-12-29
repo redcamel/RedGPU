@@ -1,6 +1,7 @@
 import {vec3} from "gl-matrix";
+import AABB from "../../bound/AABB";
 import Ray from "../../math/Ray";
-import {closestPointOnTriangle, distSqPointToAABB} from "./bvhMath";
+import {closestPointOnTriangle, distSqPointToAABB, triangleIntersectsAABB} from "./bvhMath";
 
 const FLOATS_PER_NODE = 8; // 6 f32 (min/max) + 2 u32 (leftOrTriOffset, triCount) = 32 bytes
 const BYTES_PER_NODE = FLOATS_PER_NODE * 4;
@@ -797,6 +798,195 @@ class GeometryBVH {
             distance,
             faceIndex: bestFaceIndex,
         };
+    }
+
+    /**
+     * [KO] 로컬 공간 구체(`center`, `radius`)와 메쉬 삼각형의 정밀 교차 여부를 Zero-GC로 판정합니다.
+     * [EN] Tests whether a local-space sphere (`center`, `radius`) intersects any triangle in this BVH (Zero-GC).
+     *
+     * @param center -
+     * [KO] 지오메트리 로컬 공간 기준 구체 중심 좌표
+     * [EN] Sphere center in geometry local space
+     * @param radius -
+     * [KO] 구체 반지름 (`0` 이상)
+     * [EN] Sphere radius (`>= 0`)
+     * @returns
+     * [KO] 1개 이상의 삼각형과 교차하면 `true`, 아니면 `false`
+     * [EN] `true` if intersecting at least one triangle, otherwise `false`
+     */
+    intersectsSphere(center: vec3 | [number, number, number], radius: number): boolean {
+        if (this.#nodeCount === 0 || !(radius >= 0)) return false;
+
+        const cx = center[0];
+        const cy = center[1];
+        const cz = center[2];
+        const radiusSq = radius * radius;
+
+        const nodesF32 = this.#nodesF32;
+        const nodesU32 = this.#nodesU32;
+        const triIndices = this.#triIndices;
+        const vertexData = this.#vertexData;
+        const stride = this.#stride;
+        const indexData = this.#indexData;
+        const stack = this.#stack;
+
+        if (distSqPointToAABB(cx, cy, cz, nodesF32[0], nodesF32[1], nodesF32[2], nodesF32[3], nodesF32[4], nodesF32[5]) > radiusSq) {
+            return false;
+        }
+
+        let sp = 0;
+        stack[sp++] = 0;
+
+        while (sp > 0) {
+            const nodeIdx = stack[--sp];
+            const nodeOff = nodeIdx * FLOATS_PER_NODE;
+            const triCount = nodesU32[nodeOff + 7];
+
+            if (triCount > 0) {
+                const triStart = nodesU32[nodeOff + 6];
+                const triEnd = triStart + triCount;
+                for (let i = triStart; i < triEnd; i++) {
+                    const triIndex = triIndices[i];
+                    const base = triIndex * 3;
+                    const o0 = (indexData ? indexData[base] : base) * stride;
+                    const o1 = (indexData ? indexData[base + 1] : base + 1) * stride;
+                    const o2 = (indexData ? indexData[base + 2] : base + 2) * stride;
+
+                    const distSq = closestPointOnTriangle(
+                        cx, cy, cz,
+                        vertexData[o0], vertexData[o0 + 1], vertexData[o0 + 2],
+                        vertexData[o1], vertexData[o1 + 1], vertexData[o1 + 2],
+                        vertexData[o2], vertexData[o2 + 1], vertexData[o2 + 2],
+                        g_tempClosestPoint
+                    );
+                    if (distSq <= radiusSq) {
+                        return true;
+                    }
+                }
+            } else {
+                const leftIdx = nodeIdx + 1;
+                const rightIdx = nodesU32[nodeOff + 6];
+                const rightOff = rightIdx * FLOATS_PER_NODE;
+                const leftOff = leftIdx * FLOATS_PER_NODE;
+
+                if (distSqPointToAABB(
+                    cx, cy, cz,
+                    nodesF32[rightOff], nodesF32[rightOff + 1], nodesF32[rightOff + 2],
+                    nodesF32[rightOff + 3], nodesF32[rightOff + 4], nodesF32[rightOff + 5]
+                ) <= radiusSq) {
+                    stack[sp++] = rightIdx;
+                }
+
+                if (distSqPointToAABB(
+                    cx, cy, cz,
+                    nodesF32[leftOff], nodesF32[leftOff + 1], nodesF32[leftOff + 2],
+                    nodesF32[leftOff + 3], nodesF32[leftOff + 4], nodesF32[leftOff + 5]
+                ) <= radiusSq) {
+                    stack[sp++] = leftIdx;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * [KO] 로컬 공간 `AABB`와 메쉬 삼각형의 정밀 교차 여부를 Akenine-Möller 13-축 SAT로 Zero-GC 판정합니다.
+     * [EN] Tests whether a local-space `AABB` intersects any triangle in this BVH using 13-axis SAT (Zero-GC).
+     *
+     * @param aabb -
+     * [KO] 지오메트리 로컬 공간 기준 질의 `AABB`
+     * [EN] Query `AABB` in geometry local space
+     * @returns
+     * [KO] 1개 이상의 삼각형과 교차하면 `true`, 아니면 `false`
+     * [EN] `true` if intersecting at least one triangle, otherwise `false`
+     */
+    intersectsBox(aabb: AABB): boolean {
+        const bMinX = aabb.minX;
+        const bMaxX = aabb.maxX;
+        const bMinY = aabb.minY;
+        const bMaxY = aabb.maxY;
+        const bMinZ = aabb.minZ;
+        const bMaxZ = aabb.maxZ;
+        if (this.#nodeCount === 0 || !(bMinX <= bMaxX && bMinY <= bMaxY && bMinZ <= bMaxZ)) {
+            return false;
+        }
+
+        const nodesF32 = this.#nodesF32;
+        const nodesU32 = this.#nodesU32;
+        const triIndices = this.#triIndices;
+        const vertexData = this.#vertexData;
+        const stride = this.#stride;
+        const indexData = this.#indexData;
+        const stack = this.#stack;
+
+        if (
+            nodesF32[0] > bMaxX || nodesF32[3] < bMinX ||
+            nodesF32[1] > bMaxY || nodesF32[4] < bMinY ||
+            nodesF32[2] > bMaxZ || nodesF32[5] < bMinZ
+        ) {
+            return false;
+        }
+
+        const bcx = aabb.centerX;
+        const bcy = aabb.centerY;
+        const bcz = aabb.centerZ;
+        const hx = aabb.xSize * 0.5;
+        const hy = aabb.ySize * 0.5;
+        const hz = aabb.zSize * 0.5;
+
+        let sp = 0;
+        stack[sp++] = 0;
+
+        while (sp > 0) {
+            const nodeIdx = stack[--sp];
+            const nodeOff = nodeIdx * FLOATS_PER_NODE;
+            const triCount = nodesU32[nodeOff + 7];
+
+            if (triCount > 0) {
+                const triStart = nodesU32[nodeOff + 6];
+                const triEnd = triStart + triCount;
+                for (let i = triStart; i < triEnd; i++) {
+                    const triIndex = triIndices[i];
+                    const base = triIndex * 3;
+                    const o0 = (indexData ? indexData[base] : base) * stride;
+                    const o1 = (indexData ? indexData[base + 1] : base + 1) * stride;
+                    const o2 = (indexData ? indexData[base + 2] : base + 2) * stride;
+
+                    if (triangleIntersectsAABB(
+                        bcx, bcy, bcz, hx, hy, hz,
+                        vertexData[o0], vertexData[o0 + 1], vertexData[o0 + 2],
+                        vertexData[o1], vertexData[o1 + 1], vertexData[o1 + 2],
+                        vertexData[o2], vertexData[o2 + 1], vertexData[o2 + 2]
+                    )) {
+                        return true;
+                    }
+                }
+            } else {
+                const leftIdx = nodeIdx + 1;
+                const rightIdx = nodesU32[nodeOff + 6];
+                const rightOff = rightIdx * FLOATS_PER_NODE;
+                const leftOff = leftIdx * FLOATS_PER_NODE;
+
+                if (
+                    nodesF32[rightOff] <= bMaxX && nodesF32[rightOff + 3] >= bMinX &&
+                    nodesF32[rightOff + 1] <= bMaxY && nodesF32[rightOff + 4] >= bMinY &&
+                    nodesF32[rightOff + 2] <= bMaxZ && nodesF32[rightOff + 5] >= bMinZ
+                ) {
+                    stack[sp++] = rightIdx;
+                }
+
+                if (
+                    nodesF32[leftOff] <= bMaxX && nodesF32[leftOff + 3] >= bMinX &&
+                    nodesF32[leftOff + 1] <= bMaxY && nodesF32[leftOff + 4] >= bMinY &&
+                    nodesF32[leftOff + 2] <= bMaxZ && nodesF32[leftOff + 5] >= bMinZ
+                ) {
+                    stack[sp++] = leftIdx;
+                }
+            }
+        }
+
+        return false;
     }
 }
 
