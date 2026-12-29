@@ -84,7 +84,6 @@ class RedGPUContext extends RedGPUContextViewContainer {
     #globalFragmentSSBO_BuiltIn: GlobalStorageBufferManager | null
     #destroyed: boolean = false
     #deviceEventController = new AbortController()
-    #pageShowEventController = new AbortController()
     #pageHideEventController = new AbortController()
     #onDestroy: ((info: GPUDeviceLostInfo) => void) | null = null
     #drawBufferManager: DrawBufferManager | null
@@ -494,10 +493,10 @@ class RedGPUContext extends RedGPUContextViewContainer {
      * [EN] Destroys the RedGPUContext instance and releases all registered views, managers, event listeners, and WebGPU device resources.
      */
     destroy(): void {
-        this.#destroyInternal(false);
+        this.#destroyInternal();
     }
 
-    #destroyInternal(keepPageShowForBFCache: boolean): void {
+    #destroyInternal(): void {
         if (this.#destroyed) return;
         this.#destroyed = true;
 
@@ -562,9 +561,6 @@ class RedGPUContext extends RedGPUContextViewContainer {
         }
 
         this.#pageHideEventController.abort();
-        if (!keepPageShowForBFCache) {
-            this.#pageShowEventController.abort();
-        }
 
         this.#detector?.destroy();
         this.#detector = null;
@@ -663,31 +659,24 @@ class RedGPUContext extends RedGPUContextViewContainer {
         device.addEventListener('uncapturederror', uncapturedErrorHandler, {signal: this.#deviceEventController.signal});
 
         device.lost.then((info: GPUDeviceLostInfo) => {
-            console.warn(info);
-            console.warn(`Device lost occurred (${info.reason}): ${info.message}`);
+            if (info.reason !== 'destroyed') {
+                console.warn(info);
+                console.warn(`Device lost occurred (${info.reason}): ${info.message}`);
+            }
             this.#deviceEventController.abort();
             if (!this.#destroyed) {
-                this.#destroyInternal(false);
+                this.#destroyInternal();
             }
             const onDestroy = this.#onDestroy;
             this.#onDestroy = null;
             onDestroy?.(info);
         });
 
-        const pageShowHandler = (event: PageTransitionEvent) => {
-            if (event.persisted) {
-                this.#destroyInternal(false);
-                this.#deviceEventController.abort();
-                this.#pageHideEventController.abort();
-                this.#pageShowEventController.abort();
-                window.location.reload();
-            }
-        };
-        const pageHideHandler = () => {
+        const pageHideHandler = (event: PageTransitionEvent) => {
+            if (event.persisted) return;
             this.#pageHideEventController.abort();
-            this.#destroyInternal(true);
+            this.#destroyInternal();
         };
-        window?.addEventListener('pageshow', pageShowHandler, {signal: this.#pageShowEventController.signal});
         window?.addEventListener('pagehide', pageHideHandler, {signal: this.#pageHideEventController.signal});
     }
 

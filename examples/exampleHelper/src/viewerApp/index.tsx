@@ -5,11 +5,13 @@ import App from './App';
 import {GuiConfig, useExampleHelperStore} from '../store';
 import {findCurrentExample} from '../utils/exampleFinder';
 import {initSeoBotFallback, isSearchEngineBot, revealStaticSeoContent} from '../utils/seoBotFallback';
+import {initBfcacheReload} from '../utils/bfcacheReload';
 import View3D from "@redgpu/src/display/view/View3D.ts";
 import updateObject3DMatrix from "@redgpu/src/math/updateObject3DMatrix";
 import {OrbitController} from "@redgpu/src/camera";
 
 initSeoBotFallback();
+initBfcacheReload();
 
 const calcTargetMeshMatrix = (mesh: any, view: View3D) => {
     updateObject3DMatrix(mesh, view);
@@ -176,8 +178,10 @@ class RedGPUExampleHelper {
         }
     }
 
-    private handleUnload = () => {
-        this.destroy(false);
+    private handleUnload = (event: PageTransitionEvent) => {
+        if (!event.persisted) {
+            this.destroy(false);
+        }
     };
 
     private async init() {
