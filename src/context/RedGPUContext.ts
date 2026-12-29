@@ -491,12 +491,16 @@ class RedGPUContext extends RedGPUContextViewContainer {
     /**
      * [KO] RedGPUContext 인스턴스를 파기하고 등록된 모든 뷰, 매니저, 이벤트 리스너 및 WebGPU 디바이스 리소스를 해제합니다.
      * [EN] Destroys the RedGPUContext instance and releases all registered views, managers, event listeners, and WebGPU device resources.
+     *
+     * @param removeCanvas -
+     * [KO] 파기 시 호스트 `<canvas>` DOM 노드를 함께 제거할지 여부 (기본값: `false`, 호스트 DOM 보존)
+     * [EN] Whether to also remove the host `<canvas>` DOM node on destroy (default: `false`, preserves host DOM)
      */
-    destroy(): void {
-        this.#destroyInternal();
+    destroy(removeCanvas: boolean = false): void {
+        this.#destroyInternal(removeCanvas);
     }
 
-    #destroyInternal(): void {
+    #destroyInternal(removeCanvas: boolean = false): void {
         if (this.#destroyed) return;
         this.#destroyed = true;
 
@@ -521,10 +525,9 @@ class RedGPUContext extends RedGPUContextViewContainer {
         if (this.#htmlCanvas) {
             this.#htmlCanvas.width = 0;
             this.#htmlCanvas.height = 0;
-            this.#htmlCanvas.style.width = '0px';
-            this.#htmlCanvas.style.height = '0px';
-
-            this.#htmlCanvas.remove();
+            if (removeCanvas) {
+                this.#htmlCanvas.remove();
+            }
         }
 
         for (const view of this.viewList) {

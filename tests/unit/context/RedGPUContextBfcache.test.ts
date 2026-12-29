@@ -122,6 +122,7 @@ describe('RedGPUContext bfcache & pagehide lifecycle (Phase 2-1 A-1)', () => {
             }),
             destroy: vi.fn()
         } as unknown as GPUDevice;
+        const removeSpy = vi.fn();
         const fakeCanvas = {
             getBoundingClientRect: () => ({
                 x: 0,
@@ -135,13 +136,14 @@ describe('RedGPUContext bfcache & pagehide lifecycle (Phase 2-1 A-1)', () => {
             }),
             addEventListener: vi.fn(),
             removeEventListener: vi.fn(),
-            remove: vi.fn(),
-            style: {},
+            remove: removeSpy,
+            style: {width: '100px', height: '100px'},
             width: 100,
             height: 100
         } as unknown as HTMLCanvasElement;
         const fakeGpuContext = {configure: vi.fn(), unconfigure: vi.fn()} as unknown as GPUCanvasContext;
-        return new RedGPUContext(fakeCanvas, {} as GPUAdapter, fakeDevice, fakeGpuContext, 'premultiplied');
+        const ctx = new RedGPUContext(fakeCanvas, {} as GPUAdapter, fakeDevice, fakeGpuContext, 'premultiplied');
+        return {ctx, fakeCanvas, removeSpy};
     }
 
     it('never registers a pageshow listener or calls window.location.reload()', () => {
@@ -151,7 +153,7 @@ describe('RedGPUContext bfcache & pagehide lifecycle (Phase 2-1 A-1)', () => {
     });
 
     it('preserves context on bfcache pagehide (persisted: true) and destroys on real unload (persisted: false)', () => {
-        const ctx = createCtx();
+        const {ctx, removeSpy} = createCtx();
         const pageHideListeners = windowListeners.get('pagehide') ?? [];
         expect(pageHideListeners).toHaveLength(1);
 
@@ -160,9 +162,28 @@ describe('RedGPUContext bfcache & pagehide lifecycle (Phase 2-1 A-1)', () => {
         expect(ctx.destroyed).toBe(false);
         expect(reloadSpy).not.toHaveBeenCalled();
 
-        // 실제 페이지 이탈(persisted: false) ➔ 정상 파기
+        // 실제 페이지 이탈(persisted: false) ➔ 정상 파기하되 호스트 <canvas> DOM은 보존
         pageHideListeners[0]({persisted: false} as PageTransitionEvent);
         expect(ctx.destroyed).toBe(true);
+        expect(removeSpy).not.toHaveBeenCalled();
         expect(reloadSpy).not.toHaveBeenCalled();
+    });
+
+    it('preserves <canvas> DOM & inline style by default on destroy() and removes only when removeCanvas=true', () => {
+        const {ctx: ctxPreserve, fakeCanvas: canvasPreserve, removeSpy: removePreserve} = createCtx();
+        ctxPreserve.destroy();
+        expect(ctxPreserve.destroyed).toBe(true);
+        expect(canvasPreserve.width).toBe(0);
+        expect(canvasPreserve.height).toBe(0);
+        expect(canvasPreserve.style.width).toBe('100px');
+        expect(canvasPreserve.style.height).toBe('100px');
+        expect(removePreserve).not.toHaveBeenCalled();
+
+        const {ctx: ctxRemove, fakeCanvas: canvasRemove, removeSpy: removeExplicit} = createCtx();
+        ctxRemove.destroy(true);
+        expect(ctxRemove.destroyed).toBe(true);
+        expect(canvasRemove.width).toBe(0);
+        expect(canvasRemove.height).toBe(0);
+        expect(removeExplicit).toHaveBeenCalledTimes(1);
     });
 });
