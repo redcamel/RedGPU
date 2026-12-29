@@ -53,7 +53,7 @@ export interface CreateKTX2Options {
  *
  * @category Texture
  */
-export interface KTX2Metadata {
+interface KTX2Metadata {
     /**
      * [KO] KTX2 작성 도구 정보 (`KTXwriter`)
      * [EN] KTX2 writer tool information (`KTXwriter`)

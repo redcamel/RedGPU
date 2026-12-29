@@ -69,7 +69,7 @@ export interface ConditionalBlock {
  *
  * @category WGSL
  */
-export interface PreprocessedWGSLResult {
+interface PreprocessedWGSLResult {
     /**
      * [KO] 전처리 캐시 식별 키
      * [EN] Preprocessing cache identification key

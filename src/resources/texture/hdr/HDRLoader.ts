@@ -26,7 +26,7 @@ export interface HDRData {
  * [KO] 파일 유효성 검사 결과를 나타내는 인터페이스입니다.
  * [EN] Interface representing file validation results.
  */
-export interface FileValidation {
+interface FileValidation {
     /**
      * [KO] 유효 여부
      * [EN] Whether the file is valid
