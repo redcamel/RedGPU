@@ -1114,6 +1114,22 @@ export const ExampleList: ExampleListType = [
                                         },
                                     },
                                     {
+                                        name: '3D Spatial Sound (HRTF)',
+                                        path: '3d/sound/spatialSound',
+                                        description: {
+                                            ko: 'SoundListener와 Sound3D(Web Audio HRTF)를 사용해 3D 공간에서 공전하는 음원의 방향감과 거리 감쇠를 시연합니다.',
+                                            en: 'Demonstrates 3D HRTF directional panning and distance attenuation using SoundListener and Sound3D.'
+                                        },
+                                    },
+                                    {
+                                        name: 'Forest Spatial Sound (Birds)',
+                                        path: '3d/sound/forestSound',
+                                        description: {
+                                            ko: '카메라가 원형 숲길을 산책하며 나무 곳곳의 여러 새소리 Sound3D를 HRTF 공간 음향으로 체험합니다.',
+                                            en: 'Circular forest walk demonstrating multiple bird Sound3D emitters spatialized around a moving camera via HRTF.'
+                                        },
+                                    },
+                                    {
                                         name: 'Multi-View Picking',
                                         path: '3d/interaction/mouseEvent/multiView',
                                         description: {

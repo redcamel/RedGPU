@@ -7,13 +7,14 @@ import consoleAndThrowError from "../../utils/consoleAndThrowError";
 import Object3DContainer from "../mesh/core/Object3DContainer";
 import Landscape from "../../landscape/Landscape";
 import type Lake from "../../water/Lake";
+import SoundListener from "../../sound/SoundListener";
 
 /**
  * [KO] View에서 렌더링할 장면(Scene) 공간을 정의하는 루트 컨테이너 클래스입니다.
  * [EN] Root container class that defines the scene space to be rendered in a View.
  *
- * [KO] 조명(LightManager), 그림자(ShadowManager), 바람(WindManager), 물리 엔진(IPhysicsEngine), 지형(Landscape), 수체(Lake) 및 3D 디스플레이 객체 계층을 통합 관리합니다.
- * [EN] Integrates and manages lighting (LightManager), shadows (ShadowManager), wind (WindManager), physics engine (IPhysicsEngine), terrain (Landscape), water bodies (Lake), and the 3D display object hierarchy.
+ * [KO] 조명(LightManager), 그림자(ShadowManager), 바람(WindManager), 물리 엔진(IPhysicsEngine), 사운드 리스너(SoundListener), 지형(Landscape), 수체(Lake) 및 3D 디스플레이 객체 계층을 통합 관리합니다.
+ * [EN] Integrates and manages lighting (LightManager), shadows (ShadowManager), wind (WindManager), physics engine (IPhysicsEngine), sound listener (SoundListener), terrain (Landscape), water bodies (Lake), and the 3D display object hierarchy.
  *
  * ### Example
  * ```typescript
@@ -30,6 +31,7 @@ class Scene extends Object3DContainer {
     #shadowManager: ShadowManager = new ShadowManager()
     #windManager: WindManager | null = new WindManager(this)
     #physicsEngine: IPhysicsEngine | null = null
+    #soundListener: SoundListener | null = null
     #destroyed: boolean = false
 
     #landscape: Landscape | null = null;
@@ -94,6 +96,28 @@ class Scene extends Object3DContainer {
 
     set physicsEngine(value: IPhysicsEngine | null) {
         this.#physicsEngine = value;
+    }
+
+    /**
+     * [KO] 씬에 활성화된 `SoundListener`가 존재하는지 여부를 반환합니다. (지연 생성을 트리거하지 않음)
+     * [EN] Returns whether this scene has an active `SoundListener` without triggering lazy creation.
+     */
+    get hasSoundListener(): boolean {
+        return this.#soundListener !== null && !this.#soundListener.destroyed;
+    }
+
+    /**
+     * [KO] 씬의 3D 공간 사운드 리스너(`SoundListener`)를 반환합니다. 미존재 시 최초 접근 시점에 자동 지연 생성합니다.
+     * [EN] Returns the 3D spatial `SoundListener` for this scene, lazily creating one on first access.
+     */
+    get soundListener(): SoundListener {
+        if (this.#destroyed) {
+            consoleAndThrowError('Scene has been destroyed.');
+        }
+        if (!this.#soundListener || this.#soundListener.destroyed) {
+            this.#soundListener = new SoundListener();
+        }
+        return this.#soundListener;
     }
 
     /**
@@ -218,6 +242,10 @@ class Scene extends Object3DContainer {
         if (this.#physicsEngine) {
             this.#physicsEngine.destroy?.();
             this.#physicsEngine = null;
+        }
+        if (this.#soundListener) {
+            this.#soundListener.destroy();
+            this.#soundListener = null;
         }
         this.#landscape = null;
         this.#waterChildren.length = 0;

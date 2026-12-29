@@ -582,6 +582,9 @@ class View3D extends AView {
      */
     update(renderPath1ResultTextureView?: GPUTextureView, renderPath1DepthTextureView?: GPUTextureView) {
         const {scene, redGPUContext, ibl, skyAtmosphere} = this
+        if (scene.hasSoundListener && this.rawCamera instanceof PerspectiveCamera) {
+            scene.soundListener.updateFromCamera(this.rawCamera);
+        }
         const {shadowManager,} = scene
         shadowManager.update(redGPUContext)
         const {directionalShadowManager, localShadowManager} = shadowManager
