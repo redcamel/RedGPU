@@ -118,7 +118,7 @@ const releaseTemporaryBuffers = (gltfData: GLTF): void => {
         for (let i = 0, len = gltfData.buffers.length; i < len; i++) {
             const buffer = gltfData.buffers[i];
             if (buffer && typeof buffer.uri !== 'string') {
-                delete buffer.uri;
+                buffer.uri = undefined;
             }
         }
     }
