@@ -50,7 +50,7 @@ RedGPU.init(
     (failReason) => {
         console.error('Initialization failed:', failReason);
         const errorMessage = document.createElement('div');
-        errorMessage.innerHTML = failReason;
+        errorMessage.textContent = failReason;
         document.body.appendChild(errorMessage);
     }
 );
@@ -140,9 +140,9 @@ const createShadowCasters = (redGPUContext, scene) => {
         [7.5, 2.25, 7.5],
     ];
     for (let i = 0; i < pillarPositions.length; i++) {
-        const p = pillarPositions[i];
+        const position = pillarPositions[i];
         const pillar = new RedGPU.Display.Mesh(redGPUContext, pillarGeo, pillarMaterial);
-        pillar.setPosition(p[0], p[1], p[2]);
+        pillar.setPosition(position[0], position[1], position[2]);
         pillar.castShadow = true;
         pillar.receiveShadow = true;
         scene.addChild(pillar);

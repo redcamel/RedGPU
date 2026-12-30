@@ -154,10 +154,10 @@ const createForestScene = (redGPUContext, scene) => {
         [0.12, 0.38, 0.22, 1.0],
     ];
     const foliageMats = foliageColors.map((rgba) => {
-        const mat = new RedGPU.Material.PBRMaterial(redGPUContext);
-        mat.baseColorFactor = rgba;
-        mat.roughnessFactor = 0.85;
-        return mat;
+        const material = new RedGPU.Material.PBRMaterial(redGPUContext);
+        material.baseColorFactor = rgba;
+        material.roughnessFactor = 0.85;
+        return material;
     });
 
     const addTree = (x, z, scale, matIndex) => {
@@ -276,44 +276,6 @@ const createBirdSounds = (redGPUContext, scene) => {
 const createAudioUnlockButton = (listener) => {
     if (!listener || listener.context.state === 'running') return;
 
-    const style = document.createElement('style');
-    style.textContent = `
-        @keyframes redgpu-sound-pulse {
-            0% { box-shadow: 0 12px 32px rgba(14, 165, 233, 0.45), 0 0 0 0 rgba(56, 189, 248, 0.65); }
-            70% { box-shadow: 0 12px 32px rgba(14, 165, 233, 0.45), 0 0 0 18px rgba(56, 189, 248, 0); }
-            100% { box-shadow: 0 12px 32px rgba(14, 165, 233, 0.45), 0 0 0 0 rgba(56, 189, 248, 0); }
-        }
-        .redgpu-sound-cta {
-            position: fixed;
-            left: 50%;
-            top: 50%;
-            transform: translate(-50%, -50%);
-            z-index: 1000;
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            padding: 16px 32px;
-            font-size: 16px;
-            font-weight: 700;
-            letter-spacing: 0.02em;
-            color: #ffffff;
-            background: linear-gradient(135deg, #10b981 0%, #0ea5e9 100%);
-            border: 1.5px solid rgba(255, 255, 255, 0.45);
-            border-radius: 999px;
-            cursor: pointer;
-            animation: redgpu-sound-pulse 2s infinite;
-            transition: transform 0.18s ease, filter 0.18s ease;
-        }
-        .redgpu-sound-cta:hover {
-            transform: translate(-50%, -50%) scale(1.06);
-            filter: brightness(1.1);
-        }
-        .redgpu-sound-cta:active {
-            transform: translate(-50%, -50%) scale(0.97);
-        }
-    `;
-    document.head.appendChild(style);
-
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'redgpu-sound-cta';
@@ -329,7 +291,6 @@ const createAudioUnlockButton = (listener) => {
     const cleanup = () => {
         listener.context.removeEventListener('statechange', onStateChange);
         btn.remove();
-        style.remove();
     };
     const onStateChange = () => {
         if (listener.context.state === 'running') cleanup();

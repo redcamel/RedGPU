@@ -47,9 +47,9 @@ RedGPU.init(
         });
 
         const renderer = new RedGPU.Renderer();
-        renderer.start(redGPUContext, (timestamp) => {
+        renderer.start(redGPUContext, (time) => {
             if (!characterController || !characterMesh) return;
-            characterController.update(view, timestamp);
+            characterController.update(view, time);
 
             controller.centerX = characterMesh.x;
             controller.centerY = characterMesh.y + 1.1;
@@ -72,17 +72,17 @@ const buildObstacleCourse = (redGPUContext) => {
     const group = new RedGPU.Display.Group3D();
 
     const makeBox = (w, h, d, hex, pos, rot = [0, 0, 0]) => {
-        const mat = new RedGPU.Material.PBRMaterial(redGPUContext);
-        const c = new RedGPU.Color.ColorRGB();
-        c.setColorByHEX(hex);
-        const lin = c.rgbNormalLinear;
-        mat.baseColorFactor = [lin[0], lin[1], lin[2], 1.0];
-        mat.roughnessFactor = 0.65;
-        mat.metallicFactor = 0.05;
+        const material = new RedGPU.Material.PBRMaterial(redGPUContext);
+        const color = new RedGPU.Color.ColorRGB();
+        color.setColorByHEX(hex);
+        const linearColor = color.rgbNormalLinear;
+        material.baseColorFactor = [linearColor[0], linearColor[1], linearColor[2], 1.0];
+        material.roughnessFactor = 0.65;
+        material.metallicFactor = 0.05;
         const mesh = new RedGPU.Display.Mesh(
             redGPUContext,
             new RedGPU.Primitive.Box(redGPUContext, w, h, d),
-            mat
+            material
         );
         mesh.setPosition(pos[0], pos[1], pos[2]);
         mesh.setRotation(rot[0], rot[1], rot[2]);
