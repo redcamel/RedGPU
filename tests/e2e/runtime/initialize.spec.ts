@@ -118,4 +118,35 @@ test.describe('RedGPU.init', () => {
             objectCallback: true
         });
     });
+
+    // 신규 options 객체 오버로드 + await RedGPUContext 반환 검증
+    test('initializes via options object overload and resolves RedGPUContext directly', async ({page}) => {
+        await openWebGPUHarness(page);
+
+        const res = await page.evaluate(async () => {
+            const RedGPU = (window as any).RedGPU;
+            const canvas = document.createElement('canvas');
+            let callbackReceived = false;
+
+            const ctx = await RedGPU.init(canvas, {
+                alphaMode: 'opaque',
+                onInitialized: (initializedCtx: any) => {
+                    callbackReceived = initializedCtx instanceof RedGPU.Context.RedGPUContext;
+                }
+            });
+
+            const isInstance = ctx instanceof RedGPU.Context.RedGPUContext;
+            const isValid = RedGPU.RuntimeChecker.validateRedGPUContext(ctx);
+            const alphaMode = ctx.alphaMode;
+            ctx.destroy();
+            return {isInstance, isValid, alphaMode, callbackReceived};
+        });
+
+        expect(res).toEqual({
+            isInstance: true,
+            isValid: true,
+            alphaMode: 'opaque',
+            callbackReceived: true
+        });
+    });
 });

@@ -5,6 +5,39 @@ const DEFAULT_REQUEST_ADAPTER_OPTIONS: GPURequestAdapterOptions = {
     forceFallbackAdapter: false,
 };
 
+/**
+ * [KO] `RedGPU.init(canvas, options)` 호출 시 전달하는 선언적 초기화 옵션 인터페이스입니다.
+ * [EN] Declarative initialization options interface passed to `RedGPU.init(canvas, options)`.
+ *
+ * @category Core
+ */
+export interface RedGPUInitOptions {
+    /**
+     * [KO] 초기화 성공 시 생성된 `RedGPUContext`를 전달받는 선택적 콜백 함수
+     * [EN] Optional callback function receiving the created `RedGPUContext` upon successful initialization
+     */
+    onInitialized?: (redGPUContext: RedGPUContext) => void;
+    /**
+     * [KO] 초기화 실패 시 에러 메시지를 전달받는 선택적 콜백 함수
+     * [EN] Optional callback function receiving an error message upon initialization failure
+     */
+    onFail?: (message?: string) => void;
+    /**
+     * [KO] GPU 디바이스 손실(`GPUDeviceLostInfo`) 발생 시 호출되는 선택적 콜백 함수
+     * [EN] Optional callback function invoked when the GPU device is lost (`GPUDeviceLostInfo`)
+     */
+    onDestroy?: (info: GPUDeviceLostInfo) => void;
+    /**
+     * [KO] 캔버스 알파 합성 모드 (기본값: `'premultiplied'`)
+     * [EN] Canvas alpha compositing mode (default: `'premultiplied'`)
+     */
+    alphaMode?: GPUCanvasAlphaMode;
+    /**
+     * [KO] WebGPU 어댑터 요청 옵션 (기본값: `DEFAULT_REQUEST_ADAPTER_OPTIONS`)
+     * [EN] WebGPU adapter request options (default: `DEFAULT_REQUEST_ADAPTER_OPTIONS`)
+     */
+    requestAdapterOptions?: GPURequestAdapterOptions;
+}
 
 /**
  * [KO] WebGPU 어댑터와 디바이스를 비동기로 초기화하고 `RedGPUContext` 인스턴스를 생성합니다.
@@ -12,20 +45,41 @@ const DEFAULT_REQUEST_ADAPTER_OPTIONS: GPURequestAdapterOptions = {
  *
  * ### Example
  * ```typescript
+ * // [KO] 권장: 옵션 객체 + async/await 방식
+ * // [EN] Recommended: options object + async/await style
+ * const redGPUContext = await RedGPU.init(canvas, {
+ *   alphaMode: 'premultiplied',
+ *   onFail: (errorMessage) => console.error(errorMessage),
+ * });
+ *
+ * // [KO] 기존 위치 인자 콜백 방식 (100% 호환)
+ * // [EN] Legacy positional callback style (100% compatible)
  * await RedGPU.init(
  *   canvas,
- *   (redGPUContext) => {
- *     // [KO] 초기화 성공 후 렌더링 시작
- *     // [EN] Start rendering after successful initialization
- *     console.log(redGPUContext);
- *   },
- *   (errorMessage) => {
- *     // [KO] 초기화 실패 처리
- *     // [EN] Handle initialization failure
- *     console.error(errorMessage);
- *   }
+ *   (ctx) => console.log(ctx),
+ *   (errorMessage) => console.error(errorMessage)
  * );
  * ```
+ *
+ * @param canvas -
+ * [KO] WebGPU 컨텍스트를 바인딩할 `HTMLCanvasElement`
+ * [EN] `HTMLCanvasElement` to bind the WebGPU context
+ * @param options -
+ * [KO] 선언적 초기화 옵션 객체 (`RedGPUInitOptions`)
+ * [EN] Declarative initialization options object (`RedGPUInitOptions`)
+ * @returns
+ * [KO] 초기화 성공 시 `RedGPUContext`, 실패 시 `null`을 반환하는 `Promise`
+ * [EN] `Promise` resolving to `RedGPUContext` on success, or `null` on failure
+ * @category Core
+ */
+function init(
+    canvas: HTMLCanvasElement,
+    options?: RedGPUInitOptions,
+): Promise<RedGPUContext | null>;
+
+/**
+ * [KO] WebGPU 어댑터와 디바이스를 비동기로 초기화하고 콜백으로 `RedGPUContext`를 전달합니다.
+ * [EN] Asynchronously initializes the WebGPU adapter and device, delivering `RedGPUContext` via callback.
  *
  * @param canvas -
  * [KO] WebGPU 컨텍스트를 바인딩할 `HTMLCanvasElement`
@@ -50,40 +104,80 @@ const DEFAULT_REQUEST_ADAPTER_OPTIONS: GPURequestAdapterOptions = {
  * [EN] `Promise<void>` representing the completion of initialization
  * @category Core
  */
-const init = async (
+function init(
     canvas: HTMLCanvasElement,
     onWebGPUInitialized: (redGPUContext: RedGPUContext) => void,
     onFailInitialized?: (message?: string) => void,
     onDestroy?: (info: GPUDeviceLostInfo) => void,
-    alphaMode: GPUCanvasAlphaMode = 'premultiplied',
-    requestAdapterOptions: GPURequestAdapterOptions = DEFAULT_REQUEST_ADAPTER_OPTIONS,
-) => {
+    alphaMode?: GPUCanvasAlphaMode,
+    requestAdapterOptions?: GPURequestAdapterOptions,
+): Promise<void>;
+
+async function init(
+    canvas: HTMLCanvasElement,
+    secondArg?: ((redGPUContext: RedGPUContext) => void) | RedGPUInitOptions,
+    onFailInitialized?: (message?: string) => void,
+    onDestroy?: (info: GPUDeviceLostInfo) => void,
+    alphaMode?: GPUCanvasAlphaMode,
+    requestAdapterOptions?: GPURequestAdapterOptions,
+): Promise<RedGPUContext | null | void> {
+    const hasPositionalTailArgs =
+        onFailInitialized !== undefined ||
+        onDestroy !== undefined ||
+        alphaMode !== undefined ||
+        requestAdapterOptions !== undefined;
+
+    const isOptionsMode =
+        !hasPositionalTailArgs &&
+        (secondArg === undefined || (typeof secondArg === 'object' && secondArg !== null && !Array.isArray(secondArg)));
+
+    const options: RedGPUInitOptions | null = isOptionsMode && secondArg !== undefined
+        ? secondArg
+        : null;
+
+    const resolvedOnInitialized = isOptionsMode ? options?.onInitialized : secondArg;
+    const resolvedOnFail = isOptionsMode ? options?.onFail : onFailInitialized;
+    const resolvedOnDestroy = isOptionsMode ? options?.onDestroy : onDestroy;
+    const resolvedAlphaMode: GPUCanvasAlphaMode = isOptionsMode
+        ? (options?.alphaMode ?? 'premultiplied')
+        : (alphaMode ?? 'premultiplied');
+    const resolvedRequestAdapterOptions: GPURequestAdapterOptions = isOptionsMode
+        ? (options?.requestAdapterOptions ?? DEFAULT_REQUEST_ADAPTER_OPTIONS)
+        : (requestAdapterOptions ?? DEFAULT_REQUEST_ADAPTER_OPTIONS);
+
+    const failReturn = isOptionsMode ? null : undefined;
+
     const gpu = typeof navigator !== 'undefined' ? navigator.gpu : undefined;
     if (!gpu) {
         const msg = 'WebGPU is not supported in this browser. Please use a modern browser with WebGPU enabled.';
-        onFailInitialized?.(msg);
-        return;
+        resolvedOnFail?.(msg);
+        return failReturn;
     }
 
     const errorHandler = (e: unknown, defaultMsg: string) => {
         const errorInstance = e instanceof Error ? e : new Error(defaultMsg);
         const msg = generateErrorMessage(errorInstance, defaultMsg);
         console.error('\n============\n', msg, '\n============\n');
-        onFailInitialized?.(msg);
+        resolvedOnFail?.(msg);
     };
 
-    if (!(onWebGPUInitialized instanceof Function)) {
-        errorHandler(null, `Expected onWebGPUInitialized to be a function, but received: ${onWebGPUInitialized}`);
+    if (isOptionsMode) {
+        if (resolvedOnInitialized !== undefined && !(resolvedOnInitialized instanceof Function)) {
+            errorHandler(null, `Expected onInitialized to be a function, but received: ${resolvedOnInitialized}`);
+            return null;
+        }
+    } else if (!(resolvedOnInitialized instanceof Function)) {
+        errorHandler(null, `Expected onWebGPUInitialized to be a function, but received: ${resolvedOnInitialized}`);
         return;
     }
 
     if (!(canvas instanceof HTMLCanvasElement)) {
         errorHandler(null, `Expected canvas to be an HTMLCanvasElement, but received: ${canvas}`);
-        return;
+        return failReturn;
     }
 
     try {
-        const adapter = await gpu.requestAdapter(requestAdapterOptions);
+        const adapter = await gpu.requestAdapter(resolvedRequestAdapterOptions);
         if (!adapter) {
             throw new Error("Failed to request WebGPU adapter. Check options or browser support.");
         }
@@ -102,13 +196,17 @@ const init = async (
             throw new Error(`Failed to get WebGPU context from canvas: ${canvas.id || 'anonymous canvas'}`);
         }
 
-        const redGPUContext = new RedGPUContext(canvas, adapter, device, context, alphaMode, onDestroy);
-        onWebGPUInitialized(redGPUContext);
+        const redGPUContext = new RedGPUContext(canvas, adapter, device, context, resolvedAlphaMode, resolvedOnDestroy);
+        resolvedOnInitialized?.(redGPUContext);
+        if (isOptionsMode) {
+            return redGPUContext;
+        }
 
     } catch (e) {
         errorHandler(e, `Unexpected error occurred during WebGPU initialization: ${e instanceof Error ? e.message : String(e)}`);
+        return failReturn;
     }
-};
+}
 export default init
 const getRequiredFeature = (adapter: GPUAdapter): GPUFeatureName[] => {
     const requiredFeatures: GPUFeatureName[] = [];

@@ -14,6 +14,7 @@ export {
     ShaderLibrary,
     GLTFLoader
 }
+export type {RedGPUInitOptions} from "./init";
 export * as BaseObject from "./base";
 export * as Camera from "./camera/";
 export * as Charactor from "./charactor";
