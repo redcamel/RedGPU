@@ -3,7 +3,6 @@
  * [EN] Provides core functionality of the WGSL parser including preprocessing, shader variant generation, and uniform type metadata.
  * @packageDocumentation
  */
-import ensureVertexIndexBuiltin from "./ensureVertexIndexBuiltin";
 import ShaderVariantGenerator from "./ShaderVariantGenerator";
 import WGSLUniformTypes, {TypedArrayConstructor, TypeUniform} from "./WGSLUniformTypes";
 import type {
@@ -19,7 +18,6 @@ import type {
 } from "./WGSLParserTypes";
 
 export {
-    ensureVertexIndexBuiltin,
     ShaderVariantGenerator,
     WGSLUniformTypes,
     TypeUniform,
