@@ -300,3 +300,241 @@ export function triangleIntersectsAABB(
 
     return true;
 }
+
+const g_tmpSegPt = vec3.create();
+const g_tmpTriPt = vec3.create();
+
+/**
+ * [KO] 두 3D 선분 `P1Q1`과 `P2Q2` 사이의 최단 제곱 거리를 계산하고 최근접점을 `outP1`, `outP2`에 기록합니다.
+ *      Christer Ericson, *Real-Time Collision Detection* (Section 5.1.9) 표준 Zero-GC 구현입니다.
+ * [EN] Computes the minimum squared distance between two 3D segments `P1Q1` and `P2Q2`, writing closest points to `outP1` and `outP2`.
+ *      Zero-GC implementation of Ericson Section 5.1.9.
+ */
+export function closestPointSegmentSegment(
+    p1x: number, p1y: number, p1z: number,
+    q1x: number, q1y: number, q1z: number,
+    p2x: number, p2y: number, p2z: number,
+    q2x: number, q2y: number, q2z: number,
+    outP1: vec3,
+    outP2: vec3
+): number {
+    const EPS = 1e-12;
+    const d1x = q1x - p1x;
+    const d1y = q1y - p1y;
+    const d1z = q1z - p1z;
+    const d2x = q2x - p2x;
+    const d2y = q2y - p2y;
+    const d2z = q2z - p2z;
+    const rx = p1x - p2x;
+    const ry = p1y - p2y;
+    const rz = p1z - p2z;
+
+    const a = d1x * d1x + d1y * d1y + d1z * d1z;
+    const e = d2x * d2x + d2y * d2y + d2z * d2z;
+    const f = d2x * rx + d2y * ry + d2z * rz;
+
+    let s = 0;
+    let t = 0;
+
+    if (a <= EPS && e <= EPS) {
+        outP1[0] = p1x;
+        outP1[1] = p1y;
+        outP1[2] = p1z;
+        outP2[0] = p2x;
+        outP2[1] = p2y;
+        outP2[2] = p2z;
+        return rx * rx + ry * ry + rz * rz;
+    }
+
+    if (a <= EPS) {
+        s = 0;
+        t = f / e;
+        if (t < 0) t = 0;
+        else if (t > 1) t = 1;
+    } else {
+        const c = d1x * rx + d1y * ry + d1z * rz;
+        if (e <= EPS) {
+            t = 0;
+            s = -c / a;
+            if (s < 0) s = 0;
+            else if (s > 1) s = 1;
+        } else {
+            const b = d1x * d2x + d1y * d2y + d1z * d2z;
+            const denom = a * e - b * b;
+            if (denom > EPS) {
+                s = (b * f - c * e) / denom;
+                if (s < 0) s = 0;
+                else if (s > 1) s = 1;
+            } else {
+                s = 0;
+            }
+
+            t = (b * s + f) / e;
+            if (t < 0) {
+                t = 0;
+                s = -c / a;
+                if (s < 0) s = 0;
+                else if (s > 1) s = 1;
+            } else if (t > 1) {
+                t = 1;
+                s = (b - c) / a;
+                if (s < 0) s = 0;
+                else if (s > 1) s = 1;
+            }
+        }
+    }
+
+    const c1x = p1x + d1x * s;
+    const c1y = p1y + d1y * s;
+    const c1z = p1z + d1z * s;
+    const c2x = p2x + d2x * t;
+    const c2y = p2y + d2y * t;
+    const c2z = p2z + d2z * t;
+
+    outP1[0] = c1x;
+    outP1[1] = c1y;
+    outP1[2] = c1z;
+    outP2[0] = c2x;
+    outP2[1] = c2y;
+    outP2[2] = c2z;
+
+    const dx = c1x - c2x;
+    const dy = c1y - c2y;
+    const dz = c1z - c2z;
+    return dx * dx + dy * dy + dz * dz;
+}
+
+/**
+ * [KO] 3D 선분 `AB`와 삼각형 `(v0, v1, v2)` 사이의 최단 제곱 거리를 계산하고 최근접점을 `outSegPoint`, `outTriPoint`에 기록합니다.
+ *      선분이 삼각형 내부를 관통하면 `0`을 반환하고 교차점을 양쪽 버퍼에 기록합니다. (Zero-GC)
+ * [EN] Computes the minimum squared distance between 3D segment `AB` and triangle `(v0, v1, v2)`, writing closest points to `outSegPoint` and `outTriPoint`.
+ *      Returns `0` if the segment pierces the triangle interior. (Zero-GC)
+ */
+export function closestPointSegmentTriangle(
+    ax: number, ay: number, az: number,
+    bx: number, by: number, bz: number,
+    v0x: number, v0y: number, v0z: number,
+    v1x: number, v1y: number, v1z: number,
+    v2x: number, v2y: number, v2z: number,
+    outSegPoint: vec3,
+    outTriPoint: vec3
+): number {
+    // 1. 선분 AB가 삼각형 내부를 직접 관통하는지 Möller-Trumbore 검사
+    const dirX = bx - ax;
+    const dirY = by - ay;
+    const dirZ = bz - az;
+    const e1x = v1x - v0x;
+    const e1y = v1y - v0y;
+    const e1z = v1z - v0z;
+    const e2x = v2x - v0x;
+    const e2y = v2y - v0y;
+    const e2z = v2z - v0z;
+
+    const px = dirY * e2z - dirZ * e2y;
+    const py = dirZ * e2x - dirX * e2z;
+    const pz = dirX * e2y - dirY * e2x;
+    const det = e1x * px + e1y * py + e1z * pz;
+
+    if (det > 1e-12 || det < -1e-12) {
+        const invDet = 1 / det;
+        const tx = ax - v0x;
+        const ty = ay - v0y;
+        const tz = az - v0z;
+        const u = (tx * px + ty * py + tz * pz) * invDet;
+        if (u >= 0 && u <= 1) {
+            const qx = ty * e1z - tz * e1y;
+            const qy = tz * e1x - tx * e1z;
+            const qz = tx * e1y - ty * e1x;
+            const v = (dirX * qx + dirY * qy + dirZ * qz) * invDet;
+            if (v >= 0 && u + v <= 1) {
+                const t = (e2x * qx + e2y * qy + e2z * qz) * invDet;
+                if (t >= 0 && t <= 1) {
+                    const ix = ax + dirX * t;
+                    const iy = ay + dirY * t;
+                    const iz = az + dirZ * t;
+                    outSegPoint[0] = ix;
+                    outSegPoint[1] = iy;
+                    outSegPoint[2] = iz;
+                    outTriPoint[0] = ix;
+                    outTriPoint[1] = iy;
+                    outTriPoint[2] = iz;
+                    return 0;
+                }
+            }
+        }
+    }
+
+    // 2. 끝점 A vs 삼각형
+    let bestDistSq = closestPointOnTriangle(
+        ax, ay, az,
+        v0x, v0y, v0z, v1x, v1y, v1z, v2x, v2y, v2z,
+        outTriPoint
+    );
+    outSegPoint[0] = ax;
+    outSegPoint[1] = ay;
+    outSegPoint[2] = az;
+
+    // 3. 끝점 B vs 삼각형
+    let d = closestPointOnTriangle(
+        bx, by, bz,
+        v0x, v0y, v0z, v1x, v1y, v1z, v2x, v2y, v2z,
+        g_tmpTriPt
+    );
+    if (d < bestDistSq) {
+        bestDistSq = d;
+        outSegPoint[0] = bx;
+        outSegPoint[1] = by;
+        outSegPoint[2] = bz;
+        outTriPoint[0] = g_tmpTriPt[0];
+        outTriPoint[1] = g_tmpTriPt[1];
+        outTriPoint[2] = g_tmpTriPt[2];
+    }
+
+    // 4. 선분 AB vs 삼각형 3변 (v0-v1, v1-v2, v2-v0)
+    d = closestPointSegmentSegment(
+        ax, ay, az, bx, by, bz,
+        v0x, v0y, v0z, v1x, v1y, v1z,
+        g_tmpSegPt, g_tmpTriPt
+    );
+    if (d < bestDistSq) {
+        bestDistSq = d;
+        outSegPoint[0] = g_tmpSegPt[0];
+        outSegPoint[1] = g_tmpSegPt[1];
+        outSegPoint[2] = g_tmpSegPt[2];
+        outTriPoint[0] = g_tmpTriPt[0];
+        outTriPoint[1] = g_tmpTriPt[1];
+        outTriPoint[2] = g_tmpTriPt[2];
+    }
+
+    d = closestPointSegmentSegment(
+        ax, ay, az, bx, by, bz,
+        v1x, v1y, v1z, v2x, v2y, v2z,
+        g_tmpSegPt, g_tmpTriPt
+    );
+    if (d < bestDistSq) {
+        bestDistSq = d;
+        outSegPoint[0] = g_tmpSegPt[0];
+        outSegPoint[1] = g_tmpSegPt[1];
+        outSegPoint[2] = g_tmpSegPt[2];
+        outTriPoint[0] = g_tmpTriPt[0];
+        outTriPoint[1] = g_tmpTriPt[1];
+        outTriPoint[2] = g_tmpTriPt[2];
+    }
+
+    d = closestPointSegmentSegment(
+        ax, ay, az, bx, by, bz,
+        v2x, v2y, v2z, v0x, v0y, v0z,
+        g_tmpSegPt, g_tmpTriPt
+    );
+    if (d < bestDistSq) {
+        bestDistSq = d;
+        outSegPoint[0] = g_tmpSegPt[0];
+        outSegPoint[1] = g_tmpSegPt[1];
+        outSegPoint[2] = g_tmpSegPt[2];
+        outTriPoint[0] = g_tmpTriPt[0];
+        outTriPoint[1] = g_tmpTriPt[1];
+        outTriPoint[2] = g_tmpTriPt[2];
+    }
+
+    return bestDistSq;
+}

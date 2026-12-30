@@ -153,8 +153,7 @@ const renderTestPane = (redGPUContext, scene, hemisphereLight, ambientLight, dir
 
             const ambFolder = pane.addFolder({title: 'AmbientLight (Compare)', expanded: true});
             ambFolder.addBinding(ambConfig, 'enabled').on('change', (ev) => {
-                ambientLight.intensityMultiplier = ev.value ? 1 : 0;
-                scene.lightManager.ambientLight = ambientLight;
+                scene.lightManager.ambientLight = ev.value ? ambientLight : null;
             });
             ambFolder.addBinding(ambConfig, 'color', {view: 'color'}).on('change', (ev) => {
                 const {r, g, b} = ev.value;

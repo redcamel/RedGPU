@@ -2,10 +2,48 @@ import {mat4} from "gl-matrix";
 import RedGPUContext from "../context/RedGPUContext";
 import RedGPUObject from "../base/RedGPUObject";
 import Mesh from "../display/mesh/Mesh";
+import Object3DContainer from "../display/mesh/core/Object3DContainer";
 import ACamera from "../camera/core/ACamera";
 import AController from "../camera/core/AController";
 import PerspectiveCamera from "../camera/camera/PerspectiveCamera";
 import View3D from "../display/view/View3D";
+import validatePositiveNumberRange from "../runtimeChecker/validateFunc/validatePositiveNumberRange";
+import validateUintRange from "../runtimeChecker/validateFunc/validateUintRange";
+import {CapsuleCollisionResult, resolveCapsuleBVHCollision} from "./core/resolveCapsuleBVHCollision";
+
+const isAnyKeyPressed = (keyboardKeyBuffer: Record<string, boolean>, keys: readonly string[]): boolean => {
+    for (let i = 0, len = keys.length; i < len; i++) {
+        if (keyboardKeyBuffer[keys[i]]) return true;
+    }
+    return false;
+};
+
+const hasParentNode = (node: Object3DContainer): node is Object3DContainer & {
+    parent?: Object3DContainer
+} => 'parent' in node;
+
+const isSelfOrDescendant = (candidate: Object3DContainer, root: Object3DContainer): boolean => {
+    let curr: Object3DContainer | undefined = candidate;
+    while (curr) {
+        if (curr === root) return true;
+        curr = hasParentNode(curr) ? curr.parent : undefined;
+    }
+    return false;
+};
+
+const createEmptyCollisionResult = (): CapsuleCollisionResult => ({
+    collided: false,
+    hitFloor: false,
+    hitWall: false,
+    hitCeiling: false,
+    segAX: 0,
+    segAY: 0,
+    segAZ: 0,
+    segBX: 0,
+    segBY: 0,
+    segBZ: 0,
+    maxWallContactY: -Infinity,
+});
 
 /**
  * [KO] `SimpleCharacterController`의 키보드 입력 매핑 규격 인터페이스입니다.
@@ -128,14 +166,49 @@ export interface SimpleCharacterControllerOptions {
      * [EN] Custom keyboard input mapping
      */
     keyMap?: CharacterKeyMap;
+    /**
+     * [KO] `GeometryBVH` 3D 캡슐 충돌 대상으로 등록할 초기 콜라이더 목록 (`Mesh`, `Group3D`, `Scene` 모두 허용)
+     * [EN] Initial collider targets (`Mesh`, `Group3D`, or `Scene`) for `GeometryBVH` 3D capsule collision
+     */
+    colliders?: Object3DContainer[];
+    /**
+     * [KO] 캡슐 충돌 반지름 (기본값: `0.35`, `>= 0.01`)
+     * [EN] Capsule collision radius (default: `0.35`, `>= 0.01`)
+     */
+    capsuleRadius?: number;
+    /**
+     * [KO] 캡슐 전체 높이 (기본값: `1.8`, `>= capsuleRadius * 2`)
+     * [EN] Total capsule height (default: `1.8`, `>= capsuleRadius * 2`)
+     */
+    capsuleHeight?: number;
+    /**
+     * [KO] `targetMesh.y`에서 캡슐 바닥까지의 상대 오프셋 (발바닥 피벗 glTF: `0.0`, 높이 `1.0` 중심 피벗 Box: `-0.5`, 기본값: `0.0`)
+     * [EN] Relative Y offset from `targetMesh.y` to capsule bottom (foot-pivot glTF: `0.0`, unit center-pivot Box: `-0.5`, default: `0.0`)
+     */
+    capsuleBottomOffset?: number;
+    /**
+     * [KO] 걸어 올라갈 수 있는 최대 경사 각도 (도 단위, 기본값: `45`, 범위 `0 ~ 89`)
+     * [EN] Maximum walkable slope angle in degrees (default: `45`, range `0 ~ 89`)
+     */
+    maxSlopeAngle?: number;
+    /**
+     * [KO] 계단 자동 올라타기(Step-Up) 허용 높이 (기본값: `0.35`, `>= 0`)
+     * [EN] Maximum auto step-up height for stairs (default: `0.35`, `>= 0`)
+     */
+    stepHeight?: number;
+    /**
+     * [KO] 프레임당 충돌 해소 서브스텝 횟수 (기본값: `4`, 범위 `1 ~ 8`)
+     * [EN] Collision resolution sub-steps per frame (default: `4`, range `1 ~ 8`)
+     */
+    collisionSubSteps?: number;
 }
 
 /**
- * [KO] 3D 캐릭터의 키보드 기반 이동, 회전 보간, 점프 및 중력을 제어하는 컨트롤러 클래스입니다.
- * [EN] Controller class that handles keyboard-based movement, rotation interpolation, jumping, and gravity for a 3D character.
+ * [KO] 3D 캐릭터의 키보드 기반 이동, 회전 보간, 점프, 중력 및 선택적 `GeometryBVH` 3D 캡슐 충돌을 제어하는 컨트롤러 클래스입니다.
+ * [EN] Controller class that handles keyboard-based movement, rotation interpolation, jumping, gravity, and optional `GeometryBVH` 3D capsule collision for a 3D character.
  *
- * [KO] 카메라 시점 기준 이동과 로컬 축 기준 이동을 모두 지원하며, `getFloorHeight` 콜백을 통해 지형 높이에 실시간으로 동기화할 수 있습니다.
- * [EN] Supports both camera-relative and local-axis movement, and can synchronize with terrain height in real time via the `getFloorHeight` callback.
+ * [KO] 콜라이더를 등록하지 않으면 기존 `floorHeight` / `getFloorHeight` 경로로 `0 ms` 오버헤드 동작하며, `addCollider()`로 3D 메시/그룹/씬을 등록하면 벽 슬라이딩·경사면·계단 Step-Up·다층 구조·천장 충돌을 지원합니다.
+ * [EN] Runs with `0 ms` overhead on the legacy `floorHeight` / `getFloorHeight` path when no colliders are registered, and supports wall sliding, slopes, stair step-up, multi-floor structures, and ceiling collision when colliders are added via `addCollider()`.
  *
  * ### Example
  * ```typescript
@@ -145,9 +218,11 @@ export interface SimpleCharacterControllerOptions {
  *     view.camera,
  *     { speed: 5.0, runSpeed: 10.0, jumpForce: 5.0 }
  * );
+ * controller.addCollider(levelGroup);
  * ```
  *
  * @see [Keyboard Character Control example](/RedGPU/examples/gltf/animation/keyboardCharacterControl/)
+ * @see [BVH Character Controller example](/RedGPU/examples/3d/interaction/bvhCharacterController/)
  * @see [Lake Character Walking example](/RedGPU/examples/3d/water/lake/characterWalking/)
  * @category Controller
  */
@@ -217,6 +292,7 @@ class SimpleCharacterController extends RedGPUObject {
      * [EN] Keyboard input mapping configuration object
      */
     public keyMap: Required<CharacterKeyMap>;
+
     #targetMesh: Mesh;
     #camera: ACamera | AController;
     #isMoving: boolean = false;
@@ -225,6 +301,21 @@ class SimpleCharacterController extends RedGPUObject {
     #isGrounded: boolean = true;
     #lastUpdateTime: number = -1;
     #currentDeltaTime: number = 0;
+
+    // BVH 3D 캡슐 충돌 상태 및 Zero-GC 재사용 버퍼
+    #colliders: Mesh[] = [];
+    #capsuleRadius: number = 0.35;
+    #capsuleHeight: number = 1.8;
+    #capsuleBottomOffset: number = 0.0;
+    #maxSlopeAngle: number = 45;
+    #stepHeight: number = 0.35;
+    #collisionSubSteps: number = 4;
+
+    #moveDX: number = 0;
+    #moveDZ: number = 0;
+    #collisionResult: CapsuleCollisionResult = createEmptyCollisionResult();
+    #stepCollisionResult: CapsuleCollisionResult = createEmptyCollisionResult();
+    #snapCollisionResult: CapsuleCollisionResult = createEmptyCollisionResult();
 
     /**
      * [KO] `SimpleCharacterController` 인스턴스를 생성합니다.
@@ -280,6 +371,13 @@ class SimpleCharacterController extends RedGPUObject {
         this.useControllerRotationYaw = options.useControllerRotationYaw ?? false;
         this.orientRotationToMovement = options.orientRotationToMovement ?? true;
 
+        if (options.capsuleRadius !== undefined) this.capsuleRadius = options.capsuleRadius;
+        if (options.capsuleHeight !== undefined) this.capsuleHeight = options.capsuleHeight;
+        if (options.capsuleBottomOffset !== undefined) this.capsuleBottomOffset = options.capsuleBottomOffset;
+        if (options.maxSlopeAngle !== undefined) this.maxSlopeAngle = options.maxSlopeAngle;
+        if (options.stepHeight !== undefined) this.stepHeight = options.stepHeight;
+        if (options.collisionSubSteps !== undefined) this.collisionSubSteps = options.collisionSubSteps;
+
         this.#targetMesh.rotationY += this.modelRotationOffset;
 
         this.keyMap = {
@@ -292,15 +390,17 @@ class SimpleCharacterController extends RedGPUObject {
             jump: options.keyMap?.jump ?? [' '],
             run: options.keyMap?.run ?? ['shift', 'Shift']
         };
+
+        if (options.colliders) {
+            for (let i = 0, len = options.colliders.length; i < len; i++) {
+                this.addCollider(options.colliders[i]);
+            }
+        }
     }
 
     /**
      * [KO] 제어 중인 대상 캐릭터 메시를 반환하거나 설정합니다.
      * [EN] Returns or sets the controlled target character mesh.
-     *
-     * @returns
-     * [KO] 제어 중인 대상 메시
-     * [EN] Controlled target mesh
      */
     get targetMesh(): Mesh {
         return this.#targetMesh;
@@ -314,10 +414,6 @@ class SimpleCharacterController extends RedGPUObject {
     /**
      * [KO] 이동 방향 기준이 되는 카메라를 반환하거나 설정합니다.
      * [EN] Returns or sets the reference camera for movement direction.
-     *
-     * @returns
-     * [KO] 기준 카메라 인스턴스
-     * [EN] Reference camera instance
      */
     get camera(): ACamera | AController {
         return this.#camera;
@@ -331,10 +427,6 @@ class SimpleCharacterController extends RedGPUObject {
     /**
      * [KO] 캐릭터가 현재 이동 중인지 여부를 반환합니다.
      * [EN] Returns whether the character is currently moving.
-     *
-     * @returns
-     * [KO] 이동 중 여부
-     * [EN] Whether moving
      */
     get isMoving(): boolean {
         return this.#isMoving;
@@ -343,10 +435,6 @@ class SimpleCharacterController extends RedGPUObject {
     /**
      * [KO] 캐릭터가 현재 달리기 중인지 여부를 반환합니다.
      * [EN] Returns whether the character is currently running.
-     *
-     * @returns
-     * [KO] 달리기 중 여부
-     * [EN] Whether running
      */
     get isRunning(): boolean {
         return this.#isRunning;
@@ -355,18 +443,159 @@ class SimpleCharacterController extends RedGPUObject {
     /**
      * [KO] 캐릭터가 지면에 닿아 있는지 여부를 반환합니다.
      * [EN] Returns whether the character is on the ground.
-     *
-     * @returns
-     * [KO] 지면 접지 여부
-     * [EN] Whether grounded
      */
     get isGrounded(): boolean {
         return this.#isGrounded;
     }
 
     /**
-     * [KO] 매 프레임 캐릭터의 이동, 회전, 지면 고도 동기화 및 중력을 갱신합니다.
-     * [EN] Updates character movement, rotation, floor height synchronization, and gravity each frame.
+     * [KO] 캡슐 충돌 반지름을 가져오거나 설정합니다. (`>= 0.01`)
+     * [EN] Gets or sets the capsule collision radius (`>= 0.01`).
+     */
+    get capsuleRadius(): number {
+        return this.#capsuleRadius;
+    }
+
+    set capsuleRadius(value: number) {
+        validatePositiveNumberRange(value, 0.01);
+        this.#capsuleRadius = value;
+        if (this.#capsuleHeight < value * 2) {
+            this.#capsuleHeight = value * 2;
+        }
+    }
+
+    /**
+     * [KO] 캡슐 전체 높이를 가져오거나 설정합니다. (`>= capsuleRadius * 2`)
+     * [EN] Gets or sets the total capsule height (`>= capsuleRadius * 2`).
+     */
+    get capsuleHeight(): number {
+        return this.#capsuleHeight;
+    }
+
+    set capsuleHeight(value: number) {
+        validatePositiveNumberRange(value, this.#capsuleRadius * 2);
+        this.#capsuleHeight = value;
+    }
+
+    /**
+     * [KO] `targetMesh.y`에서 캡슐 바닥까지의 상대 오프셋을 가져오거나 설정합니다.
+     * [EN] Gets or sets the relative Y offset from `targetMesh.y` to the capsule bottom.
+     */
+    get capsuleBottomOffset(): number {
+        return this.#capsuleBottomOffset;
+    }
+
+    set capsuleBottomOffset(value: number) {
+        if (typeof value !== 'number' || !Number.isFinite(value)) {
+            throw new Error("SimpleCharacterController: capsuleBottomOffset must be a finite number.");
+        }
+        this.#capsuleBottomOffset = value;
+    }
+
+    /**
+     * [KO] 걸어 올라갈 수 있는 최대 경사 각도(도, `0 ~ 89`)를 가져오거나 설정합니다.
+     * [EN] Gets or sets the maximum walkable slope angle in degrees (`0 ~ 89`).
+     */
+    get maxSlopeAngle(): number {
+        return this.#maxSlopeAngle;
+    }
+
+    set maxSlopeAngle(value: number) {
+        validatePositiveNumberRange(value, 0, 89);
+        this.#maxSlopeAngle = value;
+    }
+
+    /**
+     * [KO] 계단 자동 올라타기(Step-Up) 허용 높이(`>= 0`)를 가져오거나 설정합니다.
+     * [EN] Gets or sets the maximum auto step-up height (`>= 0`).
+     */
+    get stepHeight(): number {
+        return this.#stepHeight;
+    }
+
+    set stepHeight(value: number) {
+        validatePositiveNumberRange(value, 0);
+        this.#stepHeight = value;
+    }
+
+    /**
+     * [KO] 프레임당 충돌 해소 서브스텝 횟수(`1 ~ 8`)를 가져오거나 설정합니다.
+     * [EN] Gets or sets the number of collision resolution sub-steps per frame (`1 ~ 8`).
+     */
+    get collisionSubSteps(): number {
+        return this.#collisionSubSteps;
+    }
+
+    set collisionSubSteps(value: number) {
+        validateUintRange(value, 1, 8);
+        this.#collisionSubSteps = value;
+    }
+
+    /**
+     * [KO] 현재 등록된 `GeometryBVH` 충돌 대상 메시 목록(읽기 전용)을 반환합니다.
+     * [EN] Returns the read-only list of currently registered `GeometryBVH` collider meshes.
+     */
+    get colliders(): readonly Mesh[] {
+        return this.#colliders;
+    }
+
+    /**
+     * [KO] `GeometryBVH` 3D 캡슐 충돌 대상을 등록합니다. `Scene` 또는 `Group3D`를 전달하면 하위 `Mesh`를 재귀 수집하며, 캐릭터 본인(`targetMesh`) 및 하위 자식은 자동 제외됩니다.
+     * [EN] Registers a `GeometryBVH` 3D capsule collider target (`Mesh`, `Group3D`, or `Scene`). Automatically excludes `targetMesh` and its descendants, and computes BVH if missing.
+     */
+    addCollider(target: Object3DContainer, recursive: boolean = true): void {
+        if (!target) return;
+        if (isSelfOrDescendant(target, this.#targetMesh)) return;
+
+        if (target instanceof Mesh) {
+            if (this.#colliders.indexOf(target) === -1) {
+                const geometry = target.geometry;
+                if (geometry && !geometry.bvh) {
+                    geometry.computeBVH();
+                }
+                this.#colliders.push(target);
+            }
+        }
+
+        if (recursive && target.children) {
+            const children = target.children;
+            for (let i = 0, len = children.length; i < len; i++) {
+                this.addCollider(children[i], true);
+            }
+        }
+    }
+
+    /**
+     * [KO] 등록된 `GeometryBVH` 충돌 대상을 해제합니다.
+     * [EN] Unregisters a `GeometryBVH` collider target.
+     */
+    removeCollider(target: Object3DContainer, recursive: boolean = true): void {
+        if (!target) return;
+        if (target instanceof Mesh) {
+            const idx = this.#colliders.indexOf(target);
+            if (idx !== -1) {
+                this.#colliders.splice(idx, 1);
+            }
+        }
+        if (recursive && target.children) {
+            const children = target.children;
+            for (let i = 0, len = children.length; i < len; i++) {
+                this.removeCollider(children[i], true);
+            }
+        }
+    }
+
+    /**
+     * [KO] 등록된 모든 `GeometryBVH` 충돌 대상을 제거합니다.
+     * [EN] Clears all registered `GeometryBVH` collider targets.
+     */
+    clearColliders(): void {
+        this.#colliders.length = 0;
+    }
+
+    /**
+     * [KO] 매 프레임 캐릭터의 이동, 회전, 지면 고도 동기화, 중력 및 BVH 3D 충돌을 갱신합니다.
+     * [EN] Updates character movement, rotation, floor height synchronization, gravity, and BVH 3D collision each frame.
      *
      * ### Example
      * ```typescript
@@ -390,22 +619,36 @@ class SimpleCharacterController extends RedGPUObject {
 
         const dt = Math.min(this.#currentDeltaTime, 0.1);
 
-        this.#updateMovementAndRotation(view, dt);
+        this.#computeMovementAndRotation(view, dt);
 
-        if (this.getFloorHeight) {
-            const newFloor = this.getFloorHeight(this.#targetMesh.x, this.#targetMesh.z);
-            if (typeof newFloor === 'number' && Number.isFinite(newFloor)) {
-                this.floorHeight = newFloor + this.floorOffset;
+        if (this.#colliders.length === 0) {
+            // 기존 경로 100% 보존 (0 ms / 0 B 오버헤드)
+            this.#targetMesh.x += this.#moveDX;
+            this.#targetMesh.z += this.#moveDZ;
+
+            if (this.getFloorHeight) {
+                const newFloor = this.getFloorHeight(this.#targetMesh.x, this.#targetMesh.z);
+                if (typeof newFloor === 'number' && Number.isFinite(newFloor)) {
+                    this.floorHeight = newFloor + this.floorOffset;
+                }
             }
+
+            if (this.#targetMesh.rotationX !== 0) this.#targetMesh.rotationX = 0;
+            if (this.#targetMesh.rotationZ !== 0) this.#targetMesh.rotationZ = 0;
+
+            this.#updateGravityLegacy(view, dt);
+        } else {
+            if (this.#targetMesh.rotationX !== 0) this.#targetMesh.rotationX = 0;
+            if (this.#targetMesh.rotationZ !== 0) this.#targetMesh.rotationZ = 0;
+
+            this.#updateWithBVHCollision(view, dt);
         }
-
-        if (this.#targetMesh.rotationX !== 0) this.#targetMesh.rotationX = 0;
-        if (this.#targetMesh.rotationZ !== 0) this.#targetMesh.rotationZ = 0;
-
-        this.#updateGravity(view, dt);
     }
 
-    #updateMovementAndRotation(view: View3D, dt: number): void {
+    #computeMovementAndRotation(view: View3D, dt: number): void {
+        this.#moveDX = 0;
+        this.#moveDZ = 0;
+
         if (!this.useKeyboard) {
             this.#isMoving = false;
             this.#isRunning = false;
@@ -419,15 +662,12 @@ class SimpleCharacterController extends RedGPUObject {
             return;
         }
 
-        const hasKey = (keys: string[]): boolean => keys.some(key => keyboardKeyBuffer[key]);
-
         const actualCamera = this.#camera instanceof AController ? this.#camera.camera : this.#camera;
         const hasCamera = actualCamera instanceof PerspectiveCamera;
 
         let cameraYawDeg = 0;
         const viewMatrix: mat4 | null = hasCamera ? actualCamera.viewMatrix : null;
         if (viewMatrix) {
-
             let camForwardX = -viewMatrix[2];
             let camForwardZ = -viewMatrix[10];
             const lenF = Math.sqrt(camForwardX * camForwardX + camForwardZ * camForwardZ);
@@ -443,8 +683,8 @@ class SimpleCharacterController extends RedGPUObject {
             cameraYawDeg = cameraYawRad * (180 / Math.PI);
         }
 
-        const turnInput = (hasKey(this.keyMap.turnLeft) ? 1 : 0) -
-            (hasKey(this.keyMap.turnRight) ? 1 : 0);
+        const turnInput = (isAnyKeyPressed(keyboardKeyBuffer, this.keyMap.turnLeft) ? 1 : 0) -
+            (isAnyKeyPressed(keyboardKeyBuffer, this.keyMap.turnRight) ? 1 : 0);
         if (turnInput !== 0) {
             this.#targetMesh.rotationY += turnInput * this.rotationSpeed * 10 * dt;
         }
@@ -459,13 +699,13 @@ class SimpleCharacterController extends RedGPUObject {
             this.#targetMesh.rotationY += diff * factor;
         }
 
-        const forwardInput = (hasKey(this.keyMap.moveForward) ? 1 : 0) -
-            (hasKey(this.keyMap.moveBackward) ? 1 : 0);
-        const rightInput = (hasKey(this.keyMap.strafeRight) ? 1 : 0) -
-            (hasKey(this.keyMap.strafeLeft) ? 1 : 0);
+        const forwardInput = (isAnyKeyPressed(keyboardKeyBuffer, this.keyMap.moveForward) ? 1 : 0) -
+            (isAnyKeyPressed(keyboardKeyBuffer, this.keyMap.moveBackward) ? 1 : 0);
+        const rightInput = (isAnyKeyPressed(keyboardKeyBuffer, this.keyMap.strafeRight) ? 1 : 0) -
+            (isAnyKeyPressed(keyboardKeyBuffer, this.keyMap.strafeLeft) ? 1 : 0);
 
         this.#isMoving = (forwardInput !== 0 || rightInput !== 0);
-        this.#isRunning = this.#isMoving && hasKey(this.keyMap.run);
+        this.#isRunning = this.#isMoving && isAnyKeyPressed(keyboardKeyBuffer, this.keyMap.run);
 
         if (!this.#isMoving) return;
 
@@ -511,11 +751,8 @@ class SimpleCharacterController extends RedGPUObject {
         const moveLen = Math.sqrt(moveX * moveX + moveZ * moveZ);
         if (moveLen > 0) {
             const currentSpeed = this.#isRunning ? this.runSpeed : this.speed;
-            const dx = (moveX / moveLen) * currentSpeed * dt;
-            const dz = (moveZ / moveLen) * currentSpeed * dt;
-
-            this.#targetMesh.x += dx;
-            this.#targetMesh.z += dz;
+            this.#moveDX = (moveX / moveLen) * currentSpeed * dt;
+            this.#moveDZ = (moveZ / moveLen) * currentSpeed * dt;
 
             if (!this.useControllerRotationYaw && this.orientRotationToMovement) {
                 const targetYawRad = Math.atan2(-moveX, -moveZ);
@@ -532,11 +769,11 @@ class SimpleCharacterController extends RedGPUObject {
         }
     }
 
-    #updateGravity(view: View3D, dt: number): void {
+    #updateGravityLegacy(view: View3D, dt: number): void {
         const keyboardKeyBuffer = view.redGPUContext.keyboardKeyBuffer;
         if (!keyboardKeyBuffer) return;
 
-        const hasJumpKey = this.keyMap.jump.some(key => keyboardKeyBuffer[key]);
+        const hasJumpKey = isAnyKeyPressed(keyboardKeyBuffer, this.keyMap.jump);
         if (this.useKeyboard && hasJumpKey && this.#isGrounded) {
             this.#velocityY = this.jumpForce;
             this.#isGrounded = false;
@@ -557,6 +794,185 @@ class SimpleCharacterController extends RedGPUObject {
             this.#velocityY = 0;
         } else if (this.#velocityY <= 0) {
             this.#isGrounded = false;
+        }
+    }
+
+    #updateWithBVHCollision(view: View3D, dt: number): void {
+        const keyboardKeyBuffer = view.redGPUContext.keyboardKeyBuffer;
+        const wasGrounded = this.#isGrounded;
+        let jumpedThisFrame = false;
+
+        if (keyboardKeyBuffer && this.useKeyboard && this.#isGrounded && isAnyKeyPressed(keyboardKeyBuffer, this.keyMap.jump)) {
+            this.#velocityY = this.jumpForce;
+            this.#isGrounded = false;
+            jumpedThisFrame = true;
+        }
+
+        const subSteps = this.#collisionSubSteps;
+        const subDt = dt / subSteps;
+        const subDX = this.#moveDX / subSteps;
+        const subDZ = this.#moveDZ / subSteps;
+
+        const radius = this.#capsuleRadius;
+        const segLen = Math.max(0, this.#capsuleHeight - radius * 2);
+        const bottomOffset = this.#capsuleBottomOffset;
+        const maxSlope = this.#maxSlopeAngle;
+        const stepH = this.#stepHeight;
+        const colliders = this.#colliders;
+        const res = this.#collisionResult;
+        const stepRes = this.#stepCollisionResult;
+        const snapRes = this.#snapCollisionResult;
+
+        let posX = this.#targetMesh.x;
+        let posY = this.#targetMesh.y;
+        let posZ = this.#targetMesh.z;
+
+        let anyHitFloor = false;
+        let anyHitCeiling = false;
+
+        for (let s = 0; s < subSteps; s++) {
+            this.#velocityY -= this.gravity * subDt;
+            const subDY = this.#velocityY * subDt;
+
+            const prevX = posX;
+            const prevY = posY;
+            const prevZ = posZ;
+            const prevBottomY = prevY + bottomOffset;
+            const prevCenterY = prevBottomY + radius + segLen * 0.5;
+
+            const nextX = prevX + subDX;
+            const nextY = prevY + subDY;
+            const nextZ = prevZ + subDZ;
+            const nextBottomY = nextY + bottomOffset;
+
+            resolveCapsuleBVHCollision(
+                colliders,
+                nextX, nextBottomY + radius, nextZ,
+                nextX, nextBottomY + radius + segLen, nextZ,
+                prevX, prevCenterY, prevZ,
+                radius,
+                maxSlope,
+                res
+            );
+
+            let resolvedX = res.segAX;
+            let resolvedY = res.segAY - radius - bottomOffset;
+            let resolvedZ = res.segAZ;
+            let stepHitFloor = res.hitFloor;
+            let stepHitCeiling = res.hitCeiling;
+
+            // 2단계 계단 자동 올라타기 (Step-Up)
+            if (
+                res.hitWall &&
+                stepH > 0 &&
+                (subDX !== 0 || subDZ !== 0) &&
+                res.maxWallContactY > -Infinity &&
+                res.maxWallContactY - prevBottomY <= stepH + 0.01
+            ) {
+                const targetStepY = Math.min(prevBottomY + stepH, Math.max(prevBottomY, res.maxWallContactY) + 0.02);
+                // 1) 계단 윗면 높이로 상승 + 수평 전진 시도
+                resolveCapsuleBVHCollision(
+                    colliders,
+                    nextX, targetStepY + radius, nextZ,
+                    nextX, targetStepY + radius + segLen, nextZ,
+                    prevX, targetStepY + radius + segLen * 0.5, prevZ,
+                    radius,
+                    maxSlope,
+                    stepRes
+                );
+
+                if (!stepRes.hitCeiling) {
+                    const stepMovedSq =
+                        (stepRes.segAX - prevX) * (stepRes.segAX - prevX) +
+                        (stepRes.segAZ - prevZ) * (stepRes.segAZ - prevZ);
+                    const baseMovedSq =
+                        (resolvedX - prevX) * (resolvedX - prevX) +
+                        (resolvedZ - prevZ) * (resolvedZ - prevZ);
+
+                    if (stepMovedSq > baseMovedSq + 1e-6) {
+                        // 2) 상승 위치에서 미세 하강 프로브로 계단 윗면 안착
+                        const probeBottomY = stepRes.segAY - radius - 0.04;
+                        resolveCapsuleBVHCollision(
+                            colliders,
+                            stepRes.segAX, probeBottomY + radius, stepRes.segAZ,
+                            stepRes.segAX, probeBottomY + radius + segLen, stepRes.segAZ,
+                            stepRes.segAX, stepRes.segAY + segLen * 0.5, stepRes.segAZ,
+                            radius,
+                            maxSlope,
+                            snapRes
+                        );
+
+                        if (snapRes.hitFloor) {
+                            resolvedX = snapRes.segAX;
+                            resolvedY = snapRes.segAY - radius - bottomOffset;
+                            resolvedZ = snapRes.segAZ;
+                            stepHitFloor = true;
+                        } else {
+                            resolvedX = stepRes.segAX;
+                            resolvedY = stepRes.segAY - radius - bottomOffset;
+                            resolvedZ = stepRes.segAZ;
+                        }
+                    }
+                }
+            }
+
+            posX = resolvedX;
+            posY = resolvedY;
+            posZ = resolvedZ;
+
+            if (stepHitFloor) {
+                anyHitFloor = true;
+                if (this.#velocityY < 0) this.#velocityY = 0;
+            }
+            if (stepHitCeiling) {
+                anyHitCeiling = true;
+                if (this.#velocityY > 0) this.#velocityY = 0;
+            }
+        }
+
+        // 경사로 하강 시 지면 밀착 프로브 (Ground Snapping)
+        if (wasGrounded && !jumpedThisFrame && !anyHitFloor && this.#velocityY <= 0) {
+            const snapDist = Math.min(stepH > 0 ? stepH : 0.25, 0.25);
+            const curBottomY = posY + bottomOffset;
+            const probeBottomY = curBottomY - snapDist;
+            resolveCapsuleBVHCollision(
+                colliders,
+                posX, probeBottomY + radius, posZ,
+                posX, probeBottomY + radius + segLen, posZ,
+                posX, curBottomY + radius + segLen * 0.5, posZ,
+                radius,
+                maxSlope,
+                snapRes
+            );
+            if (snapRes.hitFloor) {
+                posX = snapRes.segAX;
+                posY = snapRes.segAY - radius - bottomOffset;
+                posZ = snapRes.segAZ;
+                anyHitFloor = true;
+                this.#velocityY = 0;
+            }
+        }
+
+        // Landscape 등 2D getFloorHeight 동시 병행 하한 클램프
+        if (this.getFloorHeight) {
+            const newFloor = this.getFloorHeight(posX, posZ);
+            if (typeof newFloor === 'number' && Number.isFinite(newFloor)) {
+                const terrainFloor = newFloor + this.floorOffset;
+                this.floorHeight = terrainFloor;
+                if (posY <= terrainFloor) {
+                    posY = terrainFloor;
+                    this.#velocityY = 0;
+                    anyHitFloor = true;
+                }
+            }
+        }
+
+        this.#targetMesh.x = posX;
+        this.#targetMesh.y = posY;
+        this.#targetMesh.z = posZ;
+        this.#isGrounded = anyHitFloor;
+        if (anyHitCeiling && this.#velocityY > 0) {
+            this.#velocityY = 0;
         }
     }
 }
