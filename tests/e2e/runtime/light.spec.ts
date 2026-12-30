@@ -55,14 +55,28 @@ test.describe('Light & LightManager', () => {
         expect(ok).toBe(true);
     });
 
-    // AmbientLight 기본 색상/lux 및 사용자 지정 lux 설정 검증
+    // AmbientLight 기본 색상/lux 및 사용자 지정 lux 설정·음수/NaN 입력 방어 검증
     test('validates AmbientLight defaults and lux setter', async () => {
         const ok = await harness.page.evaluate(() => {
             const RedGPU = (window as any).RedGPU;
+            const expectThrows = (fn: () => void) => {
+                try {
+                    fn();
+                    return false;
+                } catch {
+                    return true;
+                }
+            };
             const def = new RedGPU.Light.AmbientLight();
             const custom = new RedGPU.Light.AmbientLight('#fff', 500);
             custom.lux = 1000;
-            return def.color.hex === '#ADD8E6' && def.lux === 50 && custom.lux === 1000;
+            const negThrows = expectThrows(() => {
+                custom.lux = -1;
+            });
+            const nanThrows = expectThrows(() => {
+                custom.lux = Number.NaN;
+            });
+            return def.color.hex === '#ADD8E6' && def.lux === 50 && custom.lux === 1000 && negThrows && nanThrows;
         });
 
         expect(ok).toBe(true);
@@ -90,7 +104,22 @@ test.describe('Light & LightManager', () => {
             light.directionY = 0;
             light.directionZ = 0;
             const compOk = light.direction[0] === -1 && light.direction[1] === 0 && light.direction[2] === 0;
-            return initOk && sphereOk && compOk;
+
+            const expectThrows = (fn: () => void) => {
+                try {
+                    fn();
+                    return false;
+                } catch {
+                    return true;
+                }
+            };
+            const negLuxThrows = expectThrows(() => {
+                light.lux = -10;
+            });
+            const nanLuxThrows = expectThrows(() => {
+                light.lux = Number.NaN;
+            });
+            return initOk && sphereOk && compOk && negLuxThrows && nanLuxThrows;
         });
 
         expect(ok).toBe(true);
@@ -160,8 +189,10 @@ test.describe('Light & LightManager', () => {
                 manager.pointLightCount === 0 &&
                 manager.spotLightCount === 0;
 
-            const nullAmbientThrows = expectThrows(() => {
-                manager.ambientLight = null;
+            manager.ambientLight = null;
+            const nullAmbientOk = manager.ambientLight === null;
+            const invalidAmbientThrows = expectThrows(() => {
+                manager.ambientLight = {};
             });
 
             const limit = manager.limitDirectionalLightCount;
@@ -182,7 +213,7 @@ test.describe('Light & LightManager', () => {
                 manager.pointLightCount === 0 &&
                 manager.spotLightCount === 0;
 
-            return addedOk && removedOk && nullAmbientThrows && limitThrows && removeAllOk;
+            return addedOk && removedOk && nullAmbientOk && invalidAmbientThrows && limitThrows && removeAllOk;
         });
 
         expect(ok).toBe(true);

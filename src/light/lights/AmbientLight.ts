@@ -1,5 +1,6 @@
 import ColorRGB from "../../color/ColorRGB";
 import convertHexToRgb from "../../color/convertHexToRgb";
+import validatePositiveNumberRange from "../../runtimeChecker/validateFunc/validatePositiveNumberRange";
 import ABaseLight from "../core/ABaseLight";
 
 /**
@@ -15,7 +16,7 @@ import ABaseLight from "../core/ABaseLight";
  * @category Light
  */
 class AmbientLight extends ABaseLight {
-    #lux: number
+    #lux: number = 50;
 
     /**
      * [KO] 새로운 AmbientLight 인스턴스를 생성합니다.
@@ -35,7 +36,7 @@ class AmbientLight extends ABaseLight {
      */
     constructor(color: string = '#ADD8E6', lux: number = 50) {
         super(new ColorRGB(...convertHexToRgb(color, true)));
-        this.#lux = lux
+        this.lux = lux;
     }
 
     /**
@@ -51,6 +52,7 @@ class AmbientLight extends ABaseLight {
     }
 
     set lux(value: number) {
+        validatePositiveNumberRange(value, 0);
         this.#lux = value;
     }
 }

@@ -142,8 +142,8 @@ class LightManager {
     }
 
     /**
-     * [KO] 씬의 환경광(`AmbientLight`)을 가져오거나 설정합니다.
-     * [EN] Gets or sets the `AmbientLight` of the scene.
+     * [KO] 씬의 환경광(`AmbientLight`)을 가져오거나 설정합니다. `null`을 설정하면 비활성화됩니다.
+     * [EN] Gets or sets the `AmbientLight` of the scene. Set to `null` to disable.
      *
      * ### Example
      * ```typescript
@@ -153,15 +153,17 @@ class LightManager {
      * ```
      *
      * @returns
-     * [KO] `AmbientLight` 인스턴스
-     * [EN] `AmbientLight` instance
+     * [KO] `AmbientLight` 인스턴스 또는 `null`
+     * [EN] `AmbientLight` instance or `null`
      */
     get ambientLight(): AmbientLight | null {
         return this.#ambientLight;
     }
 
-    set ambientLight(value: AmbientLight) {
-        if (!(value instanceof AmbientLight)) consoleAndThrowError('allow only AmbientLight instance')
+    set ambientLight(value: AmbientLight | null) {
+        if (value !== null && !(value instanceof AmbientLight)) {
+            consoleAndThrowError('allow only AmbientLight instance or null');
+        }
         this.#ambientLight = value;
     }
 

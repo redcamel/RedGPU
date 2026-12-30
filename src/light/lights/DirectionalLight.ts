@@ -2,6 +2,7 @@ import ColorRGB from "../../color/ColorRGB";
 import convertHexToRgb from "../../color/convertHexToRgb";
 import DrawDebuggerDirectionalLight from "../../display/drawDebugger/light/DrawDebuggerDirectionalLight";
 import RenderViewStateData from "../../display/view/core/RenderViewStateData";
+import validatePositiveNumberRange from "../../runtimeChecker/validateFunc/validatePositiveNumberRange";
 import ABaseLight from "../core/ABaseLight";
 
 /**
@@ -28,7 +29,7 @@ class DirectionalLight extends ABaseLight {
     #elevation: number = 0;
     #azimuth: number = 0;
 
-    #lux: number;
+    #lux: number = 100000;
     #drawDebugger: DrawDebuggerDirectionalLight | null = null;
 
     /**
@@ -53,7 +54,7 @@ class DirectionalLight extends ABaseLight {
     constructor(direction: [number, number, number] = [-1, -1, -1], color: string = '#fff', lux: number = 100000) {
         super(new ColorRGB(...convertHexToRgb(color, true)));
         this.direction = direction;
-        this.#lux = lux;
+        this.lux = lux;
     }
 
     /**
@@ -69,6 +70,7 @@ class DirectionalLight extends ABaseLight {
     }
 
     set lux(value: number) {
+        validatePositiveNumberRange(value, 0);
         this.#lux = value;
     }
 
