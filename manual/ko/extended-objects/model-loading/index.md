@@ -217,7 +217,7 @@ if (loader.materialVariants.length > 0) {
 - [glTF 포맷 통합 비교 — CarConcept 5종](/RedGPU/examples/gltf/formats/carConceptAllFormats/)
 - [glTF 7종 프리미티브 토폴로지](/RedGPU/examples/gltf/basic/meshPrimitiveModes/)
 - [glTF 기본 애니메이션](/RedGPU/examples/gltf/animation/basicAnimations/)
-- [애니메이션 모션 블렌딩](/RedGPU/examples/gltf/animation/motionBlending/)
+- [애니메이션 모션 블렌딩](/RedGPU/examples/3d/character/motionBlending/)
 - [Sponza 씬 모델](/RedGPU/examples/gltf/models/sponza/)
 
 ---

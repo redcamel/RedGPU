@@ -227,8 +227,8 @@ export interface SimpleCharacterControllerOptions {
  * controller.addCollider(levelGroup);
  * ```
  *
- * @see [Keyboard Character Control example](/RedGPU/examples/gltf/animation/keyboardCharacterControl/)
- * @see [BVH Character Controller example](/RedGPU/examples/3d/interaction/bvhCharacterController/)
+ * @see [Keyboard Character Control example](/RedGPU/examples/3d/character/keyboardCharacterControl/)
+ * @see [BVH Character Controller example](/RedGPU/examples/3d/character/bvhCharacterController/)
  * @see [Lake Character Walking example](/RedGPU/examples/3d/water/lake/characterWalking/)
  * @category Controller
  */

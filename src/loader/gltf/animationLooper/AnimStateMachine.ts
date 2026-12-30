@@ -176,8 +176,8 @@ export interface AnimTransition {
  * });
  * ```
  *
- * @see [Motion Blending example](/RedGPU/examples/gltf/animation/motionBlending/)
- * @see [Keyboard Character Control example](/RedGPU/examples/gltf/animation/keyboardCharacterControl/)
+ * @see [Motion Blending example](/RedGPU/examples/3d/character/motionBlending/)
+ * @see [Keyboard Character Control example](/RedGPU/examples/3d/character/keyboardCharacterControl/)
  * @category Loader
  */
 export class AnimStateMachine {

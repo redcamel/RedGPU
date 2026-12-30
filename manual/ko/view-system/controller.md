@@ -146,7 +146,8 @@ renderer.start(redGPUContext, (time) => {
 - [FreeController](/RedGPU/examples/3d/controller/freeController/)
 - [FollowController](/RedGPU/examples/3d/controller/followController/)
 - [IsometricController](/RedGPU/examples/3d/controller/isometricController/)
-- [키보드 캐릭터 이동 제어](/RedGPU/examples/gltf/animation/keyboardCharacterControl/)
+- [키보드 캐릭터 이동 제어](/RedGPU/examples/3d/character/keyboardCharacterControl/)
+- [BVH 3D 캐릭터 컨트롤러](/RedGPU/examples/3d/character/bvhCharacterController/)
 
 ---
 

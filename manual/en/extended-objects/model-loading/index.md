@@ -221,7 +221,7 @@ loaded on demand via WASM only when a model actually uses them, keeping the core
 - [glTF Format Comparison — CarConcept (5 Formats)](/RedGPU/examples/gltf/formats/carConceptAllFormats/)
 - [glTF 7 Primitive Topologies](/RedGPU/examples/gltf/basic/meshPrimitiveModes/)
 - [glTF Basic Animations](/RedGPU/examples/gltf/animation/basicAnimations/)
-- [Animation Motion Blending](/RedGPU/examples/gltf/animation/motionBlending/)
+- [Animation Motion Blending](/RedGPU/examples/3d/character/motionBlending/)
 - [Sponza Scene Model](/RedGPU/examples/gltf/models/sponza/)
 
 ---

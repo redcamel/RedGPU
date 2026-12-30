@@ -1,7 +1,7 @@
 import {expect, test} from '@playwright/test';
 
 test.describe('Phase 15 BVH Character Controller', () => {
-    test('official example examples/3d/interaction/bvhCharacterController/ renders cleanly with 0 console/WebGPU errors', async ({page}) => {
+    test('official example examples/3d/character/bvhCharacterController/ renders cleanly with 0 console/WebGPU errors', async ({page}) => {
         const errors: string[] = [];
         page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
         page.on('console', (msg) => {
@@ -10,7 +10,7 @@ test.describe('Phase 15 BVH Character Controller', () => {
             }
         });
 
-        await page.goto('/examples/3d/interaction/bvhCharacterController/', {waitUntil: 'networkidle'});
+        await page.goto('/examples/3d/character/bvhCharacterController/', {waitUntil: 'networkidle'});
         await page.waitForSelector('canvas', {timeout: 15000});
         await page.waitForTimeout(2500);
 

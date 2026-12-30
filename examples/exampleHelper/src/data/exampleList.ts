@@ -1122,22 +1122,6 @@ export const ExampleList: ExampleListType = [
                                         },
                                     },
                                     {
-                                        name: '3D Spatial Sound (HRTF)',
-                                        path: '3d/sound/spatialSound',
-                                        description: {
-                                            ko: 'SoundListener와 Sound3D(Web Audio HRTF)를 사용해 3D 공간에서 공전하는 음원의 방향감과 거리 감쇠를 시연합니다.',
-                                            en: 'Demonstrates 3D HRTF directional panning and distance attenuation using SoundListener and Sound3D.'
-                                        },
-                                    },
-                                    {
-                                        name: 'Forest Spatial Sound (Birds)',
-                                        path: '3d/sound/forestSound',
-                                        description: {
-                                            ko: '카메라가 원형 숲길을 산책하며 나무 곳곳의 여러 새소리 Sound3D를 HRTF 공간 음향으로 체험합니다.',
-                                            en: 'Circular forest walk demonstrating multiple bird Sound3D emitters spatialized around a moving camera via HRTF.'
-                                        },
-                                    },
-                                    {
                                         name: 'Multi-View Picking',
                                         path: '3d/interaction/mouseEvent/multiView',
                                         description: {
@@ -1159,6 +1143,66 @@ export const ExampleList: ExampleListType = [
                                         },
                                     }
                                 ]
+                            },
+                        ]
+                    }
+                ]
+            },
+            {
+                name: 'Character',
+                list: [
+                    {
+                        name: 'Character Controller',
+                        list: [
+                            {
+                                name: 'Motion Blending',
+                                path: '3d/character/motionBlending',
+                                description: {
+                                    ko: 'AnimStateMachine으로 Idle·Walk·Run 크로스페이드를 제어합니다.',
+                                    en: 'Controls smooth Idle/Walk/Run crossfade blending via AnimStateMachine.'
+                                },
+                            },
+                            {
+                                name: 'Keyboard Character Control',
+                                path: '3d/character/keyboardCharacterControl',
+                                description: {
+                                    ko: '키보드 이동 입력에 맞춰 Idle·Walk·Run 모션이 전환되는 캐릭터 컨트롤입니다.',
+                                    en: 'Third-person keyboard character control with automatic animation blending.'
+                                },
+                            },
+                            {
+                                name: 'BVH Character Controller',
+                                path: '3d/character/bvhCharacterController',
+                                description: {
+                                    ko: '외부 물리 엔진 없이 GeometryBVH 캡슐 충돌만으로 벽 슬라이딩, 2단계 계단 Step-Up, 경사각 제한, 다층 다리, 천장 충돌을 시연합니다.',
+                                    en: 'Demonstrates wall sliding, 2-stage stair step-up, slope limit, upper-floor bridge, and ceiling collision using built-in GeometryBVH capsule collision.'
+                                },
+                            },
+                        ]
+                    }
+                ]
+            },
+            {
+                name: 'Sound',
+                list: [
+                    {
+                        name: 'Spatial Sound',
+                        list: [
+                            {
+                                name: '3D Spatial Sound (HRTF)',
+                                path: '3d/sound/spatialSound',
+                                description: {
+                                    ko: 'SoundListener와 Sound3D(Web Audio HRTF)를 사용해 3D 공간에서 공전하는 음원의 방향감과 거리 감쇠를 시연합니다.',
+                                    en: 'Demonstrates 3D HRTF directional panning and distance attenuation using SoundListener and Sound3D.'
+                                },
+                            },
+                            {
+                                name: 'Forest Spatial Sound (Birds)',
+                                path: '3d/sound/forestSound',
+                                description: {
+                                    ko: '카메라가 원형 숲길을 산책하며 나무 곳곳의 여러 새소리 Sound3D를 HRTF 공간 음향으로 체험합니다.',
+                                    en: 'Circular forest walk demonstrating multiple bird Sound3D emitters spatialized around a moving camera via HRTF.'
+                                },
                             },
                         ]
                     }
@@ -1855,27 +1899,6 @@ export const ExampleList: ExampleListType = [
                             ko: '단일 스켈레톤의 다중 스킨 바인딩 및 메쉬 재사용 스키닝을 테스트합니다.',
                             en: 'Tests multi-skin binding and mesh reuse on a shared skeleton.'
                         },
-                    },
-                    {
-                        name: 'Motion Blending',
-                        list: [
-                            {
-                                name: 'Motion Blending',
-                                path: 'gltf/animation/motionBlending',
-                                description: {
-                                    ko: 'AnimStateMachine으로 Idle·Walk·Run 크로스페이드를 제어합니다.',
-                                    en: 'Controls smooth Idle/Walk/Run crossfade blending via AnimStateMachine.'
-                                },
-                            },
-                            {
-                                name: 'Keyboard Character Control',
-                                path: 'gltf/animation/keyboardCharacterControl',
-                                description: {
-                                    ko: '키보드 이동 입력에 맞춰 Idle·Walk·Run 모션이 전환되는 캐릭터 컨트롤입니다.',
-                                    en: 'Third-person keyboard character control with automatic animation blending.'
-                                },
-                            },
-                        ]
                     },
                     {
                         name: 'Animation Performance Test',

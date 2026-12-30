@@ -124,7 +124,7 @@ export type GLTFLoadingProgressInfo = {
  * @see [Skinned Geometry Compression (Draco · Meshopt)](/RedGPU/examples/gltf/formats/brainStemAllFormats/)
  * @see [PBR Texture Compression (KTX2 · WebP · JPG)](/RedGPU/examples/gltf/formats/carConceptAllFormats/)
  * @see [Static Mesh Quantization (Quantized · Embedded)](/RedGPU/examples/gltf/formats/duckAllFormats/)
- * @see [Motion Blending example](/RedGPU/examples/gltf/animation/motionBlending/)
+ * @see [Motion Blending example](/RedGPU/examples/3d/character/motionBlending/)
  * @category Loader
  */
 class GLTFLoader extends RedGPUObject {
