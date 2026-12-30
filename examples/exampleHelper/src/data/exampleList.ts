@@ -1098,6 +1098,19 @@ export const ExampleList: ExampleListType = [
                                         },
                                     },
                                     {
+                                        name: 'Multi-View Picking',
+                                        path: '3d/interaction/mouseEvent/multiView',
+                                        description: {
+                                            ko: '4분할 Multi-View(Perspective · Orthographic)와 renderScale 환경에서 피킹 및 레이캐스팅 정확도를 검증합니다.',
+                                            en: 'Verifies GPU picking and raycasting accuracy across a 4-way Multi-View (Perspective & Orthographic) layout with renderScale.'
+                                        },
+                                    },
+                                ]
+                            },
+                            {
+                                name: 'BVH',
+                                list: [
+                                    {
                                         name: 'Raycasting BVH (High-Poly)',
                                         path: '3d/interaction/mouseEvent/raycastingBVH',
                                         description: {
@@ -1119,14 +1132,6 @@ export const ExampleList: ExampleListType = [
                                         description: {
                                             ko: '13만+ 삼각형 고폴리곤 메쉬에서 Broad-phase AABB와 GeometryBVH.intersectsSphere() · intersectsBox() 정밀 충돌을 실시간 비교합니다.',
                                             en: 'Compares Broad-phase AABB overlap against Narrow-phase GeometryBVH.intersectsSphere() and intersectsBox() on a 130K+ triangle mesh.'
-                                        },
-                                    },
-                                    {
-                                        name: 'Multi-View Picking',
-                                        path: '3d/interaction/mouseEvent/multiView',
-                                        description: {
-                                            ko: '4분할 Multi-View(Perspective · Orthographic)와 renderScale 환경에서 피킹 및 레이캐스팅 정확도를 검증합니다.',
-                                            en: 'Verifies GPU picking and raycasting accuracy across a 4-way Multi-View (Perspective & Orthographic) layout with renderScale.'
                                         },
                                     },
                                 ]
