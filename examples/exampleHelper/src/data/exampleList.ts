@@ -41,7 +41,7 @@ export const ExampleList: ExampleListType = [
                         name: 'Scene',
                         list: [
                             {
-                                name: 'Scene',
+                                name: 'Scene Background & Alpha',
                                 path: '3d/scene',
                                 description: {
                                     ko: 'Scene 컨테이너 생성과 배경 색상 및 투명도 옵션을 테스트합니다.',
@@ -96,7 +96,7 @@ export const ExampleList: ExampleListType = [
                         name: 'Primitive',
                         list: [
                             {
-                                name: 'Primitives',
+                                name: 'All Primitives Overview',
                                 path: '3d/primitive/primitives',
                                 description: {
                                     ko: `RedGPU가 지원하는 기본적인 프리미티브 지오메트리들의 샘플입니다.`,
@@ -218,7 +218,7 @@ export const ExampleList: ExampleListType = [
                         name: 'Mesh',
                         list: [
                             {
-                                name: 'Basic Mesh',
+                                name: 'Mesh Transform & Material',
                                 path: '3d/mesh/basicMesh',
                                 description: {
                                     ko: '기본 메쉬의 위치, 크기, 회전 및 재질 속성을 실시간으로 조작합니다.',
@@ -226,7 +226,7 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
-                                name: 'Hierarchy Mesh',
+                                name: 'Parent-Child Hierarchy',
                                 path: '3d/mesh/hierarchy',
                                 description: {
                                     ko: '부모-자식 메쉬 계층 구조를 구성하고 위치·회전·스케일을 제어합니다.',
@@ -234,7 +234,7 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
-                                name: 'Pivot Mesh',
+                                name: 'Custom Pivot Point',
                                 path: '3d/mesh/pivot',
                                 description: {
                                     ko: '피벗(Pivot) 설정을 통해 메쉬의 회전 및 스케일 중심점을 변경합니다.',
@@ -250,7 +250,7 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
-                                name: 'lookAt Methods',
+                                name: 'LookAt Target Tracking',
                                 path: '3d/mesh/lookAt',
                                 description: {
                                     ko: 'lookAt 메서드로 객체가 특정 목표 지점을 바라보도록 제어합니다.',
@@ -270,7 +270,7 @@ export const ExampleList: ExampleListType = [
                                 name: 'BoundingBox',
                                 list: [
                                     {
-                                        name: 'BoundingBox',
+                                        name: 'AABB · OBB · Combined Bounds',
                                         path: '3d/mesh/boundBox/meshBoundBox',
                                         description: {
                                             ko: `메쉬의 바운딩 박스(AABB)를 시각화하고 확인하는 예제입니다.`,
@@ -278,7 +278,7 @@ export const ExampleList: ExampleListType = [
                                         },
                                     },
                                     {
-                                        name: 'AABB - intersects',
+                                        name: 'AABB Intersection',
                                         path: '3d/mesh/boundBox/meshAABBIntersects',
                                         description: {
                                             ko: '메쉬 간 AABB(축 정렬 바운딩 박스) 교차 검사를 테스트합니다.',
@@ -286,7 +286,7 @@ export const ExampleList: ExampleListType = [
                                         },
                                     },
                                     {
-                                        name: 'OBB - intersects',
+                                        name: 'OBB Intersection',
                                         path: '3d/mesh/boundBox/meshOBBIntersects',
                                         description: {
                                             ko: '메쉬 간 OBB(방향성 바운딩 박스) 교차 검사를 테스트합니다.',
@@ -302,7 +302,7 @@ export const ExampleList: ExampleListType = [
                         name: 'Group3D',
                         list: [
                             {
-                                name: 'Basic Group3D',
+                                name: 'Group Transform & Hierarchy',
                                 path: '3d/group3D/basic',
                                 description: {
                                     ko: '3D 객체들을 그룹으로 묶어 제어하는 Group3D 예제입니다.',
@@ -315,7 +315,7 @@ export const ExampleList: ExampleListType = [
                         name: 'Coordinate Transformation',
                         list: [
                             {
-                                name: 'worldToLocal / localToWorld',
+                                name: 'World ↔ Local Coordinate',
                                 path: '3d/coordinateTransformation/worldToLocal',
                                 description: {
                                     ko: '월드 좌표와 로컬 좌표 간의 변환을 테스트하는 예제입니다.',
@@ -323,7 +323,7 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
-                                name: 'screenToWorld',
+                                name: 'Screen to World Coordinate',
                                 path: '3d/coordinateTransformation/screenToWorld',
                                 description: {
                                     ko: `화면(스크린) 좌표를 월드 좌표로 변환하는 방법을 보여주는 예제입니다.`,
@@ -339,7 +339,7 @@ export const ExampleList: ExampleListType = [
                         list: [
                             {
                                 experimental: true,
-                                name: 'Linear Type',
+                                name: 'Linear Polyline',
                                 path: '3d/line3D/linear',
                                 description: {
                                     ko: `직선 형태의 라인을 그리는 예제입니다.`,
@@ -348,7 +348,7 @@ export const ExampleList: ExampleListType = [
                             },
                             {
                                 experimental: true,
-                                name: 'Bezier Type',
+                                name: 'Cubic Bezier Curve',
                                 path: '3d/line3D/bezier',
                                 description: {
                                     ko: `베지에 곡선 형태의 라인을 그리는 예제입니다.`,
@@ -357,7 +357,7 @@ export const ExampleList: ExampleListType = [
                             },
                             {
                                 experimental: true,
-                                name: 'CatmullRom Type',
+                                name: 'Catmull-Rom Spline',
                                 path: '3d/line3D/catmullRom',
                                 description: {
                                     ko: `캣멀-롬 스플라인 형태의 라인을 그리는 예제입니다.`,
@@ -370,7 +370,7 @@ export const ExampleList: ExampleListType = [
                         name: 'Sprite3D & SpriteSheet3D',
                         list: [
                             {
-                                name: 'Sprite3D',
+                                name: 'Sprite3D Billboard',
                                 path: '3d/sprite/sprite3D',
                                 description: {
                                     ko: `Sprite3D 객체의 사용법을 보여주는 예제입니다.`,
@@ -386,7 +386,7 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
-                                name: 'SpriteSheet3D',
+                                name: 'SpriteSheet3D Playback',
                                 path: '3d/sprite/spriteSheet3D',
                                 description: {
                                     ko: 'SpriteSheet3D의 구간 재생(startIndex~endIndex), 역재생, 프레임 속도 및 루프 제어를 시연합니다.',
@@ -407,7 +407,7 @@ export const ExampleList: ExampleListType = [
                         name: 'TextField3D',
                         list: [
                             {
-                                name: 'TextField3D',
+                                name: '3D Billboard Text',
                                 path: '3d/textField/textField3D',
                                 description: {
                                     ko: `TextField3D 객체의 사용법을 보여주는 예제입니다.`,
@@ -430,7 +430,7 @@ export const ExampleList: ExampleListType = [
                 name: 'Material',
                 list: [
                     {
-                        name: 'Material',
+                        name: 'Core Materials',
                         list: [
                             {
                                 name: 'ColorMaterial',
@@ -481,11 +481,11 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
-                                name: 'Fragment Variant Test',
+                                name: 'Shader Variant Caching',
                                 path: '3d/material/fragmentVariantTest',
                                 description: {
-                                    ko: `쉐이더의 프래그먼트 변형을 테스트하는 예제입니다.`,
-                                    en: `An example testing fragment variants of shaders.`
+                                    ko: `셰이더의 프래그먼트 변형(Variant) 분기 동작을 확인하는 예제입니다.`,
+                                    en: `Demonstrates shader fragment variant branching across material configurations.`
                                 },
                             },
                         ]
@@ -525,7 +525,7 @@ export const ExampleList: ExampleListType = [
                         list: [
                             {
                                 experimental: true,
-                                name: 'Tint',
+                                name: 'Tint & Blend Modes',
                                 path: '3d/tint/basic',
                                 description: {
                                     ko: '재질의 색상 틴트(Tint)와 블렌드 모드(tintBlendMode)를 테스트합니다.',
@@ -538,7 +538,7 @@ export const ExampleList: ExampleListType = [
                         name: 'Transparent Sort',
                         list: [
                             {
-                                name: 'Transparent Sort',
+                                name: 'Transparent Depth Sorting',
                                 path: '3d/transparentSort',
                                 description: {
                                     ko: '반투명(transparent) 객체들의 깊이 정렬 및 렌더링 순서를 확인합니다.',
@@ -556,7 +556,7 @@ export const ExampleList: ExampleListType = [
                         name: 'BitmapTexture & Sampler',
                         list: [
                             {
-                                name: 'BitmapTexture & Sampler',
+                                name: 'Sampler Filtering & Wrapping',
                                 path: '3d/texture/bitmapTextureSampler',
                                 description: {
                                     ko: `텍스처 샘플러 옵션과 밉맵 지원을 시연하는 샘플입니다.`,
@@ -593,7 +593,7 @@ export const ExampleList: ExampleListType = [
                         name: 'DataTexture',
                         list: [
                             {
-                                name: 'Basic (Procedural & Resize)',
+                                name: 'Procedural & Dynamic Resize',
                                 path: '3d/texture/dataTexture/basic',
                                 description: {
                                     ko: '이미지 파일 없이 순수 Uint8Array로 DataTexture를 생성하고 resize()로 해상도를 실시간 전환합니다.',
@@ -622,7 +622,7 @@ export const ExampleList: ExampleListType = [
                         name: 'CanvasTexture',
                         list: [
                             {
-                                name: 'Basic',
+                                name: 'Live 2D Canvas Update',
                                 path: '3d/texture/canvasTexture/basic',
                                 description: {
                                     ko: '2D HTMLCanvasElement에 그린 실시간 그래픽을 CanvasTexture.update()로 3D 메쉬에 즉시 반영합니다.',
@@ -643,7 +643,7 @@ export const ExampleList: ExampleListType = [
                         name: 'VideoTexture',
                         list: [
                             {
-                                name: 'VideoTexture',
+                                name: 'Live Video Playback',
                                 path: '3d/texture/videoTexture',
                                 description: {
                                     ko: '공개 CC0 비디오 URL 또는 로컬 비디오 파일을 VideoTexture로 3D 미디어월에 재생합니다.',
@@ -685,7 +685,7 @@ export const ExampleList: ExampleListType = [
                         name: 'KTX2 Texture',
                         list: [
                             {
-                                name: 'Basic (Standard KTX2)',
+                                name: 'Standard KTX2 Formats',
                                 path: '3d/texture/ktx2/basic',
                                 description: {
                                     ko: '표준 KTX2 텍스처(비압축, 블록 압축, Basis 트랜스코딩)를 테스트합니다.',
@@ -725,7 +725,7 @@ export const ExampleList: ExampleListType = [
                                 }
                             },
                             {
-                                name: 'Array / Cube / 3D (3D / Array / Cubemap)',
+                                name: 'Array · Cubemap · 3D Volume',
                                 path: '3d/texture/ktx2/arrayCube3d',
                                 description: {
                                     ko: '3D 볼륨, 텍스처 배열, 큐브맵 및 스카이박스 KTX2 텍스처를 테스트합니다.',
@@ -744,7 +744,7 @@ export const ExampleList: ExampleListType = [
                                 list: [
                                     {
                                         experimental: true,
-                                        name: 'SimplexTexture',
+                                        name: 'Simplex Noise Parameters',
                                         path: '3d/noiseTexture/simplex/basic',
                                         description: {
                                             ko: `심플렉스 노이즈 텍스처를 생성하고 적용하는 기본 예제입니다.`,
@@ -753,7 +753,7 @@ export const ExampleList: ExampleListType = [
                                     },
                                     {
                                         experimental: true,
-                                        name: 'Custom SimplexTexture - Fire',
+                                        name: 'Fire Shader Effect',
                                         path: '3d/noiseTexture/simplex/fire',
                                         description: {
                                             ko: `심플렉스 노이즈를 활용하여 불꽃 효과를 연출하는 커스텀 텍스처 예제입니다.`,
@@ -762,7 +762,7 @@ export const ExampleList: ExampleListType = [
                                     },
                                     {
                                         experimental: true,
-                                        name: 'Custom SimplexTexture - Displacement',
+                                        name: 'Vertex Displacement',
                                         path: '3d/noiseTexture/simplex/displacement',
                                         description: {
                                             ko: `심플렉스 노이즈를 활용하여 변위(Displacement) 효과를 주는 예제입니다.`,
@@ -777,7 +777,7 @@ export const ExampleList: ExampleListType = [
                                 list: [
                                     {
                                         experimental: true,
-                                        name: 'VoronoiTexture',
+                                        name: 'Voronoi Cellular Noise',
                                         path: '3d/noiseTexture/voronoi/basic',
                                         description: {
                                             ko: `보로노이 노이즈 텍스처를 생성하고 적용하는 예제입니다.`,
@@ -855,7 +855,7 @@ export const ExampleList: ExampleListType = [
                         name: 'Light Performance',
                         list: [
                             {
-                                name: 'PointLight Performance (Cluster)',
+                                name: '1,024 PointLights (Clustered)',
                                 path: '3d/light/pointLightPerformance',
                                 description: {
                                     ko: '클러스터드 라이팅 기반으로 1,024개의 PointLight를 동시 렌더링합니다.',
@@ -863,7 +863,7 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
-                                name: 'SpotLight Performance (Cluster)',
+                                name: '1,024 SpotLights (Clustered)',
                                 path: '3d/light/spotLightPerformance',
                                 description: {
                                     ko: `SpotLight의 대량 렌더링 성능(클러스터링)을 테스트하는 예제입니다.`,
@@ -892,7 +892,7 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
-                                name: 'SpotLight Shadow (Multi)',
+                                name: 'Multi SpotLight Shadows (64)',
                                 path: '3d/shadow/spotLightShadowMulti',
                                 description: {
                                     ko: '단일 2D Shadow Atlas에 최대 64개의 SpotLight 그림자를 동시 배치하는 대량 그림자 예제입니다.',
@@ -908,7 +908,7 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
-                                name: 'PointLight Shadow (Multi)',
+                                name: 'Multi PointLight Shadows (10)',
                                 path: '3d/shadow/pointLightShadowMulti',
                                 description: {
                                     ko: '단일 2D Shadow Atlas에 최대 10개(60타일)의 PointLight 전방위 그림자를 동시 패킹하고 거리순 우선순위를 시연하는 대량 그림자 예제입니다.',
@@ -934,7 +934,7 @@ export const ExampleList: ExampleListType = [
                         name: 'SkyBox',
                         list: [
                             {
-                                name: 'Skybox using 6 assets',
+                                name: 'CubeTexture SkyBox (6 Faces)',
                                 path: '3d/skybox/skybox',
                                 description: {
                                     ko: `6개의 이미지를 사용하여 스카이박스를 구성하는 예제입니다.`,
@@ -942,10 +942,10 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
-                                name: 'Skybox transition',
+                                name: 'SkyBox Transition',
                                 list: [
                                     {
-                                        name: 'Basic transition',
+                                        name: 'Crossfade Transition',
                                         path: '3d/skybox/transition/skyboxTransition',
                                         description: {
                                             ko: `스카이박스 간의 부드러운 전환 효과를 보여주는 예제입니다.`,
@@ -953,7 +953,7 @@ export const ExampleList: ExampleListType = [
                                         },
                                     },
                                     {
-                                        name: 'Transition with NoiseTexture',
+                                        name: 'Noise Mask Transition',
                                         path: '3d/skybox/transition/skyboxTransitionWithNoiseTexture',
                                         description: {
                                             ko: '노이즈 알파 텍스처를 활용해 두 스카이박스 간의 전환 효과를 연출합니다.',
@@ -968,7 +968,7 @@ export const ExampleList: ExampleListType = [
                         name: 'IBL',
                         list: [
                             {
-                                name: 'Skybox using IBL',
+                                name: 'HDR SkyBox with IBL',
                                 path: '3d/skybox/ibl/skyboxWithIbl',
                                 description: {
                                     ko: 'HDR 환경맵 기반의 IBL(이미지 기반 조명)과 스카이박스를 생성합니다.',
@@ -976,11 +976,11 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
-                                name: 'IBL Test',
+                                name: 'HDR IBL Showcase',
                                 path: '3d/skybox/ibl/iblTest',
                                 description: {
-                                    ko: `이미지 기반 조명(IBL)을 테스트하는 예제입니다.`,
-                                    en: `An example testing Image-Based Lighting (IBL).`
+                                    ko: `이미지 기반 조명(IBL)의 환경 반사 및 확산광을 시연하는 예제입니다.`,
+                                    en: `Demonstrates Image-Based Lighting (IBL) specular reflection and diffuse irradiance.`
                                 },
                             },
                             {
@@ -992,19 +992,19 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
-                                name: 'BRDF LUT Test (Dev Only)',
+                                name: 'BRDF LUT Visualizer',
                                 path: '3d/skybox/ibl/brdfLutTest',
                                 description: {
-                                    ko: 'IBL 스페큘러 반사 연산을 위한 BRDF LUT 텍스처 생성을 검증합니다.',
-                                    en: 'Verifies BRDF LUT texture generation for IBL specular reflections.'
+                                    ko: 'IBL 스페큘러 반사 연산을 위한 BRDF LUT 텍스처 생성을 시각화합니다.',
+                                    en: 'Visualizes BRDF LUT texture generation for IBL specular reflections.'
                                 },
                             },
                             {
-                                name: 'Irradiance Test (Dev Only)',
+                                name: 'Irradiance Map Visualizer',
                                 path: '3d/skybox/ibl/irradianceTest',
                                 description: {
-                                    ko: '환경맵으로부터 확산 반사용 Irradiance 큐브맵 생성을 검증합니다.',
-                                    en: 'Verifies diffuse Irradiance cubemap generation from an environment map.'
+                                    ko: '환경맵으로부터 확산 반사용 Irradiance 큐브맵 생성을 시각화합니다.',
+                                    en: 'Visualizes diffuse Irradiance cubemap generation from an environment map.'
                                 },
                             },
                         ]
@@ -1013,7 +1013,7 @@ export const ExampleList: ExampleListType = [
                         name: 'SkyAtmosphere',
                         list: [
                             {
-                                name: 'SkyAtmosphere Basic',
+                                name: 'Physical Sky & Sun',
                                 path: '3d/skyAtmosphere/skyAtmosphere',
                                 description: {
                                     ko: '물리 기반 대기 산란(SkyAtmosphere)과 실시간 태양 광원 연동을 시연합니다.',
@@ -1052,10 +1052,7 @@ export const ExampleList: ExampleListType = [
                 name: 'Interaction',
                 list: [
                     {
-                        name: 'Interaction',
-                        list: [
-                            {
-                                name: 'MouseEvent',
+                        name: 'MouseEvent',
                                 list: [
                                     {
                                         name: 'Mesh',
@@ -1111,7 +1108,7 @@ export const ExampleList: ExampleListType = [
                                 name: 'BVH',
                                 list: [
                                     {
-                                        name: 'Raycasting BVH (High-Poly)',
+                                        name: 'High-Poly Raycasting',
                                         path: '3d/interaction/mouseEvent/raycastingBVH',
                                         description: {
                                             ko: '13만+ 삼각형 고폴리곤 메쉬에서 GeometryBVH 플랫 32B 공간 가속으로 60fps 정밀 레이캐스팅을 시연합니다.',
@@ -1119,7 +1116,7 @@ export const ExampleList: ExampleListType = [
                                         },
                                     },
                                     {
-                                        name: 'Closest Point BVH (Surface Snap)',
+                                        name: 'Closest Point (Surface Snap)',
                                         path: '3d/interaction/closestPointBVH',
                                         description: {
                                             ko: '13만+ 삼각형 고폴리곤 메쉬에서 GeometryBVH.closestPointToPoint()로 가장 가까운 표면 점과 최단 거리를 실시간 탐색합니다.',
@@ -1127,7 +1124,7 @@ export const ExampleList: ExampleListType = [
                                         },
                                     },
                                     {
-                                        name: 'Collision BVH (Sphere / Box)',
+                                        name: 'Collision (Sphere / Box)',
                                         path: '3d/interaction/collisionBVH',
                                         description: {
                                             ko: '13만+ 삼각형 고폴리곤 메쉬에서 Broad-phase AABB와 GeometryBVH.intersectsSphere() · intersectsBox() 정밀 충돌을 실시간 비교합니다.',
@@ -1149,8 +1146,6 @@ export const ExampleList: ExampleListType = [
                                     }
                                 ]
                             },
-                        ]
-                    }
                 ]
             },
             {
@@ -1176,7 +1171,7 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
-                                name: 'BVH Character Controller',
+                                name: 'Character Capsule Collider (BVH)',
                                 path: '3d/character/bvhCharacterController',
                                 description: {
                                     ko: '외부 물리 엔진 없이 GeometryBVH 캡슐 충돌만으로 벽 슬라이딩, 2단계 계단 Step-Up, 경사각 제한, 다층 다리, 천장 충돌을 시연합니다.',
@@ -1220,7 +1215,7 @@ export const ExampleList: ExampleListType = [
                         name: 'ParticleSystem',
                         list: [
                             {
-                                name: 'Basic',
+                                name: 'GPU Particle Basics',
                                 path: '3d/particle/basic',
                                 description: {
                                     ko: 'GPU 파티클의 기본 물리(중력·저항), 방출 제어(Rate·Burst), Billboard/Mesh 렌더 모드를 시연합니다.',
@@ -1228,7 +1223,7 @@ export const ExampleList: ExampleListType = [
                                 }
                             },
                             {
-                                name: 'Shapes',
+                                name: 'Emission Shapes (8 Types)',
                                 path: '3d/particle/shape',
                                 description: {
                                     ko: 'Point, Box, Sphere, Hemisphere, Cone, Circle/Ring, Cylinder, MeshSurface 8종 내장 방출 형상을 시연합니다.',
@@ -1292,7 +1287,7 @@ export const ExampleList: ExampleListType = [
                                 }
                             },
                             {
-                                name: 'Performance',
+                                name: 'Massive Particles (200K)',
                                 path: '3d/particle/performance',
                                 description: {
                                     ko: '50,000~200,000개 대량 GPU 파티클과 다중 이미터 렌더링 성능을 벤치마크합니다.',
@@ -1307,7 +1302,7 @@ export const ExampleList: ExampleListType = [
                         list: [
                             {
                                 experimental: true,
-                                name: 'Basic Terrain',
+                                name: 'Heightmap Terrain & LOD',
                                 path: '3d/landscape/basicTerrain',
                                 description: {
                                     ko: '16비트 하이트맵 지형 생성과 연속 LOD·지오모핑 및 그림자를 제어합니다.',
@@ -1380,7 +1375,7 @@ export const ExampleList: ExampleListType = [
                                 list: [
                                     {
                                         experimental: true,
-                                        name: 'Basic Lake',
+                                        name: 'Lake Waves & Water Level',
                                         path: '3d/water/lake/basicLake',
                                         description: {
                                             ko: '씬에 호수(Lake)를 등록하고 수위, 파동 및 기본 재질 속성을 제어합니다.',
@@ -1442,22 +1437,22 @@ export const ExampleList: ExampleListType = [
                 name: 'Optimization',
                 list: [
                     {
-                        name: 'InstancedMesh',
+                        name: 'InstancingMesh',
                         list: [
                             {
-                                name: 'InstancedMesh Simple',
+                                name: 'Instanced Planes (Single Draw)',
                                 path: '3d/instancedMesh/simple',
                                 description: {
-                                    ko: '단일 드로우콜로 대량의 Plane을 그리는 InstancedMesh 예제입니다.',
-                                    en: 'Benchmarks InstancedMesh rendering performance with massive Plane instances.'
+                                    ko: '단일 드로우콜로 대량의 Plane을 그리는 InstancingMesh 예제입니다.',
+                                    en: 'Benchmarks InstancingMesh rendering performance with massive Plane instances.'
                                 },
                             },
                             {
-                                name: 'InstancedMesh Sphere',
+                                name: 'Instanced Spheres (Single Draw)',
                                 path: '3d/instancedMesh/sphere',
                                 description: {
-                                    ko: '단일 드로우콜로 대량의 Sphere를 그리는 InstancedMesh 예제입니다.',
-                                    en: 'Benchmarks InstancedMesh rendering performance with massive Sphere instances.'
+                                    ko: '단일 드로우콜로 대량의 Sphere를 그리는 InstancingMesh 예제입니다.',
+                                    en: 'Benchmarks InstancingMesh rendering performance with massive Sphere instances.'
                                 },
                             },
                         ]
@@ -1466,19 +1461,19 @@ export const ExampleList: ExampleListType = [
                         name: 'LOD',
                         list: [
                             {
-                                name: 'InstancedMesh GPU LOD',
+                                name: 'InstancingMesh GPU LOD',
                                 path: '3d/lod/InstanceMeshGPULOD',
                                 description: {
-                                    ko: 'InstancedMesh에 GPU 기반 LOD를 적용해 수만 개의 객체를 최적화합니다.',
-                                    en: 'Optimizes tens of thousands of instances using GPU-driven LOD.'
+                                    ko: 'InstancingMesh에 GPU 기반 LOD를 적용해 수만 개의 객체를 최적화합니다.',
+                                    en: 'Optimizes tens of thousands of InstancingMesh instances using GPU-driven LOD.'
                                 },
                             },
                             {
-                                name: 'InstancedMesh Multi-Material GPU LOD',
+                                name: 'InstancingMesh Multi-Material GPU LOD',
                                 path: '3d/lod/InstanceMeshGPULOD_material',
                                 description: {
-                                    ko: 'InstancedMesh에서 거리별로 지오메트리와 재질을 함께 전환합니다.',
-                                    en: 'GPU-driven LOD switching both geometry and material by distance.'
+                                    ko: 'InstancingMesh에서 거리별로 지오메트리와 재질을 함께 전환합니다.',
+                                    en: 'GPU-driven LOD switching both geometry and material by distance on InstancingMesh.'
                                 },
                             },
                             {
@@ -1501,14 +1496,14 @@ export const ExampleList: ExampleListType = [
                         ]
                     },
                     {
-                        name: 'Indirect Draw Test',
+                        name: 'Indirect Draw',
                         list: [
                             {
-                                name: 'drawIndexedIndirect Test',
+                                name: 'GPU Indirect Draw',
                                 path: '3d/indirectDrawTest',
                                 description: {
-                                    ko: `drawIndexedIndirect 기능을 테스트하는 예제입니다.`,
-                                    en: `An example testing the drawIndexedIndirect function.`
+                                    ko: `GPU 간접 드로우(drawIndexedIndirect) 버퍼 기반 렌더링을 시연하는 예제입니다.`,
+                                    en: `Demonstrates GPU indirect drawing using drawIndexedIndirect buffers.`
                                 },
                             }
                         ]
@@ -1517,7 +1512,7 @@ export const ExampleList: ExampleListType = [
                         name: 'FrustumCulling',
                         list: [
                             {
-                                name: 'FrustumCulling',
+                                name: 'Frustum Culling',
                                 path: '3d/frustumCulling/frustumCulling',
                                 description: {
                                     ko: '카메라 시야 밖의 객체를 렌더링에서 제외하는 절두체 컬링을 시연합니다.',
@@ -1525,7 +1520,7 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
-                                name: 'DistanceCulling',
+                                name: 'Distance Culling',
                                 path: '3d/frustumCulling/distanceCulling',
                                 description: {
                                     ko: '카메라와의 거리에 따라 원거리 객체를 렌더링에서 제외하는 거리 컬링입니다.',
@@ -1543,7 +1538,7 @@ export const ExampleList: ExampleListType = [
                         name: 'DrawDebugger',
                         list: [
                             {
-                                name: 'DrawDebugger',
+                                name: 'Light & Bounding Volume Debugger',
                                 path: '3d/drawDebugger/basic',
                                 description: {
                                     ko: `렌더링 정보를 디버깅하기 위한 도구를 시연하는 예제입니다.`,
@@ -1556,7 +1551,7 @@ export const ExampleList: ExampleListType = [
                         name: 'Multi Canvas',
                         list: [
                             {
-                                name: 'Multi Canvas',
+                                name: 'Multi-Canvas Context Isolation',
                                 path: '3d/multiCanvas',
                                 description: {
                                     ko: '다중 캔버스 RedGPUContext 생성과 개별 소멸 시 격리를 검증합니다.',
@@ -1893,7 +1888,7 @@ export const ExampleList: ExampleListType = [
                         name: 'Morph Stress Test',
                         path: 'gltf/animation/morphStressTest',
                         description: {
-                            ko: '다수의 활성 정점 속성을 사용하는 모프 타겟 애니메이션 스트레스 테스트입니다.',
+                            ko: '최대 18개의 활성 정점 속성을 사용하는 모프 타겟 애니메이션 스트레스 테스트입니다.',
                             en: 'Stress-tests morph target animation with up to 18 active attributes.'
                         },
                     },
@@ -1909,15 +1904,15 @@ export const ExampleList: ExampleListType = [
                         name: 'Animation Performance Test',
                         list: [
                             {
-                                name: 'Medium load Skinning',
+                                name: 'Medium Load Skinning',
                                 path: 'gltf/animation/performance/mediumLoadSkinning',
                                 description: {
-                                    ko: '다수의 관절과 애니메이션 채널을 가진 스키닝 모델의 다중 렌더링 성능 데모입니다.',
+                                    ko: '19개 관절과 57개 애니메이션 채널을 가진 스키닝 모델의 다중 렌더링 성능 데모입니다.',
                                     en: 'Benchmarks multi-instance skinning with 19 joints and 57 anim channels.'
                                 },
                             },
                             {
-                                name: 'High vertex load Skinning',
+                                name: 'High Vertex Load Skinning',
                                 path: 'gltf/animation/performance/highVertexLoadSkinning',
                                 description: {
                                     ko: '고밀도 정점·관절 스키닝 모델을 다수 렌더링해 스키닝 성능을 벤치마킹합니다.',
@@ -1925,15 +1920,11 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
-                                name: 'Morph target load Test',
+                                name: 'High Morph Target Benchmark',
                                 path: 'gltf/animation/performance/highMorphTarget',
                                 description: {
                                     ko: '수백 개의 모프 타겟 모델을 동시 렌더링해 모프 스키닝 성능을 측정합니다.',
-
-
                                     en: 'Benchmarks real-time morph target performance across hundreds of models.'
-
-
                                 },
                             },
                         ]
@@ -2076,8 +2067,8 @@ export const ExampleList: ExampleListType = [
                                 path: 'gltf/gltfExtensions/iridescence/iridescenceSuzanne',
                                 extensionList: ['KHR_materials_iridescence'],
                                 description: {
-                                    ko: `Suzanne 모델에 적용된 무지개빛 쉐이더 테스트입니다.`,
-                                    en: `Iridescence shader test applied to the Suzanne model.`
+                                    ko: `Suzanne 모델에 적용된 무지개빛 셰이더 효과를 시연하는 예제입니다.`,
+                                    en: `Demonstrates the iridescence shader effect applied to the Suzanne model.`
                                 },
                             },
                             {
@@ -2122,7 +2113,7 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
-                                name: 'ClearCoat Test',
+                                name: 'Clearcoat Test',
                                 path: 'gltf/gltfExtensions/clearcoat/clearCoatTest',
                                 extensionList: ['KHR_materials_clearcoat'],
                                 description: {
@@ -2140,7 +2131,7 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
-                                name: 'ClearCoat Car Paint',
+                                name: 'Clearcoat Car Paint',
                                 path: 'gltf/gltfExtensions/clearcoat/clearCoatCarPaint',
                                 extensionList: ['KHR_materials_clearcoat'],
                                 description: {
@@ -2706,7 +2697,7 @@ export const ExampleList: ExampleListType = [
                         name: 'Fog',
                         list: [
                             {
-                                name: 'Fog',
+                                name: 'Distance Fog',
                                 path: 'postEffect/builtIn/fog/fog',
                                 description: {
                                     ko: `안개 효과를 시연하는 예제입니다.`,
@@ -2778,32 +2769,32 @@ export const ExampleList: ExampleListType = [
                                 name: 'Chromatic Aberration',
                                 path: 'postEffect/builtIn/lens/chromaticAberration',
                                 description: {
-                                    ko: `색수차 효과 예제입니다.`,
-                                    en: `Example of Chromatic Aberration effect.`
+                                    ko: `화면 가장자리에서 RGB 채널을 분리해 카메라 렌즈 특유의 색수차(Chromatic Aberration) 효과를 연출합니다.`,
+                                    en: `Separates RGB channels toward screen edges to simulate optical chromatic aberration.`
                                 }
                             },
                             {
                                 name: 'Lens Distortion',
                                 path: 'postEffect/builtIn/lens/lensDistortion',
                                 description: {
-                                    ko: `렌즈 왜곡 효과 예제입니다.`,
-                                    en: `Example of Lens Distortion effect.`
+                                    ko: `배럴(Barrel) 및 핀쿠션(Pincushion) 왜곡 계수로 광각·어안 카메라 렌즈 왜곡을 실시간 조절합니다.`,
+                                    en: `Simulates barrel and pincushion optical lens distortion with real-time curvature controls.`
                                 }
                             },
                             {
                                 name: 'Vignetting',
                                 path: 'postEffect/builtIn/lens/vignetting',
                                 description: {
-                                    ko: `비네팅 효과 예제입니다.`,
-                                    en: `Example of Vignetting effect.`
+                                    ko: `화면 외곽부의 밝기를 부드럽게 감광해 시선을 중앙으로 집중시키는 비네팅(Vignetting) 효과입니다.`,
+                                    en: `Darkens the screen periphery smoothly to draw focus toward the center of the frame.`
                                 },
                             },
                             {
                                 name: 'Film Grain',
                                 path: 'postEffect/builtIn/lens/filmGrain',
                                 description: {
-                                    ko: `필름 그레인 효과를 시연하는 예제입니다.`,
-                                    en: `An example demonstrating film grain effects.`
+                                    ko: `아날로그 필름 입자 노이즈를 실시간 합성해 시네마틱 질감을 부여하는 필름 그레인 효과입니다.`,
+                                    en: `Composites procedural analog film grain noise in real time for a cinematic look.`
                                 },
                             }
                         ]
@@ -2811,7 +2802,7 @@ export const ExampleList: ExampleListType = [
                 ]
             },
             {
-                name: 'PostEffect',
+                name: 'Filter Effects',
                 list: [
                     {
                         name: 'Adjustments',
@@ -2820,64 +2811,64 @@ export const ExampleList: ExampleListType = [
                                 name: 'Grayscale',
                                 path: 'postEffect/adjustments/grayscale',
                                 description: {
-                                    ko: `그레이스케일 색상 보정 효과 예제입니다.`,
-                                    en: `Example of Grayscale color adjustment effect.`
+                                    ko: `화면의 RGB 색상을 휘도 기반 흑백(Grayscale) 톤으로 변환하는 후처리 색상 보정 효과입니다.`,
+                                    en: `Converts rendered RGB colors into luminance-based grayscale monochrome.`
                                 },
                             },
                             {
                                 name: 'Invert',
                                 path: 'postEffect/adjustments/invert',
                                 description: {
-                                    ko: `색상 반전 효과 예제입니다.`,
-                                    en: `Example of Invert color adjustment effect.`
+                                    ko: `화면의 각 색상 채널 값을 반전(1 - RGB)시켜 네거티브 필름 효과를 적용합니다.`,
+                                    en: `Inverts each RGB color channel (1 - RGB) to produce a negative film look.`
                                 },
                             },
                             {
                                 name: 'Color Balance',
                                 path: 'postEffect/adjustments/colorBalance',
                                 description: {
-                                    ko: `컬러 밸런스 색상 보정 효과 예제입니다.`,
-                                    en: `Example of Color Balance color adjustment effect.`
+                                    ko: `암부(Shadows)·중간톤(Midtones)·명부(Highlights)별 RGB 색상 균형을 세밀하게 보정합니다.`,
+                                    en: `Adjusts RGB color balance independently across shadows, midtones, and highlights.`
                                 },
                             },
                             {
                                 name: 'Color Temperature Tint',
                                 path: 'postEffect/adjustments/colorTemperatureTint',
                                 description: {
-                                    ko: `색온도 및 틴트 색상 보정 효과 예제입니다.`,
-                                    en: `Example of Color Temperature & Tint color adjustment effect.`
+                                    ko: `색온도(Kelvin)와 그린-마젠타 틴트를 조절해 화면의 따뜻한/차가운 분위기를 연출합니다.`,
+                                    en: `Adjusts color temperature and green-magenta tint to shift scene warmth or coolness.`
                                 },
                             },
                             {
                                 name: 'Brightness Contrast',
                                 path: 'postEffect/adjustments/brightnessContrast',
                                 description: {
-                                    ko: `밝기 및 대비 색상 보정 효과 예제입니다.`,
-                                    en: `Example of Brightness & Contrast color adjustment effect.`
+                                    ko: `전체 화면의 밝기(Brightness)와 명암 대비(Contrast)를 실시간으로 보정합니다.`,
+                                    en: `Adjusts overall scene brightness and tonal contrast in real time.`
                                 },
                             },
                             {
                                 name: 'Hue Saturation',
                                 path: 'postEffect/adjustments/hueSaturation',
                                 description: {
-                                    ko: `색조 및 채도 색상 보정 효과 예제입니다.`,
-                                    en: `Example of Hue & Saturation color adjustment effect.`
+                                    ko: `화면 전체의 색조(Hue) 회전과 채도(Saturation) 강도를 실시간으로 제어합니다.`,
+                                    en: `Shifts global hue angle and scales color saturation intensity in real time.`
                                 },
                             },
                             {
                                 name: 'Threshold',
                                 path: 'postEffect/adjustments/threshold',
                                 description: {
-                                    ko: `임계값(Threshold) 색상 보정 효과 예제입니다.`,
-                                    en: `Example of Threshold color adjustment effect.`
+                                    ko: `지정된 임계값(Threshold)을 기준으로 픽셀을 흑/백 이진화하여 고대비 실루엣을 생성합니다.`,
+                                    en: `Binarizes pixels into pure black and white against an adjustable luminance threshold.`
                                 },
                             },
                             {
                                 name: 'Vibrance',
                                 path: 'postEffect/adjustments/vibrance',
                                 description: {
-                                    ko: `활기(Vibrance) 색상 보정 효과 예제입니다.`,
-                                    en: `Example of Vibrance color adjustment effect.`
+                                    ko: `생동감(Vibrance) 보정으로 과포화를 방지하면서 저채도 영역의 색감을 자연스럽게 강조합니다.`,
+                                    en: `Enhances muted colors naturally via vibrance adjustment while protecting saturated tones.`
                                 },
                             },
                         ]
@@ -2889,56 +2880,56 @@ export const ExampleList: ExampleListType = [
                                 name: 'Blur',
                                 path: 'postEffect/blur/blur',
                                 description: {
-                                    ko: `기본 블러 효과 예제입니다.`,
-                                    en: `Example of Basic Blur effect.`
+                                    ko: `화면 전체에 균일한 다방향 블러 필터를 적용해 부드러운 흐림 효과를 구현합니다.`,
+                                    en: `Applies an isotropic full-screen blur filter for smooth image softening.`
                                 },
                             },
                             {
                                 name: 'Blur X',
                                 path: 'postEffect/blur/blurX',
                                 description: {
-                                    ko: `가로 방향 블러 효과 예제입니다.`,
-                                    en: `Example of Horizontal Blur effect.`
+                                    ko: `가로(X축) 1차원 분리 커널로 수평 방향 모션 흐림 효과를 적용합니다.`,
+                                    en: `Applies a 1D separable horizontal (X-axis) blur kernel.`
                                 },
                             },
                             {
                                 name: 'Blur Y',
                                 path: 'postEffect/blur/blurY',
                                 description: {
-                                    ko: `세로 방향 블러 효과 예제입니다.`,
-                                    en: `Example of Vertical Blur effect.`
+                                    ko: `세로(Y축) 1차원 분리 커널로 수직 방향 모션 흐림 효과를 적용합니다.`,
+                                    en: `Applies a 1D separable vertical (Y-axis) blur kernel.`
                                 },
                             },
                             {
                                 name: 'Directional Blur',
                                 path: 'postEffect/blur/directionalBlur',
                                 description: {
-                                    ko: `방향성 블러 효과 예제입니다.`,
-                                    en: `Example of Directional Blur effect.`
+                                    ko: `임의의 각도와 강도로 특정 방향을 따라 흐려지는 방향성 모션 블러를 구현합니다.`,
+                                    en: `Creates directional motion blur along a configurable angle and strength.`
                                 },
                             },
                             {
                                 name: 'Gaussian Blur',
                                 path: 'postEffect/blur/gaussianBlur',
                                 description: {
-                                    ko: `가우시안 블러 효과 예제입니다.`,
-                                    en: `Example of Gaussian Blur effect.`
+                                    ko: `가우시안 분포 가중치 커널로 자연스럽고 계단 현상이 없는 고품질 블러를 적용합니다.`,
+                                    en: `Applies a smooth, artifact-free blur weighted by a Gaussian kernel.`
                                 },
                             },
                             {
                                 name: 'Radial Blur',
                                 path: 'postEffect/blur/radialBlur',
                                 description: {
-                                    ko: `방사형 블러 효과 예제입니다.`,
-                                    en: `Example of Radial Blur effect.`
+                                    ko: `지정된 중심점을 기준으로 회전하는 방사형(Radial) 블러 효과를 연출합니다.`,
+                                    en: `Produces rotational radial blur radiating around a configurable center point.`
                                 },
                             },
                             {
                                 name: 'Zoom Blur',
                                 path: 'postEffect/blur/zoomBlur',
                                 description: {
-                                    ko: `줌 블러 효과 예제입니다.`,
-                                    en: `Example of Zoom Blur effect.`
+                                    ko: `중심점에서 바깥쪽으로 빨려 들어가는 속도감 있는 줌(Zoom) 블러 효과를 연출합니다.`,
+                                    en: `Produces high-speed zoom blur streaking outward from a focal center point.`
                                 },
                             },
                         ]
@@ -2950,16 +2941,16 @@ export const ExampleList: ExampleListType = [
                                 name: 'Sharpen',
                                 path: 'postEffect/sharpen',
                                 description: {
-                                    ko: `선명도(Sharpen) 효과를 시연하는 예제입니다.`,
-                                    en: `An example demonstrating sharpen effects.`
+                                    ko: `인접 픽셀 대비를 강조해 이미지 경계와 디테일을 또렷하게 만드는 선명도(Sharpen) 필터입니다.`,
+                                    en: `Enhances local edge contrast to sharpen fine image details.`
                                 },
                             },
                             {
                                 name: 'Convolution',
                                 path: 'postEffect/convolution',
                                 description: {
-                                    ko: `컨볼루션 필터 효과를 시연하는 예제입니다.`,
-                                    en: `An example demonstrating convolution filter effects.`
+                                    ko: `사용자 정의 3×3 컨볼루션 커널(Emboss · Edge Detect 등)을 실시간 적용하는 이미지 필터입니다.`,
+                                    en: `Applies customizable 3x3 convolution kernels such as emboss and edge detection in real time.`
                                 },
                             }
                         ]
@@ -2976,7 +2967,7 @@ export const ExampleList: ExampleListType = [
                 name: 'Core & Setup',
                 list: [
                     {
-                        name: 'Hello RedGPU - 2D Mode',
+                        name: 'Hello RedGPU (2D)',
                         path: '2d/helloWorld2D',
                         description: {
                             ko: `RedGPU의 2D 모드 초기화 샘플입니다.`,
@@ -3013,7 +3004,7 @@ export const ExampleList: ExampleListType = [
                         name: 'Sprite2D',
                         list: [
                             {
-                                name: 'Basic Sprite2D',
+                                name: 'Sprite2D Transform & Texture',
                                 path: '2d/sprite2D/basic',
                                 description: {
                                     ko: `기본적인 Sprite2D 객체 사용법을 보여주는 예제입니다.`,
@@ -3021,7 +3012,7 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
-                                name: 'Hierarchy Sprite2D',
+                                name: 'Parent-Child Hierarchy',
                                 path: '2d/sprite2D/hierarchy',
                                 description: {
                                     ko: `2D 공간에서 Sprite2D의 계층 구조를 구성하는 예제입니다.`,
@@ -3029,7 +3020,7 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
-                                name: 'Pivot Sprite2D',
+                                name: 'Custom Pivot Point',
                                 path: '2d/sprite2D/pivot',
                                 description: {
                                     ko: `Sprite2D의 피벗(중심점)을 변경하여 회전 및 위치를 제어하는 예제입니다.`,
@@ -3050,7 +3041,7 @@ export const ExampleList: ExampleListType = [
                         name: 'SpriteSheet2D',
                         list: [
                             {
-                                name: 'Basic SpriteSheet2D',
+                                name: 'Frame Range & Playback',
                                 path: '2d/spriteSheet2D/basic',
                                 description: {
                                     ko: 'SpriteSheet2D의 구간 재생(startIndex~endIndex), 역재생, 프레임 속도 및 루프 제어를 시연합니다.',
@@ -3063,7 +3054,7 @@ export const ExampleList: ExampleListType = [
                         name: 'TextField2D',
                         list: [
                             {
-                                name: 'Basic TextField2D',
+                                name: '2D Typography & Styling',
                                 path: '2d/textField2D/basic',
                                 description: {
                                     ko: `2D 텍스트를 렌더링하는 TextField2D 객체의 기본 사용법 예제입니다.`,
@@ -3076,7 +3067,7 @@ export const ExampleList: ExampleListType = [
                         name: 'Group2D',
                         list: [
                             {
-                                name: 'Basic Group2D',
+                                name: 'Group Transform & Hierarchy',
                                 path: '2d/group2D/basic',
                                 description: {
                                     ko: `2D 객체들을 그룹화하여 관리하는 Group2D 예제입니다.`,
@@ -3107,7 +3098,7 @@ export const ExampleList: ExampleListType = [
                         name: '2D Object Opacity',
                         list: [
                             {
-                                name: '2D Object Opacity',
+                                name: 'Hierarchy Opacity',
                                 path: '2d/opacity/basic',
                                 description: {
                                     ko: `2D 객체의 투명도(Opacity)를 조절하는 예제입니다.`,
@@ -3120,7 +3111,7 @@ export const ExampleList: ExampleListType = [
                         name: '2D Object BlendMode',
                         list: [
                             {
-                                name: 'BlendMode',
+                                name: '2D Blend Modes',
                                 path: '2d/blendMode/basic',
                                 description: {
                                     ko: `2D 객체의 다양한 블렌딩 모드를 테스트하는 예제입니다.`,
@@ -3135,7 +3126,7 @@ export const ExampleList: ExampleListType = [
                         list: [
                             {
                                 experimental: true,
-                                name: 'Tint Basic',
+                                name: 'Tint & Blend Modes',
                                 path: '2d/tint/basic',
                                 description: {
                                     ko: `2D 객체에 색상을 입히는 기본 틴트 예제입니다.`,
@@ -3144,7 +3135,7 @@ export const ExampleList: ExampleListType = [
                             },
                             {
                                 experimental: true,
-                                name: 'Tint Objects',
+                                name: 'Per-Object Tint (Sprite · Text)',
                                 path: '2d/tint/2dObjectTint',
                                 description: {
                                     ko: `다양한 2D 객체에 틴트를 적용하는 예제입니다.`,
@@ -3214,7 +3205,7 @@ export const ExampleList: ExampleListType = [
                 list: [
                     {
                         experimental: true,
-                        name: 'Basic Physics',
+                        name: 'RigidBody & Gravity',
                         path: 'physics/basic',
                         description: {
                             ko: `Rapier 물리 엔진을 사용한 기본적인 물리 시뮬레이션 예제입니다.`,
@@ -3259,7 +3250,7 @@ export const ExampleList: ExampleListType = [
                     },
                     {
                         experimental: true,
-                        name: 'GLTF Physics',
+                        name: 'glTF Mesh Auto-Collider',
                         path: 'physics/gltfPhysics',
                         description: {
                             ko: '로드된 glTF 메쉬 계층을 분석해 정밀 물리 충돌체를 자동 생성합니다.',
@@ -3316,7 +3307,7 @@ export const ExampleList: ExampleListType = [
                 list: [
                     {
                         experimental: true,
-                        name: 'Basic Joints',
+                        name: 'Chain & Pendulum Joints',
                         path: 'physics/joints',
                         description: {
                             ko: '물리 관절(Joint)로 강체들을 연결해 체인과 진자 운동을 구현합니다.',
@@ -3385,7 +3376,7 @@ export const ExampleList: ExampleListType = [
                     },
                     {
                         experimental: true,
-                        name: 'Buoyancy Basics',
+                        name: 'Buoyancy & Fluid Drag',
                         path: 'physics/buoyancy',
                         description: {
                             ko: '침수 깊이에 비례하는 부력과 유체 저항으로 물에 뜨는 물체를 시뮬레이션합니다.',
@@ -3403,7 +3394,7 @@ export const ExampleList: ExampleListType = [
                     },
                     {
                         experimental: true,
-                        name: 'Character Controller',
+                        name: 'Physics Character Controller',
                         path: 'physics/characterController',
                         description: {
                             ko: '캡슐 충돌체와 glTF 캐릭터 애니메이션을 결합한 지면·계단 보행 예제입니다.',
@@ -3412,7 +3403,7 @@ export const ExampleList: ExampleListType = [
                     },
                     {
                         experimental: true,
-                        name: 'Advanced Character Controller',
+                        name: 'Advanced Physics Character',
                         path: 'physics/advancedCharacterController',
                         description: {
                             ko: '관성 이동, 공중 제어, 이단 점프를 지원하는 고급 캐릭터 컨트롤러입니다.',
@@ -3454,7 +3445,7 @@ export const ExampleList: ExampleListType = [
                     },
                     {
                         experimental: true,
-                        name: 'Ultimate Stress Test',
+                        name: 'RigidBody Sleep & Stress Test',
                         path: 'physics/stressTest',
                         description: {
                             ko: '수천 개의 물리 객체를 동시 시뮬레이션하며 휴면(Sleep) 최적화를 검증합니다.',
