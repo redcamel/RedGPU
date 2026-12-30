@@ -1,5 +1,5 @@
-import * as RedGPU from "../../../../dist/index.js";
-import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js";
+import * as RedGPU from "redgpu";
+import RedGPUExampleHelper from "@redgpu/example-helper";
 
 /**
  * [KO] 동적 RibbonTrail 실무 시나리오 예제 (검기 콤보 · 유도 미사일 · 에너지 궤도)

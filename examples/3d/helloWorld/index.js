@@ -1,5 +1,5 @@
-import * as RedGPU from "../../../dist/index.js?t=1796020228458";
-import RedGPUExampleHelper from "../../exampleHelper/dist/index.js?t=1796020228458";
+import * as RedGPU from "redgpu";
+import RedGPUExampleHelper from "@redgpu/example-helper";
 
 /**
  * [KO] Hello RedGPU 예제
@@ -27,6 +27,7 @@ RedGPU.init(
         // [EN] Create scene and 3D view
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+
 
         // [KO] 축 및 그리드 표시 활성화
         // [EN] Enable axis and grid display
@@ -59,6 +60,6 @@ RedGPU.init(
 
 const renderTestPane = (redGPUContext) => {
     new RedGPUExampleHelper(redGPUContext, {
-        redGPUContext: true
+        redGPUContext: true,
     });
 };

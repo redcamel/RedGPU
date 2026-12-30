@@ -1,5 +1,5 @@
-import * as RedGPU from "../../../../dist/index.js";
-import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js";
+import * as RedGPU from "redgpu";
+import RedGPUExampleHelper from "@redgpu/example-helper";
 
 /**
  * [KO] 파티클 Stretched Billboard 전용 예제

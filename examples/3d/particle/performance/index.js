@@ -1,5 +1,5 @@
-import * as RedGPU from "../../../../dist/index.js";
-import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js";
+import * as RedGPU from "redgpu";
+import RedGPUExampleHelper from "@redgpu/example-helper";
 
 /**
  * [KO] GPU 파티클 대량 성능 벤치마크 예제 (50,000 ~ 200,000 파티클 & 다중 이미터)

@@ -1,5 +1,5 @@
-import * as RedGPU from "../../../../dist/index.js";
-import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js";
+import * as RedGPU from "redgpu";
+import RedGPUExampleHelper from "@redgpu/example-helper";
 
 /**
  * [KO] 파티클 Flipbook 스프라이트 시트 애니메이션 전용 예제

@@ -1,5 +1,5 @@
-import * as RedGPU from "../../../../dist/index.js";
-import RedGPUExampleHelper from "../../../exampleHelper/dist/index.js";
+import * as RedGPU from "redgpu";
+import RedGPUExampleHelper from "@redgpu/example-helper";
 
 /**
  * [KO] BVH 3D 캐릭터 컨트롤러 (캡슐 충돌 · 벽 슬라이딩 · 계단 · 경사로 · 천장) 예제

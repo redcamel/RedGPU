@@ -93,12 +93,20 @@
 }</script>
 
     <!-- Module Preload -->
-    <link href="../../../dist/index.js?t=1796020228458" rel="modulepreload">
-    <link href="../../exampleHelper/dist/index.js?t=1796020228458" rel="modulepreload">
+    <link href="../../../dist/index.js" rel="modulepreload">
+    <link href="../../exampleHelper/dist/index.js" rel="modulepreload">
 
     <!-- Assets -->
-    <link href="../../assets/css/example.css?t=1796020228458" rel="stylesheet">
-    <script src="index.js?t=1796020228458" type="module"></script>
+    <link href="../../assets/css/example.css" rel="stylesheet">
+    <script type="importmap">
+        {
+            "imports": {
+                "redgpu": "../../../dist/index.js",
+                "@redgpu/example-helper": "../../exampleHelper/dist/index.js"
+            }
+        }
+    </script>
+    <script src="index.js" type="module"></script>
 </head>
 <body>
 <main id="seo-static-content" class="seo-static-content">

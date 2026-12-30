@@ -1,5 +1,5 @@
-import * as RedGPU from "../../../../../dist/index.js?t=1796020228458";
-import RedGPUExampleHelper from "../../../../exampleHelper/dist/index.js?t=1796020228458";
+import * as RedGPU from "redgpu";
+import RedGPUExampleHelper from "@redgpu/example-helper";
 
 /**
  * [KO] Skybox Transition With Noise Texture 예제

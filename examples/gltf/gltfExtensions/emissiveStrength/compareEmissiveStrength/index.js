@@ -1,5 +1,5 @@
-import RedGPUExampleHelper from "../../../../exampleHelper/dist/index.js?t=1796020228458";
-import * as RedGPU from "../../../../../dist/index.js?t=1796020228458";
+import RedGPUExampleHelper from "@redgpu/example-helper";
+import * as RedGPU from "redgpu";
 
 /**
  * [KO] Compare Emissive Strength 예제

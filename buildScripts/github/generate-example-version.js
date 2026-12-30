@@ -293,9 +293,23 @@ try {
                     const logoRelPath = path.relative(dirPath, logoDirPath).replace(/\\/g, '/');
                     const distPath = path.join(process.cwd(), 'dist/index.js');
                     const distRelPath = path.relative(dirPath, distPath).replace(/\\/g, '/');
+                    const rapierPath = path.join(process.cwd(), 'dist/plugins/physics/rapier/index.js');
+                    const rapierRelPath = path.relative(dirPath, rapierPath).replace(/\\/g, '/');
                     const helperPath = path.join(targetFolder, 'exampleHelper/dist/index.js');
                     const helperRelPath = path.relative(dirPath, helperPath).replace(/\\/g, '/');
                     const canonicalUrl = (baseUrl + fileRelPath).replace(/\/index\.html$/, '/');
+                    const exampleJsPath = path.join(dirPath, 'index.js');
+                    const usesRapier = fs.existsSync(exampleJsPath) &&
+                        /redgpu\/physics\/rapier|dist\/plugins\/physics\/rapier\/index\.js/.test(fs.readFileSync(exampleJsPath, 'utf8'));
+                    const importMapImports = {
+                        redgpu: `${distRelPath}?t=${timestamp}`,
+                        '@redgpu/example-helper': `${helperRelPath}?t=${timestamp}`,
+                        ...(usesRapier ? {'redgpu/physics/rapier': `${rapierRelPath}?t=${timestamp}`} : {})
+                    };
+                    const importMapJson = JSON.stringify({imports: importMapImports}, null, 4)
+                        .split('\n')
+                        .map(line => `    ${line}`)
+                        .join('\n');
 
                     // 1. Generate JSON-LD (SoftwareApplication + BreadcrumbList)
                     const crumbSegments = (entry.categoryChain ? entry.categoryChain.split(' > ') : relPath.split('/').slice(0, -1))
@@ -409,6 +423,9 @@ try {
                         '',
                         '    <!-- Assets -->',
                         `    <link rel="stylesheet" href="${cssRelPath}?t=${timestamp}">`,
+                        '    <script type="importmap">',
+                        importMapJson,
+                        '    </script>',
                         `    <script src="index.js?t=${timestamp}" type="module"></script>`
                     ].join('\n');
 

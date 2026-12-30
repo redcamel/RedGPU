@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import json from '@rollup/plugin-json';
 import {nodeResolve} from '@rollup/plugin-node-resolve';
 import strip from '@rollup/plugin-strip';
@@ -44,6 +46,7 @@ export default [
 				}
 			),
 			terser(terserOptions),
+            emitDtsBridge('./dist/index.d.ts', 'export * from "./types/index";\n'),
 		]
 	},
 	{
@@ -64,6 +67,7 @@ export default [
 				declarationDir: null
 			}),
 			terser(terserOptions),
+            emitDtsBridge('./dist/plugins/physics/rapier/index.d.ts', 'export * from "../../../types/plugins/rapier/index";\n'),
 		]
 	}
 ]
@@ -93,4 +97,14 @@ function stringWgsl() {
 			}
 		}
 	};
+}
+
+function emitDtsBridge(targetFile, content) {
+    return {
+        name: 'emit-dts-bridge',
+        writeBundle() {
+            fs.mkdirSync(path.dirname(targetFile), {recursive: true});
+            fs.writeFileSync(targetFile, content, 'utf8');
+        }
+    };
 }

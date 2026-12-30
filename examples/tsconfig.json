@@ -1,0 +1,36 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowJs": true,
+    "checkJs": false,
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "typeRoots": [
+      "../node_modules/@webgpu/types",
+      "../node_modules/@types"
+    ],
+    "baseUrl": ".",
+    "paths": {
+      "redgpu": [
+        "../src/index.ts"
+      ],
+      "redgpu/physics/rapier": [
+        "../src/plugins/rapier/index.ts"
+      ],
+      "@redgpu/example-helper": [
+        "./exampleHelper/index.d.ts"
+      ]
+    }
+  },
+  "include": [
+    "./**/*.js",
+    "../src/types.d.ts"
+  ],
+  "exclude": [
+    "./exampleHelper",
+    "./assets"
+  ]
+}
