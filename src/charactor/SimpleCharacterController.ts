@@ -10,6 +10,7 @@ import View3D from "../display/view/View3D";
 import validatePositiveNumberRange from "../runtimeChecker/validateFunc/validatePositiveNumberRange";
 import validateUintRange from "../runtimeChecker/validateFunc/validateUintRange";
 import {CapsuleCollisionResult, resolveCapsuleBVHCollision} from "./core/resolveCapsuleBVHCollision";
+import DrawDebuggerCharacterController from "./core/DrawDebuggerCharacterController";
 
 const isAnyKeyPressed = (keyboardKeyBuffer: Record<string, boolean>, keys: readonly string[]): boolean => {
     for (let i = 0, len = keys.length; i < len; i++) {
@@ -201,6 +202,11 @@ export interface SimpleCharacterControllerOptions {
      * [EN] Collision resolution sub-steps per frame (default: `4`, range `1 ~ 8`)
      */
     collisionSubSteps?: number;
+    /**
+     * [KO] 캡슐 충돌체 와이어프레임 디버거 활성화 여부 (기본값: `false`)
+     * [EN] Whether to enable the capsule collider wireframe debugger (default: `false`)
+     */
+    enableDebugger?: boolean;
 }
 
 /**
@@ -313,6 +319,9 @@ class SimpleCharacterController extends RedGPUObject {
 
     #moveDX: number = 0;
     #moveDZ: number = 0;
+    #lastHitWall: boolean = false;
+    #enableDebugger: boolean = false;
+    #drawDebugger: DrawDebuggerCharacterController | null = null;
     #collisionResult: CapsuleCollisionResult = createEmptyCollisionResult();
     #stepCollisionResult: CapsuleCollisionResult = createEmptyCollisionResult();
     #snapCollisionResult: CapsuleCollisionResult = createEmptyCollisionResult();
@@ -377,6 +386,7 @@ class SimpleCharacterController extends RedGPUObject {
         if (options.maxSlopeAngle !== undefined) this.maxSlopeAngle = options.maxSlopeAngle;
         if (options.stepHeight !== undefined) this.stepHeight = options.stepHeight;
         if (options.collisionSubSteps !== undefined) this.collisionSubSteps = options.collisionSubSteps;
+        if (options.enableDebugger !== undefined) this.#enableDebugger = Boolean(options.enableDebugger);
 
         this.#targetMesh.rotationY += this.modelRotationOffset;
 
@@ -540,12 +550,36 @@ class SimpleCharacterController extends RedGPUObject {
     }
 
     /**
+     * [KO] 캡슐 충돌체 와이어프레임 디버거 활성화 여부를 가져오거나 설정합니다. (기본값: `false`)
+     * [EN] Gets or sets whether the capsule collider wireframe debugger is enabled (default: `false`).
+     */
+    get enableDebugger(): boolean {
+        return this.#enableDebugger;
+    }
+
+    set enableDebugger(value: boolean) {
+        this.#enableDebugger = Boolean(value);
+        if (!this.#enableDebugger && this.#drawDebugger?.debugMesh) {
+            this.#drawDebugger.debugMesh.visible = false;
+        }
+    }
+
+    /**
+     * [KO] 내장 캡슐 디버거(`DrawDebuggerCharacterController`) 인스턴스를 반환합니다. (`enableDebugger = true` 후 첫 `update()` 시 지연 생성)
+     * [EN] Returns the built-in capsule debugger (`DrawDebuggerCharacterController`) instance (lazily created on first `update()` when `enableDebugger = true`).
+     */
+    get drawDebugger(): DrawDebuggerCharacterController | null {
+        return this.#drawDebugger;
+    }
+
+    /**
      * [KO] `GeometryBVH` 3D 캡슐 충돌 대상을 등록합니다. `Scene` 또는 `Group3D`를 전달하면 하위 `Mesh`를 재귀 수집하며, 캐릭터 본인(`targetMesh`) 및 하위 자식은 자동 제외됩니다.
      * [EN] Registers a `GeometryBVH` 3D capsule collider target (`Mesh`, `Group3D`, or `Scene`). Automatically excludes `targetMesh` and its descendants, and computes BVH if missing.
      */
     addCollider(target: Object3DContainer, recursive: boolean = true): void {
         if (!target) return;
         if (isSelfOrDescendant(target, this.#targetMesh)) return;
+        if (this.#drawDebugger?.debugMesh && target === this.#drawDebugger.debugMesh) return;
 
         if (target instanceof Mesh) {
             if (this.#colliders.indexOf(target) === -1) {
@@ -594,6 +628,18 @@ class SimpleCharacterController extends RedGPUObject {
     }
 
     /**
+     * [KO] 컨트롤러의 콜라이더 목록과 내장 디버거 GPU 리소스를 정리합니다.
+     * [EN] Releases collider references and destroys the built-in debugger GPU resources.
+     */
+    destroy(): void {
+        this.#colliders.length = 0;
+        if (this.#drawDebugger) {
+            this.#drawDebugger.destroy();
+            this.#drawDebugger = null;
+        }
+    }
+
+    /**
      * [KO] 매 프레임 캐릭터의 이동, 회전, 지면 고도 동기화, 중력 및 BVH 3D 충돌을 갱신합니다.
      * [EN] Updates character movement, rotation, floor height synchronization, gravity, and BVH 3D collision each frame.
      *
@@ -623,6 +669,7 @@ class SimpleCharacterController extends RedGPUObject {
 
         if (this.#colliders.length === 0) {
             // 기존 경로 100% 보존 (0 ms / 0 B 오버헤드)
+            this.#lastHitWall = false;
             this.#targetMesh.x += this.#moveDX;
             this.#targetMesh.z += this.#moveDZ;
 
@@ -642,6 +689,33 @@ class SimpleCharacterController extends RedGPUObject {
             if (this.#targetMesh.rotationZ !== 0) this.#targetMesh.rotationZ = 0;
 
             this.#updateWithBVHCollision(view, dt);
+        }
+
+        if (this.#enableDebugger && view.scene) {
+            if (!this.#drawDebugger) {
+                this.#drawDebugger = new DrawDebuggerCharacterController(this.redGPUContext);
+            }
+            this.#drawDebugger.sync(
+                view.scene,
+                true,
+                this.#targetMesh.x,
+                this.#targetMesh.y + this.#capsuleBottomOffset,
+                this.#targetMesh.z,
+                this.#capsuleRadius,
+                this.#capsuleHeight,
+                this.#isGrounded,
+                this.#lastHitWall
+            );
+        } else if (this.#drawDebugger && view.scene) {
+            this.#drawDebugger.sync(
+                view.scene,
+                false,
+                0, 0, 0,
+                this.#capsuleRadius,
+                this.#capsuleHeight,
+                this.#isGrounded,
+                false
+            );
         }
     }
 
@@ -828,6 +902,7 @@ class SimpleCharacterController extends RedGPUObject {
         let posZ = this.#targetMesh.z;
 
         let anyHitFloor = false;
+        let anyHitWall = false;
         let anyHitCeiling = false;
 
         for (let s = 0; s < subSteps; s++) {
@@ -861,7 +936,7 @@ class SimpleCharacterController extends RedGPUObject {
             let stepHitFloor = res.hitFloor;
             let stepHitCeiling = res.hitCeiling;
 
-            // 2단계 계단 자동 올라타기 (Step-Up)
+            // 2단계 계단 자동 올라타기 (Step-Up: 실제 밟을 수 있는 계단 윗면이 존재할 때만 상승 허용)
             if (
                 res.hitWall &&
                 stepH > 0 &&
@@ -870,7 +945,7 @@ class SimpleCharacterController extends RedGPUObject {
                 res.maxWallContactY - prevBottomY <= stepH + 0.01
             ) {
                 const targetStepY = Math.min(prevBottomY + stepH, Math.max(prevBottomY, res.maxWallContactY) + 0.02);
-                // 1) 계단 윗면 높이로 상승 + 수평 전진 시도
+                // 1) 계단 윗면 높이로 상승 + 수평 전진 시도 (수직 기둥/높은 벽이면 여기서도 hitWall 발생 → 즉시 기각)
                 resolveCapsuleBVHCollision(
                     colliders,
                     nextX, targetStepY + radius, nextZ,
@@ -881,7 +956,7 @@ class SimpleCharacterController extends RedGPUObject {
                     stepRes
                 );
 
-                if (!stepRes.hitCeiling) {
+                if (!stepRes.hitWall && !stepRes.hitCeiling) {
                     const stepMovedSq =
                         (stepRes.segAX - prevX) * (stepRes.segAX - prevX) +
                         (stepRes.segAZ - prevZ) * (stepRes.segAZ - prevZ);
@@ -890,27 +965,33 @@ class SimpleCharacterController extends RedGPUObject {
                         (resolvedZ - prevZ) * (resolvedZ - prevZ);
 
                     if (stepMovedSq > baseMovedSq + 1e-6) {
-                        // 2) 상승 위치에서 미세 하강 프로브로 계단 윗면 안착
-                        const probeBottomY = stepRes.segAY - radius - 0.04;
+                        // 2) 이동 방향 앞쪽(계단 턱 안쪽)에서 소형 반지름 하강 프로브로 실제 밟을 수 있는 계단 윗면(hitFloor) 확정
+                        const probeRadius = Math.min(radius * 0.25, 0.06);
+                        const subMoveLen = Math.sqrt(subDX * subDX + subDZ * subDZ);
+                        const advance = radius + probeRadius + 0.02;
+                        const probeX = stepRes.segAX + (subMoveLen > 1e-6 ? (subDX / subMoveLen) * advance : 0);
+                        const probeZ = stepRes.segAZ + (subMoveLen > 1e-6 ? (subDZ / subMoveLen) * advance : 0);
+                        const probeBottomY = targetStepY - 0.04;
                         resolveCapsuleBVHCollision(
                             colliders,
-                            stepRes.segAX, probeBottomY + radius, stepRes.segAZ,
-                            stepRes.segAX, probeBottomY + radius + segLen, stepRes.segAZ,
-                            stepRes.segAX, stepRes.segAY + segLen * 0.5, stepRes.segAZ,
-                            radius,
+                            probeX, probeBottomY + probeRadius, probeZ,
+                            probeX, probeBottomY + probeRadius + segLen, probeZ,
+                            probeX, targetStepY + probeRadius + segLen * 0.5, probeZ,
+                            probeRadius,
                             maxSlope,
                             snapRes
                         );
 
-                        if (snapRes.hitFloor) {
-                            resolvedX = snapRes.segAX;
-                            resolvedY = snapRes.segAY - radius - bottomOffset;
-                            resolvedZ = snapRes.segAZ;
-                            stepHitFloor = true;
-                        } else {
+                        const landedBottomY = snapRes.segAY - probeRadius;
+                        if (
+                            snapRes.hitFloor &&
+                            landedBottomY > prevBottomY - 0.01 &&
+                            landedBottomY <= prevBottomY + stepH + 0.03
+                        ) {
                             resolvedX = stepRes.segAX;
-                            resolvedY = stepRes.segAY - radius - bottomOffset;
+                            resolvedY = landedBottomY - bottomOffset;
                             resolvedZ = stepRes.segAZ;
+                            stepHitFloor = true;
                         }
                     }
                 }
@@ -923,6 +1004,9 @@ class SimpleCharacterController extends RedGPUObject {
             if (stepHitFloor) {
                 anyHitFloor = true;
                 if (this.#velocityY < 0) this.#velocityY = 0;
+            }
+            if (res.hitWall && !stepHitFloor) {
+                anyHitWall = true;
             }
             if (stepHitCeiling) {
                 anyHitCeiling = true;
@@ -944,7 +1028,7 @@ class SimpleCharacterController extends RedGPUObject {
                 maxSlope,
                 snapRes
             );
-            if (snapRes.hitFloor) {
+            if (snapRes.hitFloor && !snapRes.hitWall) {
                 posX = snapRes.segAX;
                 posY = snapRes.segAY - radius - bottomOffset;
                 posZ = snapRes.segAZ;
@@ -971,6 +1055,7 @@ class SimpleCharacterController extends RedGPUObject {
         this.#targetMesh.y = posY;
         this.#targetMesh.z = posZ;
         this.#isGrounded = anyHitFloor;
+        this.#lastHitWall = anyHitWall;
         if (anyHitCeiling && this.#velocityY > 0) {
             this.#velocityY = 0;
         }

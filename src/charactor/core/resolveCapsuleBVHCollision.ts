@@ -338,10 +338,34 @@ const g_intersectsTriangle = (_triIndex: number, i0: number, i1: number, i2: num
         depth = g_radius;
     }
 
-    // 캡슐 위치 즉시 밀어내기
-    const pushX = nx * depth;
-    const pushY = ny * depth;
-    const pushZ = nz * depth;
+    // 삼각형 실제 면 법선 Y 성분 계산 (60° 급경사·수직 벽의 모서리 스침으로 인한 hitFloor 오판 방지)
+    const te1x = v1x - v0x, te1y = v1y - v0y, te1z = v1z - v0z;
+    const te2x = v2x - v0x, te2y = v2y - v0y, te2z = v2z - v0z;
+    const tfnx = te1y * te2z - te1z * te2y;
+    const tfny = te1z * te2x - te1x * te2z;
+    const tfnz = te1x * te2y - te1y * te2x;
+    const tfnLen = Math.sqrt(tfnx * tfnx + tfny * tfny + tfnz * tfnz);
+    const absFaceNormalY = tfnLen > EPSILON_DIST ? Math.abs(tfny) / tfnLen : Math.abs(ny);
+
+    const isWalkableFloor = ny >= g_slopeCos && absFaceNormalY >= g_slopeCos;
+    const isCeiling = !isWalkableFloor && ny <= CEILING_NORMAL_Y;
+    const isWall = !isWalkableFloor && !isCeiling;
+
+    // 캡슐 위치 즉시 밀어내기 (벽/급경사 충돌 시 위쪽으로 타고 오르는 현상 차단: 수평 방향으로만 밀어냄)
+    let pushX = nx * depth;
+    let pushY = ny * depth;
+    let pushZ = nz * depth;
+    if (isWall && ny > 0) {
+        const horizLen = Math.sqrt(nx * nx + nz * nz);
+        if (horizLen > EPSILON_DIST) {
+            const invHoriz = 1 / horizLen;
+            pushX = nx * invHoriz * depth;
+            pushY = 0;
+            pushZ = nz * invHoriz * depth;
+        } else {
+            pushY = 0;
+        }
+    }
     g_segAX += pushX;
     g_segAY += pushY;
     g_segAZ += pushZ;
@@ -350,9 +374,9 @@ const g_intersectsTriangle = (_triIndex: number, i0: number, i1: number, i2: num
     g_segBZ += pushZ;
 
     g_collided = true;
-    if (ny >= g_slopeCos) {
+    if (isWalkableFloor) {
         g_hitFloor = true;
-    } else if (ny <= CEILING_NORMAL_Y) {
+    } else if (isCeiling) {
         g_hitCeiling = true;
     } else {
         g_hitWall = true;
