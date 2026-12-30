@@ -4,8 +4,12 @@
         discard;
     }
 
-    let toneMappedColor = acesFilmicHillToneMapping(inputColor.rgb);
+    let alpha = saturate(inputColor.a);
+    let hasAlpha = alpha > 0.0001;
+    let straightLinear = select(inputColor.rgb, inputColor.rgb / max(alpha, 1e-6), hasAlpha);
+    let toneMappedColor = acesFilmicHillToneMapping(straightLinear);
 
-    let finalSRGB = getFinalSRGB( toneMappedColor, uniforms.contrast, uniforms.brightness );
-    return vec4<f32>(finalSRGB, inputColor.a);
+    let finalSRGB = getFinalSRGB(toneMappedColor, uniforms.contrast, uniforms.brightness);
+    let outRGB = select(finalSRGB, finalSRGB * alpha, hasAlpha);
+    return vec4<f32>(outRGB, alpha);
 }
