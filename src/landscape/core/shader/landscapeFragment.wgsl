@@ -436,10 +436,14 @@ fn getLandscapeIndirectLighting(
             iblDiffuseColor = (iblDiffuseColor * diffTrans) + skyIrradiance;
         }
 
-        return albedo * (iblDiffuseColor * occlusionParameter);
+        let u_hemiLight = systemUniforms.hemisphereLight;
+        let hemiColor = getHemisphereLightColor(u_hemiLight, N) * (u_hemiLight.intensity * preExposure);
+        return albedo * ((iblDiffuseColor + hemiColor) * occlusionParameter);
     } else {
+        let u_hemiLight = systemUniforms.hemisphereLight;
         let ambFactor = systemUniforms.ambientLight.intensity * (preExposure * occlusionParameter);
-        return albedo * (systemUniforms.ambientLight.color * ambFactor);
+        let hemiFactor = u_hemiLight.intensity * (preExposure * occlusionParameter);
+        return albedo * (systemUniforms.ambientLight.color * ambFactor + getHemisphereLightColor(u_hemiLight, N) * hemiFactor);
     }
 }
 

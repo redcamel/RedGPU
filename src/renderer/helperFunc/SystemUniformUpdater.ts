@@ -5,6 +5,7 @@ import OrthographicCamera from "../../camera/camera/OrthographicCamera";
 import {writeSystemUniformArray, writeSystemUniformScalar} from "./updateSystemUniformData";
 import DirectionalLight from "../../light/lights/DirectionalLight";
 import AmbientLight from "../../light/lights/AmbientLight";
+import HemisphereLight from "../../light/lights/HemisphereLight";
 import RenderViewStateData from "../../display/view/core/RenderViewStateData";
 import SkyAtmosphere from "../../display/skyAtmosphere/SkyAtmosphere";
 import WindManager from "../../wind/WindManager";
@@ -18,6 +19,8 @@ const tempCascadeTexelSizes = new Float32Array(4);
 const IDENTITY_MAT4 = mat4.create();
 const ZERO_VEC3 = new Float32Array([0, 0, 0]);
 const ONE_VEC3 = new Float32Array([1, 1, 1]);
+const UP_VEC3 = new Float32Array([0, 1, 0]);
+const tempHemiDir = new Float32Array(3);
 
 /**
  * [KO] 카메라, 조명, 그림자, 대기 산란, 바람 등 시스템 전역 WGSL 유니폼 구조체 데이터를 `Float32Array`/`Uint32Array` 버퍼에 업데이트하는 유틸리티 클래스입니다.
@@ -312,6 +315,42 @@ class SystemUniformUpdater {
     ) {
         writeSystemUniformArray(ambientLightMembers.color, uniformDataF32, uniformDataU32, ambientLight ? ambientLight.color.rgbNormalLinear : ZERO_VEC3);
         writeSystemUniformScalar(ambientLightMembers.intensity, uniformDataF32, uniformDataU32, ambientLight ? ambientLight.intensityMultiplier * ambientLight.lux : 0);
+    }
+
+    /**
+     * [KO] 반구 환경광(`HemisphereLight`) 정보를 시스템 유니폼 버퍼에 Zero-GC로 업데이트합니다.
+     * [EN] Updates `HemisphereLight` information to the system uniform buffer (Zero-GC).
+     */
+    static updateHemisphereLight(
+        hemisphereLight: HemisphereLight | null | undefined,
+        hemisphereLightMembers: WGSLMemberMap,
+        uniformDataF32: Float32Array,
+        uniformDataU32: Uint32Array
+    ) {
+        if (!hemisphereLight) {
+            writeSystemUniformArray(hemisphereLightMembers.skyColor, uniformDataF32, uniformDataU32, ZERO_VEC3);
+            writeSystemUniformScalar(hemisphereLightMembers.intensity, uniformDataF32, uniformDataU32, 0);
+            writeSystemUniformArray(hemisphereLightMembers.groundColor, uniformDataF32, uniformDataU32, ZERO_VEC3);
+            writeSystemUniformArray(hemisphereLightMembers.direction, uniformDataF32, uniformDataU32, UP_VEC3);
+            return;
+        }
+        writeSystemUniformArray(hemisphereLightMembers.skyColor, uniformDataF32, uniformDataU32, hemisphereLight.skyColor.rgbNormalLinear);
+        writeSystemUniformScalar(hemisphereLightMembers.intensity, uniformDataF32, uniformDataU32, hemisphereLight.intensityMultiplier * hemisphereLight.lux);
+        writeSystemUniformArray(hemisphereLightMembers.groundColor, uniformDataF32, uniformDataU32, hemisphereLight.groundColor.rgbNormalLinear);
+
+        const dx = hemisphereLight.directionX;
+        const dy = hemisphereLight.directionY;
+        const dz = hemisphereLight.directionZ;
+        const lenSq = dx * dx + dy * dy + dz * dz;
+        if (lenSq > 1e-12 && Number.isFinite(lenSq)) {
+            const invLen = 1 / Math.sqrt(lenSq);
+            tempHemiDir[0] = dx * invLen;
+            tempHemiDir[1] = dy * invLen;
+            tempHemiDir[2] = dz * invLen;
+            writeSystemUniformArray(hemisphereLightMembers.direction, uniformDataF32, uniformDataU32, tempHemiDir);
+        } else {
+            writeSystemUniformArray(hemisphereLightMembers.direction, uniformDataF32, uniformDataU32, UP_VEC3);
+        }
     }
 
     /**

@@ -28,6 +28,7 @@ import Projection_wgsl from './shader/systemStruct/Projection.wgsl';
 import Time_wgsl from './shader/systemStruct/Time.wgsl';
 import DirectionalLight_wgsl from './shader/systemStruct/DirectionalLight.wgsl';
 import AmbientLight_wgsl from './shader/systemStruct/AmbientLight.wgsl';
+import HemisphereLight_wgsl from './shader/systemStruct/HemisphereLight.wgsl';
 import Shadow_wgsl from './shader/systemStruct/Shadow.wgsl';
 import SkyAtmosphere_wgsl from './shader/systemStruct/SkyAtmosphere.wgsl';
 import Wind_wgsl from './shader/systemStruct/systemStruct.Wind.wgsl';
@@ -2468,6 +2469,11 @@ export namespace SystemStructLibrary {
      * ```
      */
     export const AmbientLight = AmbientLight_wgsl;
+    /**
+     * // [KO] 반구 환경광(HemisphereLight) 구조체 정의입니다. (48 Bytes, 16바이트 정렬)
+     * // [EN] Definition of the HemisphereLight structure (48 Bytes, 16-byte aligned).
+     */
+    export const HemisphereLight = HemisphereLight_wgsl;
     /**
      * // [KO] CSM(Cascaded Shadow Maps) 설정 구조체 정의입니다.
      * // [EN] Definition of the Cascaded Shadow Maps (CSM) configuration structure.

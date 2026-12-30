@@ -305,8 +305,9 @@ fn main(inputData:InputData) -> OutputFragment {
          totalDirectLighting += calcPbrLight(finalLightColor, N, V, L, NdotV, roughnessParameter, metallicParameter, albedo, F0);
     }
 
-    // [KO] 간접 조명 (Ambient) [EN] Indirect lighting (Ambient)
-    var ambientContribution = albedo * u_ambientLight.color * (u_ambientLight.intensity * INV_PI);
+    // [KO] 간접 조명 (Ambient + Hemisphere) [EN] Indirect lighting (Ambient + Hemisphere)
+    let u_hemiLight = systemUniforms.hemisphereLight;
+    var ambientContribution = albedo * (u_ambientLight.color * (u_ambientLight.intensity * INV_PI) + getHemisphereLightColor(u_hemiLight, N) * (u_hemiLight.intensity * INV_PI));
 
     if (systemUniforms.useSkyAtmosphere == 1u) {
         let u_atmo = systemUniforms.skyAtmosphere;

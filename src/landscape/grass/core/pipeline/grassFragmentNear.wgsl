@@ -143,13 +143,15 @@ fn main(input: VertexOutput) -> OutputFragment {
     }
 
     let skyOcclusion = computeGrassSkyOcclusion(input.heightRatio);
+    let u_hemiLight = systemUniforms.hemisphereLight;
+    let hemiLight = getHemisphereLightColor(u_hemiLight, N) * (u_hemiLight.intensity * preExposure);
     var totalIndirectLighting = vec3<f32>(0.0);
 
     if (systemUniforms.usePrefilterTexture == 1u) {
         let iblColor = textureSampleLevel(ibl_irradianceTexture, prefilterTextureSampler, N, 0.0).rgb * (preExposure * systemUniforms.iblIntensity);
-        totalIndirectLighting = albedo * iblColor * skyOcclusion;
+        totalIndirectLighting = albedo * (iblColor + hemiLight) * skyOcclusion;
     } else {
-        let ambLight = systemUniforms.ambientLight.color.rgb * (systemUniforms.ambientLight.intensity * preExposure);
+        let ambLight = systemUniforms.ambientLight.color.rgb * (systemUniforms.ambientLight.intensity * preExposure) + hemiLight;
         let ambSSS = ambLight * sssColor * (subsurfaceStrength * leafThickness * 0.25);
         totalIndirectLighting = (albedo * (ambLight * skyOcclusion)) + ambSSS;
     }

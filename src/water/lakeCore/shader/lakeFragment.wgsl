@@ -553,7 +553,10 @@ fn main(inputData: InputData) -> OutputFragment {
     var ssrR = normalize(mix(rawSsrR, flatR, ssrHorizonPull));
     ssrR.y = max(ssrR.y, 0.002);
 
-    let ambientSkyColor = systemUniforms.ambientLight.color * (min(100.0, systemUniforms.ambientLight.intensity) * preExposure * 0.75);
+    let u_hemiLight = systemUniforms.hemisphereLight;
+    let safeHemiIntensity = min(100.0, u_hemiLight.intensity);
+    let ambientSkyColor = systemUniforms.ambientLight.color * (min(100.0, systemUniforms.ambientLight.intensity) * preExposure * 0.75)
+        + getHemisphereLightColor(u_hemiLight, worldNormal) * (safeHemiIntensity * preExposure * 0.75);
     let safeSkyReflection = max(rawSkyReflection, ambientSkyColor);
 
     let ssrResult = calculateWaterSSR(worldPos, ssrWaveNormal, ssrR);
@@ -613,7 +616,8 @@ fn main(inputData: InputData) -> OutputFragment {
     let skyVolumeScatter = skyDiffuseIrradiance * skyTransmittance * waterAlbedo * (depthScatterWeight * scatteringAlbedo * 0.15);
 
     let safeAmbientIntensity = min(100.0, systemUniforms.ambientLight.intensity);
-    let baseAmbient = systemUniforms.ambientLight.color * (safeAmbientIntensity * preExposure);
+    let baseAmbient = systemUniforms.ambientLight.color * (safeAmbientIntensity * preExposure)
+        + getHemisphereLightColor(u_hemiLight, N) * (safeHemiIntensity * preExposure);
     let ambientInScattering = baseAmbient * waterAlbedo * (depthScatterWeight * scatteringAlbedo * 0.03);
     let waterScattering = directWaterScattering * 0.5 + ambientInScattering + skyVolumeScatter;
 

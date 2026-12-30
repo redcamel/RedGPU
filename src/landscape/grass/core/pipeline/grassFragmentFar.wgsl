@@ -73,7 +73,9 @@ fn main(input: VertexOutput) -> OutputFragment {
     }
 
     let skyOcclusion = computeGrassSkyOcclusion(input.heightRatio);
-    var ambColor = systemUniforms.ambientLight.color.rgb * (systemUniforms.ambientLight.intensity * preExposure);
+    let u_hemiLight = systemUniforms.hemisphereLight;
+    let hemiColor = getHemisphereLightColor(u_hemiLight, N) * (u_hemiLight.intensity * preExposure);
+    var ambColor = systemUniforms.ambientLight.color.rgb * (systemUniforms.ambientLight.intensity * preExposure) + hemiColor;
 
     if (systemUniforms.usePrefilterTexture == 1u) {
         let iblEquiv = vec3<f32>(0.35 * preExposure * systemUniforms.iblIntensity);

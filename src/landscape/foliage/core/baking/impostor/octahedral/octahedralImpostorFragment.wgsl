@@ -447,6 +447,8 @@ fn main(inputData: InputData) -> OutputFragment {
     } else {
         indirectLighting = albedo * systemUniforms.ambientLight.color * systemUniforms.ambientLight.intensity * ao * preExposure;
     }
+    let u_hemiLight = systemUniforms.hemisphereLight;
+    indirectLighting += albedo * getHemisphereLightColor(u_hemiLight, N) * (u_hemiLight.intensity * (1.0 - metallic) * ao * preExposure);
 
     var finalRgb = totalDirectLighting + indirectLighting;
     let tinted = getTintBlendMode(vec4<f32>(finalRgb, 1.0), globalFragmentData.tintBlendMode, globalFragmentData.tint);

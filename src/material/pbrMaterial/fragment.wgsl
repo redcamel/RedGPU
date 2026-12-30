@@ -1194,6 +1194,8 @@ fn getIndirectPbrLighting(
             let skyIrradiance = textureSampleLevel(skyAtmosphere_skyLightLUTTextureArray, atmosphereSampler, N, 1, 3.0).rgb * skyIntensity * preExposure;
             iblDiffuseColor = (iblDiffuseColor * diffTrans) + skyIrradiance;
         }
+        let u_hemiLight = systemUniforms.hemisphereLight;
+        iblDiffuseColor = iblDiffuseColor + getHemisphereLightColor(u_hemiLight, N) * (u_hemiLight.intensity * INV_PI * preExposure);
         let envBRDF = textureSampleLevel(ibl_brdfLUTTexture, prefilterTextureSampler, clamp(vec2<f32>(NdotV_IBL, roughnessParameter), vec2<f32>(0.005), vec2<f32>(0.995)), 0.0).rg;
         let energyCompensation = 1.0 + F0 * (1.0 / max(envBRDF.x + envBRDF.y, 1e-4) - 1.0);
         reflectedColor *= energyCompensation;
@@ -1302,7 +1304,12 @@ fn getIndirectPbrLighting(
         #redgpu_endIf
         return indirectLighting;
     } else {
-        let ambientContribution = albedo * systemUniforms.ambientLight.color * (systemUniforms.ambientLight.intensity * INV_PI) * occlusionParameter * preExposure;
+        let u_hemiLight = systemUniforms.hemisphereLight;
+        let hemiR = reflect(-V, N);
+        let hemiDiffuse = albedo * getHemisphereLightColor(u_hemiLight, N) * (1.0 - metallicParameter);
+        let hemiSpecular = F0 * getHemisphereLightColor(u_hemiLight, hemiR) * (1.0 - roughnessParameter * 0.5);
+        let hemiContribution = (hemiDiffuse + hemiSpecular) * (u_hemiLight.intensity * INV_PI * occlusionParameter * preExposure);
+        let ambientContribution = albedo * systemUniforms.ambientLight.color * (systemUniforms.ambientLight.intensity * INV_PI) * occlusionParameter * preExposure + hemiContribution;
         var indirectLighting = ambientContribution;
         #redgpu_if useKHR_materials_transmission
         if (transmissionParameter > 0.0) {

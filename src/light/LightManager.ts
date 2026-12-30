@@ -1,6 +1,7 @@
 import consoleAndThrowError from "../utils/consoleAndThrowError";
 import AmbientLight from "./lights/AmbientLight";
 import DirectionalLight from "./lights/DirectionalLight";
+import HemisphereLight from "./lights/HemisphereLight";
 import PointLight from "./lights/PointLight";
 import SpotLight from "./lights/SpotLight";
 import PassClustersLightHelper from "./core/clusterLight/core/PassClustersLightHelper";
@@ -42,6 +43,7 @@ class LightManager {
     #pointLights: PointLight[] = []
     #spotLights: SpotLight[] = []
     #ambientLight: AmbientLight | null = null
+    #hemisphereLight: HemisphereLight | null = null
 
     /**
      * [KO] 등록된 스포트 조명(`SpotLight`) 목록을 반환합니다.
@@ -161,6 +163,26 @@ class LightManager {
     set ambientLight(value: AmbientLight) {
         if (!(value instanceof AmbientLight)) consoleAndThrowError('allow only AmbientLight instance')
         this.#ambientLight = value;
+    }
+
+    /**
+     * [KO] 씬의 반구 환경광(`HemisphereLight`)을 가져오거나 설정합니다. `null`을 설정하면 비활성화됩니다.
+     * [EN] Gets or sets the `HemisphereLight` of the scene. Set to `null` to disable.
+     *
+     * ### Example
+     * ```typescript
+     * scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#87CEEB', '#4A3728', 50);
+     * ```
+     */
+    get hemisphereLight(): HemisphereLight | null {
+        return this.#hemisphereLight;
+    }
+
+    set hemisphereLight(value: HemisphereLight | null) {
+        if (value !== null && !(value instanceof HemisphereLight)) {
+            consoleAndThrowError('allow only HemisphereLight instance or null');
+        }
+        this.#hemisphereLight = value;
     }
 
     /**
@@ -310,6 +332,7 @@ class LightManager {
         this.removeAllSpotLight()
         this.removeAllDirectionalLight()
         this.#ambientLight = null
+        this.#hemisphereLight = null
     }
 
     /**
@@ -325,6 +348,7 @@ class LightManager {
         this.#pointLights.length = 0;
         this.#spotLights.length = 0;
         this.#ambientLight = null;
+        this.#hemisphereLight = null;
     }
 }
 

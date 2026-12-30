@@ -1,5 +1,6 @@
 #redgpu_include systemStruct.DirectionalLight
 #redgpu_include systemStruct.AmbientLight
+#redgpu_include systemStruct.HemisphereLight
 
 #redgpu_include systemStruct.Camera
 #redgpu_include systemStruct.Projection
@@ -33,6 +34,7 @@ struct SystemUniform {
       directionalLights:array<DirectionalLight,3>,
 	  //
 	  ambientLight:AmbientLight,
+	  hemisphereLight:HemisphereLight,
 	  //
 	  wind:Wind,
 };
@@ -122,6 +124,15 @@ struct ClusterLightList {
 };
 @group(0) @binding(5) var<storage> clusterLightList : ClusterLightList;
 @group(0) @binding(6) var<storage, read_write> clusterLightGrid : ClusterLightGrid;
+
+/**
+ * [KO] 반구 환경광(`HemisphereLight`)의 하늘·지면 블렌딩 색상을 계산합니다. (호출부에서 `intensity`와 노출 스케일을 결합)
+ * [EN] Computes the sky-ground blended color of a `HemisphereLight` (multiply by `intensity` and exposure at the call site).
+ */
+fn getHemisphereLightColor(hemi: HemisphereLight, N: vec3<f32>) -> vec3<f32> {
+    let blendFactor = saturate(dot(N, hemi.direction) * 0.5 + 0.5);
+    return mix(hemi.groundColor, hemi.skyColor, blendFactor);
+}
 
 /**
  * [KO] 프래그먼트 좌표를 사용하여 해당 클러스터의 인덱스를 계산합니다.
