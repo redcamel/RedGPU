@@ -242,13 +242,15 @@ class RenderViewStateData {
         bundleListRender2PathLayer: GPURenderBundle[];
         bundleListBasicList: GPURenderBundle[];
         bundleListDebuggerLayer: GPURenderBundle[];
+        programmableBlendIndices: number[];
     } = {
         bundleListAlphaLayer: [],
         bundleListTransparentLayer: [],
         bundleListParticleLayer: [],
         bundleListRender2PathLayer: [],
         bundleListBasicList: [],
-        bundleListDebuggerLayer: []
+        bundleListDebuggerLayer: [],
+        programmableBlendIndices: []
     };
 
     /**
@@ -349,6 +351,7 @@ class RenderViewStateData {
         renderBundleResults.bundleListRender2PathLayer.length = 0;
         renderBundleResults.bundleListBasicList.length = 0;
         renderBundleResults.bundleListDebuggerLayer.length = 0;
+        renderBundleResults.programmableBlendIndices.length = 0;
         this.hasSoftParticle = false;
         this.currentRenderPassEncoder = null;
         this.skinList.length = 0;

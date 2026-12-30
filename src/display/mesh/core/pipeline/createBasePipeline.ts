@@ -1,4 +1,9 @@
 import RedGPUContext from "../../../../context/RedGPUContext";
+import BLEND_MODE, {
+    getHardwareBlendState,
+    isProgrammableBlendMode,
+    PROGRAMMABLE_REPLACE_BLEND_STATE
+} from "../../../../material/BLEND_MODE";
 import type ABaseMaterial from "../../../../material/core/ABaseMaterial";
 import GPU_COMPARE_FUNCTION from "../../../../gpuConst/GPU_COMPARE_FUNCTION";
 import DepthStencilState from "../../../../renderState/DepthStencilState";
@@ -13,6 +18,8 @@ interface CreateBasePipelineTarget {
     vertexStateBuffers: GPUVertexBufferLayout[];
     primitiveState: PrimitiveState;
     depthStencilState: DepthStencilState;
+    is2DMeshType?: boolean;
+    blendModeValue?: number;
 }
 
 /**
@@ -130,16 +137,41 @@ const createBasePipeline = (
         case PIPELINE_TYPE.DIRECT_2D_OVERLAY : {
             const presentationFormat = navigator.gpu.getPreferredCanvasFormat();
             const srgbFormat: GPUTextureFormat = getPreferredSrgbFormat(presentationFormat);
+            const blendModeValue = mesh.blendModeValue;
+            const use2DBlend = Boolean(
+                mesh.is2DMeshType &&
+                blendModeValue !== undefined &&
+                blendModeValue !== BLEND_MODE.NORMAL
+            );
+            const useProgrammable = Boolean(
+                use2DBlend &&
+                blendModeValue !== undefined &&
+                isProgrammableBlendMode(blendModeValue) &&
+                blendModeValue !== BLEND_MODE.MULTIPLY
+            );
+            const blendState: GPUBlendState = useProgrammable
+                ? PROGRAMMABLE_REPLACE_BLEND_STATE
+                : (use2DBlend && blendModeValue !== undefined)
+                    ? getHardwareBlendState(blendModeValue)
+                    : {
+                        color: material.blendColorState.state,
+                        alpha: material.blendAlphaState.state,
+                    };
             pipelineDescriptor.fragment = {
                 module: material_gpuRenderInfo.fragmentShaderModule,
                 entryPoint: 'main',
+                ...(useProgrammable && blendModeValue !== undefined
+                    ? {
+                        constants: {
+                            BLEND_MODE_ID: blendModeValue,
+                            BLEND_OUTPUT_LINEAR: 1,
+                        }
+                    }
+                    : {}),
                 targets: [
                     {
                         format: srgbFormat,
-                        blend: {
-                            color: material.blendColorState.state,
-                            alpha: material.blendAlphaState.state,
-                        },
+                        blend: blendState,
                         writeMask: material.writeMaskState,
                     }
                 ]
@@ -149,12 +181,49 @@ const createBasePipeline = (
             }
             break
         }
-        default :
-            pipelineDescriptor.fragment = material_gpuRenderInfo.fragmentState ?? undefined
+        default : {
+            const baseFragmentState = material_gpuRenderInfo.fragmentState;
+            const blendModeValue = mesh.blendModeValue;
+            if (
+                baseFragmentState &&
+                mesh.is2DMeshType &&
+                blendModeValue !== undefined &&
+                blendModeValue !== BLEND_MODE.NORMAL
+            ) {
+                const useProgrammable = isProgrammableBlendMode(blendModeValue);
+                const clonedTargets: (GPUColorTargetState | null | undefined)[] = Array.from(baseFragmentState.targets);
+                let isLinearTarget = 1;
+                if (clonedTargets[0]) {
+                    const fmt = clonedTargets[0].format;
+                    isLinearTarget = (fmt === 'rgba16float' || fmt.endsWith('-srgb')) ? 1 : 0;
+                    clonedTargets[0] = {
+                        ...clonedTargets[0],
+                        blend: useProgrammable
+                            ? PROGRAMMABLE_REPLACE_BLEND_STATE
+                            : getHardwareBlendState(blendModeValue),
+                    };
+                }
+                pipelineDescriptor.fragment = {
+                    ...baseFragmentState,
+                    ...(useProgrammable
+                        ? {
+                            constants: {
+                                ...baseFragmentState.constants,
+                                BLEND_MODE_ID: blendModeValue,
+                                BLEND_OUTPUT_LINEAR: isLinearTarget,
+                            }
+                        }
+                        : {}),
+                    targets: clonedTargets,
+                };
+            } else {
+                pipelineDescriptor.fragment = baseFragmentState ?? undefined
+            }
             pipelineDescriptor.depthStencil = mesh.depthStencilState.state
             pipelineDescriptor.multisample = {
                 count: material.isDebuggerMaterial ? 1 : (redGPUContext.antialiasingManager.useMSAA ? 4 : 1),
             }
+        }
     }
     return gpuDevice.createRenderPipeline(pipelineDescriptor)
 }

@@ -1,8 +1,5 @@
-import GPU_BLEND_FACTOR from "../../../gpuConst/GPU_BLEND_FACTOR";
-import GPU_BLEND_OPERATION from "../../../gpuConst/GPU_BLEND_OPERATION";
 import GPU_COMPARE_FUNCTION from "../../../gpuConst/GPU_COMPARE_FUNCTION";
 import BLEND_MODE, {BLEND_MODE_NAMES} from "../../../material/BLEND_MODE";
-import BlendState from "../../../renderState/BlendState";
 import DepthStencilState from "../../../renderState/DepthStencilState";
 
 /**
@@ -25,13 +22,10 @@ interface Mesh2DBase {
     depthStencilState?: DepthStencilState;
 
     /**
-     * [KO] 내부 머티리얼 참조 (블렌드 상태 제어용)
-     * [EN] Internal material reference (for blend state control)
+     * [KO] 파이프라인 재생성 필요 여부 플래그
+     * [EN] Flag indicating whether the render pipeline needs regeneration
      */
-    material?: {
-        blendColorState: BlendState;
-        blendAlphaState: BlendState;
-    } | null;
+    dirtyPipeline: boolean;
 
     /**
      * [KO] X, Y, Z 스케일을 설정합니다.
@@ -97,7 +91,7 @@ interface Mesh2DBase {
 function mixInMesh2D<TBase extends new (...args: any[]) => Mesh2DBase>(Base: TBase) {
     const resultClass = class extends Base {
         #rotation: number = 0
-        #blendMode: number = BLEND_MODE.NORMAL;
+        #blendMode: BLEND_MODE = BLEND_MODE.NORMAL;
 
         constructor(...args: any[]) {
             super(...args);
@@ -105,6 +99,18 @@ function mixInMesh2D<TBase extends new (...args: any[]) => Mesh2DBase>(Base: TBa
                 this.depthStencilState.depthWriteEnabled = false;
                 this.depthStencilState.depthCompare = GPU_COMPARE_FUNCTION.ALWAYS;
             }
+        }
+
+        /**
+         * [KO] 2D 객체의 블렌드 모드 숫자 상수 값(`BLEND_MODE`)을 반환합니다.
+         * [EN] Returns the numeric `BLEND_MODE` constant value of the 2D object.
+         *
+         * @returns
+         * [KO] 현재 적용된 `BLEND_MODE` 숫자 값
+         * [EN] Currently applied numeric `BLEND_MODE` value
+         */
+        get blendModeValue(): BLEND_MODE {
+            return this.#blendMode;
         }
 
         /**
@@ -124,7 +130,7 @@ function mixInMesh2D<TBase extends new (...args: any[]) => Mesh2DBase>(Base: TBa
         }
 
         set blendMode(value: BLEND_MODE | keyof typeof BLEND_MODE) {
-            let valueIdx: number;
+            let valueIdx: BLEND_MODE;
             if (typeof value === "string") {
                 if (!Object.prototype.hasOwnProperty.call(BLEND_MODE, value)) {
                     throw new Error(`Invalid blendMode key: ${value}`);
@@ -135,8 +141,10 @@ function mixInMesh2D<TBase extends new (...args: any[]) => Mesh2DBase>(Base: TBa
             } else {
                 throw new Error(`Invalid blendMode: ${value}`);
             }
-            this.#blendMode = valueIdx;
-            this.#setBlendFactor(valueIdx)
+            if (this.#blendMode !== valueIdx) {
+                this.#blendMode = valueIdx;
+                this.dirtyPipeline = true;
+            }
         }
 
         /**
@@ -218,72 +226,13 @@ function mixInMesh2D<TBase extends new (...args: any[]) => Mesh2DBase>(Base: TBa
             if (source === this) return this;
             super.copy(source, recursive);
             this.rotation = source.rotation;
-            this.#blendMode = source.#blendMode;
-            this.#setBlendFactor(source.#blendMode);
+            if (this.#blendMode !== source.#blendMode) {
+                this.#blendMode = source.#blendMode;
+                this.dirtyPipeline = true;
+            }
             return this;
         }
 
-        #setBlendFactor(mode: number) {
-            if (!this.material) return;
-            const {blendColorState, blendAlphaState} = this.material
-            blendAlphaState.operation = GPU_BLEND_OPERATION.ADD;
-            blendAlphaState.srcFactor = GPU_BLEND_FACTOR.ONE;
-            blendAlphaState.dstFactor = GPU_BLEND_FACTOR.ONE_MINUS_SRC_ALPHA;
-            switch (mode) {
-                case BLEND_MODE.NORMAL: {
-                    blendColorState.operation = GPU_BLEND_OPERATION.ADD;
-                    blendColorState.srcFactor = GPU_BLEND_FACTOR.SRC_ALPHA;
-                    blendColorState.dstFactor = GPU_BLEND_FACTOR.ONE_MINUS_SRC_ALPHA;
-                    break;
-                }
-                case BLEND_MODE.MULTIPLY: {
-                    blendColorState.operation = GPU_BLEND_OPERATION.ADD;
-                    blendColorState.srcFactor = GPU_BLEND_FACTOR.DST;
-                    blendColorState.dstFactor = GPU_BLEND_FACTOR.ONE_MINUS_SRC_ALPHA;
-                    break;
-                }
-                case BLEND_MODE.LIGHTEN: {
-                    blendColorState.operation = GPU_BLEND_OPERATION.MAX;
-                    blendColorState.srcFactor = GPU_BLEND_FACTOR.ONE;
-                    blendColorState.dstFactor = GPU_BLEND_FACTOR.ONE;
-                    break;
-                }
-                case BLEND_MODE.SCREEN: {
-                    blendColorState.operation = GPU_BLEND_OPERATION.ADD;
-                    blendColorState.srcFactor = GPU_BLEND_FACTOR.ONE;
-                    blendColorState.dstFactor = GPU_BLEND_FACTOR.ONE_MINUS_SRC;
-                    break;
-                }
-                case BLEND_MODE.LINEAR_DODGE: {
-                    blendColorState.operation = GPU_BLEND_OPERATION.ADD;
-                    blendColorState.srcFactor = GPU_BLEND_FACTOR.SRC_ALPHA;
-                    blendColorState.dstFactor = GPU_BLEND_FACTOR.ONE;
-                    break;
-                }
-                case BLEND_MODE.SUBTRACT: {
-                    blendColorState.operation = GPU_BLEND_OPERATION.REVERSE_SUBTRACT;
-                    blendColorState.srcFactor = GPU_BLEND_FACTOR.SRC_ALPHA;
-                    blendColorState.dstFactor = GPU_BLEND_FACTOR.ONE;
-                    break;
-                }
-                case BLEND_MODE.DIFFERENCE: {
-                    blendColorState.operation = GPU_BLEND_OPERATION.SUBTRACT;
-                    blendColorState.srcFactor = GPU_BLEND_FACTOR.ONE;
-                    blendColorState.dstFactor = GPU_BLEND_FACTOR.ONE;
-                    break;
-                }
-                case BLEND_MODE.EXCLUSION: {
-                    blendColorState.operation = GPU_BLEND_OPERATION.ADD;
-                    blendColorState.srcFactor = GPU_BLEND_FACTOR.ONE_MINUS_DST;
-                    blendColorState.dstFactor = GPU_BLEND_FACTOR.ONE_MINUS_SRC;
-                    break;
-                }
-                default: {
-                    console.warn(`Unsupported blend mode: ${mode}`);
-                    break;
-                }
-            }
-        }
     };
     Object.defineProperty(resultClass.prototype, 'is2DMeshType', {
         value: true,

@@ -1,8 +1,12 @@
 #redgpu_include SYSTEM_UNIFORM
 #redgpu_include color.getTintBlendMode
+#redgpu_include color.getW3CBlendMode
 #redgpu_include entryPoint.mesh.entryPointPickingFragment
 #redgpu_include systemStruct.OutputFragment
 #redgpu_include math.getMotionVector
+
+override BLEND_MODE_ID: u32 = 0u;
+override BLEND_OUTPUT_LINEAR: u32 = 1u;
 
 @group(2) @binding(1) var diffuseTextureSampler: sampler;
 @group(2) @binding(2) var diffuseTexture: texture_2d<f32>;
@@ -42,6 +46,14 @@ fn main(inputData: InputData) -> OutputFragment {
   // alpha 값이 0일 경우 discard
   if (systemUniforms.isView3D == 1 && finalColor.a == 0.0) {
       discard;
+  }
+
+  if (BLEND_MODE_ID != 0u) {
+      if (finalColor.a <= 0.0001) {
+          discard;
+      }
+      let srcStraight = select(finalColor.rgb, finalColor.rgb / max(alpha2D, 1e-6), alpha2D > 0.0001);
+      finalColor = getW3CBlendMode(vec4<f32>(srcStraight, finalColor.a), renderPath1ResultTexture, vec2<i32>(inputData.position.xy), BLEND_MODE_ID, BLEND_OUTPUT_LINEAR);
   }
 
   output.color = vec4<f32>(finalColor.rgb , finalColor.a);

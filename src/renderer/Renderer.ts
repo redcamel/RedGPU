@@ -47,6 +47,14 @@ class Renderer {
         colorAttachments: GPURenderPassColorAttachment[];
         depthStencilAttachment: GPURenderPassDepthStencilAttachment;
     }> = new WeakMap()
+    #blendContinueDescriptorCache: WeakMap<View3D, {
+        viewName: string;
+        descriptor: GPURenderPassDescriptor;
+        colorAttachments: GPURenderPassColorAttachment[];
+        depthStencilAttachment: GPURenderPassDepthStencilAttachment | null;
+    }> = new WeakMap()
+    #tempBundleSlice: GPURenderBundle[] = []
+    #tempOrigStoreOps: GPUStoreOp[] = []
 
     /**
      * [KO] `Renderer` 인스턴스를 생성합니다.
@@ -290,8 +298,11 @@ class Renderer {
             if (renderViewStateData.isDirect2DOverlay) {
                 view.update();
                 this.#collectSceneRenderBundles(view);
-                if (renderViewStateData.renderBundleResults.bundleListDebuggerLayer.length > 0) {
-                    // 개별 메쉬 디버거 활성화 시 기존 오프스크린 + DebuggerRenderer 경로로 안전 폴백
+                if (
+                    renderViewStateData.renderBundleResults.bundleListDebuggerLayer.length > 0 ||
+                    renderViewStateData.renderBundleResults.programmableBlendIndices.length > 0
+                ) {
+                    // 개별 메쉬 디버거 또는 2D Programmable Blend 활성화 시 오프스크린 경로로 안전 폴백
                     renderViewStateData.isDirect2DOverlay = false;
                     const {renderBundleResults} = renderViewStateData;
                     renderBundleResults.bundleListAlphaLayer.length = 0;
@@ -300,6 +311,7 @@ class Renderer {
                     renderBundleResults.bundleListRender2PathLayer.length = 0;
                     renderBundleResults.bundleListBasicList.length = 0;
                     renderBundleResults.bundleListDebuggerLayer.length = 0;
+                    renderBundleResults.programmableBlendIndices.length = 0;
                     pickingManager.resetCastingList();
                 } else {
                     pickingManager.render(view);
@@ -417,6 +429,11 @@ class Renderer {
 
     #renderPassViewBasicLayer(view: View3D, renderPassDescriptor: FinalRenderPassDescriptor) {
         const {renderViewStateData, skybox, skyAtmosphere, redGPUContext, scene} = view
+        const {programmableBlendIndices} = renderViewStateData.renderBundleResults;
+        if (renderViewStateData.isScene2DMode && programmableBlendIndices.length > 0) {
+            this.#renderPassView2DWithProgrammableBlend(view, renderPassDescriptor);
+            return;
+        }
         redGPUContext.commandEncoderManager.addMainRenderPass(renderPassDescriptor, (viewRenderPassEncoder) => {
             updateViewportAndScissor(view, viewRenderPassEncoder, 'DEFAULT')
 
@@ -454,6 +471,161 @@ class Renderer {
                 viewRenderPassEncoder.executeBundles(bundleListParticleLayer);
             }
         });
+    }
+
+    #getBlendContinueDescriptor(view: View3D, renderPassDescriptor: FinalRenderPassDescriptor, storeColor: boolean): GPURenderPassDescriptor {
+        const depthStencilAttachment = renderPassDescriptor.depthStencilAttachment;
+        let cache = this.#blendContinueDescriptorCache.get(view);
+        if (!cache) {
+            const colorAttachments: GPURenderPassColorAttachment[] = [];
+            const cachedDepth: GPURenderPassDepthStencilAttachment | null = depthStencilAttachment
+                ? {
+                    view: depthStencilAttachment.view,
+                    depthClearValue: depthStencilAttachment.depthClearValue,
+                    depthLoadOp: GPU_LOAD_OP.LOAD,
+                    depthStoreOp: depthStencilAttachment.depthStoreOp,
+                }
+                : null;
+            cache = {
+                viewName: view.name,
+                colorAttachments,
+                depthStencilAttachment: cachedDepth,
+                descriptor: {
+                    label: `${view.name} 2D Programmable Blend Continue Pass`,
+                    colorAttachments,
+                    ...(cachedDepth ? {depthStencilAttachment: cachedDepth} : {}),
+                },
+            };
+            this.#blendContinueDescriptorCache.set(view, cache);
+        } else if (cache.viewName !== view.name) {
+            cache.viewName = view.name;
+            cache.descriptor.label = `${view.name} 2D Programmable Blend Continue Pass`;
+        }
+
+        const srcAttachments = renderPassDescriptor.colorAttachments;
+        const dstAttachments = cache.colorAttachments;
+        const attachmentLen = srcAttachments.length;
+        for (let i = 0; i < attachmentLen; i++) {
+            const src = srcAttachments[i];
+            const storeOp = storeColor ? GPU_STORE_OP.STORE : src.storeOp;
+            let dst = dstAttachments[i];
+            if (!dst) {
+                dst = {
+                    view: src.view,
+                    resolveTarget: src.resolveTarget,
+                    clearValue: src.clearValue,
+                    loadOp: GPU_LOAD_OP.LOAD,
+                    storeOp,
+                };
+                dstAttachments[i] = dst;
+            } else {
+                dst.view = src.view;
+                dst.resolveTarget = src.resolveTarget;
+                dst.clearValue = src.clearValue;
+                dst.loadOp = GPU_LOAD_OP.LOAD;
+                dst.storeOp = storeOp;
+            }
+        }
+        dstAttachments.length = attachmentLen;
+
+        if (depthStencilAttachment) {
+            if (!cache.depthStencilAttachment) {
+                cache.depthStencilAttachment = {
+                    view: depthStencilAttachment.view,
+                    depthClearValue: depthStencilAttachment.depthClearValue,
+                    depthLoadOp: GPU_LOAD_OP.LOAD,
+                    depthStoreOp: depthStencilAttachment.depthStoreOp,
+                };
+            } else {
+                cache.depthStencilAttachment.view = depthStencilAttachment.view;
+                cache.depthStencilAttachment.depthClearValue = depthStencilAttachment.depthClearValue;
+                cache.depthStencilAttachment.depthLoadOp = GPU_LOAD_OP.LOAD;
+                cache.depthStencilAttachment.depthStoreOp = depthStencilAttachment.depthStoreOp;
+            }
+            cache.descriptor.depthStencilAttachment = cache.depthStencilAttachment;
+        } else {
+            cache.descriptor.depthStencilAttachment = undefined;
+        }
+        return cache.descriptor;
+    }
+
+    #renderPassView2DWithProgrammableBlend(view: View3D, renderPassDescriptor: FinalRenderPassDescriptor) {
+        const {redGPUContext, renderViewStateData} = view;
+        const {commandEncoderManager, antialiasingManager} = redGPUContext;
+        const {useMSAA} = antialiasingManager;
+        const {bundleListBasicList, programmableBlendIndices} = renderViewStateData.renderBundleResults;
+        const totalBundles = bundleListBasicList.length;
+        const progCount = programmableBlendIndices.length;
+
+        // Intermediate passes must preserve MSAA/color target for subsequent LOAD passes
+        const origStoreOps = this.#tempOrigStoreOps;
+        const srcAttachments = renderPassDescriptor.colorAttachments;
+        origStoreOps.length = srcAttachments.length;
+        for (let i = 0; i < srcAttachments.length; i++) {
+            origStoreOps[i] = srcAttachments[i].storeOp;
+            srcAttachments[i].storeOp = GPU_STORE_OP.STORE;
+        }
+
+        const backdropTexture = view.viewRenderTextureManager.getGBufferTexture(GBUFFER_TYPE.RENDER_PATH1_RESULT);
+        const sourceTexture = useMSAA
+            ? view.viewRenderTextureManager.getGBufferResolveTexture(GBUFFER_TYPE.COLOR)
+            : view.viewRenderTextureManager.getGBufferTexture(GBUFFER_TYPE.COLOR);
+        const copyWidth = view.pixelRectObject.width;
+        const copyHeight = view.pixelRectObject.height;
+
+        const tempSlice = this.#tempBundleSlice;
+
+        // 1. Initial CLEAR pass for all Fast Path bundles before the first programmable blend bundle
+        const firstProgIdx = programmableBlendIndices[0];
+        tempSlice.length = 0;
+        for (let i = 0; i < firstProgIdx; i++) {
+            tempSlice[tempSlice.length] = bundleListBasicList[i];
+        }
+        commandEncoderManager.addMainRenderPass(renderPassDescriptor, (passEnc) => {
+            updateViewportAndScissor(view, passEnc, 'DEFAULT');
+            renderViewStateData.currentRenderPassEncoder = passEnc;
+            if (tempSlice.length > 0) {
+                passEnc.executeBundles(tempSlice);
+            }
+        });
+
+        // Restore original storeOps immediately so the final continue pass preserves MSAA DISCARD
+        for (let i = 0; i < srcAttachments.length; i++) {
+            srcAttachments[i].storeOp = origStoreOps[i];
+        }
+
+        // 2. For each programmable blend bundle: snapshot backdrop -> execute blend bundle (+ following fast-path batch)
+        for (let p = 0; p < progCount; p++) {
+            const progIdx = programmableBlendIndices[p];
+            const nextProgIdx = (p + 1 < progCount) ? programmableBlendIndices[p + 1] : totalBundles;
+            const isLastSegment = (p === progCount - 1);
+
+            if (sourceTexture && backdropTexture && copyWidth > 0 && copyHeight > 0) {
+                commandEncoderManager.useEncoder(COMMAND_ENCODER_TYPE.MAIN, (encoder) => {
+                    encoder.copyTextureToTexture(
+                        {texture: sourceTexture},
+                        {texture: backdropTexture},
+                        {width: copyWidth, height: copyHeight, depthOrArrayLayers: 1},
+                    );
+                }, '2D Programmable Blend Backdrop Copy');
+            }
+
+            tempSlice.length = 0;
+            for (let i = progIdx; i < nextProgIdx; i++) {
+                tempSlice[tempSlice.length] = bundleListBasicList[i];
+            }
+
+            const continueDesc = this.#getBlendContinueDescriptor(view, renderPassDescriptor, !isLastSegment);
+            commandEncoderManager.addMainRenderPass(continueDesc, (passEnc) => {
+                updateViewportAndScissor(view, passEnc, 'DEFAULT');
+                renderViewStateData.currentRenderPassEncoder = passEnc;
+                if (tempSlice.length > 0) {
+                    passEnc.executeBundles(tempSlice);
+                }
+            });
+        }
+
+        tempSlice.length = 0;
     }
 
     #renderPassView2PathLayer(view: View3D, renderPassDescriptor: FinalRenderPassDescriptor, depthStencilAttachment: GPURenderPassDepthStencilAttachment) {

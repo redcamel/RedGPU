@@ -521,11 +521,9 @@ export const ExampleList: ExampleListType = [
                     },
                     {
                         name: 'Tint',
-                        experimental: true,
                         list: [
                             {
-                                experimental: true,
-                                name: 'Tint & Blend Modes',
+                                name: 'Tint Basic',
                                 path: '3d/tint/basic',
                                 description: {
                                     ko: '재질의 색상 틴트(Tint)와 블렌드 모드(tintBlendMode)를 테스트합니다.',
@@ -3122,11 +3120,9 @@ export const ExampleList: ExampleListType = [
                     },
                     {
                         name: '2D Tint',
-                        experimental: true,
                         list: [
                             {
-                                experimental: true,
-                                name: 'Tint & Blend Modes',
+                                name: 'Tint Basic',
                                 path: '2d/tint/basic',
                                 description: {
                                     ko: `2D 객체에 색상을 입히는 기본 틴트 예제입니다.`,
@@ -3134,7 +3130,6 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
-                                experimental: true,
                                 name: 'Per-Object Tint (Sprite · Text)',
                                 path: '2d/tint/2dObjectTint',
                                 description: {

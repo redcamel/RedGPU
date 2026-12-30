@@ -5,6 +5,7 @@ import RedGPUContext from "../../context/RedGPUContext";
 import getPreferredSrgbFormat from "../../utils/texture/getPreferredSrgbFormat";
 import Geometry from "../../geometry/Geometry";
 import GPU_COMPARE_FUNCTION from "../../gpuConst/GPU_COMPARE_FUNCTION";
+import BLEND_MODE, {isProgrammableBlendMode} from "../../material/BLEND_MODE";
 import {ABaseMaterial} from "../../material/core";
 import Primitive from "../../primitive/core/Primitive";
 import DrawBufferManager, {DrawCommandSlot} from "../../renderer/core/DrawBufferManager";
@@ -1844,14 +1845,15 @@ class Mesh<TMaterial extends ABaseMaterial = ABaseMaterial> extends MeshBase {
             this.dirtyOpacity = false
         }
 
-        const {view, viewIndex, isScene2DMode} = renderViewStateData
+        const {view, viewIndex, isScene2DMode, isDirect2DOverlay} = renderViewStateData
         const {
             bundleListRender2PathLayer,
             bundleListParticleLayer,
             bundleListTransparentLayer,
             bundleListAlphaLayer,
             bundleListBasicList,
-            bundleListDebuggerLayer
+            bundleListDebuggerLayer,
+            programmableBlendIndices
         } = renderViewStateData.renderBundleResults
         const fragmentUniformBindGroup = currentMaterial.gpuRenderInfo?.fragmentUniformBindGroup ?? null
         if (
@@ -1898,7 +1900,16 @@ class Mesh<TMaterial extends ABaseMaterial = ABaseMaterial> extends MeshBase {
         if (currentMaterial.isDebuggerMaterial) {
             bundleListDebuggerLayer[bundleListDebuggerLayer.length] = renderBundle
         } else if (isScene2DMode) {
-            bundleListBasicList[bundleListBasicList.length] = renderBundle
+            const bundleIdx = bundleListBasicList.length;
+            bundleListBasicList[bundleIdx] = renderBundle;
+            if (
+                'blendModeValue' in this &&
+                typeof this.blendModeValue === 'number' &&
+                isProgrammableBlendMode(this.blendModeValue) &&
+                !(isDirect2DOverlay && this.blendModeValue === BLEND_MODE.MULTIPLY && (currentMaterial.opacity ?? 1) >= 1 && this.getCombinedOpacity() >= 1)
+            ) {
+                programmableBlendIndices[programmableBlendIndices.length] = bundleIdx;
+            }
         } else if (currentMaterial.use2PathRender) {
             bundleListRender2PathLayer[bundleListRender2PathLayer.length] = renderBundle
             renderBundle.mesh = this

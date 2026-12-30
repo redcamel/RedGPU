@@ -1,8 +1,12 @@
 #redgpu_include SYSTEM_UNIFORM;
 #redgpu_include color.getTintBlendMode;
+#redgpu_include color.getW3CBlendMode;
 #redgpu_include color.srgbToLinearVec3;
 #redgpu_include entryPoint.mesh.entryPointPickingFragment;
 #redgpu_include systemStruct.OutputFragment;
+
+override BLEND_MODE_ID: u32 = 0u;
+override BLEND_OUTPUT_LINEAR: u32 = 1u;
 
 @group(2) @binding(1) var diffuseTextureSampler: sampler;
 @group(2) @binding(2) var diffuseTexture: texture_2d<f32>;
@@ -54,6 +58,10 @@ fn main(inputData: InputData) -> OutputFragment {
 
     if (finalColor.a <= 0.0001) {
       discard;
+    }
+
+    if (BLEND_MODE_ID != 0u) {
+      finalColor = getW3CBlendMode(finalColor, renderPath1ResultTexture, vec2<i32>(inputData.position.xy), BLEND_MODE_ID, BLEND_OUTPUT_LINEAR);
     }
 
     output.color = vec4<f32>(finalColor.rgb , finalColor.a);

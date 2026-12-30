@@ -5,8 +5,8 @@ import RedGPUExampleHelper from "@redgpu/example-helper";
  * [KO] Blend Mode 예제
  * [EN] Blend Mode example
  *
- * [KO] 2D 객체에 대한 다양한 블렌딩 모드를 시연합니다.
- * [EN] Demonstrates various blend modes for 2D objects.
+ * [KO] 2D 객체의 W3C 표준 블렌딩 모드 16종 + 레거시 2종(총 18종)과 투명도(opacity) 합성 결과를 실시간으로 비교합니다.
+ * [EN] Compares all 16 W3C standard 2D blend modes plus 2 legacy modes (18 total) and opacity compositing in real time.
  *
  * [KO] 테스트 오리 이미지(`blendTest_shape.png`)는 W3C Compositing and Blending Level 1 스펙의 공식 `ducky.png` 에셋을 사용합니다 (W3C Software and Document License).
  * [EN] The test duck image (`blendTest_shape.png`) uses the official `ducky.png` asset from the W3C Compositing and Blending Level 1 specification (W3C Software and Document License, https://www.w3.org/TR/compositing-1/).
@@ -20,182 +20,185 @@ RedGPU.init(
     (redGPUContext) => {
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View2D(redGPUContext, scene);
+        view.toneMappingManager.mode = RedGPU.ToneMapping.TONE_MAPPING_MODE.LINEAR;
         redGPUContext.addView(view);
         redGPUContext.backgroundColor.setColorByRGB(255, 132, 255);
 
-        const texture_blendTest_base = new RedGPU.Resource.BitmapTexture(
+        const baseTexture = new RedGPU.Resource.BitmapTexture(
             redGPUContext,
             '../../../assets/blendTest/blendTest_base.png'
         );
-        const texture_blendTest_shape = new RedGPU.Resource.BitmapTexture(
+        const shapeTexture = new RedGPU.Resource.BitmapTexture(
             redGPUContext,
             '../../../assets/blendTest/blendTest_shape.png'
         );
-        const {
-            base_origin,
-            shape_origin
-        } = createSourceView(redGPUContext, scene, texture_blendTest_base, texture_blendTest_shape);
-        const bottomGroup = createResults(redGPUContext, scene, texture_blendTest_base, texture_blendTest_shape);
-        const material_base = new RedGPU.Material.BitmapMaterial(redGPUContext, texture_blendTest_base);
-        const base = new RedGPU.Display.Sprite2D(redGPUContext, material_base);
-        base.setSize(200, 200);
-        base.x = view.screenRectObject.width / 2;
-        base.y = view.screenRectObject.height / 2;
-        scene.addChild(base);
-        const material_shape = new RedGPU.Material.BitmapMaterial(redGPUContext, texture_blendTest_shape);
-        const shape = new RedGPU.Display.Sprite2D(redGPUContext, material_shape);
-        shape.setSize(200, 200);
-        shape.x = view.screenRectObject.width / 2;
-        shape.y = view.screenRectObject.height / 2;
-        scene.addChild(shape);
+
+        // [KO] 상단 원본(Base / Shape) 및 실시간 프리뷰 구성
+        // [EN] Build top source (Base / Shape) and interactive preview sprites
+        const {baseOrigin, shapeOrigin} = createSourceView(redGPUContext, scene, baseTexture, shapeTexture);
+        const {previewBase, previewShape, previewTitle} = createInteractivePreview(
+            redGPUContext,
+            scene,
+            baseTexture,
+            shapeTexture
+        );
+
+        // [KO] 하단 W3C 16종 + 레거시 2종(총 18종) 블렌드 모드 전체 비교 그리드 생성
+        // [EN] Build bottom comparison grid for all 18 blend modes (16 W3C standard + 2 legacy)
+        const gridGroup = createBlendModeGrid(redGPUContext, scene, baseTexture, shapeTexture);
+
+        const updateLayout = (width, height) => {
+            const centerX = Math.floor(width / 2);
+            const topY = Math.max(118, Math.min(155, Math.floor(height * 0.2)));
+            const sideGap = Math.min(180, Math.max(135, Math.floor(width * 0.16)));
+
+            previewBase.setPosition(centerX, topY);
+            previewShape.setPosition(centerX, topY);
+            baseOrigin.setPosition(centerX - sideGap, topY);
+            shapeOrigin.setPosition(centerX + sideGap, topY);
+
+            const spacingX = 122;
+            const spacingY = 122;
+            const maxCols = Math.min(6, Math.max(2, Math.floor((width - 40) / spacingX)));
+            const count = gridGroup.children.length;
+            const numRows = Math.ceil(count / maxCols);
+            const gridHeight = (numRows - 1) * spacingY;
+            const gridStartY = Math.max(
+                topY + 165,
+                Math.floor(topY + 132 + (height - (topY + 132) - gridHeight) / 2)
+            );
+
+            gridGroup.setPosition(centerX, gridStartY, 0);
+
+            for (let i = 0; i < count; i++) {
+                const item = gridGroup.children[i];
+                const row = Math.floor(i / maxCols);
+                const col = i % maxCols;
+                const itemsInRow = Math.min(count - row * maxCols, maxCols);
+                const startX = -((itemsInRow - 1) * spacingX) / 2;
+
+                item.x = Math.floor(startX + col * spacingX);
+                item.y = Math.floor(row * spacingY);
+                item.z = 0;
+            }
+        };
 
         redGPUContext.onResize = (resizeEvent) => {
             const {width, height} = resizeEvent.screenRectObject;
-            base.x = width / 2;
-            base.y = 200;
-            shape.x = width / 2;
-            shape.y = 200;
-
-            base_origin.x = width / 2 - 210;
-            shape_origin.x = width / 2 + 210;
-            base_origin.y = 200;
-            shape_origin.y = 200;
-
-            {
-                const spacingX = 150;
-                const spacingY = 156;
-                const numColumns = Math.floor(width / spacingX);
-                const numRows = Math.ceil(bottomGroup.children.length / numColumns);
-
-                bottomGroup.setPosition(Math.floor(width / 2), height - 200, 0);
-
-                bottomGroup.children.forEach((item, index) => {
-                    const t0 = item;
-
-                    const row = Math.floor(index / numColumns);
-                    const col = index % numColumns;
-
-                    const itemsInRow = Math.min(bottomGroup.children.length - row * numColumns, numColumns);
-
-                    const startX = -((itemsInRow - 1) * spacingX) / 2;
-
-                    const startY = ((numRows - 1) * spacingY) / 2 - 50;
-
-                    t0.x = Math.floor(startX + col * spacingX);
-                    t0.y = Math.floor(startY - row * spacingY);
-                    t0.z = 0;
-                });
-            }
+            updateLayout(width, height);
         };
-        redGPUContext.onResize({
-            target: redGPUContext,
-            screenRectObject: redGPUContext.screenRectObject,
-            pixelRectObject: redGPUContext.pixelRectObject
-        });
+        updateLayout(redGPUContext.screenRectObject.width, redGPUContext.screenRectObject.height);
 
         const renderer = new RedGPU.Renderer();
-        const render = (time) => {
-        };
-        renderer.start(redGPUContext, render);
+        renderer.start(redGPUContext, (time) => {
+        });
 
-        renderTestPane(redGPUContext, base, shape);
-
+        renderTestPane(redGPUContext, previewShape, previewTitle);
     },
     (failReason) => {
         console.error('Initialization failed:', failReason);
         const errorMessage = document.createElement('div');
-        errorMessage.innerHTML = failReason;
+        errorMessage.textContent = failReason;
         document.body.appendChild(errorMessage);
     }
 );
 
-function createResults(redGPUContext, scene, texture_blendTest_base, texture_blendTest_shape) {
+function createInteractivePreview(redGPUContext, scene, baseTexture, shapeTexture) {
+    const baseMaterial = new RedGPU.Material.BitmapMaterial(redGPUContext, baseTexture);
+    const previewBase = new RedGPU.Display.Sprite2D(redGPUContext, baseMaterial);
+    previewBase.setSize(156, 156);
+    scene.addChild(previewBase);
 
-    const rootGroup = new RedGPU.Display.Group3D();
-    scene.addChild(rootGroup);
-    Object.entries(RedGPU.Material.BLEND_MODE).map(([key, value]) => {
-        const subGroup = new RedGPU.Display.Group3D();
-        rootGroup.addChild(subGroup);
-        const material_base_origin = new RedGPU.Material.BitmapMaterial(
-            redGPUContext,
-            texture_blendTest_base
-        );
-        const material_shape_origin = new RedGPU.Material.BitmapMaterial(
-            redGPUContext,
-            texture_blendTest_shape
-        );
-        const base_origin = new RedGPU.Display.Sprite2D(redGPUContext, material_base_origin);
-        base_origin.setSize(128, 128);
-        subGroup.addChild(base_origin);
+    const shapeMaterial = new RedGPU.Material.BitmapMaterial(redGPUContext, shapeTexture);
+    const previewShape = new RedGPU.Display.Sprite2D(redGPUContext, shapeMaterial);
+    previewShape.setSize(156, 156);
+    previewShape.blendMode = RedGPU.Material.BLEND_MODE.OVERLAY;
+    scene.addChild(previewShape);
 
-        const shape_origin = new RedGPU.Display.Sprite2D(redGPUContext, material_shape_origin);
-        shape_origin.setSize(128, 128);
-        shape_origin.blendMode = value;
-        subGroup.addChild(shape_origin);
+    const previewTitle = new RedGPU.Display.TextField2D(redGPUContext);
+    previewTitle.text = `Preview (${previewShape.blendMode})`;
+    previewTitle.fontFamily = 'SUIT Variable';
+    previewTitle.fontSize = 13;
+    previewTitle.setPosition(0, 96);
+    previewBase.addChild(previewTitle);
 
-        const title = new RedGPU.Display.TextField2D(redGPUContext);
-        title.text = key;
-        title.fontSize = 12;
-        title.setPosition(0, 78);
-        base_origin.addChild(title);
-
-    });
-    return rootGroup;
-
+    return {previewBase, previewShape, previewTitle};
 }
 
-function createSourceView(redGPUContext, scene, texture_blendTest_base, texture_blendTest_shape) {
-    const material_base_origin = new RedGPU.Material.BitmapMaterial(
-        redGPUContext,
-        texture_blendTest_base
-    );
-    const material_shape_origin = new RedGPU.Material.BitmapMaterial(
-        redGPUContext,
-        texture_blendTest_shape
-    );
-    const base_origin = new RedGPU.Display.Sprite2D(redGPUContext, material_base_origin);
-    base_origin.primitiveState.cullMode = 'none';
-    base_origin.setSize(128, 128);
-    scene.addChild(base_origin);
+function createSourceView(redGPUContext, scene, baseTexture, shapeTexture) {
+    const baseMaterial = new RedGPU.Material.BitmapMaterial(redGPUContext, baseTexture);
+    const baseOrigin = new RedGPU.Display.Sprite2D(redGPUContext, baseMaterial);
+    baseOrigin.setSize(112, 112);
+    scene.addChild(baseOrigin);
 
-    const shape_origin = new RedGPU.Display.Sprite2D(redGPUContext, material_shape_origin);
-    shape_origin.setSize(128, 128);
-    shape_origin.primitiveState.cullMode = 'none';
-    scene.addChild(shape_origin);
+    const shapeMaterial = new RedGPU.Material.BitmapMaterial(redGPUContext, shapeTexture);
+    const shapeOrigin = new RedGPU.Display.Sprite2D(redGPUContext, shapeMaterial);
+    shapeOrigin.setSize(112, 112);
+    scene.addChild(shapeOrigin);
 
     const baseTitle = new RedGPU.Display.TextField2D(redGPUContext);
     baseTitle.text = 'Base Origin';
     baseTitle.fontFamily = 'SUIT Variable';
     baseTitle.fontSize = 12;
-    baseTitle.setPosition(0, 78);
-    base_origin.addChild(baseTitle);
+    baseTitle.setPosition(0, 72);
+    baseOrigin.addChild(baseTitle);
 
     const shapeTitle = new RedGPU.Display.TextField2D(redGPUContext);
     shapeTitle.text = 'Shape Origin';
-    shapeTitle.fontSize = 12;
     shapeTitle.fontFamily = 'SUIT Variable';
-    shapeTitle.setPosition(0, 78);
-    shape_origin.addChild(shapeTitle);
-    return {
-        base_origin,
-        shape_origin,
-    };
+    shapeTitle.fontSize = 12;
+    shapeTitle.setPosition(0, 72);
+    shapeOrigin.addChild(shapeTitle);
+
+    return {baseOrigin, shapeOrigin};
 }
 
-const renderTestPane = (redGPUContext, base, shape) => {
+function createBlendModeGrid(redGPUContext, scene, baseTexture, shapeTexture) {
+    const rootGroup = new RedGPU.Display.Group3D();
+    scene.addChild(rootGroup);
+
+    const sharedBaseMaterial = new RedGPU.Material.BitmapMaterial(redGPUContext, baseTexture);
+    const sharedShapeMaterial = new RedGPU.Material.BitmapMaterial(redGPUContext, shapeTexture);
+
+    Object.entries(RedGPU.Material.BLEND_MODE).forEach(([key, value]) => {
+        const tileGroup = new RedGPU.Display.Group3D();
+        rootGroup.addChild(tileGroup);
+
+        const baseSprite = new RedGPU.Display.Sprite2D(redGPUContext, sharedBaseMaterial);
+        baseSprite.setSize(94, 94);
+        tileGroup.addChild(baseSprite);
+
+        const shapeSprite = new RedGPU.Display.Sprite2D(redGPUContext, sharedShapeMaterial);
+        shapeSprite.setSize(94, 94);
+        shapeSprite.blendMode = value;
+        tileGroup.addChild(shapeSprite);
+
+        const title = new RedGPU.Display.TextField2D(redGPUContext);
+        title.text = key;
+        title.fontSize = 11;
+        title.setPosition(0, 60);
+        baseSprite.addChild(title);
+    });
+
+    return rootGroup;
+}
+
+const renderTestPane = (redGPUContext, previewShape, previewTitle) => {
     new RedGPUExampleHelper(redGPUContext, {
         gui: (pane) => {
-            const tintSettings = {
-                blendMode: RedGPU.Material.BLEND_MODE[shape.blendMode],
+            const blendConfig = {
+                blendMode: RedGPU.Material.BLEND_MODE[previewShape.blendMode],
             };
-            const folder = pane.addFolder({title: '2D Object BlendMode'});
+            const folder = pane.addFolder({title: '2D Object BlendMode', expanded: true});
 
-            folder.addBinding(tintSettings, 'blendMode', {
-                label: 'Blend Mode',
+            folder.addBinding(blendConfig, 'blendMode', {
                 options: RedGPU.Material.BLEND_MODE,
             }).on('change', (ev) => {
-                shape.blendMode = ev.value;
+                previewShape.blendMode = ev.value;
+                previewTitle.text = `Preview (${previewShape.blendMode})`;
             });
+
+            folder.addBinding(previewShape.material, 'opacity', {min: 0, max: 1, step: 0.01});
         }
     });
 };

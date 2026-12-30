@@ -824,6 +824,7 @@ class RedGPUContext extends RedGPUContextViewContainer {
             format: presentationFormat,
             viewFormats,
             alphaMode: this.#alphaMode,
+            usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
         };
         gpuContext.configure(this.#configurationDescription);
         return this.#configurationDescription;

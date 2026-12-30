@@ -69,6 +69,7 @@ import srgbToLinearVec3_wgsl from './shader/color/srgbToLinearVec3.wgsl';
 import srgbToLinearVec4_wgsl from './shader/color/srgbToLinearVec4.wgsl';
 import getLuminance_wgsl from './shader/color/getLuminance.wgsl';
 import getTintBlendMode_wgsl from './shader/color/getTintBlendMode.wgsl';
+import getW3CBlendMode_wgsl from './shader/color/getW3CBlendMode.wgsl';
 import getLinearizeDepth_wgsl from './shader/depth/getLinearizeDepth.wgsl';
 import getIsFinite_wgsl from './shader/math/getIsFinite.wgsl';
 
@@ -1732,7 +1733,7 @@ export namespace ShadowLibrary {
      *     vec2<f32>( 0.519456,  0.767022),
      *     vec2<f32>( 0.185461, -0.893124)
      * );
-     *
+     * 
      * fn getLocalShadowVisibility(
      *     worldPos: vec3<f32>,
      *     normal: vec3<f32>,
@@ -1746,11 +1747,11 @@ export namespace ShadowLibrary {
      *     if (shadowIndex < 0.0) {
      *         return 1.0;
      *     }
-     *
+     * 
      *     let nDotL = max(dot(normal, lightDir), 0.0);
      *     let slopeFactor = saturate(1.0 - nDotL);
      *     let offsetPos = worldPos + normal * (0.01 + 0.03 * slopeFactor);
-     *
+     * 
      *     var entryIndex: u32 = u32(shadowIndex);
      *     if (isSpotLight <= 0.5) {
      *         let v = offsetPos - lightPos;
@@ -1765,38 +1766,38 @@ export namespace ShadowLibrary {
      *         }
      *         entryIndex = entryIndex + faceIdx;
      *     }
-     *
+     * 
      *     let entry = localShadowData[entryIndex];
      *     let clipPos = entry.viewProjectionMatrix * vec4<f32>(offsetPos, 1.0);
      *     if (clipPos.w <= 0.0) {
      *         return 1.0;
      *     }
-     *
+     * 
      *     let ndc = clipPos.xyz / clipPos.w;
      *     if (ndc.z <= 0.0 || ndc.z >= 1.0) {
      *         return 1.0;
      *     }
-     *
+     * 
      *     let localUV = vec2<f32>(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
      *     if (localUV.x < 0.0 || localUV.x > 1.0 || localUV.y < 0.0 || localUV.y > 1.0) {
      *         return 1.0;
      *     }
-     *
+     * 
      *     let atlasDims = vec2<f32>(textureDimensions(localShadowAtlasTexture));
      *     let invAtlasDims = 1.0 / max(atlasDims, vec2<f32>(1.0));
      *     let halfTexel = invAtlasDims * 0.5;
      *     let uvMin = entry.atlasRect.xy + halfTexel;
      *     let uvMax = entry.atlasRect.xy + entry.atlasRect.zw - halfTexel;
      *     let baseUV = clamp(entry.atlasRect.xy + localUV * entry.atlasRect.zw, uvMin, uvMax);
-     *
+     * 
      *     let compareDepth = saturate(ndc.z - shadowBias * (1.0 + slopeFactor * 2.0));
-     *
+     * 
      *     let ign = fract(52.9829189 * fract(dot(screenPos, vec2<f32>(0.06711056, 0.00583715))));
      *     let rotAngle = ign * 6.2831853;
      *     let sinA = sin(rotAngle);
      *     let cosA = cos(rotAngle);
      *     let filterRadius = invAtlasDims * 2.25;
-     *
+     * 
      *     var vis: f32 = 0.0;
      *     for (var tap: u32 = 0u; tap < 9u; tap = tap + 1u) {
      *         let p = LOCAL_SHADOW_POISSON_9[tap];
@@ -2185,6 +2186,12 @@ export namespace ColorLibrary {
      * ```
      */
     export const getTintBlendMode = getTintBlendMode_wgsl;
+
+    /**
+     * [KO] W3C Compositing and Blending Level 1 표준 수식에 따라 2D 배경 스냅샷과 소스 색상을 합성합니다.
+     * [EN] Composites a 2D source color with the backdrop snapshot texture using W3C Compositing and Blending Level 1 formulas.
+     */
+    export const getW3CBlendMode = getW3CBlendMode_wgsl;
 }
 
 /**
@@ -3206,11 +3213,11 @@ export namespace ShaderLibrary {
      * @group(0) @binding(19) var<storage> globalFragmentSSBO_BuiltIn : array<GlobalFragmentStructBuiltIn>;
      * 
      * @group(0) @binding(20) var renderPath1DepthTexture: texture_depth_2d;
-     *
+     * 
      * /**
      *  * [KO] Shadow Atlas 내 단일 로컬 광원 타일의 투영 행렬 및 아틀라스 UV 영역 정보입니다. (80 Bytes, 16바이트 정렬)
      *  * [EN] Projection matrix and atlas UV rect for a single local light tile in the Shadow Atlas. (80 Bytes, 16-byte aligned)
-     *  *
+     *  * 
      *  *\/
      * struct LocalShadowEntry {
      *     viewProjectionMatrix: mat4x4<f32>,
@@ -3268,11 +3275,11 @@ export namespace ShaderLibrary {
      * };
      * @group(0) @binding(5) var<storage> clusterLightList : ClusterLightList;
      * @group(0) @binding(6) var<storage, read_write> clusterLightGrid : ClusterLightGrid;
-     *
+     * 
      * /**
      *  * [KO] 반구 환경광(`HemisphereLight`)의 하늘·지면 블렌딩 색상을 계산합니다. (호출부에서 `intensity`와 노출 스케일을 결합)
      *  * [EN] Computes the sky-ground blended color of a `HemisphereLight` (multiply by `intensity` and exposure at the call site).
-     *  *
+     *  * 
      *  *\/
      * fn getHemisphereLightColor(hemi: HemisphereLight, N: vec3<f32>) -> vec3<f32> {
      *     let blendFactor = saturate(dot(N, hemi.direction) * 0.5 + 0.5);
