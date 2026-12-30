@@ -20,6 +20,21 @@ function calculateTextureByteSize(texture: GPUTexture): number {
     return bytesPerTexel * texelCount * sampleCount;
 }
 
+/**
+ * [KO] `GPUTextureFormat`에 해당하는 텍셀당 바이트 크기를 반환합니다.
+ * [EN] Returns the byte size per texel for a given `GPUTextureFormat`.
+ *
+ * @param format -
+ * [KO] 조회할 `GPUTextureFormat`
+ * [EN] Target `GPUTextureFormat` to inspect
+ * @returns
+ * [KO] 텍셀당 바이트 크기 (압축 포맷은 블록 비율 기준 `0.5` 또는 `1`)
+ * [EN] Byte size per texel (`0.5` or `1` for block-compressed formats)
+ * @throws
+ * [KO] 인식할 수 없는 텍스처 포맷인 경우 `Error`가 발생합니다.
+ * [EN] Throws `Error` if the texture format is unrecognized.
+ * @category Texture
+ */
 function getTextureFormatByteSize(format: GPUTextureFormat): number {
     switch (format) {
         case 'r8unorm':

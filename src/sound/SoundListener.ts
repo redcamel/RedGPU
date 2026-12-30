@@ -74,6 +74,8 @@ const SYNC_EPSILON = 1e-5;
  * scene.soundListener.masterVolume = 0.8;
  * ```
  *
+ * @see [Spatial Sound Example](/RedGPU/examples/3d/sound/spatialSound/)
+ * @see [Forest Sound Example](/RedGPU/examples/3d/sound/forestSound/)
  * @category Sound
  */
 class SoundListener {

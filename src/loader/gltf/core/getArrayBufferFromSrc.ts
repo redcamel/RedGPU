@@ -44,6 +44,9 @@ type ProgressCallback = (event: {
  * @param onProgress -
  * [KO] 로딩 진행률 갱신 시 호출될 콜백 함수
  * [EN] Callback function invoked when loading progress updates
+ * @param signal -
+ * [KO] 로딩 취소를 제어할 `AbortSignal` (선택)
+ * [EN] Optional `AbortSignal` to cancel loading
  * @returns
  * [KO] 로딩 완료를 나타내는 `Promise<void>`
  * [EN] `Promise<void>` representing completion of loading

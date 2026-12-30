@@ -235,8 +235,8 @@ class VertexBuffer extends ABaseBuffer<ResourceStateVertexBuffer> {
      * ```
      *
      * @param data -
-     * [KO] 새로운 정점 데이터 (`Array<number>` 또는 `Float32Array`)
-     * [EN] New vertex data (`Array<number>` or `Float32Array`)
+     * [KO] 새로운 정점 데이터 (`Array<number>` 또는 `Float32Array`, 선택)
+     * [EN] New vertex data (`Array<number>` or `Float32Array`, optional)
      */
     updateAllData(data?: Array<number> | Float32Array) {
         const {gpuDevice} = this;

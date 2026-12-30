@@ -34,8 +34,8 @@ interface CreateBasePipelineTarget {
  * [KO] 버텍스 GPUBindGroupLayout
  * [EN] Vertex GPUBindGroupLayout
  * @param pipelineType -
- * [KO] 파이프라인 타입 (`PIPELINE_TYPE.SHADOW`, `PIPELINE_TYPE.PICKING`, 또는 기본값)
- * [EN] Pipeline type (`PIPELINE_TYPE.SHADOW`, `PIPELINE_TYPE.PICKING`, or default)
+ * [KO] 파이프라인 타입 (`PIPELINE_TYPE.SHADOW`, `PIPELINE_TYPE.PICKING`, `PIPELINE_TYPE.DIRECT_2D_OVERLAY`, 또는 기본값)
+ * [EN] Pipeline type (`PIPELINE_TYPE.SHADOW`, `PIPELINE_TYPE.PICKING`, `PIPELINE_TYPE.DIRECT_2D_OVERLAY`, or default)
  * @returns
  * [KO] 생성된 GPURenderPipeline 인스턴스
  * [EN] Created GPURenderPipeline instance

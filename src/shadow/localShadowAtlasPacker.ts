@@ -5,18 +5,46 @@
  * @category Shadow
  */
 export interface LocalShadowTileRect {
+    /**
+     * [KO] 아틀라스 내 타일 시작 X 픽셀 좌표
+     * [EN] Tile starting X pixel coordinate in the atlas
+     */
     pixelX: number;
+    /**
+     * [KO] 아틀라스 내 타일 시작 Y 픽셀 좌표
+     * [EN] Tile starting Y pixel coordinate in the atlas
+     */
     pixelY: number;
+    /**
+     * [KO] 정사각형 타일의 픽셀 크기
+     * [EN] Square tile size in pixels
+     */
     pixelSize: number;
+    /**
+     * [KO] 정규화 UV 시작 X 오프셋 (`0 ~ 1`)
+     * [EN] Normalized UV start X offset (`0 ~ 1`)
+     */
     uvOffsetX: number;
+    /**
+     * [KO] 정규화 UV 시작 Y 오프셋 (`0 ~ 1`)
+     * [EN] Normalized UV start Y offset (`0 ~ 1`)
+     */
     uvOffsetY: number;
+    /**
+     * [KO] 정규화 UV 가로 스케일 (`0 ~ 1`)
+     * [EN] Normalized UV horizontal scale (`0 ~ 1`)
+     */
     uvScaleX: number;
+    /**
+     * [KO] 정규화 UV 세로 스케일 (`0 ~ 1`)
+     * [EN] Normalized UV vertical scale (`0 ~ 1`)
+     */
     uvScaleY: number;
 }
 
 /**
- * [KO] 단일 2D Shadow Atlas 내에서 다양한 해상도(`128`~`1024`)의 타일을 결정론적으로 패킹하는 Zero-GC Shelf 패커입니다.
- * [EN] Deterministic Zero-GC shelf packer for allocating variable-resolution (`128`–`1024`) tiles within a single 2D Shadow Atlas.
+ * [KO] 단일 2D Shadow Atlas 내에서 다양한 해상도의 타일을 결정론적으로 패킹하는 Zero-GC Shelf 패커입니다.
+ * [EN] Deterministic Zero-GC shelf packer for allocating variable-resolution tiles within a single 2D Shadow Atlas.
  *
  * @category Shadow
  */

@@ -18,6 +18,8 @@ export type Sound2DOptions = SoundPlaybackOptions;
  * const bgm = new RedGPU.Sound.Sound2D(scene, { url: '/assets/bgm.mp3', loop: true, autoPlay: true });
  * ```
  *
+ * @see [Forest Sound Example](/RedGPU/examples/3d/sound/forestSound/)
+ * @see [Spatial Sound Example](/RedGPU/examples/3d/sound/spatialSound/)
  * @category Sound
  */
 class Sound2D {
@@ -131,6 +133,13 @@ class Sound2D {
     /**
      * [KO] 디코딩된 `AudioBuffer`를 직접 설정합니다.
      * [EN] Assigns a decoded `AudioBuffer` directly.
+     *
+     * @param buffer -
+     * [KO] 설정할 `AudioBuffer` 또는 `null`
+     * [EN] `AudioBuffer` to assign or `null`
+     * @returns
+     * [KO] 메서드 체이닝을 위한 현재 `Sound2D` 인스턴스
+     * [EN] Current `Sound2D` instance for method chaining
      */
     setBuffer(buffer: AudioBuffer | null): this {
         this.#playback.setBuffer(buffer);
@@ -140,6 +149,16 @@ class Sound2D {
     /**
      * [KO] URL에서 오디오를 비동기 로드·디코딩해 버퍼로 설정합니다. (`AbortSignal` 취소 지원)
      * [EN] Asynchronously fetches and decodes audio from a URL (`AbortSignal` supported).
+     *
+     * @param url -
+     * [KO] 로드할 오디오 파일 URL
+     * [EN] URL of the audio file to load
+     * @param signal -
+     * [KO] 요청 취소용 `AbortSignal` (선택)
+     * [EN] Optional `AbortSignal` to cancel the request
+     * @returns
+     * [KO] 로드가 완료된 현재 `Sound2D` 인스턴스 Promise
+     * [EN] Promise resolving to the current `Sound2D` instance
      */
     async load(url: string, signal?: AbortSignal): Promise<this> {
         await this.#playback.load(url, signal);
@@ -149,6 +168,13 @@ class Sound2D {
     /**
      * [KO] 사운드를 재생(또는 일시정지 위치에서 재개)합니다.
      * [EN] Starts (or resumes) audio playback.
+     *
+     * @param delay -
+     * [KO] 재생 시작 전 지연 시간(초, 기본값: `0`)
+     * [EN] Delay before playback starts in seconds (default: `0`)
+     * @returns
+     * [KO] 메서드 체이닝을 위한 현재 `Sound2D` 인스턴스
+     * [EN] Current `Sound2D` instance for method chaining
      */
     play(delay: number = 0): this {
         this.#playback.play(delay);
@@ -158,6 +184,10 @@ class Sound2D {
     /**
      * [KO] 현재 재생 위치를 저장하고 일시 정지합니다.
      * [EN] Pauses playback while preserving the current playback offset.
+     *
+     * @returns
+     * [KO] 메서드 체이닝을 위한 현재 `Sound2D` 인스턴스
+     * [EN] Current `Sound2D` instance for method chaining
      */
     pause(): this {
         this.#playback.pause();
@@ -167,6 +197,10 @@ class Sound2D {
     /**
      * [KO] 재생을 중단하고 오프셋을 `0`으로 초기화합니다.
      * [EN] Stops playback and resets the playback offset to `0`.
+     *
+     * @returns
+     * [KO] 메서드 체이닝을 위한 현재 `Sound2D` 인스턴스
+     * [EN] Current `Sound2D` instance for method chaining
      */
     stop(): this {
         this.#playback.stop();

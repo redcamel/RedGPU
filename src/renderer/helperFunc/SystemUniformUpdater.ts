@@ -320,6 +320,19 @@ class SystemUniformUpdater {
     /**
      * [KO] 반구 환경광(`HemisphereLight`) 정보를 시스템 유니폼 버퍼에 Zero-GC로 업데이트합니다.
      * [EN] Updates `HemisphereLight` information to the system uniform buffer (Zero-GC).
+     *
+     * @param hemisphereLight -
+     * [KO] 업데이트할 반구 환경광 인스턴스 (`HemisphereLight` 또는 `null`/`undefined`)
+     * [EN] `HemisphereLight` instance to update (or `null`/`undefined`)
+     * @param hemisphereLightMembers -
+     * [KO] WGSL `HemisphereLight` 구조체 멤버 정보
+     * [EN] WGSL `HemisphereLight` structure member information
+     * @param uniformDataF32 -
+     * [KO] 대상 `Float32Array` 버퍼
+     * [EN] Target `Float32Array` buffer
+     * @param uniformDataU32 -
+     * [KO] 대상 `Uint32Array` 버퍼
+     * [EN] Target `Uint32Array` buffer
      */
     static updateHemisphereLight(
         hemisphereLight: HemisphereLight | null | undefined,

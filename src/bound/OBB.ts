@@ -16,6 +16,8 @@ const SAT_EPSILON = 1e-6;
  * const intersects = obb.intersects(otherOBB);
  * ```
  *
+ * @see [Mesh BoundBox example](/RedGPU/examples/3d/mesh/boundBox/meshBoundBox/)
+ * @see [Mesh OBB Intersects example](/RedGPU/examples/3d/mesh/boundBox/meshOBBIntersects/)
  * @category Bound
  */
 class OBB {

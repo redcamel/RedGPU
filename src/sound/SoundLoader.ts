@@ -80,6 +80,10 @@ class SoundLoader {
     /**
      * [KO] 지정된 `AudioContext`의 디코딩된 `AudioBuffer` 캐시를 비웁니다.
      * [EN] Clears the decoded `AudioBuffer` cache for the specified `AudioContext`.
+     *
+     * @param context -
+     * [KO] 캐시를 비울 Web Audio `BaseAudioContext`
+     * [EN] Web Audio `BaseAudioContext` whose cache will be cleared
      */
     static clear(context: BaseAudioContext): void {
         const cache = g_decodedCacheByContext.get(context);

@@ -77,6 +77,9 @@ class ASpriteSheet extends Mesh<BitmapMaterial> {
      * @param setRenderSize -
      * [KO] 세그먼트 크기 갱신 콜백 함수
      * [EN] Callback function to update segment render size
+     * @param geometry -
+     * [KO] 사용할 지오메트리 또는 프리미티브 인스턴스 (선택)
+     * [EN] Geometry or primitive instance to use (optional)
      */
     constructor(redGPUContext: RedGPUContext, spriteSheetInfo: SpriteSheetInfo, setRenderSize: (texture: BitmapTexture, segmentW: number, segmentH: number) => void, geometry?: Geometry | Primitive | null) {
         super(redGPUContext, geometry, new BitmapMaterial(redGPUContext));

@@ -10,6 +10,12 @@ import Sampler from "../../../../resources/sampler/Sampler";
 import PARTICLE_BLEND_MODE from "../../PARTICLE_BLEND_MODE";
 import fragmentModuleSource from "../../shader/ribbonTrailFragment.wgsl";
 
+/**
+ * [KO] RibbonTrailMaterial의 텍스처, 샘플러 및 UV 스크롤 속성 인터페이스입니다.
+ * [EN] Texture, sampler, and UV scroll property interface for RibbonTrailMaterial.
+ *
+ * @category Particle
+ */
 interface RibbonTrailMaterial {
     /**
      * [KO] 리본 트레일에 적용할 디퓨즈 2D 텍스처

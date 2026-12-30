@@ -12,7 +12,15 @@ const RAD_TO_DEG = 180 / Math.PI;
  * @category GLTF
  */
 export type PointerTargetBinding = {
+    /**
+     * [KO] 애니메이션 출력 컴포넌트 수 (`1`~`4`)
+     * [EN] Number of animation output components (`1` to `4`)
+     */
     componentCount: 1 | 2 | 3 | 4;
+    /**
+     * [KO] 보간된 값을 대상 프로퍼티에 Zero-GC 방식으로 적용하는 함수
+     * [EN] Function that applies interpolated component values to the target property with Zero-GC overhead
+     */
     apply: (v0: number, v1: number, v2: number, v3: number) => void;
 };
 

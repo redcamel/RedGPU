@@ -18,6 +18,16 @@ import updateViewportAndScissor from "../renderer/helperFunc/updateViewportAndSc
  * [EN] This class is automatically created by the system.<br/>Do not create an instance directly using the 'new' keyword.
  * :::
  *
+ * ### Example
+ * ```typescript
+ * // [KO] Scene 인스턴스를 통해 ShadowManager에 접근
+ * // [EN] Access ShadowManager through a Scene instance
+ * const shadowManager = scene.shadowManager;
+ * ```
+ *
+ * @see [Directional Shadow Example](/RedGPU/examples/3d/shadow/directionalShadow/)
+ * @see [SpotLight Shadow Example](/RedGPU/examples/3d/shadow/spotLightShadow/)
+ * @see [PointLight Shadow Example](/RedGPU/examples/3d/shadow/pointLightShadow/)
  * @category Shadow
  */
 class ShadowManager {

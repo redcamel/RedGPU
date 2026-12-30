@@ -23,23 +23,23 @@ class LandscapeComponent {
      * [EN] Creates a `LandscapeComponent` instance.
      *
      * @param worldX -
-     * [KO] 타일 중심의 월드 X 좌표
-     * [EN] World X coordinate of the tile center
+     * [KO] 타일 중심의 월드 X 좌표 (기본값: `0`)
+     * [EN] World X coordinate of the tile center (default: `0`)
      * @param worldZ -
-     * [KO] 타일 중심의 월드 Z 좌표
-     * [EN] World Z coordinate of the tile center
+     * [KO] 타일 중심의 월드 Z 좌표 (기본값: `0`)
+     * [EN] World Z coordinate of the tile center (default: `0`)
      * @param componentX -
-     * [KO] 그리드 내 타일의 열(Column) 인덱스
-     * [EN] Column index of the tile within the grid
+     * [KO] 그리드 내 타일의 열(Column) 인덱스 (기본값: `0`)
+     * [EN] Column index of the tile within the grid (default: `0`)
      * @param componentZ -
-     * [KO] 그리드 내 타일의 행(Row) 인덱스
-     * [EN] Row index of the tile within the grid
+     * [KO] 그리드 내 타일의 행(Row) 인덱스 (기본값: `0`)
+     * [EN] Row index of the tile within the grid (default: `0`)
      * @param minHeightNorm -
-     * [KO] 정규화된 최소 높이값 (`0.0` ~ `1.0`)
-     * [EN] Normalized minimum height value (`0.0` to `1.0`)
+     * [KO] 정규화된 최소 높이값 (`0.0` ~ `1.0`, 기본값: `0.0`)
+     * [EN] Normalized minimum height value (`0.0` to `1.0`, default: `0.0`)
      * @param maxHeightNorm -
-     * [KO] 정규화된 최대 높이값 (`0.0` ~ `1.0`)
-     * [EN] Normalized maximum height value (`0.0` to `1.0`)
+     * [KO] 정규화된 최대 높이값 (`0.0` ~ `1.0`, 기본값: `1.0`)
+     * [EN] Normalized maximum height value (`0.0` to `1.0`, default: `1.0`)
      */
     constructor(
         worldX: number = 0,

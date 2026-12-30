@@ -23,7 +23,15 @@ import VertexGPURenderInfo from "./VertexGPURenderInfo";
  * @category Core
  */
 export interface RenderTextureSized {
+    /**
+     * [KO] 렌더 텍스처의 가로 크기 (px)
+     * [EN] Render texture width (px)
+     */
     renderTextureWidth: number;
+    /**
+     * [KO] 렌더 텍스처의 세로 크기 (px)
+     * [EN] Render texture height (px)
+     */
     renderTextureHeight: number;
 }
 
@@ -85,6 +93,10 @@ class MeshBase extends Object3DContainer {
     /**
      * [KO] GPU 버텍스 렌더링 정보 객체입니다.
      * [EN] GPU vertex render information object.
+     *
+     * @returns
+     * [KO] `VertexGPURenderInfo` 인스턴스 또는 `null`
+     * [EN] `VertexGPURenderInfo` instance or `null`
      */
     get gpuRenderInfo(): VertexGPURenderInfo | null {
         return this.#gpuRenderInfo;

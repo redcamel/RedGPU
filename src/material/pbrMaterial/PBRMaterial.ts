@@ -187,6 +187,10 @@ interface PBRMaterial {
      * [EN] Whether to use vertex color
      */
     useVertexColor: boolean
+    /**
+     * [KO] 버텍스 탄젠트 속성 사용 여부
+     * [EN] Whether to use vertex tangent attributes
+     */
     useVertexTangent: boolean
     /**
      * [KO] 알파 컷오프(MASK) 사용 여부

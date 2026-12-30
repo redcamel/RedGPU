@@ -54,6 +54,8 @@ interface ABaseMaterial {
     isDebuggerMaterial?: boolean;
 }
 
+const GPU_RENDER_INFO_SYMBOL = Symbol('gpuRenderInfo');
+
 /**
  * [KO] 모든 머티리얼의 공통 기반이 되는 추상 클래스입니다.
  * [EN] Abstract class that serves as the common base for all materials.
@@ -68,8 +70,6 @@ interface ABaseMaterial {
  *
  * @category Material
  */
-const GPU_RENDER_INFO_SYMBOL = Symbol('gpuRenderInfo');
-
 abstract class ABaseMaterial extends ResourceBase {
     /**
      * [KO] 2패스 렌더링 사용 여부

@@ -8,8 +8,24 @@ import ABaseMaterial from "./ABaseMaterial";
  * @category Material
  */
 export interface DirtyPipelineResource {
+    /**
+     * [KO] 파이프라인 더티 상태 변경 리스너를 등록합니다.
+     * [EN] Registers a listener for pipeline dirty state changes.
+     *
+     * @param listener -
+     * [KO] 상태 변경 시 호출될 콜백 함수
+     * [EN] Callback function invoked when dirty state changes
+     */
     __addDirtyPipelineListener(listener: () => void): void;
 
+    /**
+     * [KO] 등록된 파이프라인 더티 상태 변경 리스너를 해제합니다.
+     * [EN] Removes a registered listener for pipeline dirty state changes.
+     *
+     * @param listener -
+     * [KO] 해제할 콜백 함수
+     * [EN] Callback function to remove
+     */
     __removeDirtyPipelineListener(listener: () => void): void;
 }
 

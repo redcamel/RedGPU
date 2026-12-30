@@ -7,11 +7,9 @@ import convertSrgbToLinear from "./convertSrgbToLinear";
 const RGB_STRING_REGEX = /rgb\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/;
 
 /**
- * [KO] RGB 색상을 나타내는 클래스입니다.
- * [EN] Class representing RGB color.
+ * [KO] RGB 색상을 나타내는 클래스입니다. 각 채널(`0` ~ `255`)의 유효성 검증, 16진수·정규화·리니어 변환 및 선택적 변경 알림 콜백을 지원합니다.
+ * [EN] Class representing an RGB color. Supports per-channel (`0` ~ `255`) validation, hex/normalized/linear conversions, and an optional change callback.
  *
- * [KO] 이 클래스는 RGB 색상 값을 생성, 조작, 변환하는 메서드를 제공합니다. 색상 구성 요소의 유효성 검사 및 선택적 변경 알림을 지원합니다.
- * [EN] This class provides methods to create, manipulate, and convert RGB color values. It supports validation of color components and optional change notifications.
  * ### Example
  * ```typescript
  * // [KO] 흰색 생성

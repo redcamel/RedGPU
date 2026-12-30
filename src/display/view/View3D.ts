@@ -138,6 +138,10 @@ class View3D extends AView {
     /**
      * [KO] `View3D` 인스턴스 식별자입니다. 번들러 난독화 환경에서도 안전하게 타입을 판별합니다.
      * [EN] Type guard flag for `View3D` instances, safe under bundler class-name minification.
+     *
+     * @returns
+     * [KO] `true`
+     * [EN] `true`
      */
     get isView3D(): boolean {
         return true;
@@ -538,6 +542,13 @@ class View3D extends AView {
     /**
      * [KO] 지정된 로컬 그림자 타일 인덱스에 대응하는 시스템 유니폼 바인드 그룹(`@group(0)`)을 지연 생성하여 반환합니다.
      * [EN] Lazily creates and returns the system uniform bind group (`@group(0)`) for the specified local shadow tile index.
+     *
+     * @param tileIndex -
+     * [KO] 로컬 그림자 아틀라스 타일 인덱스
+     * [EN] Local shadow atlas tile index
+     * @returns
+     * [KO] 생성된 `GPUBindGroup` 또는 초기화 미완료 시 `null`
+     * [EN] Created `GPUBindGroup`, or `null` if not yet initialized
      */
     getLocalShadowTileUniformBindGroup(tileIndex: number): GPUBindGroup | null {
         const existing = this.#systemUniform_LocalShadow_BindGroups[tileIndex];

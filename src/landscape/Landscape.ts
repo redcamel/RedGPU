@@ -41,6 +41,8 @@ const tempPVMatrix = new Float32Array(16);
  * scene.landscape = landscape;
  * ```
  *
+ * <iframe src="/RedGPU/examples/3d/landscape/basicTerrain/"></iframe>
+ *
  * @see [Basic Terrain example](/RedGPU/examples/3d/landscape/basicTerrain/)
  * @see [Multi-Layer Splatting example](/RedGPU/examples/3d/landscape/multiLayerSplatting/)
  * @see [Tile Streaming example](/RedGPU/examples/3d/landscape/tileStreaming/)
@@ -255,8 +257,8 @@ class Landscape extends RedGPUObject {
     }
 
     /**
-     * [KO] 지형의 전체 월드 크기 `[worldSizeX, worldSizeZ]`를 반환하거나 설정합니다.
-     * [EN] Gets or sets the total world size `[worldSizeX, worldSizeZ]` of the terrain.
+     * [KO] 지형의 전체 월드 크기 `[worldSizeX, worldSizeZ]`를 반환하거나 설정합니다. (단일 숫자 또는 `[worldSizeX, worldSizeZ]` 튜플 설정 가능)
+     * [EN] Gets or sets the total world size `[worldSizeX, worldSizeZ]` of the terrain. (Accepts a single number or `[worldSizeX, worldSizeZ]` tuple when setting)
      *
      * @returns
      * [KO] 월드 크기 튜플 `[number, number]`
@@ -358,8 +360,8 @@ class Landscape extends RedGPUObject {
     }
 
     /**
-     * [KO] 지형을 분할하는 X/Z축 타일(컴포넌트) 개수 `[countX, countZ]`를 반환하거나 설정합니다.
-     * [EN] Gets or sets the number of tiles (components) `[countX, countZ]` dividing the terrain along the X and Z axes.
+     * [KO] 지형을 분할하는 X/Z축 타일(컴포넌트) 개수 `[countX, countZ]`를 반환하거나 설정합니다. (단일 숫자 또는 `[countX, countZ]` 튜플 설정 가능)
+     * [EN] Gets or sets the number of tiles (components) `[countX, countZ]` dividing the terrain along the X and Z axes. (Accepts a single number or `[countX, countZ]` tuple when setting)
      *
      * @returns
      * [KO] 컴포넌트 개수 튜플 `[number, number]`

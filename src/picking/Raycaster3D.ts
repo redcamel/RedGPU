@@ -27,6 +27,7 @@ interface PickableBillboardMesh extends Mesh {
  * ```
  *
  * @see [MouseEvent (Raycasting) example](/RedGPU/examples/3d/interaction/mouseEvent/raycasting/)
+ * @see [MouseEvent (Raycasting BVH) example](/RedGPU/examples/3d/interaction/mouseEvent/raycastingBVH/)
  * @category Picking
  */
 class Raycaster3D {
@@ -94,8 +95,8 @@ class Raycaster3D {
      * [KO] 화면 Y 좌표
      * [EN] Screen Y coordinate
      * @param view -
-     * [KO] 대상 `View3D` 인스턴스
-     * [EN] Target `View3D` instance
+     * [KO] 대상 `AView` (예: `View3D`) 인스턴스
+     * [EN] Target `AView` (e.g., `View3D`) instance
      */
     setFromCamera(screenX: number, screenY: number, view: AView): void {
         const {rawCamera, redGPUContext, pixelRectArray} = view;

@@ -9,6 +9,22 @@ import parseTRSAndMATRIX_GLTF from "./parseTRSAndMATRIX_GLTF";
 /**
  * [KO] glTF 노드의 하위 자식 노드를 재귀적으로 파싱하고 스킨 바인딩은 Pass 2 대기열에 적재합니다.
  * [EN] Recursively parses child nodes of a glTF node and enqueues skin bindings for Pass 2.
+ *
+ * @param gltfLoader -
+ * [KO] 대상 `GLTFLoader` 인스턴스
+ * [EN] Target `GLTFLoader` instance
+ * @param gltfData -
+ * [KO] 원본 `GLTF` 데이터 객체
+ * [EN] Source `GLTF` data object
+ * @param parentObject -
+ * [KO] 자식 노드가 추가될 부모 `Mesh` 인스턴스
+ * [EN] Parent `Mesh` instance to attach child nodes to
+ * @param nodeInfo -
+ * [KO] 현재 glTF 노드 정보 객체
+ * [EN] Current glTF node information object
+ * @param parseContext -
+ * [KO] 현재 파싱 세션의 `GLTFParseContext` 인스턴스
+ * [EN] `GLTFParseContext` instance for the current parse session
  */
 const parseChildren = (
     gltfLoader: GLTFLoader,

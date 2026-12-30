@@ -258,32 +258,32 @@ class LandscapeInstanceBuffer extends RedGPUObject {
      * [KO] LOD 레벨별 전환 거리 제곱(`distance^2`) 배열 (`Array<number>`)
      * [EN] Array of squared transition distances (`distance^2`) per LOD level (`Array<number>`)
      * @param tanHalfFOV -
-     * [KO] 카메라 수직 시야각 절반의 탄젠트 값
-     * [EN] Tangent of half the camera vertical field of view
+     * [KO] 카메라 수직 시야각 절반의 탄젠트 값 (기본값: `1.0`)
+     * [EN] Tangent of half the camera vertical field of view (default: `1.0`)
      * @param lodMetric -
-     * [KO] LOD 화면 공간 오차 메트릭
-     * [EN] LOD screen-space error metric
+     * [KO] LOD 화면 공간 오차 메트릭 (기본값: `0.0`)
+     * [EN] LOD screen-space error metric (default: `0.0`)
      * @param lod0Quads -
-     * [KO] LOD 0 단계의 쿼드 분할 수
-     * [EN] Quad subdivision count at LOD 0
+     * [KO] LOD 0 단계의 쿼드 분할 수 (기본값: `256`)
+     * [EN] Quad subdivision count at LOD 0 (default: `256`)
      * @param receiveShadow -
-     * [KO] 그림자 수신 여부
-     * [EN] Whether to receive shadows
+     * [KO] 그림자 수신 여부 (기본값: `true`)
+     * [EN] Whether to receive shadows (default: `true`)
      * @param castHeightmapShadow -
-     * [KO] 하이트맵 레이마칭 자체 그림자 활성화 여부
-     * [EN] Whether heightmap raymarching self-shadow is enabled
+     * [KO] 하이트맵 레이마칭 자체 그림자 활성화 여부 (기본값: `true`)
+     * [EN] Whether heightmap raymarching self-shadow is enabled (default: `true`)
      * @param heightmapShadowSteps -
-     * [KO] 하이트맵 그림자 레이마칭 스텝 수
-     * [EN] Number of raymarching steps for heightmap shadow
+     * [KO] 하이트맵 그림자 레이마칭 스텝 수 (기본값: `16`)
+     * [EN] Number of raymarching steps for heightmap shadow (default: `16`)
      * @param heightmapShadowDistance -
-     * [KO] 하이트맵 그림자 최대 추적 거리
-     * [EN] Maximum trace distance for heightmap shadow
+     * [KO] 하이트맵 그림자 최대 추적 거리 (기본값: `3000.0`)
+     * [EN] Maximum trace distance for heightmap shadow (default: `3000.0`)
      * @param heightmapShadowSoftness -
-     * [KO] 하이트맵 그림자 소프트니스 계수
-     * [EN] Softness factor for heightmap shadow
+     * [KO] 하이트맵 그림자 소프트니스 계수 (기본값: `8.0`)
+     * [EN] Softness factor for heightmap shadow (default: `8.0`)
      * @param debugMode -
-     * [KO] 지형 셰이더 디버그 모드 인덱스
-     * [EN] Terrain shader debug mode index
+     * [KO] 지형 셰이더 디버그 모드 인덱스 (기본값: `0`)
+     * [EN] Terrain shader debug mode index (default: `0`)
      */
     updateUniforms(
         heightScale: number,

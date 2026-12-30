@@ -375,6 +375,9 @@ class Line3D extends Mesh {
      * @param index -
      * [KO] 제거할 정점의 인덱스 (양의 정수)
      * [EN] Index of the point to remove (unsigned integer)
+     * @throws
+     * [KO] 지정한 인덱스에 정점이 존재하지 않을 경우 에러 발생
+     * [EN] Throws an error if no point exists at the specified index
      */
     removePointAt(index: number) {
         validateUintRange(index)

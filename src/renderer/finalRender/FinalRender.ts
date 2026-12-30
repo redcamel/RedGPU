@@ -193,6 +193,9 @@ class FinalRender {
      * @param viewList_renderPassDescriptorList -
      * [KO] 렌더링할 뷰별 렌더 패스 디스크립터 배열
      * [EN] Array of per-view render pass descriptors to render
+     * @param targetViewList -
+     * [KO] 렌더링 대상 뷰 배열 (생략 시 `redGPUContext.viewList` 사용)
+     * [EN] Array of target views to render (defaults to `redGPUContext.viewList` if omitted)
      */
     render(
         redGPUContext: RedGPUContext,
@@ -296,6 +299,19 @@ class FinalRender {
     /**
      * [KO] 단일 뷰의 렌더링 결과물을 오프스크린 `RenderTargetTexture`에 출력하고 필요 시 밉맵을 생성합니다.
      * [EN] Outputs a single view's rendered result to an offscreen `RenderTargetTexture` and generates mipmaps if enabled.
+     *
+     * @param redGPUContext -
+     * [KO] `RedGPUContext` 인스턴스
+     * [EN] `RedGPUContext` instance
+     * @param view -
+     * [KO] 오프스크린 렌더링된 `View3D` 인스턴스
+     * [EN] Offscreen-rendered `View3D` instance
+     * @param renderPassDescriptor -
+     * [KO] 뷰의 렌더 패스 디스크립터
+     * [EN] Render pass descriptor of the view
+     * @param renderTarget -
+     * [KO] 출력 대상 `RenderTargetTexture` 인스턴스
+     * [EN] Destination `RenderTargetTexture` instance
      */
     renderToTarget(
         redGPUContext: RedGPUContext,

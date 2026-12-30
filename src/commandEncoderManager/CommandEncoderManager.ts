@@ -107,6 +107,13 @@ export type ComputePassDescriptorInput = string | GPUComputePassDescriptor;
  * [EN] This class is automatically created by the system.<br/>Do not create an instance directly using the 'new' keyword.
  * :::
  *
+ * ### Example
+ * ```typescript
+ * // [KO] 올바른 접근 방법
+ * // [EN] Correct access method
+ * const commandEncoderManager = redGPUContext.commandEncoderManager;
+ * ```
+ *
  * @category CommandEncoderManager
  */
 class CommandEncoderManager extends RedGPUObject {
@@ -137,6 +144,10 @@ class CommandEncoderManager extends RedGPUObject {
     /**
      * [KO] GPU `timestamp-query` 기반 패스 프로파일러 인스턴스를 반환합니다.
      * [EN] Returns the GPU `timestamp-query` pass profiler instance.
+     *
+     * @returns
+     * [KO] `GPUTimestampProfiler` 인스턴스
+     * [EN] `GPUTimestampProfiler` instance
      */
     get timestampProfiler(): GPUTimestampProfiler {
         return this.#timestampProfiler;
@@ -145,6 +156,10 @@ class CommandEncoderManager extends RedGPUObject {
     /**
      * [KO] 현재 프레임에 기록된 GPU 타임스탬프 쿼리를 `MAIN` 커맨드 인코더에 resolve 기록합니다.
      * [EN] Records GPU timestamp query resolution into the `MAIN` command encoder for the current frame.
+     *
+     * @returns
+     * [KO] 타임스탬프 쿼리 resolve 기록 여부 (`true`이면 성공)
+     * [EN] Whether timestamp query resolution was recorded (`true` on success)
      */
     resolveTimestampProfiler(): boolean {
         if (!this.#timestampProfiler.canResolve()) return false;

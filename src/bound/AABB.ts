@@ -13,6 +13,8 @@ import consoleAndThrowError from "../utils/consoleAndThrowError";
  * const intersects = aabb.intersects(otherAABB);
  * ```
  *
+ * @see [Mesh BoundBox example](/RedGPU/examples/3d/mesh/boundBox/meshBoundBox/)
+ * @see [Mesh AABB Intersects example](/RedGPU/examples/3d/mesh/boundBox/meshAABBIntersects/)
  * @category Bound
  */
 class AABB {

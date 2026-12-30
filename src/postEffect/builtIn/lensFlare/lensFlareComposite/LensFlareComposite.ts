@@ -139,6 +139,31 @@ class LensFlareComposite extends ASingleRenderPassPostEffect {
     /**
      * [KO] 주광원(태양) 방향, 활성 여부, 색상 및 강도 배율을 변경 시에만 유니폼 버퍼에 동기화합니다.
      * [EN] Synchronizes primary light (sun) direction, active flag, color, and intensity scale to the uniform buffer only when changed.
+     *
+     * @param dirX -
+     * [KO] 태양 방향 벡터 X 성분
+     * [EN] Sun direction vector X component
+     * @param dirY -
+     * [KO] 태양 방향 벡터 Y 성분
+     * [EN] Sun direction vector Y component
+     * @param dirZ -
+     * [KO] 태양 방향 벡터 Z 성분
+     * [EN] Sun direction vector Z component
+     * @param active -
+     * [KO] 주광원 활성 플래그 (`0`: 비활성, `1`: 활성)
+     * [EN] Primary light active flag (`0`: inactive, `1`: active)
+     * @param colorR -
+     * [KO] 선형 태양 광원 색상 R 성분
+     * [EN] Linear sun light color R component
+     * @param colorG -
+     * [KO] 선형 태양 광원 색상 G 성분
+     * [EN] Linear sun light color G component
+     * @param colorB -
+     * [KO] 선형 태양 광원 색상 B 성분
+     * [EN] Linear sun light color B component
+     * @param intensityScale -
+     * [KO] 주광원 조도 기반 플레어 강도 배율
+     * [EN] Flare intensity scale based on primary light illuminance
      */
     syncSunUniforms(
         dirX: number,

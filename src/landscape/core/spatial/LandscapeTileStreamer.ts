@@ -293,8 +293,8 @@ class LandscapeTileStreamer extends RedGPUObject {
      * [KO] 카메라 월드 Z 좌표
      * [EN] Camera world Z coordinate
      * @param cameraY -
-     * [KO] 카메라 월드 Y 좌표 (고도에 따른 동적 반경/속도 보정에 사용)
-     * [EN] Camera world Y coordinate (used for dynamic radius/rate adjustment based on altitude)
+     * [KO] 카메라 월드 Y 좌표 (고도에 따른 동적 반경/속도 보정에 사용, 기본값: `0`)
+     * [EN] Camera world Y coordinate (used for dynamic radius/rate adjustment based on altitude, default: `0`)
      */
     update(cameraX: number, cameraZ: number, cameraY: number = 0): void {
         if (!this.#tileUrlResolver) return;

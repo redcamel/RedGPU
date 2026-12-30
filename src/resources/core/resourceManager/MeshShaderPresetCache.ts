@@ -50,6 +50,14 @@ class MeshShaderPresetCache {
     #globalFragmentStructPBR: WGSLStructFormat;
     #globalFragmentStructBuiltIn: WGSLStructFormat;
 
+    /**
+     * [KO] MeshShaderPresetCache 인스턴스를 생성하고 메시 셰이더 변형 및 전역 구조체를 파싱합니다.
+     * [EN] Creates a MeshShaderPresetCache instance and parses mesh shader variants and global structs.
+     *
+     * @param wgslParser -
+     * [KO] `WGSLParser` 인스턴스
+     * [EN] `WGSLParser` instance
+     */
     constructor(wgslParser: WGSLParser) {
         this.#shaderInfoPBR = wgslParser.parse('MESH_PBR', [
             vertexSourcePbrInput, vertexSourcePbrOutput, vertexSourcePbr,
@@ -93,30 +101,58 @@ class MeshShaderPresetCache {
         this.#globalFragmentStructBuiltIn = requireStructFormat('globalFragmentSSBO_BuiltIn', systemShaderInfo.storage.globalFragmentSSBO_BuiltIn.type.format);
     }
 
+    /**
+     * [KO] PBR 메시 정점 셰이더 파싱 결과를 반환합니다.
+     * [EN] Returns the parsed PBR mesh vertex shader result.
+     */
     get shaderInfoPBR(): WGSLParsedResult {
         return this.#shaderInfoPBR;
     }
 
+    /**
+     * [KO] 기본 메시 정점 셰이더 파싱 결과를 반환합니다.
+     * [EN] Returns the parsed basic mesh vertex shader result.
+     */
     get shaderInfoBasic(): WGSLParsedResult {
         return this.#shaderInfoBasic;
     }
 
+    /**
+     * [KO] 프래그먼트 전용 PBR 메시 정점 셰이더 파싱 결과를 반환합니다.
+     * [EN] Returns the parsed fragment-only PBR mesh vertex shader result.
+     */
     get shaderInfoOnlyFragmentPBR(): WGSLParsedResult {
         return this.#shaderInfoOnlyFragmentPBR;
     }
 
+    /**
+     * [KO] 정점 전용 PBR 메시 정점 셰이더 파싱 결과를 반환합니다.
+     * [EN] Returns the parsed vertex-only PBR mesh vertex shader result.
+     */
     get shaderInfoOnlyVertexPBR(): WGSLParsedResult {
         return this.#shaderInfoOnlyVertexPBR;
     }
 
+    /**
+     * [KO] 전역 정점 구조체(`globalVertexSSBO`) 포맷 정보를 반환합니다.
+     * [EN] Returns the global vertex struct (`globalVertexSSBO`) format info.
+     */
     get globalVertexStruct(): WGSLStructFormat {
         return this.#globalVertexStruct;
     }
 
+    /**
+     * [KO] PBR 전역 프래그먼트 구조체(`globalFragmentSSBO_PBR`) 포맷 정보를 반환합니다.
+     * [EN] Returns the PBR global fragment struct (`globalFragmentSSBO_PBR`) format info.
+     */
     get globalFragmentStructPBR(): WGSLStructFormat {
         return this.#globalFragmentStructPBR;
     }
 
+    /**
+     * [KO] 빌트인 전역 프래그먼트 구조체(`globalFragmentSSBO_BuiltIn`) 포맷 정보를 반환합니다.
+     * [EN] Returns the built-in global fragment struct (`globalFragmentSSBO_BuiltIn`) format info.
+     */
     get globalFragmentStructBuiltIn(): WGSLStructFormat {
         return this.#globalFragmentStructBuiltIn;
     }

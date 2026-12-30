@@ -11,25 +11,64 @@ const CEILING_NORMAL_Y = -0.5;
 /**
  * [KO] 캡슐-BVH 충돌 해소 결과 구조체 (Zero-GC 재사용 대상)
  * [EN] Capsule-BVH collision resolution result struct (Zero-GC reusable target)
+ *
+ * @category Controller
  */
 export interface CapsuleCollisionResult {
-    /** [KO] 충돌 발생 여부 / [EN] Whether any collision occurred */
+    /**
+     * [KO] 충돌 발생 여부
+     * [EN] Whether any collision occurred
+     */
     collided: boolean;
-    /** [KO] 바닥 또는 오를 수 있는 경사면 접촉 여부 / [EN] Whether a walkable floor/slope was contacted */
+    /**
+     * [KO] 바닥 또는 오를 수 있는 경사면 접촉 여부
+     * [EN] Whether a walkable floor/slope was contacted
+     */
     hitFloor: boolean;
-    /** [KO] 벽 또는 가파른 경사면 접촉 여부 / [EN] Whether a wall or steep slope was contacted */
+    /**
+     * [KO] 벽 또는 가파른 경사면 접촉 여부
+     * [EN] Whether a wall or steep slope was contacted
+     */
     hitWall: boolean;
-    /** [KO] 천장 접촉 여부 / [EN] Whether a ceiling was contacted */
+    /**
+     * [KO] 천장 접촉 여부
+     * [EN] Whether a ceiling was contacted
+     */
     hitCeiling: boolean;
-    /** [KO] 해소 후 캡슐 하단 구 중심 좌표 (X, Y, Z) / [EN] Resolved capsule bottom sphere center (X, Y, Z) */
+    /**
+     * [KO] 해소 후 캡슐 하단 구 중심 X 좌표
+     * [EN] Resolved capsule bottom sphere center X coordinate
+     */
     segAX: number;
+    /**
+     * [KO] 해소 후 캡슐 하단 구 중심 Y 좌표
+     * [EN] Resolved capsule bottom sphere center Y coordinate
+     */
     segAY: number;
+    /**
+     * [KO] 해소 후 캡슐 하단 구 중심 Z 좌표
+     * [EN] Resolved capsule bottom sphere center Z coordinate
+     */
     segAZ: number;
-    /** [KO] 해소 후 캡슐 상단 구 중심 좌표 (X, Y, Z) / [EN] Resolved capsule top sphere center (X, Y, Z) */
+    /**
+     * [KO] 해소 후 캡슐 상단 구 중심 X 좌표
+     * [EN] Resolved capsule top sphere center X coordinate
+     */
     segBX: number;
+    /**
+     * [KO] 해소 후 캡슐 상단 구 중심 Y 좌표
+     * [EN] Resolved capsule top sphere center Y coordinate
+     */
     segBY: number;
+    /**
+     * [KO] 해소 후 캡슐 상단 구 중심 Z 좌표
+     * [EN] Resolved capsule top sphere center Z coordinate
+     */
     segBZ: number;
-    /** [KO] 벽 충돌 시 감지된 최고 접촉점 월드 Y 좌표 (`-Infinity`이면 미접촉) / [EN] Highest world Y of wall contact points (`-Infinity` if none) */
+    /**
+     * [KO] 벽 충돌 시 감지된 최고 접촉점 월드 Y 좌표 (`-Infinity`이면 미접촉)
+     * [EN] Highest world Y of wall contact points (`-Infinity` if none)
+     */
     maxWallContactY: number;
 }
 
@@ -391,6 +430,50 @@ const g_intersectsTriangle = (_triIndex: number, i0: number, i1: number, i2: num
 /**
  * [KO] 월드 공간 캡슐 `(segA, segB, radius)`을 등록된 콜라이더 메시 목록의 `GeometryBVH`와 충돌 검사·해소하여 `outResult`에 기록합니다. (Zero-GC)
  * [EN] Tests and resolves a world-space capsule `(segA, segB, radius)` against the `GeometryBVH` of registered collider meshes, writing results to `outResult`. (Zero-GC)
+ *
+ * @param colliders -
+ * [KO] 검사할 콜라이더 `Mesh` 목록 (`readonly Mesh[]`)
+ * [EN] List of collider `Mesh` objects to test (`readonly Mesh[]`)
+ * @param segAX -
+ * [KO] 캡슐 하단 구 중심 X 좌표
+ * [EN] Capsule bottom sphere center X coordinate
+ * @param segAY -
+ * [KO] 캡슐 하단 구 중심 Y 좌표
+ * [EN] Capsule bottom sphere center Y coordinate
+ * @param segAZ -
+ * [KO] 캡슐 하단 구 중심 Z 좌표
+ * [EN] Capsule bottom sphere center Z coordinate
+ * @param segBX -
+ * [KO] 캡슐 상단 구 중심 X 좌표
+ * [EN] Capsule top sphere center X coordinate
+ * @param segBY -
+ * [KO] 캡슐 상단 구 중심 Y 좌표
+ * [EN] Capsule top sphere center Y coordinate
+ * @param segBZ -
+ * [KO] 캡슐 상단 구 중심 Z 좌표
+ * [EN] Capsule top sphere center Z coordinate
+ * @param prevCenterX -
+ * [KO] 직전 서브스텝 캡슐 중심 X 좌표 (관통 법선 보정용)
+ * [EN] Previous sub-step capsule center X coordinate (for piercing normal resolution)
+ * @param prevCenterY -
+ * [KO] 직전 서브스텝 캡슐 중심 Y 좌표 (관통 법선 보정용)
+ * [EN] Previous sub-step capsule center Y coordinate (for piercing normal resolution)
+ * @param prevCenterZ -
+ * [KO] 직전 서브스텝 캡슐 중심 Z 좌표 (관통 법선 보정용)
+ * [EN] Previous sub-step capsule center Z coordinate (for piercing normal resolution)
+ * @param radius -
+ * [KO] 캡슐 충돌 반지름
+ * [EN] Capsule collision radius
+ * @param maxSlopeAngleDeg -
+ * [KO] 걸어 올라갈 수 있는 최대 경사 각도 (단위: 도)
+ * [EN] Maximum walkable slope angle in degrees
+ * @param outResult -
+ * [KO] 해소 결과를 기록할 재사용 `CapsuleCollisionResult` 객체
+ * [EN] Reusable `CapsuleCollisionResult` object to record resolution results into
+ * @returns
+ * [KO] 해소 결과가 기록된 `outResult` 객체
+ * [EN] The populated `outResult` object
+ * @category Controller
  */
 export function resolveCapsuleBVHCollision(
     colliders: readonly Mesh[],

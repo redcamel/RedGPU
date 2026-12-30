@@ -38,13 +38,45 @@ type LODGeometry = Geometry | Primitive;
  * @category Core
  */
 type LODEntry = {
+    /**
+     * [KO] 이 LOD 레벨이 활성화되는 기준 거리
+     * [EN] Threshold distance at which this LOD level activates
+     */
     distance: number;
+    /**
+     * [KO] 거리 비교 연산용 기준 거리 제곱값
+     * [EN] Squared threshold distance for distance comparison
+     */
     distanceSquared: number;
+    /**
+     * [KO] 해당 LOD 레벨의 지오메트리 또는 프리미티브
+     * [EN] Geometry or primitive for this LOD level
+     */
     geometry: LODGeometry;
+    /**
+     * [KO] 머티리얼이 PBR 기반인지 여부
+     * [EN] Whether the material is PBR-based
+     */
     materialIsPBR: boolean;
+    /**
+     * [KO] 지오메트리가 PBR 버텍스 구조를 사용하는지 여부
+     * [EN] Whether the geometry uses a PBR vertex structure
+     */
     geometryIsPBR: boolean;
+    /**
+     * [KO] 해당 LOD 레벨에 적용할 머티리얼 (선택)
+     * [EN] Material applied to this LOD level (optional)
+     */
     material?: ABaseMaterial;
+    /**
+     * [KO] 셰이더 모듈 캐싱에 사용되는 라벨 (선택)
+     * [EN] Label used for shader module caching (optional)
+     */
     label?: string;
+    /**
+     * [KO] LOD 전용 버텍스 셰이더 WGSL 소스 코드 (선택)
+     * [EN] LOD-specific vertex shader WGSL source code (optional)
+     */
     source?: string;
 };
 
@@ -122,8 +154,8 @@ class LODManager {
      * [KO] 이 LOD가 활성화될 기준 거리 (1 이상의 양수)
      * [EN] Threshold distance at which this LOD activates (positive number >= 1)
      * @param geometry -
-     * [KO] 해당 LOD 거리에서 사용할 지오메트리
-     * [EN] Geometry to use at this LOD distance
+     * [KO] 해당 LOD 거리에서 사용할 `Geometry` 또는 `Primitive`
+     * [EN] `Geometry` or `Primitive` to use at this LOD distance
      * @param material -
      * [KO] 해당 LOD 거리에서 사용할 재질
      * [EN] Material to use at this LOD distance

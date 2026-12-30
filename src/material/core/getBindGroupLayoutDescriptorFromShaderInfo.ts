@@ -1,23 +1,5 @@
 import type {WGSLParsedResult} from "../../resources/wgslParser/core/WGSLParserTypes";
 
-/**
- * [KO] 여러 셰이더 스테이지 정보(Vertex, Fragment, Compute 등)로부터 특정 그룹의 바인드 그룹 레이아웃 디스크립터를 병합하여 생성합니다.
- * [EN] Generates a merged bind group layout descriptor for a specific group from multiple shader stage information (Vertex, Fragment, Compute, etc.).
- *
- * @param stageInfoList -
- * [KO] 스테이지별 파싱된 셰이더 정보와 가시성 목록 (`Array<{ shaderInfo: WGSLParsedResult | null | undefined, visibility: GPUFlagsConstant }>`)
- * [EN] List of parsed shader information and visibility per stage (`Array<{ shaderInfo: WGSLParsedResult | null | undefined, visibility: GPUFlagsConstant }>`)
- * @param targetGroupIndex -
- * [KO] 대상 바인드 그룹 인덱스
- * [EN] Target bind group index
- * @param overrideEntries -
- * [KO] 특정 바인딩 번호의 설정을 덮어쓸 엔트리 맵 (`Record<number, Partial<GPUBindGroupLayoutEntry>>`, 선택)
- * [EN] Entry map to override specific binding configurations (`Record<number, Partial<GPUBindGroupLayoutEntry>>`, optional)
- * @returns
- * [KO] 병합된 GPUBindGroupLayoutDescriptor 객체
- * [EN] Merged GPUBindGroupLayoutDescriptor object
- * @category Material
- */
 const STORAGE_TEXTURE_ACCESS_MAP: Readonly<Record<string, GPUStorageTextureAccess>> = Object.freeze({
     write: 'write-only',
     read: 'read-only',
@@ -38,6 +20,24 @@ const TEXTURE_SAMPLE_TYPE_MAP: Readonly<Record<string, GPUTextureSampleType>> = 
     uint: 'uint',
 });
 
+/**
+ * [KO] 여러 셰이더 스테이지 정보(Vertex, Fragment, Compute 등)로부터 특정 그룹의 바인드 그룹 레이아웃 디스크립터를 병합하여 생성합니다.
+ * [EN] Generates a merged bind group layout descriptor for a specific group from multiple shader stage information (Vertex, Fragment, Compute, etc.).
+ *
+ * @param stageInfoList -
+ * [KO] 스테이지별 파싱된 셰이더 정보와 가시성 목록 (`Array<{ shaderInfo: WGSLParsedResult | null | undefined, visibility: GPUFlagsConstant }>`)
+ * [EN] List of parsed shader information and visibility per stage (`Array<{ shaderInfo: WGSLParsedResult | null | undefined, visibility: GPUFlagsConstant }>`)
+ * @param targetGroupIndex -
+ * [KO] 대상 바인드 그룹 인덱스
+ * [EN] Target bind group index
+ * @param overrideEntries -
+ * [KO] 특정 바인딩 번호의 설정을 덮어쓸 엔트리 맵 (`Record<number, Partial<GPUBindGroupLayoutEntry>>`, 선택)
+ * [EN] Entry map to override specific binding configurations (`Record<number, Partial<GPUBindGroupLayoutEntry>>`, optional)
+ * @returns
+ * [KO] 병합된 GPUBindGroupLayoutDescriptor 객체
+ * [EN] Merged GPUBindGroupLayoutDescriptor object
+ * @category Material
+ */
 const getUnionBindGroupLayoutDescriptorFromShaderInfos = (
     stageInfoList: { shaderInfo: WGSLParsedResult | null | undefined, visibility: GPUFlagsConstant }[],
     targetGroupIndex: number,

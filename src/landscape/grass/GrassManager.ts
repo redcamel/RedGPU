@@ -31,7 +31,9 @@ import {AScatterManager} from "../core/scatter";
  * });
  * ```
  *
- * @see [Foliage and Impostors example](/RedGPU/examples/3d/landscape/foliageAndImpostors/)
+ * <iframe src="/RedGPU/examples/3d/landscape/proceduralGrass/"></iframe>
+ *
+ * @see [Procedural Grass Field example](/RedGPU/examples/3d/landscape/proceduralGrass/)
  * @category Landscape
  */
 class GrassManager extends AScatterManager<Grass, GrassOptions> {
@@ -144,8 +146,8 @@ class GrassManager extends AScatterManager<Grass, GrassOptions> {
      * [KO] 현재 프레임의 렌더 뷰 상태 데이터
      * [EN] Render view state data for the current frame
      * @param standalone -
-     * [KO] 단독 실행 여부 (`true`일 경우 자체적으로 컴퓨트 패스를 등록)
-     * [EN] Whether to run standalone (registers its own compute pass when `true`)
+     * [KO] 단독 실행 여부 (`true`일 경우 자체적으로 컴퓨트 패스를 등록, 기본값: `false`)
+     * [EN] Whether to run standalone (registers its own compute pass when `true`, default: `false`)
      */
     update(renderViewStateData: RenderViewStateData, standalone: boolean = false): void {
         const {enabled, types, landscape} = this;

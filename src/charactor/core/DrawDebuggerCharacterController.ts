@@ -72,6 +72,10 @@ class DrawDebuggerCharacterController extends RedGPUObject {
     /**
      * [KO] 내부 캡슐 와이어프레임 디버그 `Mesh`를 반환합니다.
      * [EN] Returns the internal capsule wireframe debug `Mesh`.
+     *
+     * @returns
+     * [KO] 디버그 와이어프레임 `Mesh` 또는 `null`
+     * [EN] Debug wireframe `Mesh` or `null`
      */
     get debugMesh(): Mesh | null {
         return this.#debugMesh;
@@ -80,6 +84,34 @@ class DrawDebuggerCharacterController extends RedGPUObject {
     /**
      * [KO] 디버거 가시성 및 캡슐 위치·크기·상태 색상을 동기화합니다.
      * [EN] Synchronizes debugger visibility, capsule position, dimensions, and state color.
+     *
+     * @param scene -
+     * [KO] 디버그 메시를 배치할 `Scene` 인스턴스
+     * [EN] `Scene` instance to attach the debug mesh to
+     * @param visible -
+     * [KO] 디버그 메시 표시 여부
+     * [EN] Whether the debug mesh is visible
+     * @param x -
+     * [KO] 캡슐 중심 월드 X 좌표
+     * [EN] Capsule center world X coordinate
+     * @param bottomY -
+     * [KO] 캡슐 최하단 월드 Y 좌표
+     * [EN] Capsule bottommost world Y coordinate
+     * @param z -
+     * [KO] 캡슐 중심 월드 Z 좌표
+     * [EN] Capsule center world Z coordinate
+     * @param radius -
+     * [KO] 캡슐 반지름
+     * [EN] Capsule radius
+     * @param height -
+     * [KO] 캡슐 전체 높이
+     * [EN] Total capsule height
+     * @param isGrounded -
+     * [KO] 지면 접촉 상태 여부 (에메랄드/앰버 색상 분기)
+     * [EN] Whether grounded (switches between emerald and amber color)
+     * @param hitWall -
+     * [KO] 벽면 접촉 상태 여부 (적색 표시)
+     * [EN] Whether contacting a wall (displays red color)
      */
     sync(
         scene: Scene,

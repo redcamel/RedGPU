@@ -187,8 +187,8 @@ class DirectionalLight extends ABaseLight {
      * [EN] Returns the visual debugger (`DrawDebuggerDirectionalLight`) instance for the directional light.
      *
      * @returns
-     * [KO] 디버거 인스턴스 (`DrawDebuggerDirectionalLight`)
-     * [EN] Debugger instance (`DrawDebuggerDirectionalLight`)
+     * [KO] 디버거 인스턴스 (`DrawDebuggerDirectionalLight`) 또는 `null`
+     * [EN] Debugger instance (`DrawDebuggerDirectionalLight`) or `null`
      */
     get drawDebugger(): DrawDebuggerDirectionalLight | null {
         return this.#drawDebugger;

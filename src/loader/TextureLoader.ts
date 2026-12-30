@@ -10,8 +10,20 @@ import {linkAbortSignal} from "../utils/abort/abortUtils";
  * @category Loader
  */
 export interface TextureLoaderProgressInfo {
+    /**
+     * [KO] 전체 로딩 대상 텍스처 수
+     * [EN] Total number of textures to load
+     */
     total: number;
+    /**
+     * [KO] 현재까지 로딩이 완료된 텍스처 수
+     * [EN] Number of textures loaded so far
+     */
     loaded: number;
+    /**
+     * [KO] 전체 진행률 백분율 (`0` ~ `100`)
+     * [EN] Overall loading progress percentage (`0` to `100`)
+     */
     percent: number;
 }
 
@@ -21,10 +33,30 @@ export interface TextureLoaderProgressInfo {
  * @category Loader
  */
 export interface TextureLoaderSrcInfo {
+    /**
+     * [KO] 로드할 텍스처 URL 또는 큐브맵 6면 URL 배열
+     * [EN] Texture URL or 6-face cubemap URL array to load
+     */
     src: string | string[];
+    /**
+     * [KO] 텍스처 캐시 식별 키 (선택)
+     * [EN] Optional texture cache key
+     */
     cacheKey?: string;
+    /**
+     * [KO] 이미지 MIME 타입 (선택)
+     * [EN] Optional image MIME type
+     */
     mimeType?: string;
+    /**
+     * [KO] 밉맵 생성 여부 (선택)
+     * [EN] Optional flag to generate mipmaps
+     */
     useMipmap?: boolean;
+    /**
+     * [KO] GPU 텍스처 포맷 (`GPUTextureFormat`, 선택)
+     * [EN] Optional GPU texture format (`GPUTextureFormat`)
+     */
     format?: GPUTextureFormat;
 
     [key: string]: unknown;
@@ -53,8 +85,8 @@ export class TextureLoaderData<TSrcInfo extends TextureLoaderSrcInput = TextureL
      */
     src: string | string[];
     /**
-     * [KO] 생성된 텍스처 인스턴스 (`BitmapTexture` 또는 `CubeTexture`)
-     * [EN] Created texture instance (`BitmapTexture` or `CubeTexture`)
+     * [KO] 생성된 텍스처 인스턴스 (`BitmapTexture`, `CubeTexture`, 또는 로딩 전/실패 시 `null`)
+     * [EN] Created texture instance (`BitmapTexture`, `CubeTexture`, or `null` before loading completes or on failure)
      */
     texture: BitmapTexture | CubeTexture | null;
     /**
@@ -102,26 +134,6 @@ export class TextureLoaderData<TSrcInfo extends TextureLoaderSrcInput = TextureL
     }
 }
 
-/**
- * [KO] 다수의 2D 비트맵 텍스처(`BitmapTexture`) 및 큐브 텍스처(`CubeTexture`)를 일괄 비동기 로드하고 진행률을 추적하는 로더 클래스입니다.
- * [EN] Loader class that asynchronously batch-loads multiple 2D bitmap textures (`BitmapTexture`) and cube textures (`CubeTexture`) and tracks loading progress.
- *
- * ### Example
- * ```typescript
- * const textureLoader = new RedGPU.TextureLoader(
- *     redGPUContext,
- *     ['assets/diffuse.png', 'assets/normal.png'],
- *     (loader) => {
- *         const diffuseTexture = loader.getTextureByIndex(0);
- *     },
- *     (progress) => {
- *         console.log(progress.percent);
- *     }
- * );
- * ```
- *
- * @category Loader
- */
 const DEFAULT_MAX_CONCURRENCY = 4;
 const CONTEXT_SHARED_MAX_CONCURRENCY = 4;
 
@@ -141,6 +153,26 @@ const getSharedTextureQueue = (redGPUContext: RedGPUContext): SharedTextureQueue
     return queue;
 };
 
+/**
+ * [KO] 다수의 2D 비트맵 텍스처(`BitmapTexture`) 및 큐브 텍스처(`CubeTexture`)를 일괄 비동기 로드하고 진행률을 추적하는 로더 클래스입니다.
+ * [EN] Loader class that asynchronously batch-loads multiple 2D bitmap textures (`BitmapTexture`) and cube textures (`CubeTexture`) and tracks loading progress.
+ *
+ * ### Example
+ * ```typescript
+ * const textureLoader = new TextureLoader(
+ *     redGPUContext,
+ *     ['assets/diffuse.png', 'assets/normal.png'],
+ *     (loader) => {
+ *         const diffuseTexture = loader.getTextureByIndex(0);
+ *     },
+ *     (progress) => {
+ *         console.log(progress.percent);
+ *     }
+ * );
+ * ```
+ *
+ * @category Loader
+ */
 export default class TextureLoader<TSrcInfo extends TextureLoaderSrcInput = TextureLoaderSrcInput> extends RedGPUObject {
     /**
      * [KO] 로드 대상 텍스처 데이터(`TextureLoaderData`) 목록
@@ -232,8 +264,8 @@ export default class TextureLoader<TSrcInfo extends TextureLoaderSrcInput = Text
      * [KO] 조회할 텍스처 인덱스
      * [EN] Texture index to retrieve
      * @returns
-     * [KO] 텍스처 인스턴스 (`BitmapTexture` 또는 `CubeTexture`)
-     * [EN] Texture instance (`BitmapTexture` or `CubeTexture`)
+     * [KO] 텍스처 인스턴스 (`BitmapTexture`, `CubeTexture`, 로딩 전/실패 시 `null`, 또는 인덱스 범위 초과 시 `undefined`)
+     * [EN] Texture instance (`BitmapTexture`, `CubeTexture`, `null` before loading completes or on failure, or `undefined` if index is out of range)
      */
     getTextureByIndex(index: number) {
         if (this.textures[index]) return this.textures[index].texture;

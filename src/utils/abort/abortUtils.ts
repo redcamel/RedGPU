@@ -111,6 +111,9 @@ const sharedAbortMap = new WeakMap<Promise<unknown>, SharedAbortEntry>();
  * @returns
  * [KO] 공유 요청 결과를 반환하는 `Promise<T>`
  * [EN] `Promise<T>` resolving to the shared request result
+ * @typeParam T -
+ * [KO] 공유 비동기 요청의 반환 타입
+ * [EN] Resolved value type of the shared async request
  * @category Utils
  */
 export const awaitSharedPending = <T>(

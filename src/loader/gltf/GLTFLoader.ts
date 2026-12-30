@@ -76,23 +76,87 @@ type GLTFParsingResult = {
  * @category Loader
  */
 export type GLTFLoadingProgressInfo = {
+    /**
+     * [KO] 로드 중인 모델의 파일 이름
+     * [EN] File name of the model being loaded
+     */
     url: string,
+    /**
+     * [KO] 메인 GLTF/GLB 모델 파일 다운로드 진행 정보
+     * [EN] Download progress information for the main GLTF/GLB model file
+     */
     model: {
+        /**
+         * [KO] 현재까지 수신된 바이트 수
+         * [EN] Number of bytes received so far
+         */
         loaded: number;
+        /**
+         * [KO] 전체 파일 바이트 수 (`Content-Length` 미제공 시 `0`)
+         * [EN] Total file byte size (`0` if `Content-Length` is unavailable)
+         */
         total: number;
+        /**
+         * [KO] 전체 크기 계산 가능 여부
+         * [EN] Whether the total length is computable
+         */
         lengthComputable: boolean;
+        /**
+         * [KO] 다운로드 진행률 백분율 (`0` ~ `100`)
+         * [EN] Download progress percentage (`0` to `100`)
+         */
         percent: number;
+        /**
+         * [KO] 포맷된 전송 바이트 문자열 (캐시 히트 시 `'Cached'`)
+         * [EN] Formatted transferred byte string (`'Cached'` on cache hit)
+         */
         transferred: string;
+        /**
+         * [KO] 포맷된 전체 크기 문자열 (알 수 없으면 `'Unknown'`, 캐시 히트 시 `'Cached'`)
+         * [EN] Formatted total size string (`'Unknown'` if unavailable, `'Cached'` on cache hit)
+         */
         totalSize: string;
     },
+    /**
+     * [KO] 외부 바이너리 버퍼(.bin) 로딩 진행 정보 (선택)
+     * [EN] External binary buffer (.bin) loading progress information (optional)
+     */
     buffers?: {
+        /**
+         * [KO] 로드 완료된 버퍼 개수
+         * [EN] Number of buffers loaded so far
+         */
         loaded: number;
+        /**
+         * [KO] 전체 버퍼 개수
+         * [EN] Total number of buffers
+         */
         total: number;
+        /**
+         * [KO] 버퍼 로딩 진행률 백분율 (`0` ~ `100`)
+         * [EN] Buffer loading progress percentage (`0` to `100`)
+         */
         percent: number
     }
+    /**
+     * [KO] 재질 텍스처 일괄 로딩 진행 정보 (선택)
+     * [EN] Batch material texture loading progress information (optional)
+     */
     textures?: {
+        /**
+         * [KO] 로드 완료된 텍스처 개수
+         * [EN] Number of textures loaded so far
+         */
         loaded: number;
+        /**
+         * [KO] 전체 텍스처 개수
+         * [EN] Total number of textures
+         */
         total: number;
+        /**
+         * [KO] 텍스처 로딩 진행률 백분율 (`0` ~ `100`)
+         * [EN] Texture loading progress percentage (`0` to `100`)
+         */
         percent: number
     }
 };

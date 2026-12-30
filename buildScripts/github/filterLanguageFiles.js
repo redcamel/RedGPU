@@ -58,8 +58,8 @@ const filterLanguageFiles = (dir, currentLang) => {
                     if (tempLine.includes('[KO]') && tempLine.includes('[EN]')) {
                         // 한 줄에 모두 있는 인라인 케이스
                         if (trimmed.startsWith('|')) {
-                            // 테이블 행인 경우: [EN]부터 다음 컬럼 구분자('|') 직전까지만 제거하여 이후 컬럼(Defined in 등) 및 테이블 구조 보존
-                            tempLine = tempLine.replace(/\s*\[EN\].*?(?=\s*(?<!\\)\|)/g, '');
+                            // 테이블 행인 경우: [EN]부터 다음 마크다운 라벨+`[KO]`(예: `**Throws** [KO]`), 다음 `[KO]`, 또는 다음 컬럼 구분자('|') 직전까지만 제거하여 동일 셀 내 다중 [KO]/[EN] 쌍과 이후 컬럼 보존
+                            tempLine = tempLine.replace(/\s*\[EN\].*?(?=\s*(?:(?:\*\*[A-Za-z][A-Za-z0-9 ]*\*\*:?\s*)?\[KO\]|(?<!\\)\|))/g, '');
                             tempLine = tempLine.replace(/\[KO\]\s?/g, '');
                         } else {
                             // 일반 라인인 경우: [EN] 이후 끝까지 제거
@@ -91,8 +91,8 @@ const filterLanguageFiles = (dir, currentLang) => {
                     // [EN] 모드
                     if (tempLine.includes('[KO]') && tempLine.includes('[EN]')) {
                         // 한 줄에 모두 있는 인라인 케이스
-                        tempLine = tempLine.replace(/\[KO\].*?\[EN\]\s?/, '');
-                        tempLine = tempLine.replace('[EN] ', '').replace('[EN]', '');
+                        tempLine = tempLine.replace(/\[KO\].*?\[EN\]\s?/g, '');
+                        tempLine = tempLine.replace(/\[EN\]\s?/g, '');
                         currentBlock = 'none';
                     } else if (tempLine.includes('[KO]')) {
                         // [KO] 시작 블록

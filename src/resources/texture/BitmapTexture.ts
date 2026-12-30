@@ -18,8 +18,8 @@ import {isAbortError, linkAbortSignal, throwIfAborted} from "../../utils/abort/a
 
 const MANAGED_STATE_KEY = 'managedBitmapTextureState'
 /**
- * [KO] 비트맵 텍스처 소스 정보 타입입니다. 이미지 URL 문자열이거나 `src`와 `cacheKey`를 포함하는 객체입니다.
- * [EN] Bitmap texture source information type. Can be an image URL string or an object containing `src` and `cacheKey`.
+ * [KO] 비트맵 텍스처 소스 정보 타입입니다. 이미지 URL 문자열이거나 `src`, `cacheKey`, `mimeType`을 포함하는 객체입니다.
+ * [EN] Bitmap texture source information type. Can be an image URL string or an object containing `src`, `cacheKey`, and `mimeType`.
  *
  * @category Texture
  */
@@ -121,8 +121,8 @@ class BitmapTexture extends ManagementResourceBase<ResourceStateBitmapTexture> {
      * [KO] 텍스처 소스 경로 또는 캐시 키 포함 정보
      * [EN] Texture source path or information including cache key
      * @param options -
-     * [KO] 밉맵, 콜백, 포맷, 프리멀티플라이 알파 설정 옵션
-     * [EN] Options for mipmaps, callbacks, format, and premultiplied alpha
+     * [KO] 밉맵, 콜백, 포맷, 프리멀티플라이 알파, `AbortSignal` 설정 옵션
+     * [EN] Options for mipmaps, callbacks, format, premultiplied alpha, and `AbortSignal`
      */
     constructor(
         redGPUContext: RedGPUContext,
@@ -227,8 +227,8 @@ class BitmapTexture extends ManagementResourceBase<ResourceStateBitmapTexture> {
      * [EN] Returns the created `GPUTexture` instance.
      *
      * @returns
-     * [KO] `GPUTexture` 인스턴스
-     * [EN] `GPUTexture` instance
+     * [KO] `GPUTexture` 인스턴스 또는 `null`
+     * [EN] `GPUTexture` instance or `null`
      */
     get gpuTexture(): GPUTexture | null {
         return this.#gpuTexture;
@@ -517,21 +517,6 @@ export interface KTX2ParseResult {
     arrayBuffer: ArrayBuffer;
 }
 
-/**
- * [KO] 지정된 경로에서 KTX2 파일을 비동기로 로드하고 헤더 및 컨테이너 구조를 파싱합니다.
- * [EN] Asynchronously loads a KTX2 file from the specified path and parses its header and container structure.
- *
- * @param src -
- * [KO] KTX2 파일 URL 경로
- * [EN] KTX2 file URL path
- * @returns
- * [KO] 파싱된 `KTX2ParseResult` 객체를 담은 `Promise<KTX2ParseResult>`
- * [EN] `Promise<KTX2ParseResult>` containing the parsed `KTX2ParseResult` object
- * @throws
- * [KO] 네트워크 요청 실패, 잘못된 KTX2 매직 식별자, 또는 유효하지 않은 해상도일 경우 `Error` 발생
- * [EN] Throws `Error` if network request fails, KTX2 magic identifier is invalid, or dimensions are invalid
- * @category Texture
- */
 const KTX2_MAGIC = Object.freeze([0xAB, 0x4B, 0x54, 0x58, 0x20, 0x32, 0x30, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A]);
 
 /**
@@ -554,6 +539,24 @@ export function isKtx2Magic(bytes: Uint8Array): boolean {
     return true;
 }
 
+/**
+ * [KO] 지정된 경로에서 KTX2 파일을 비동기로 로드하고 헤더 및 컨테이너 구조를 파싱합니다.
+ * [EN] Asynchronously loads a KTX2 file from the specified path and parses its header and container structure.
+ *
+ * @param src -
+ * [KO] KTX2 파일 URL 경로
+ * [EN] KTX2 file URL path
+ * @param signal -
+ * [KO] 비동기 요청 취소를 위한 `AbortSignal` (선택)
+ * [EN] Optional `AbortSignal` to cancel the asynchronous request
+ * @returns
+ * [KO] 파싱된 `KTX2ParseResult` 객체를 담은 `Promise<KTX2ParseResult>`
+ * [EN] `Promise<KTX2ParseResult>` containing the parsed `KTX2ParseResult` object
+ * @throws
+ * [KO] 네트워크 요청 실패, 잘못된 KTX2 매직 식별자, 또는 유효하지 않은 해상도일 경우 `Error` 발생
+ * [EN] Throws `Error` if network request fails, KTX2 magic identifier is invalid, or dimensions are invalid
+ * @category Texture
+ */
 export async function loadKtx2Container(src: string, signal?: AbortSignal): Promise<KTX2ParseResult> {
     throwIfAborted(signal);
     const response = await fetch(src, {signal});

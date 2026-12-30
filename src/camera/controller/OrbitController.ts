@@ -172,8 +172,8 @@ class OrbitController extends AController {
     }
 
     /**
-     * [KO] 줌 거리 변화의 감쇄 보간 계수를 가져오거나 설정합니다. (`0.01` ~ `1`)
-     * [EN] Gets or sets the damping interpolation factor for zoom distance changes. (`0.01` ~ `1`)
+     * [KO] 줌 거리 변화의 감쇄 보간 계수를 가져오거나 설정합니다. (`0.0001` ~ `1`)
+     * [EN] Gets or sets the damping interpolation factor for zoom distance changes. (`0.0001` ~ `1`)
      *
      * @returns
      * [KO] 거리 보간 계수 (기본값: `0.02`)
@@ -240,8 +240,8 @@ class OrbitController extends AController {
     }
 
     /**
-     * [KO] 회전 변화의 감쇄 보간 계수를 가져오거나 설정합니다. (`0.01` ~ `1`)
-     * [EN] Gets or sets the damping interpolation factor for rotation changes. (`0.01` ~ `1`)
+     * [KO] 회전 변화의 감쇄 보간 계수를 가져오거나 설정합니다. (`0.0001` ~ `1`)
+     * [EN] Gets or sets the damping interpolation factor for rotation changes. (`0.0001` ~ `1`)
      *
      * @returns
      * [KO] 회전 보간 계수 (기본값: `0.02`)

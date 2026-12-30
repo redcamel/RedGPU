@@ -10,6 +10,12 @@ import RedGPUContext from "../RedGPUContext";
  * [EN] This class is automatically created by the system.<br/>Do not create an instance directly using the 'new' keyword.
  * :::
  *
+ * ### Example
+ * ```typescript
+ * const detector = redGPUContext.detector;
+ * console.log(detector.isMobile, detector.supportedFeatures);
+ * ```
+ *
  * @category Context
  */
 class RedGPUContextDetector extends RedGPUObject {

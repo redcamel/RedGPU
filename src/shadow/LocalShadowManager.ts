@@ -47,14 +47,50 @@ type LocalShadowLight = SpotLight | PointLight;
  * @category Shadow
  */
 export interface LocalShadowTileInfo {
+    /**
+     * [KO] 아틀라스 내 타일 픽셀 및 UV 영역
+     * [EN] Tile pixel and UV bounds within the atlas
+     */
     rect: LocalShadowTileRect;
+    /**
+     * [KO] 광원의 뷰-투영(View-Projection) 행렬
+     * [EN] Light view-projection matrix
+     */
     viewProjectionMatrix: mat4;
+    /**
+     * [KO] 광원 월드 X 좌표
+     * [EN] Light world X coordinate
+     */
     lightX: number;
+    /**
+     * [KO] 광원 월드 Y 좌표
+     * [EN] Light world Y coordinate
+     */
     lightY: number;
+    /**
+     * [KO] 광원 월드 Z 좌표
+     * [EN] Light world Z coordinate
+     */
     lightZ: number;
+    /**
+     * [KO] 광원 최대 도달 반경
+     * [EN] Light maximum radius
+     */
     lightRadius: number;
+    /**
+     * [KO] 광원 조사 방향 X 성분
+     * [EN] Light direction X component
+     */
     dirX: number;
+    /**
+     * [KO] 광원 조사 방향 Y 성분
+     * [EN] Light direction Y component
+     */
     dirY: number;
+    /**
+     * [KO] 광원 조사 방향 Z 성분
+     * [EN] Light direction Z component
+     */
     dirZ: number;
 }
 
@@ -67,9 +103,23 @@ export interface LocalShadowTileInfo {
  * [EN] This class is automatically created by the system.<br/>Do not create an instance directly using the 'new' keyword.
  * :::
  *
+ * ### Example
+ * ```typescript
+ * // [KO] 올바른 접근 방법
+ * // [EN] Correct access method
+ * const localShadowManager = scene.shadowManager.localShadowManager;
+ * localShadowManager.atlasSize = 2048;
+ * ```
+ *
+ * @see [SpotLight Shadow Example](/RedGPU/examples/3d/shadow/spotLightShadow/)
+ * @see [PointLight Shadow Example](/RedGPU/examples/3d/shadow/pointLightShadow/)
  * @category Shadow
  */
 class LocalShadowManager {
+    /**
+     * [KO] 단일 Shadow Atlas에 동시에 할당할 수 있는 최대 로컬 그림자 타일 개수입니다. (`64`)
+     * [EN] Maximum number of local shadow tiles that can be simultaneously allocated in a single Shadow Atlas. (`64`)
+     */
     static readonly MAX_TILES = 64;
 
     #atlasSize: number = 2048;
@@ -189,6 +239,13 @@ class LocalShadowManager {
     /**
      * [KO] 지정된 타일 인덱스의 `LocalShadowTileInfo`를 반환합니다.
      * [EN] Returns the `LocalShadowTileInfo` for the specified tile index.
+     *
+     * @param tileIndex -
+     * [KO] 조회할 타일 인덱스 (`0 .. MAX_TILES - 1`)
+     * [EN] Tile index to look up (`0 .. MAX_TILES - 1`)
+     * @returns
+     * [KO] `LocalShadowTileInfo` 객체
+     * [EN] `LocalShadowTileInfo` object
      */
     getTileInfo(tileIndex: number): LocalShadowTileInfo {
         return this.#tilePool[tileIndex];
@@ -197,6 +254,13 @@ class LocalShadowManager {
     /**
      * [KO] 특정 광원에 할당된 Shadow Atlas 엔트리 인덱스를 반환합니다. (미할당 시 `-1`)
      * [EN] Returns the Shadow Atlas entry index assigned to a light (`-1` if not casting shadows).
+     *
+     * @param light -
+     * [KO] 조회할 광원 객체
+     * [EN] Light object to query
+     * @returns
+     * [KO] 아틀라스 엔트리 인덱스 (미할당 시 `-1`)
+     * [EN] Atlas entry index (`-1` if unassigned)
      */
     getShadowIndexForLight(light: object): number {
         const idx = this.#lightShadowIndexMap.get(light);
@@ -206,6 +270,13 @@ class LocalShadowManager {
     /**
      * [KO] 현재 씬에 `castShadow === true`인 로컬 광원이 1개 이상 존재하는지 확인합니다.
      * [EN] Checks whether the scene has at least one local light with `castShadow === true`.
+     *
+     * @param view -
+     * [KO] 검사할 대상 `View3D` 인스턴스
+     * [EN] Target `View3D` instance to check
+     * @returns
+     * [KO] 로컬 그림자 캐스터 존재 여부
+     * [EN] Whether any local shadow caster exists
      */
     hasAnyLocalShadowCaster(view: View3D): boolean {
         const lightManager = view.scene?.lightManager;
@@ -223,6 +294,10 @@ class LocalShadowManager {
     /**
      * [KO] 더미 텍스처 및 Storage Buffer 등 기본 GPU 리소스를 초기화합니다.
      * [EN] Initializes baseline GPU resources such as the dummy texture and Storage Buffer.
+     *
+     * @param redGPUContext -
+     * [KO] `RedGPUContext` 인스턴스
+     * [EN] `RedGPUContext` instance
      */
     ensureBaseResources(redGPUContext: RedGPUContext): void {
         this.#redGPUContext = redGPUContext;

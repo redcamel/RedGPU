@@ -105,6 +105,9 @@ abstract class AUniformBaseBuffer<T extends ResourceState = ResourceState> exten
      * @param label -
      * [KO] 디버그용 레이블 (기본값: 빈 문자열)
      * [EN] Debug label (default: empty string)
+     * @param cacheKey -
+     * [KO] 리소스 캐시 키 (기본값: 빈 문자열)
+     * [EN] Resource cache key (default: empty string)
      */
     constructor(
         redGPUContext: RedGPUContext,

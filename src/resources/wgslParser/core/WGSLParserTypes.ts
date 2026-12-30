@@ -127,13 +127,45 @@ export interface WGSLParsedTypeInfo {
  * @category WGSL
  */
 export interface WGSLUniformBufferInfo {
+    /**
+     * [KO] 유니폼 버퍼 변수 이름
+     * [EN] Uniform buffer variable name
+     */
     name: string;
+    /**
+     * [KO] 유니폼 멤버 레이아웃 맵
+     * [EN] Map of uniform member layouts
+     */
     members: Record<string, WGSLStructMemberInfo>;
+    /**
+     * [KO] 시작 바이트 오프셋
+     * [EN] Starting byte offset
+     */
     startOffset: number;
+    /**
+     * [KO] 끝 바이트 오프셋
+     * [EN] Ending byte offset
+     */
     endOffset: number;
+    /**
+     * [KO] 필요한 `ArrayBuffer` 전체 바이트 길이
+     * [EN] Total required `ArrayBuffer` byte length
+     */
     arrayBufferByteLength: number;
+    /**
+     * [KO] 버퍼 바이트 스트라이드
+     * [EN] Buffer byte stride
+     */
     stride: number;
+    /**
+     * [KO] WGSL `@group` 바인딩 그룹 인덱스 (선택)
+     * [EN] WGSL `@group` binding group index (optional)
+     */
     group?: number;
+    /**
+     * [KO] WGSL `@binding` 슬롯 인덱스 (선택)
+     * [EN] WGSL `@binding` slot index (optional)
+     */
     binding?: number;
 
     [key: string]: unknown;
@@ -146,15 +178,55 @@ export interface WGSLUniformBufferInfo {
  * @category WGSL
  */
 export interface WGSLStorageBufferInfo {
+    /**
+     * [KO] 스토리지 버퍼 변수 이름
+     * [EN] Storage buffer variable name
+     */
     name: string;
+    /**
+     * [KO] 스토리지 버퍼 멤버 레이아웃 맵
+     * [EN] Map of storage buffer member layouts
+     */
     members: Record<string, WGSLStructMemberInfo>;
+    /**
+     * [KO] 시작 바이트 오프셋
+     * [EN] Starting byte offset
+     */
     startOffset: number;
+    /**
+     * [KO] 끝 바이트 오프셋
+     * [EN] Ending byte offset
+     */
     endOffset: number;
+    /**
+     * [KO] 필요한 `ArrayBuffer` 전체 바이트 길이
+     * [EN] Total required `ArrayBuffer` byte length
+     */
     arrayBufferByteLength: number;
+    /**
+     * [KO] 요소 바이트 스트라이드
+     * [EN] Element byte stride
+     */
     stride: number;
+    /**
+     * [KO] 스토리지 접근 권한 (`read`, `write`, `read_write`)
+     * [EN] Storage access mode (`read`, `write`, `read_write`)
+     */
     access: string;
+    /**
+     * [KO] 스토리지 버퍼의 파싱된 타입 정보
+     * [EN] Parsed type information of the storage buffer
+     */
     type: WGSLParsedTypeInfo;
+    /**
+     * [KO] WGSL `@group` 바인딩 그룹 인덱스 (선택)
+     * [EN] WGSL `@group` binding group index (optional)
+     */
     group?: number;
+    /**
+     * [KO] WGSL `@binding` 슬롯 인덱스 (선택)
+     * [EN] WGSL `@binding` slot index (optional)
+     */
     binding?: number;
 
     [key: string]: unknown;
@@ -167,10 +239,30 @@ export interface WGSLStorageBufferInfo {
  * @category WGSL
  */
 export interface WGSLStructInfo {
+    /**
+     * [KO] 구조체 이름
+     * [EN] Struct name
+     */
     name: string;
+    /**
+     * [KO] 구조체 멤버 레이아웃 맵
+     * [EN] Map of struct member layouts
+     */
     members: Record<string, WGSLStructMemberInfo>;
+    /**
+     * [KO] 시작 바이트 오프셋
+     * [EN] Starting byte offset
+     */
     startOffset: number;
+    /**
+     * [KO] 끝 바이트 오프셋
+     * [EN] Ending byte offset
+     */
     endOffset: number;
+    /**
+     * [KO] 필요한 `ArrayBuffer` 전체 바이트 길이
+     * [EN] Total required `ArrayBuffer` byte length
+     */
     arrayBufferByteLength: number;
 
     [key: string]: unknown;
@@ -183,13 +275,45 @@ export interface WGSLStructInfo {
  * @category WGSL
  */
 export interface WGSLReflectCacheEntry {
+    /**
+     * [KO] 파싱된 유니폼 버퍼 정보 맵
+     * [EN] Map of parsed uniform buffer info
+     */
     uniforms: Record<string, WGSLUniformBufferInfo>;
+    /**
+     * [KO] 파싱된 스토리지 버퍼 정보 맵
+     * [EN] Map of parsed storage buffer info
+     */
     storage: Record<string, WGSLStorageBufferInfo>;
+    /**
+     * [KO] 파싱된 구조체 정의 맵
+     * [EN] Map of parsed struct definitions
+     */
     structs: Record<string, WGSLStructInfo>;
+    /**
+     * [KO] 샘플러 변수 목록
+     * [EN] List of sampler variables
+     */
     samplers: VariableInfo[];
+    /**
+     * [KO] 텍스처 변수 목록
+     * [EN] List of texture variables
+     */
     textures: VariableInfo[];
+    /**
+     * [KO] 정점 셰이더 엔트리 포인트 이름 목록
+     * [EN] List of vertex shader entry point names
+     */
     vertexEntries: string[];
+    /**
+     * [KO] 프래그먼트 셰이더 엔트리 포인트 이름 목록
+     * [EN] List of fragment shader entry point names
+     */
     fragmentEntries: string[];
+    /**
+     * [KO] 컴퓨트 셰이더 엔트리 포인트 이름 목록
+     * [EN] List of compute shader entry point names
+     */
     computeEntries: string[];
 }
 
@@ -200,8 +324,20 @@ export interface WGSLReflectCacheEntry {
  * @category WGSL
  */
 export interface WGSLParsedResult extends WGSLReflectCacheEntry {
+    /**
+     * [KO] 기본 조건('none')으로 전처리된 WGSL 소스 코드
+     * [EN] Preprocessed WGSL source code with default ('none') conditions
+     */
     defaultSource: string;
+    /**
+     * [KO] 조건부 셰이더 변형(Variant) 생성기
+     * [EN] Conditional shader variant generator
+     */
     shaderSourceVariant: ShaderVariantGenerator;
+    /**
+     * [KO] 추출된 조건부 블록 키 목록
+     * [EN] List of extracted conditional block keys
+     */
     conditionalBlocks: string[];
 }
 

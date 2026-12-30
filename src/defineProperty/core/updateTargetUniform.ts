@@ -17,20 +17,60 @@ export type UniformPropertyValue = number | ArrayLike<number>;
  * @category DefineProperty
  */
 export interface UniformUpdateTarget {
+    /**
+     * [KO] RedGPUContext 인스턴스 (선택)
+     * [EN] Optional RedGPUContext instance
+     */
     redGPUContext?: RedGPUContext;
+    /**
+     * [KO] GPU 렌더 파이프라인 및 유니폼 버퍼 정보 객체 (선택)
+     * [EN] Optional GPU render pipeline and uniform buffer info object
+     */
     gpuRenderInfo?: {
         fragmentUniformInfo?: WGSLUniformBufferInfo | null;
         fragmentUniformBuffer?: AUniformBaseBuffer | null;
         vertexUniformInfo?: WGSLUniformBufferInfo | null;
         vertexUniformBuffer?: AUniformBaseBuffer | null;
     } | null;
+    /**
+     * [KO] 글로벌 버텍스 SSBO 슬롯 인덱스 (선택)
+     * [EN] Optional global vertex SSBO slot index
+     */
     globalVertexSlotIndex?: number;
+    /**
+     * [KO] 글로벌 프래그먼트 SSBO 슬롯 인덱스 (선택)
+     * [EN] Optional global fragment SSBO slot index
+     */
     globalFragmentSlotIndex?: number;
+    /**
+     * [KO] PBR 머티리얼 여부 플래그 (선택)
+     * [EN] Optional flag indicating whether the target is a PBR material
+     */
     isPBRMaterial?: boolean;
+    /**
+     * [KO] 내장(Built-in) 머티리얼 여부 플래그 (선택)
+     * [EN] Optional flag indicating whether the target is a built-in material
+     */
     isBuiltInMaterial?: boolean;
+    /**
+     * [KO] 머티리얼 인스턴스 여부 플래그 (선택)
+     * [EN] Optional flag indicating whether the target is a material instance
+     */
     isInstanceofMaterial?: boolean;
+    /**
+     * [KO] 포스트 이펙트 인스턴스 여부 플래그 (선택)
+     * [EN] Optional flag indicating whether the target is a post-effect instance
+     */
     isInstanceofPostEffect?: boolean;
+    /**
+     * [KO] 포스트 이펙트용 WGSL 유니폼 구조체 정보 (선택)
+     * [EN] Optional WGSL uniform struct info for post-effects
+     */
     uniformsInfo?: WGSLUniformBufferInfo | null;
+    /**
+     * [KO] 포스트 이펙트용 유니폼 버퍼 (선택)
+     * [EN] Optional uniform buffer for post-effects
+     */
     uniformBuffer?: AUniformBaseBuffer | null;
 }
 

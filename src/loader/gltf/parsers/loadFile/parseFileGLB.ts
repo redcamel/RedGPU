@@ -124,6 +124,12 @@ const parseFileGLB = async (
  * @param onProgress -
  * [KO] 로딩 진행 상태를 전달받는 콜백 함수
  * [EN] Callback function receiving loading progress information
+ * @param signal -
+ * [KO] 로딩 취소용 `AbortSignal` (선택)
+ * [EN] Optional `AbortSignal` to cancel loading
+ * @param onParsed -
+ * [KO] 파싱 완료 메타데이터 전달 콜백 (선택)
+ * [EN] Optional callback receiving parsed metadata
  */
 const parseArrayBuffer = async (
     gltfLoader: GLTFLoader,

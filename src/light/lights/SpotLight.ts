@@ -383,8 +383,8 @@ class SpotLight extends ABaseLight {
      * [EN] Returns the visual debugger (`DrawDebuggerSpotLight`) instance for the spot light.
      *
      * @returns
-     * [KO] 디버거 인스턴스 (`DrawDebuggerSpotLight`)
-     * [EN] Debugger instance (`DrawDebuggerSpotLight`)
+     * [KO] 디버거 인스턴스 (`DrawDebuggerSpotLight`) 또는 `null`
+     * [EN] Debugger instance (`DrawDebuggerSpotLight`) or `null`
      */
     get drawDebugger(): DrawDebuggerSpotLight | null {
         return this.#drawDebugger;

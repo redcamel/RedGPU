@@ -140,33 +140,13 @@ class Primitive extends RedGPUObject {
     /**
      * [KO] 내부 공유 `Geometry`에 생성된 `GeometryBVH`를 반환합니다. (미생성 시 `null`)
      * [EN] Returns the `GeometryBVH` built on the shared underlying `Geometry`, or `null` if not yet built.
+     *
+     * @returns
+     * [KO] `GeometryBVH` 인스턴스 또는 `null`
+     * [EN] `GeometryBVH` instance or `null`
      */
     get bvh(): GeometryBVH | null {
         return this.#geometry.bvh;
-    }
-
-    /**
-     * [KO] 내부 공유 `Geometry`에 `GeometryBVH`를 명시적으로 생성(또는 재구축)합니다.
-     * [EN] Explicitly builds (or rebuilds) a `GeometryBVH` on the shared underlying `Geometry`.
-     */
-    computeBVH(options?: GeometryBVHOptions): GeometryBVH | null {
-        return this.#geometry.computeBVH(options);
-    }
-
-    /**
-     * [KO] `Raycaster3D` 내부 가속용 지연 BVH 조회 메서드입니다.
-     * [EN] Lazy BVH accessor used internally by `Raycaster3D`.
-     */
-    getOrBuildBVH(): GeometryBVH | null {
-        return this.#geometry.getOrBuildBVH();
-    }
-
-    /**
-     * [KO] 캐싱된 `GeometryBVH`를 해제합니다.
-     * [EN] Disposes the cached `GeometryBVH`.
-     */
-    disposeBVH(): void {
-        this.#geometry.disposeBVH();
     }
 
     /**
@@ -177,8 +157,8 @@ class Primitive extends RedGPUObject {
      * [KO] 기본 도형 타입 이름
      * [EN] Primitive type name
      * @param params -
-     * [KO] 도형 생성 파라미터 객체 (`Record<string, any>`)
-     * [EN] Primitive creation parameter object (`Record<string, any>`)
+     * [KO] 도형 생성 파라미터 객체 (`Record<string, unknown>`)
+     * [EN] Primitive creation parameter object (`Record<string, unknown>`)
      * @returns
      * [KO] 생성된 고유 키 문자열
      * [EN] Generated unique key string
@@ -192,6 +172,41 @@ class Primitive extends RedGPUObject {
             }
         }
         return uniqueKey;
+    }
+
+    /**
+     * [KO] 내부 공유 `Geometry`에 `GeometryBVH`를 명시적으로 생성(또는 재구축)합니다.
+     * [EN] Explicitly builds (or rebuilds) a `GeometryBVH` on the shared underlying `Geometry`.
+     *
+     * @param options -
+     * [KO] BVH 빌드 옵션 (선택)
+     * [EN] Optional BVH build options
+     * @returns
+     * [KO] 생성된 `GeometryBVH` 인스턴스 또는 `null`
+     * [EN] Created `GeometryBVH` instance or `null`
+     */
+    computeBVH(options?: GeometryBVHOptions): GeometryBVH | null {
+        return this.#geometry.computeBVH(options);
+    }
+
+    /**
+     * [KO] 캐싱된 `GeometryBVH`를 해제합니다.
+     * [EN] Disposes the cached `GeometryBVH`.
+     */
+    disposeBVH(): void {
+        this.#geometry.disposeBVH();
+    }
+
+    /**
+     * [KO] `Raycaster3D` 내부 가속용 지연 BVH 조회 메서드입니다.
+     * [EN] Lazy BVH accessor used internally by `Raycaster3D`.
+     *
+     * @returns
+     * [KO] `GeometryBVH` 인스턴스 또는 `null`
+     * [EN] `GeometryBVH` instance or `null`
+     */
+    getOrBuildBVH(): GeometryBVH | null {
+        return this.#geometry.getOrBuildBVH();
     }
 }
 

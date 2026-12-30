@@ -133,10 +133,18 @@ abstract class ADirectTexture<T extends ResourceState = ResourceState> extends M
         this.notifyUpdate();
     }
 
-    /** @internal */
+    /**
+     * [KO] 리소스 매니저에 텍스처 상태를 등록합니다.
+     * [EN] Registers the texture state with the resource manager.
+     * @internal
+     */
     abstract registerResource(): void;
 
-    /** @internal */
+    /**
+     * [KO] 리소스 매니저에서 텍스처 등록을 해제합니다.
+     * [EN] Unregisters the texture from the resource manager.
+     * @internal
+     */
     abstract unregisterResource(): void;
 }
 

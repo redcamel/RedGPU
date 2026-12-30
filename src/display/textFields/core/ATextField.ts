@@ -174,6 +174,9 @@ class ATextField extends Mesh<TextFieldMaterial> {
      * @param mode3dYn -
      * [KO] 3D 모드 여부 (`true`일 경우 선형 필터링 적용, 기본값: `true`)
      * [EN] Whether in 3D mode (applies linear filtering if `true`, default: `true`)
+     * @param geometry -
+     * [KO] 사용할 지오메트리 또는 프리미티브 인스턴스 (선택)
+     * [EN] Geometry or primitive instance to use (optional)
      */
     constructor(redGPUContext: RedGPUContext, imgOnload: (width: number, height: number) => void, mode3dYn: boolean = true, geometry?: Geometry | Primitive | null) {
         super(redGPUContext, geometry, new TextFieldMaterial(redGPUContext));

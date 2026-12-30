@@ -33,11 +33,11 @@ class Sphere extends Primitive {
      * [KO] 구 반지름 (기본값: 1)
      * [EN] Sphere radius (default: 1)
      * @param widthSegments -
-     * [KO] 수평(경도) 방향 분할 수 (기본값: 16, 최소값: 3)
-     * [EN] Number of horizontal (longitude) segments (default: 16, minimum: 3)
+     * [KO] 수평(경도) 방향 분할 수 (기본값: 16, 권장 최소값: 3)
+     * [EN] Number of horizontal (longitude) segments (default: 16, recommended minimum: 3)
      * @param heightSegments -
-     * [KO] 수직(위도) 방향 분할 수 (기본값: 16, 최소값: 2)
-     * [EN] Number of vertical (latitude) segments (default: 16, minimum: 2)
+     * [KO] 수직(위도) 방향 분할 수 (기본값: 16, 권장 최소값: 2)
+     * [EN] Number of vertical (latitude) segments (default: 16, recommended minimum: 2)
      * @param phiStart -
      * [KO] 수평 시작 각도 (라디안, 기본값: 0)
      * [EN] Horizontal start angle in radians (default: 0)

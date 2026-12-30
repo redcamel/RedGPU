@@ -323,9 +323,9 @@ class ParticleEmitter extends Mesh {
 
     /**
      * [KO] 현재 렌더링에 적용 중인 지오메트리를 반환하거나 3D `mesh` 모드용 지오메트리를 설정합니다.
-     * `billboard` / `stretchedBillboard` 모드에서는 지정된 지오메트리를 보관만 하고 내부 전용 `Plane` 쿼드로 렌더링합니다.
+     * [KO] `billboard` / `stretchedBillboard` 모드에서는 지정된 지오메트리를 보관만 하고 내부 전용 `Plane` 쿼드로 렌더링합니다.
      * [EN] Gets the active render geometry or sets the geometry used in 3D `mesh` mode.
-     * In `billboard` / `stretchedBillboard` modes, the assigned geometry is preserved while rendering always uses the internal `Plane` quad.
+     * [EN] In `billboard` / `stretchedBillboard` modes, the assigned geometry is preserved while rendering always uses the internal `Plane` quad.
      */
     get geometry(): Geometry | Primitive | null {
         return super.geometry;
@@ -338,6 +338,10 @@ class ParticleEmitter extends Mesh {
         }
     }
 
+    /**
+     * [KO] 파티클에 적용된 머티리얼을 조회하거나 설정합니다. 변경 시 `colorOverLifetime` LUT 텍스처가 자동 동기화됩니다.
+     * [EN] Gets or sets the material applied to particles. Automatically syncs the `colorOverLifetime` LUT texture on change.
+     */
     get material(): ABaseMaterial | null {
         return super.material;
     }
@@ -687,6 +691,10 @@ class ParticleEmitter extends Mesh {
     /**
      * [KO] 파티클 전용 커스텀 버텍스 셰이더 모듈을 컴파일하여 반환합니다.
      * [EN] Compiles and returns the custom vertex shader module for particles.
+     *
+     * @returns
+     * [KO] 컴파일된 `GPUShaderModule`
+     * [EN] Compiled `GPUShaderModule`
      */
     createCustomMeshVertexShaderModule = (): GPUShaderModule => {
         const SHADER_INFO = this.redGPUContext.resourceManager.wgslParser.parse('PARTICLE_EMITTER_VERTEX', vertexModuleSource);

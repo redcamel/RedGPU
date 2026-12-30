@@ -197,40 +197,51 @@ class PointLight extends ABaseLight {
      * [EN] Returns the visual debugger (`DrawDebuggerPointLight`) instance for the point light.
      *
      * @returns
-     * [KO] 디버거 인스턴스 (`DrawDebuggerPointLight`)
-     * [EN] Debugger instance (`DrawDebuggerPointLight`)
+     * [KO] 디버거 인스턴스 (`DrawDebuggerPointLight`) 또는 `null`
+     * [EN] Debugger instance (`DrawDebuggerPointLight`) or `null`
      */
     get drawDebugger(): DrawDebuggerPointLight | null {
         return this.#drawDebugger;
     }
 
     /**
-     * [KO] 광원의 월드 위치를 설정합니다.
-     * [EN] Sets the world position of the light source.
+     * [KO] 배열(`[x, y, z]`)로 광원의 월드 위치를 설정합니다.
+     * [EN] Sets the world position of the light source using a `[x, y, z]` array.
+     *
+     * ### Example
+     * ```typescript
+     * // [KO] 배열로 위치 설정
+     * // [EN] Set position with an array
+     * pointLight.setPosition([10, 5, -3]);
+     * ```
+     *
+     * @param pos -
+     * [KO] `[x, y, z]` 월드 좌표 배열
+     * [EN] `[x, y, z]` world coordinate array
+     */
+    setPosition(pos: [number, number, number]): void;
+
+    /**
+     * [KO] X, Y, Z 좌표로 광원의 월드 위치를 설정합니다.
+     * [EN] Sets the world position of the light source using X, Y, Z coordinates.
      *
      * ### Example
      * ```typescript
      * // [KO] 개별 좌표로 위치 설정
      * // [EN] Set position with individual coordinates
      * pointLight.setPosition(10, 5, -3);
-     *
-     * // [KO] 배열로 위치 설정
-     * // [EN] Set position with an array
-     * pointLight.setPosition([10, 5, -3]);
      * ```
      *
      * @param x -
-     * [KO] X축 좌표 또는 `[x, y, z]` 좌표 배열
-     * [EN] X-axis coordinate or `[x, y, z]` coordinate array
+     * [KO] X축 좌표
+     * [EN] X-axis coordinate
      * @param y -
-     * [KO] Y축 좌표 (`x`가 숫자인 경우)
-     * [EN] Y-axis coordinate (when `x` is a number)
+     * [KO] Y축 좌표
+     * [EN] Y-axis coordinate
      * @param z -
-     * [KO] Z축 좌표 (`x`가 숫자인 경우)
-     * [EN] Z-axis coordinate (when `x` is a number)
+     * [KO] Z축 좌표
+     * [EN] Z-axis coordinate
      */
-    setPosition(pos: [number, number, number]): void;
-
     setPosition(x: number, y: number, z: number): void;
 
     setPosition(x: number | [number, number, number], y?: number, z?: number): void {

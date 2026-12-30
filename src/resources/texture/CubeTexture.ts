@@ -125,8 +125,8 @@ class CubeTexture extends ManagementResourceBase<ResourceStateCubeTexture> {
      * [KO] 6면 큐브 텍스처 소스 정보 (URL 배열 또는 캐시 키 포함 객체)
      * [EN] 6-face cube texture source information (array of URLs or object with cache key)
      * @param options -
-     * [KO] 밉맵, 콜백, 포맷 설정 옵션
-     * [EN] Options for mipmaps, callbacks, and format
+     * [KO] 밉맵, 콜백, 포맷, `AbortSignal` 설정 옵션
+     * [EN] Options for mipmaps, callbacks, format, and `AbortSignal`
      */
     constructor(
         redGPUContext: RedGPUContext,
@@ -422,6 +422,9 @@ export default CubeTexture
  * @param srcList -
  * [KO] 이미지 경로 배열
  * [EN] Array of image paths
+ * @param signal -
+ * [KO] 비동기 요청 취소를 위한 `AbortSignal` (선택)
+ * [EN] Optional `AbortSignal` to cancel the asynchronous requests
  * @returns
  * [KO] `ImageBitmap` 배열을 담은 `Promise<ImageBitmap[]>`
  * [EN] `Promise<ImageBitmap[]>` containing an array of `ImageBitmap` objects

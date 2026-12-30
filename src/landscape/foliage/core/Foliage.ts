@@ -253,8 +253,8 @@ export interface FoliageOptions extends AScatterTypeInitOptions {
     useImpostor?: boolean;
 
     /**
-     * [KO] 메시 결합 시 원본 피벗(Pivot) 보존 여부
-     * [EN] Whether to preserve the original pivot when assembling meshes
+     * [KO] 메시 결합 시 원본 피벗(Pivot) 보존 여부 (기본값: `true`)
+     * [EN] Whether to preserve the original pivot when assembling meshes (default: `true`)
      */
     preservePivot?: boolean;
 
@@ -312,6 +312,8 @@ export interface FoliageOptions extends AScatterTypeInitOptions {
  *     useImpostor: true
  * });
  * ```
+ *
+ * <iframe src="/RedGPU/examples/3d/landscape/foliageAndImpostors/"></iframe>
  *
  * @see [Foliage and Impostors example](/RedGPU/examples/3d/landscape/foliageAndImpostors/)
  * @category Landscape

@@ -18,14 +18,14 @@ export interface AScatterTypeInitOptions {
     name: string;
 
     /**
-     * [KO] 카메라로부터 인스턴스가 컬링되는 최대 가시 거리 (기본값: `200.0`)
-     * [EN] Maximum visibility distance from the camera at which instances are culled (default: `200.0`)
+     * [KO] 카메라로부터 인스턴스가 컬링되는 최대 가시 거리 (기본값: `200.0`, `Foliage`는 `2000.0`, `Grass`는 `100.0`)
+     * [EN] Maximum visibility distance from the camera at which instances are culled (default: `200.0`; `2000.0` for `Foliage`, `100.0` for `Grass`)
      */
     cullingDistance?: number;
 
     /**
-     * [KO] 그림자 패스에서 인스턴스가 컬링되는 최대 거리 (기본값: `50.0`)
-     * [EN] Maximum distance at which instances are culled in the shadow pass (default: `50.0`)
+     * [KO] 그림자 패스에서 인스턴스가 컬링되는 최대 거리 (기본값: `50.0`, 구체 스캐터 타입별로 자동 산출 가능)
+     * [EN] Maximum distance at which instances are culled in the shadow pass (default: `50.0`; may be auto-derived per scatter type)
      */
     shadowCullDistance?: number;
 
@@ -60,8 +60,8 @@ export interface AScatterTypeInitOptions {
     minSlope?: number;
 
     /**
-     * [KO] 인스턴스가 배치될 수 있는 최대 지형 경사각 (단위: 도, 기본값: `45.0`)
-     * [EN] Maximum terrain slope angle at which instances can be placed (in degrees, default: `45.0`)
+     * [KO] 인스턴스가 배치될 수 있는 최대 지형 경사각 (단위: 도, 기본값: `45.0`, `Grass`는 `35.0`)
+     * [EN] Maximum terrain slope angle at which instances can be placed (in degrees, default: `45.0`; `35.0` for `Grass`)
      */
     maxSlope?: number;
 
@@ -72,8 +72,8 @@ export interface AScatterTypeInitOptions {
     densityScaleByWeight?: boolean;
 
     /**
-     * [KO] 헥타르(10,000㎡)당 기준 배치 밀도 (기본값: `1000.0`)
-     * [EN] Base placement density per hectare (10,000㎡) (default: `1000.0`)
+     * [KO] 헥타르(10,000㎡)당 기준 배치 밀도 (기본값: `1000.0`, `Foliage`는 `20.0`, `Grass`는 `5000.0`)
+     * [EN] Base placement density per hectare (10,000㎡) (default: `1000.0`; `20.0` for `Foliage`, `5000.0` for `Grass`)
      */
     densityPerHectare?: number;
 
@@ -84,8 +84,8 @@ export interface AScatterTypeInitOptions {
     densityMultiplier?: number;
 
     /**
-     * [KO] 지형 표면 색상 및 법선과의 하단 블렌딩 강도 (`0.0`~`1.0`, 기본값: `1.0`)
-     * [EN] Ground blending strength with terrain surface color and normal (`0.0`~`1.0`, default: `1.0`)
+     * [KO] 지형 표면 색상 및 법선과의 하단 블렌딩 강도 (`0.0`~`1.0`, 기본값: `1.0`, `Foliage`는 `0.8`)
+     * [EN] Ground blending strength with terrain surface color and normal (`0.0`~`1.0`, default: `1.0`; `0.8` for `Foliage`)
      */
     groundBlendStrength?: number;
 }

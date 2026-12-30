@@ -21,12 +21,40 @@ import parseMaterialTexture, {getSRGBTextureFormat} from "./parseMaterialTexture
  * @category GLTF
  */
 export interface MaterialParseOptions {
+    /**
+     * [KO] 프리미티브 기본 재질 ID를 대체할 glTF 재질 ID (선택)
+     * [EN] Optional glTF material ID overriding the primitive's default material ID
+     */
     overrideMaterialId?: GlTfId;
+    /**
+     * [KO] 현재 파싱 세션의 `GLTFParseContext` 인스턴스 (선택)
+     * [EN] Optional `GLTFParseContext` instance for the current parse session
+     */
     parseContext?: GLTFParseContext;
+    /**
+     * [KO] 정점 색상(`COLOR_0`) 사용 여부 (선택)
+     * [EN] Optional flag indicating vertex color (`COLOR_0`) usage
+     */
     useVertexColor?: boolean;
+    /**
+     * [KO] 정점 탄젠트(`TANGENT`) 사용 여부 (선택)
+     * [EN] Optional flag indicating vertex tangent (`TANGENT`) usage
+     */
     useVertexTangent?: boolean;
+    /**
+     * [KO] 스키닝 메쉬 적용 여부 (선택)
+     * [EN] Optional flag indicating whether the material is used on a skinned mesh
+     */
     isSkinned?: boolean;
+    /**
+     * [KO] 비조명(`KHR_materials_unlit`) 강제 적용 여부 (선택)
+     * [EN] Optional flag forcing unlit shading (`KHR_materials_unlit`)
+     */
     forceUnlit?: boolean;
+    /**
+     * [KO] 5-튜플 재질 캐시 우회 여부 (선택)
+     * [EN] Optional flag to bypass the 5-tuple material cache
+     */
     bypassCache?: boolean;
 }
 

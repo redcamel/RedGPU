@@ -157,8 +157,8 @@ class DownSampleCubeMapGenerator extends RedGPUObject {
      * [KO] 텍스처 포맷 (기본값: 'rgba16float')
      * [EN] Texture format (default: 'rgba16float')
      * @returns
-     * [KO] 다운샘플링된 큐브맵 GPUTexture
-     * [EN] Downsampled cubemap GPUTexture
+     * [KO] 다운샘플링된 큐브맵 `Promise<GPUTexture>`
+     * [EN] Downsampled cubemap `Promise<GPUTexture>`
      */
     async downsampleCubemap(
         sourceCubemap: GPUTexture,

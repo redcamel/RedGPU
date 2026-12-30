@@ -243,6 +243,10 @@ class RibbonTrail extends Mesh {
         this.#emitting = Boolean(value);
     }
 
+    /**
+     * [KO] 리본 트레일에 적용된 머티리얼을 조회하거나 설정합니다. 변경 시 `colorOverLifetime` LUT 텍스처가 자동 동기화됩니다.
+     * [EN] Gets or sets the material applied to the ribbon trail. Automatically syncs the `colorOverLifetime` LUT texture on change.
+     */
     get material(): ABaseMaterial | null {
         return super.material;
     }
@@ -255,6 +259,22 @@ class RibbonTrail extends Mesh {
     /**
      * [KO] 수동으로 월드 좌표 포인트를 트레일 헤드에 추가합니다.
      * [EN] Manually pushes a world-space point to the trail head.
+     *
+     * @param x -
+     * [KO] 월드 X 좌표
+     * [EN] World X coordinate
+     * @param y -
+     * [KO] 월드 Y 좌표
+     * [EN] World Y coordinate
+     * @param z -
+     * [KO] 월드 Z 좌표
+     * [EN] World Z coordinate
+     * @param timeSec -
+     * [KO] 기록 시간(초, 생략 시 직전 렌더 타임스탬프 또는 `performance.now()` 사용)
+     * [EN] Timestamp in seconds (optional; defaults to last render timestamp or `performance.now()`)
+     * @returns
+     * [KO] 포인트 추가 성공 여부
+     * [EN] Whether the point was added
      */
     pushPoint(x: number, y: number, z: number, timeSec?: number): boolean {
         if (this.#destroyed) return false;
@@ -272,6 +292,14 @@ class RibbonTrail extends Mesh {
         this.#ringBuffer.clear();
     }
 
+    /**
+     * [KO] 프레임 단위로 트레일 수명을 갱신하고 정점 버퍼를 업데이트하여 렌더링합니다.
+     * [EN] Updates trail point lifetimes, rebuilds ribbon vertices, and renders the mesh per frame.
+     *
+     * @param renderViewStateData -
+     * [KO] 렌더 뷰 상태 데이터 객체
+     * [EN] Render view state data object
+     */
     override render(renderViewStateData: RenderViewStateData): void {
         if (this.#destroyed || !this.visible || this.redGPUContext.destroyed) return;
         const nowSec = renderViewStateData.time;

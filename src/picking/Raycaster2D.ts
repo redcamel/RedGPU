@@ -63,8 +63,8 @@ class Raycaster2D {
      * [KO] 화면 Y 좌표
      * [EN] Screen Y coordinate
      * @param view -
-     * [KO] 대상 `View2D` 인스턴스
-     * [EN] Target `View2D` instance
+     * [KO] 대상 `AView` (예: `View2D`) 인스턴스
+     * [EN] Target `AView` (e.g., `View2D`) instance
      */
     setFromCamera(screenX: number, screenY: number, view: AView): void {
         this.#view = view;

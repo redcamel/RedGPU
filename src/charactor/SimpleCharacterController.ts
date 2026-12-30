@@ -227,6 +227,8 @@ export interface SimpleCharacterControllerOptions {
  * controller.addCollider(levelGroup);
  * ```
  *
+ * <iframe src="/RedGPU/examples/3d/character/bvhCharacterController/"></iframe>
+ *
  * @see [Keyboard Character Control example](/RedGPU/examples/3d/character/keyboardCharacterControl/)
  * @see [BVH Character Controller example](/RedGPU/examples/3d/character/bvhCharacterController/)
  * @see [Lake Character Walking example](/RedGPU/examples/3d/water/lake/characterWalking/)
@@ -411,6 +413,10 @@ class SimpleCharacterController extends RedGPUObject {
     /**
      * [KO] 제어 중인 대상 캐릭터 메시를 반환하거나 설정합니다.
      * [EN] Returns or sets the controlled target character mesh.
+     *
+     * @returns
+     * [KO] 제어 대상 캐릭터 `Mesh`
+     * [EN] Controlled target character `Mesh`
      */
     get targetMesh(): Mesh {
         return this.#targetMesh;
@@ -424,6 +430,10 @@ class SimpleCharacterController extends RedGPUObject {
     /**
      * [KO] 이동 방향 기준이 되는 카메라를 반환하거나 설정합니다.
      * [EN] Returns or sets the reference camera for movement direction.
+     *
+     * @returns
+     * [KO] 기준 `ACamera` 또는 `AController`
+     * [EN] Reference `ACamera` or `AController`
      */
     get camera(): ACamera | AController {
         return this.#camera;
@@ -437,6 +447,10 @@ class SimpleCharacterController extends RedGPUObject {
     /**
      * [KO] 캐릭터가 현재 이동 중인지 여부를 반환합니다.
      * [EN] Returns whether the character is currently moving.
+     *
+     * @returns
+     * [KO] 이동 중 여부
+     * [EN] Whether the character is moving
      */
     get isMoving(): boolean {
         return this.#isMoving;
@@ -445,6 +459,10 @@ class SimpleCharacterController extends RedGPUObject {
     /**
      * [KO] 캐릭터가 현재 달리기 중인지 여부를 반환합니다.
      * [EN] Returns whether the character is currently running.
+     *
+     * @returns
+     * [KO] 달리기 중 여부
+     * [EN] Whether the character is running
      */
     get isRunning(): boolean {
         return this.#isRunning;
@@ -453,6 +471,10 @@ class SimpleCharacterController extends RedGPUObject {
     /**
      * [KO] 캐릭터가 지면에 닿아 있는지 여부를 반환합니다.
      * [EN] Returns whether the character is on the ground.
+     *
+     * @returns
+     * [KO] 지면 접촉 여부
+     * [EN] Whether the character is grounded
      */
     get isGrounded(): boolean {
         return this.#isGrounded;
@@ -461,6 +483,10 @@ class SimpleCharacterController extends RedGPUObject {
     /**
      * [KO] 캡슐 충돌 반지름을 가져오거나 설정합니다. (`>= 0.01`)
      * [EN] Gets or sets the capsule collision radius (`>= 0.01`).
+     *
+     * @returns
+     * [KO] 캡슐 반지름 (기본값: `0.35`)
+     * [EN] Capsule radius (default: `0.35`)
      */
     get capsuleRadius(): number {
         return this.#capsuleRadius;
@@ -477,6 +503,10 @@ class SimpleCharacterController extends RedGPUObject {
     /**
      * [KO] 캡슐 전체 높이를 가져오거나 설정합니다. (`>= capsuleRadius * 2`)
      * [EN] Gets or sets the total capsule height (`>= capsuleRadius * 2`).
+     *
+     * @returns
+     * [KO] 캡슐 전체 높이 (기본값: `1.8`)
+     * [EN] Total capsule height (default: `1.8`)
      */
     get capsuleHeight(): number {
         return this.#capsuleHeight;
@@ -490,6 +520,10 @@ class SimpleCharacterController extends RedGPUObject {
     /**
      * [KO] `targetMesh.y`에서 캡슐 바닥까지의 상대 오프셋을 가져오거나 설정합니다.
      * [EN] Gets or sets the relative Y offset from `targetMesh.y` to the capsule bottom.
+     *
+     * @returns
+     * [KO] 캡슐 바닥 상대 Y 오프셋 (기본값: `0.0`)
+     * [EN] Relative Y offset to capsule bottom (default: `0.0`)
      */
     get capsuleBottomOffset(): number {
         return this.#capsuleBottomOffset;
@@ -505,6 +539,10 @@ class SimpleCharacterController extends RedGPUObject {
     /**
      * [KO] 걸어 올라갈 수 있는 최대 경사 각도(도, `0 ~ 89`)를 가져오거나 설정합니다.
      * [EN] Gets or sets the maximum walkable slope angle in degrees (`0 ~ 89`).
+     *
+     * @returns
+     * [KO] 최대 경사 각도 (도 단위, 기본값: `45`)
+     * [EN] Maximum slope angle in degrees (default: `45`)
      */
     get maxSlopeAngle(): number {
         return this.#maxSlopeAngle;
@@ -518,6 +556,10 @@ class SimpleCharacterController extends RedGPUObject {
     /**
      * [KO] 계단 자동 올라타기(Step-Up) 허용 높이(`>= 0`)를 가져오거나 설정합니다.
      * [EN] Gets or sets the maximum auto step-up height (`>= 0`).
+     *
+     * @returns
+     * [KO] 계단 Step-Up 허용 높이 (기본값: `0.35`)
+     * [EN] Maximum auto step-up height (default: `0.35`)
      */
     get stepHeight(): number {
         return this.#stepHeight;
@@ -531,6 +573,10 @@ class SimpleCharacterController extends RedGPUObject {
     /**
      * [KO] 프레임당 충돌 해소 서브스텝 횟수(`1 ~ 8`)를 가져오거나 설정합니다.
      * [EN] Gets or sets the number of collision resolution sub-steps per frame (`1 ~ 8`).
+     *
+     * @returns
+     * [KO] 프레임당 충돌 해소 서브스텝 수 (기본값: `4`)
+     * [EN] Collision resolution sub-steps per frame (default: `4`)
      */
     get collisionSubSteps(): number {
         return this.#collisionSubSteps;
@@ -544,6 +590,10 @@ class SimpleCharacterController extends RedGPUObject {
     /**
      * [KO] 현재 등록된 `GeometryBVH` 충돌 대상 메시 목록(읽기 전용)을 반환합니다.
      * [EN] Returns the read-only list of currently registered `GeometryBVH` collider meshes.
+     *
+     * @returns
+     * [KO] 등록된 콜라이더 `Mesh` 배열 (`readonly Mesh[]`)
+     * [EN] Registered collider `Mesh` array (`readonly Mesh[]`)
      */
     get colliders(): readonly Mesh[] {
         return this.#colliders;
@@ -552,6 +602,10 @@ class SimpleCharacterController extends RedGPUObject {
     /**
      * [KO] 캡슐 충돌체 와이어프레임 디버거 활성화 여부를 가져오거나 설정합니다. (기본값: `false`)
      * [EN] Gets or sets whether the capsule collider wireframe debugger is enabled (default: `false`).
+     *
+     * @returns
+     * [KO] 디버거 활성화 여부
+     * [EN] Whether the debugger is enabled
      */
     get enableDebugger(): boolean {
         return this.#enableDebugger;
@@ -567,6 +621,10 @@ class SimpleCharacterController extends RedGPUObject {
     /**
      * [KO] 내장 캡슐 디버거(`DrawDebuggerCharacterController`) 인스턴스를 반환합니다. (`enableDebugger = true` 후 첫 `update()` 시 지연 생성)
      * [EN] Returns the built-in capsule debugger (`DrawDebuggerCharacterController`) instance (lazily created on first `update()` when `enableDebugger = true`).
+     *
+     * @returns
+     * [KO] `DrawDebuggerCharacterController` 인스턴스 또는 `null`
+     * [EN] `DrawDebuggerCharacterController` instance or `null`
      */
     get drawDebugger(): DrawDebuggerCharacterController | null {
         return this.#drawDebugger;
@@ -575,6 +633,13 @@ class SimpleCharacterController extends RedGPUObject {
     /**
      * [KO] `GeometryBVH` 3D 캡슐 충돌 대상을 등록합니다. `Scene` 또는 `Group3D`를 전달하면 하위 `Mesh`를 재귀 수집하며, 캐릭터 본인(`targetMesh`) 및 하위 자식은 자동 제외됩니다.
      * [EN] Registers a `GeometryBVH` 3D capsule collider target (`Mesh`, `Group3D`, or `Scene`). Automatically excludes `targetMesh` and its descendants, and computes BVH if missing.
+     *
+     * @param target -
+     * [KO] 충돌 대상으로 등록할 `Mesh`, `Group3D` 또는 `Scene` 컨테이너
+     * [EN] `Mesh`, `Group3D`, or `Scene` container to register as a collider
+     * @param recursive -
+     * [KO] 하위 자식 노드를 재귀적으로 등록할지 여부 (기본값: `true`)
+     * [EN] Whether to recursively register descendant nodes (default: `true`)
      */
     addCollider(target: Object3DContainer, recursive: boolean = true): void {
         if (!target) return;
@@ -602,6 +667,13 @@ class SimpleCharacterController extends RedGPUObject {
     /**
      * [KO] 등록된 `GeometryBVH` 충돌 대상을 해제합니다.
      * [EN] Unregisters a `GeometryBVH` collider target.
+     *
+     * @param target -
+     * [KO] 등록 해제할 `Mesh`, `Group3D` 또는 `Scene` 컨테이너
+     * [EN] `Mesh`, `Group3D`, or `Scene` container to unregister
+     * @param recursive -
+     * [KO] 하위 자식 노드를 재귀적으로 해제할지 여부 (기본값: `true`)
+     * [EN] Whether to recursively unregister descendant nodes (default: `true`)
      */
     removeCollider(target: Object3DContainer, recursive: boolean = true): void {
         if (!target) return;

@@ -42,17 +42,13 @@ const isMipmapSupportedFormat = (format: GPUTextureFormat): boolean => {
  */
 export interface DataTextureOptions {
     /**
-     * [KO] GPU 텍스처 포맷 (기본값: `'rgba8unorm'`).
-     * 선형 필터링이 필요한 실수 데이터에는 `'rgba16float'` / `'r16float'`을 권장하며, `'r32float'` / `'rgba32float'`은 `nearest` 샘플러 또는 `ShaderMaterial` `textureLoad` 용도로 사용합니다.
-     * [EN] GPU texture format (default: `'rgba8unorm'`).
-     * Use `'rgba16float'` / `'r16float'` when linear filtering is needed; `'r32float'` / `'rgba32float'` are unfilterable in core WebGPU (`nearest` sampler or `textureLoad`).
+     * [KO] GPU 텍스처 포맷 (기본값: `'rgba8unorm'`). 선형 필터링이 필요한 실수 데이터에는 `'rgba16float'` / `'r16float'`을 권장하며, `'r32float'` / `'rgba32float'`은 `nearest` 샘플러 또는 `ShaderMaterial` `textureLoad` 용도로 사용합니다.
+     * [EN] GPU texture format (default: `'rgba8unorm'`). Use `'rgba16float'` / `'r16float'` when linear filtering is needed; `'r32float'` / `'rgba32float'` are unfilterable in core WebGPU (`nearest` sampler or `textureLoad`).
      */
     format?: GPUTextureFormat;
     /**
-     * [KO] 밉맵 자동 생성 여부 (기본값: `false`).
-     * `*32float`, `*uint`, `*sint`, `*snorm` 등 비필터링/비렌더타겟 포맷에서는 사용할 수 없습니다.
-     * [EN] Whether to automatically generate mipmaps after uploads (default: `false`).
-     * Not supported for `*32float`, `*uint`, `*sint`, `*snorm`, or other non-filterable/non-renderable formats.
+     * [KO] 밉맵 자동 생성 여부 (기본값: `false`). `*32float`, `*uint`, `*sint`, `*snorm` 등 비필터링/비렌더타겟 포맷에서는 사용할 수 없습니다.
+     * [EN] Whether to automatically generate mipmaps after uploads (default: `false`). Not supported for `*32float`, `*uint`, `*sint`, `*snorm`, or other non-filterable/non-renderable formats.
      */
     useMipmap?: boolean;
     /**

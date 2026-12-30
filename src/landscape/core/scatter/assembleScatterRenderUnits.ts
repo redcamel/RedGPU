@@ -5,12 +5,6 @@ import Geometry from "../../../geometry/Geometry";
 import Primitive from "../../../primitive/core/Primitive";
 import VertexBuffer from "../../../resources/buffer/vertexBuffer/VertexBuffer";
 import IndexBuffer from "../../../resources/buffer/indexBuffer/IndexBuffer";
-/**
- * [KO] 계층 구조 순회를 통해 추출된 개별 원시 메시 노드의 지오메트리, 머티리얼 및 상대 변환 행렬 정보를 담는 인터페이스입니다.
- * [EN] Interface containing geometry, material, and relative transformation matrix information of an individual raw mesh node extracted through hierarchy traversal.
- *
- * @category Landscape
- */
 import type {ScatterMaterial} from "./ScatterRenderUnit";
 import ScatterRenderUnit from "./ScatterRenderUnit";
 import {
@@ -23,6 +17,12 @@ import {
 const tempLocalMatrix: mat4 = mat4.create();
 const identityMatrix: mat4 = mat4.create();
 
+/**
+ * [KO] 계층 구조 순회를 통해 추출된 개별 원시 메시 노드의 지오메트리, 머티리얼 및 상대 변환 행렬 정보를 담는 인터페이스입니다.
+ * [EN] Interface containing geometry, material, and relative transformation matrix information of an individual raw mesh node extracted through hierarchy traversal.
+ *
+ * @category Landscape
+ */
 export interface RawMeshNode {
     /**
      * [KO] 메시에 연결된 `Geometry` 또는 `Primitive` 인스턴스

@@ -63,6 +63,14 @@ export const hasDracoCompression = (gltfData: GLTF): boolean => {
 /**
  * [KO] `primitive`에서 `KHR_draco_mesh_compression` 확장 객체를 추출합니다.
  * [EN] Extracts the `KHR_draco_mesh_compression` extension from a mesh primitive.
+ *
+ * @param primitive -
+ * [KO] 검사할 glTF 메쉬 프리미티브
+ * [EN] glTF mesh primitive to inspect
+ * @returns
+ * [KO] `KHR_draco_mesh_compression` 확장 객체 또는 `null`
+ * [EN] `KHR_draco_mesh_compression` extension object or `null`
+ * @category GLTF
  */
 export const getDracoExtension = (primitive: MeshPrimitive): KHRDracoMeshCompression | null => {
     return primitive?.extensions?.KHR_draco_mesh_compression ?? null;
@@ -137,6 +145,19 @@ const initDracoDecoder = async (): Promise<any> => {
 /**
  * [KO] 복원된 바이트 배열을 `bufferDataViews`, `gltfData.buffers`, `gltfData.bufferViews`에 등록하고 새 `bufferView` 인덱스를 반환합니다.
  * [EN] Registers a decoded byte array into `bufferDataViews`, `gltfData.buffers`, and `gltfData.bufferViews`, returning the new `bufferView` index.
+ *
+ * @param gltfData -
+ * [KO] 파싱된 glTF 데이터 객체
+ * [EN] Parsed glTF data object
+ * @param bufferDataViews -
+ * [KO] 로드된 버퍼 `DataView` 배열
+ * [EN] Loaded buffer `DataView` array
+ * @param bytes -
+ * [KO] 등록할 디코딩된 바이트 배열
+ * [EN] Decoded byte array to register
+ * @returns
+ * [KO] 새로 추가된 `bufferView` 인덱스
+ * [EN] Newly registered `bufferView` index
  */
 const registerDecodedBufferView = (
     gltfData: GLTF,
@@ -162,6 +183,20 @@ const registerDecodedBufferView = (
 /**
  * [KO] 전달받은 `DracoDecoderModule` 인스턴스를 사용해 모든 Draco 압축 `primitive`를 디코딩하고 표준 `bufferView`/`accessor`로 주입합니다.
  * [EN] Decodes all Draco-compressed primitives using the provided `DracoDecoderModule` and binds decoded data into standard `bufferView`/`accessor` entries.
+ *
+ * @param gltfData -
+ * [KO] 파싱된 glTF 데이터 객체
+ * [EN] Parsed glTF data object
+ * @param bufferDataViews -
+ * [KO] 로드된 버퍼 `DataView` 배열
+ * [EN] Loaded buffer `DataView` array
+ * @param draco -
+ * [KO] 초기화된 `DracoDecoderModule` 인스턴스
+ * [EN] Initialized `DracoDecoderModule` instance
+ * @returns
+ * [KO] 디코딩된 프리미티브 개수
+ * [EN] Number of decoded primitives
+ * @category GLTF
  */
 export const applyDecodedDracoPrimitives = (
     gltfData: GLTF,

@@ -9,8 +9,20 @@ import {GLTF} from "../GLTF";
  * @category GLTF
  */
 export type MaterialVariantEntry = {
+    /**
+     * [KO] 재질 바리에이션이 적용될 대상 `Mesh`
+     * [EN] Target `Mesh` to which material variants are applied
+     */
     mesh: Mesh;
+    /**
+     * [KO] 기본 `PBRMaterial` 인스턴스
+     * [EN] Default `PBRMaterial` instance
+     */
     defaultMaterial: PBRMaterial;
+    /**
+     * [KO] 바리에이션 인덱스별 `PBRMaterial` 매핑 테이블
+     * [EN] Map of variant index to `PBRMaterial` instance
+     */
     variantMaterials: Map<number, PBRMaterial>;
 };
 

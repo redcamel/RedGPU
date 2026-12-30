@@ -94,6 +94,25 @@ function sampleTrackPose(track: AniTrack_GLTF, time: number, out: Float32Array):
 /**
  * [KO] 샘플링된 단일 포즈를 대상 메쉬 또는 모프 타겟에 적용합니다.
  * [EN] Applies a sampled single pose to the target mesh or morph target.
+ *
+ * @param mesh -
+ * [KO] 포즈를 적용할 대상 메쉬
+ * [EN] Target mesh to apply the pose to
+ * @param keyType -
+ * [KO] 정수 인코딩된 애니메이션 키 타입
+ * [EN] Integer-encoded animation key type
+ * @param pose -
+ * [KO] 샘플링된 포즈 버퍼
+ * [EN] Sampled pose buffer
+ * @param redGPUContext -
+ * [KO] RedGPU 컨텍스트
+ * [EN] RedGPU context
+ * @param computePassEncoder -
+ * [KO] 컴퓨트 패스 인코더
+ * [EN] Compute pass encoder
+ * @param track -
+ * [KO] 대상 애니메이션 트랙
+ * [EN] Target animation track
  */
 function applySinglePose(
     mesh: Mesh,
@@ -138,6 +157,34 @@ function applySinglePose(
 /**
  * [KO] 두 개의 샘플링된 포즈를 가중치에 따라 보간(LERP/SLERP)하여 대상 메쉬에 적용합니다.
  * [EN] Interpolates (LERP/SLERP) two sampled poses according to the blend weight and applies them to the target mesh.
+ *
+ * @param mesh -
+ * [KO] 포즈를 적용할 대상 메쉬
+ * [EN] Target mesh to apply the pose to
+ * @param keyType -
+ * [KO] 정수 인코딩된 애니메이션 키 타입
+ * [EN] Integer-encoded animation key type
+ * @param poseFrom -
+ * [KO] 시작 클립에서 샘플링된 포즈 버퍼
+ * [EN] Pose buffer sampled from the source clip
+ * @param poseTo -
+ * [KO] 대상 클립에서 샘플링된 포즈 버퍼
+ * [EN] Pose buffer sampled from the target clip
+ * @param blendWeight -
+ * [KO] 블렌딩 가중치 (`0.0 ~ 1.0`)
+ * [EN] Blending weight (`0.0` to `1.0`)
+ * @param redGPUContext -
+ * [KO] RedGPU 컨텍스트
+ * [EN] RedGPU context
+ * @param computePassEncoder -
+ * [KO] 컴퓨트 패스 인코더
+ * [EN] Compute pass encoder
+ * @param trackFrom -
+ * [KO] 시작 클립의 애니메이션 트랙
+ * [EN] Animation track from the source clip
+ * @param trackTo -
+ * [KO] 대상 클립의 애니메이션 트랙
+ * [EN] Animation track from the target clip
  */
 function applyBlendedPose(
     mesh: Mesh,

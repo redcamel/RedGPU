@@ -122,17 +122,17 @@ class LandscapeGPUCuller extends RedGPUObject {
      * [KO] LOD 레벨별 거리 제곱(`distance^2`) 배열
      * [EN] Array of squared distances (`distance^2`) per LOD level
      * @param tanHalfFOV -
-     * [KO] 카메라 수직 시야각 절반의 탄젠트 값 (`tan(fov / 2)`)
-     * [EN] Tangent of half the camera vertical field of view (`tan(fov / 2)`)
+     * [KO] 카메라 수직 시야각 절반의 탄젠트 값 (`tan(fov / 2)`, 기본값: `1.0`)
+     * [EN] Tangent of half the camera vertical field of view (`tan(fov / 2)`, default: `1.0`)
      * @param lodMetric -
-     * [KO] 화면 공간 오차 기반 LOD 산출 메트릭 값
-     * [EN] Metric value for screen-space error based LOD calculation
+     * [KO] 화면 공간 오차 기반 LOD 산출 메트릭 값 (기본값: `0.0`)
+     * [EN] Metric value for screen-space error based LOD calculation (default: `0.0`)
      * @param useHZB -
-     * [KO] HZB 오클루전 컬링 활성화 여부
-     * [EN] Whether HZB occlusion culling is enabled
+     * [KO] HZB 오클루전 컬링 활성화 여부 (기본값: `false`)
+     * [EN] Whether HZB occlusion culling is enabled (default: `false`)
      * @param viewProjectionMatrix -
-     * [KO] 뷰-프로젝션(`4x4`) 행렬 데이터 또는 `null`
-     * [EN] View-projection (`4x4`) matrix data or `null`
+     * [KO] 뷰-프로젝션(`4x4`) 행렬 데이터 또는 `null` (기본값: `null`)
+     * [EN] View-projection (`4x4`) matrix data or `null` (default: `null`)
      */
     updateUniforms(
         camX: number,

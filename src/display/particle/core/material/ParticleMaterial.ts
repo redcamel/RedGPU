@@ -7,6 +7,12 @@ import Sampler from "../../../../resources/sampler/Sampler";
 import PARTICLE_BLEND_MODE from "../../PARTICLE_BLEND_MODE";
 import fragmentModuleSource from "../../shader/particleFragment.wgsl";
 
+/**
+ * [KO] ParticleMaterial의 텍스처 및 샘플러 속성 인터페이스입니다.
+ * [EN] Texture and sampler property interface for ParticleMaterial.
+ *
+ * @category Particle
+ */
 interface ParticleMaterial {
     /**
      * [KO] 파티클에 적용할 디퓨즈 2D 텍스처

@@ -38,6 +38,9 @@ export interface IRedGPURectObject {
  * [KO] 리사이즈 이벤트 발생 시 전달되는 이벤트 객체 인터페이스입니다.
  * [EN] Event object interface passed when a resize event occurs.
  *
+ * @typeParam T -
+ * [KO] 리사이즈 이벤트를 발생시킨 대상 객체의 타입
+ * [EN] Type of the target object that triggered the resize event
  * @category Context
  */
 export interface RedResizeEvent<T = unknown> {
@@ -300,8 +303,8 @@ class RedGPUContextSizeManager extends RedGPUObject {
      * [KO] 기준이 되는 부모 영역 객체
      * [EN] Reference parent rect object
      * @param key -
-     * [KO] 참조할 속성 키 (`'width'` 또는 `'height'`)
-     * [EN] Property key to reference (`'width'` or `'height'`)
+     * [KO] 참조할 속성 키 (`'x'`, `'y'`, `'width'` 또는 `'height'`)
+     * [EN] Property key to reference (`'x'`, `'y'`, `'width'`, or `'height'`)
      * @param value -
      * [KO] 계산할 크기 또는 위치 값
      * [EN] Size or position value to calculate
@@ -321,8 +324,8 @@ class RedGPUContextSizeManager extends RedGPUObject {
      * [KO] 기준 영역 객체
      * [EN] Reference rect object
      * @param key -
-     * [KO] 참조할 속성 키 (`'width'` 또는 `'height'`)
-     * [EN] Property key to reference (`'width'` or `'height'`)
+     * [KO] 참조할 속성 키 (`'x'`, `'y'`, `'width'` 또는 `'height'`)
+     * [EN] Property key to reference (`'x'`, `'y'`, `'width'`, or `'height'`)
      * @param value -
      * [KO] 변환할 문자열 값
      * [EN] String value to convert

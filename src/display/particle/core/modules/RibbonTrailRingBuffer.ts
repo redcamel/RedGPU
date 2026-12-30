@@ -18,6 +18,14 @@ class RibbonTrailRingBuffer {
     #count: number = 0;
     #gpuDirtyEndCount: number = 0;
 
+    /**
+     * [KO] `RibbonTrailRingBuffer` 인스턴스를 생성합니다.
+     * [EN] Creates a `RibbonTrailRingBuffer` instance.
+     *
+     * @param maxPoints -
+     * [KO] 링 버퍼에 저장할 최대 포인트 개수 (`2 ~ 1024`)
+     * [EN] Maximum number of points stored in the ring buffer (`2 ~ 1024`)
+     */
     constructor(maxPoints: number) {
         validateUintRange(maxPoints, 2, 1024);
         this.#maxPoints = maxPoints;
@@ -26,18 +34,50 @@ class RibbonTrailRingBuffer {
         this.#vertexData = new Float32Array(maxPoints * FLOATS_PER_POINT);
     }
 
+    /**
+     * [KO] 링 버퍼의 최대 포인트 용량을 반환합니다.
+     * [EN] Returns the maximum point capacity of the ring buffer.
+     *
+     * @returns
+     * [KO] 최대 포인트 개수
+     * [EN] Maximum point count
+     */
     get maxPoints(): number {
         return this.#maxPoints;
     }
 
+    /**
+     * [KO] 현재 활성화된 트레일 포인트 개수를 반환합니다.
+     * [EN] Returns the current number of active trail points.
+     *
+     * @returns
+     * [KO] 활성 포인트 개수
+     * [EN] Active point count
+     */
     get count(): number {
         return this.#count;
     }
 
+    /**
+     * [KO] 생성된 리본 정점 데이터가 기록된 `Float32Array` 버퍼를 반환합니다.
+     * [EN] Returns the `Float32Array` buffer containing generated ribbon vertex data.
+     *
+     * @returns
+     * [KO] 정점 데이터 배열
+     * [EN] Vertex data array
+     */
     get vertexData(): Float32Array {
         return this.#vertexData;
     }
 
+    /**
+     * [KO] GPU 버퍼로 업로드가 필요한 끝 포인트 인덱스 범위를 반환합니다.
+     * [EN] Returns the end point count requiring GPU buffer upload.
+     *
+     * @returns
+     * [KO] 직전 프레임 기준 유효 포인트 개수
+     * [EN] Valid point count from the previous frame
+     */
     get gpuDirtyEndCount(): number {
         return this.#gpuDirtyEndCount;
     }
@@ -54,6 +94,13 @@ class RibbonTrailRingBuffer {
     /**
      * [KO] 수명이 만료된 꼬리 포인트를 O(1) 순환으로 제거합니다.
      * [EN] Expires aged tail points in O(1) per expired point.
+     *
+     * @param nowSec -
+     * [KO] 현재 시간(초)
+     * [EN] Current time in seconds
+     * @param lifetime -
+     * [KO] 포인트 수명(초)
+     * [EN] Point lifetime in seconds
      */
     expire(nowSec: number, lifetime: number): void {
         const max = this.#maxPoints;
@@ -70,6 +117,25 @@ class RibbonTrailRingBuffer {
     /**
      * [KO] 이전 헤드와의 거리가 `minVertexDistance` 이상이면 새 월드 좌표를 링 버퍼 헤드에 기록합니다.
      * [EN] Records a new world position at the ring buffer head if its distance from the previous head meets `minVertexDistance`.
+     *
+     * @param x -
+     * [KO] 월드 X 좌표
+     * [EN] World X coordinate
+     * @param y -
+     * [KO] 월드 Y 좌표
+     * [EN] World Y coordinate
+     * @param z -
+     * [KO] 월드 Z 좌표
+     * [EN] World Z coordinate
+     * @param nowSec -
+     * [KO] 기록 시간(초)
+     * [EN] Recording timestamp in seconds
+     * @param minVertexDistance -
+     * [KO] 새 포인트를 기록하기 위한 최소 이동 거리
+     * [EN] Minimum travel distance required to record a new point
+     * @returns
+     * [KO] 포인트 기록 성공 여부
+     * [EN] Whether the point was recorded
      */
     pushPoint(x: number, y: number, z: number, nowSec: number, minVertexDistance: number): boolean {
         const max = this.#maxPoints;
@@ -102,6 +168,43 @@ class RibbonTrailRingBuffer {
     /**
      * [KO] 활성 포인트들로부터 카메라 지향 또는 고정 축 리본 정점을 Zero-GC로 구축하고, GPU 업로드할 포인트 수를 반환합니다.
      * [EN] Builds camera-facing or fixed-axis ribbon vertices with Zero-GC and returns the point count to upload to GPU.
+     *
+     * @param nowSec -
+     * [KO] 현재 시간(초)
+     * [EN] Current time in seconds
+     * @param lifetime -
+     * [KO] 포인트 수명(초)
+     * [EN] Point lifetime in seconds
+     * @param startWidth -
+     * [KO] 트레일 머리 폭
+     * [EN] Width at the trail head
+     * @param endWidth -
+     * [KO] 트레일 꼬리 폭
+     * [EN] Width at the trail tail
+     * @param useCameraFacing -
+     * [KO] 카메라 방향 빌보드 정렬 여부
+     * [EN] Whether to orient the ribbon toward the camera
+     * @param camX -
+     * [KO] 카메라 월드 X 좌표
+     * [EN] Camera world X coordinate
+     * @param camY -
+     * [KO] 카메라 월드 Y 좌표
+     * [EN] Camera world Y coordinate
+     * @param camZ -
+     * [KO] 카메라 월드 Z 좌표
+     * [EN] Camera world Z coordinate
+     * @param upX -
+     * [KO] 고정 축 모드 기준 벡터 X 성분
+     * [EN] Fixed up axis vector X component
+     * @param upY -
+     * [KO] 고정 축 모드 기준 벡터 Y 성분
+     * [EN] Fixed up axis vector Y component
+     * @param upZ -
+     * [KO] 고정 축 모드 기준 벡터 Z 성분
+     * [EN] Fixed up axis vector Z component
+     * @returns
+     * [KO] GPU 버퍼로 업로드할 포인트 개수
+     * [EN] Number of points to upload to the GPU buffer
      */
     buildVertices(
         nowSec: number,

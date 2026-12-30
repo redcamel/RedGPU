@@ -168,6 +168,20 @@ class MipmapGenerator extends RedGPUObject {
         }
     }
 
+    /**
+     * [KO] 지정된 텍스처 포맷과 다운샘플링 방식에 대응하는 밉맵 렌더 파이프라인을 반환합니다.
+     * [EN] Returns the mipmap render pipeline corresponding to the specified texture format and downsampling mode.
+     *
+     * @param format -
+     * [KO] 대상 `GPUTextureFormat`
+     * [EN] Target `GPUTextureFormat`
+     * @param useKawaseKaris -
+     * [KO] 5-tap Kawase + Karis 다운샘플링 사용 여부 (기본값: `false`)
+     * [EN] Whether to use 5-tap Kawase + Karis downsampling (default: `false`)
+     * @returns
+     * [KO] 밉맵 `GPURenderPipeline`
+     * [EN] Mipmap `GPURenderPipeline`
+     */
     getMipmapPipeline(format: GPUTextureFormat, useKawaseKaris: boolean = false): GPURenderPipeline {
         const {gpuDevice} = this;
         const pipelineKey = useKawaseKaris ? `${format}_kawase_karis` : format;
@@ -360,17 +374,6 @@ class MipmapGenerator extends RedGPUObject {
         return texture;
     }
 
-    /**
-     * [KO] 지정된 텍스처 포맷에 대응하는 밉맵 렌더 파이프라인을 반환합니다.
-     * [EN] Returns the mipmap render pipeline corresponding to the specified texture format.
-     *
-     * @param format -
-     * [KO] 대상 GPUTextureFormat
-     * [EN] Target GPUTextureFormat
-     * @returns
-     * [KO] 밉맵 GPURenderPipeline
-     * [EN] Mipmap GPURenderPipeline
-     */
     #ensurePipelineResources(): {
         mipmapShaderModule: GPUShaderModule;
         bindGroupLayout: GPUBindGroupLayout;

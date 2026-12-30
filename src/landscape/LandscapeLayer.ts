@@ -125,6 +125,8 @@ export interface LandscapeLayerOptions {
  * });
  * ```
  *
+ * <iframe src="/RedGPU/examples/3d/landscape/multiLayerSplatting/"></iframe>
+ *
  * @see [Multi-Layer Splatting example](/RedGPU/examples/3d/landscape/multiLayerSplatting/)
  * @category Landscape
  */

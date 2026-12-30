@@ -9,21 +9,85 @@ import Ray from "../../math/Ray";
  * @category Picking
  */
 export interface PickingNativeEventPayload {
+    /**
+     * [KO] 매핑된 피킹 이벤트 타입 (`PICKING_EVENT_TYPE`)
+     * [EN] Mapped picking event type (`PICKING_EVENT_TYPE`)
+     */
     type: string;
+    /**
+     * [KO] 원본 브라우저 DOM 이벤트 객체
+     * [EN] Native browser DOM event object
+     */
     nativeEvent: Event;
+    /**
+     * [KO] 뷰포트 기준 X 좌표
+     * [EN] Viewport-relative X coordinate
+     */
     clientX: number;
+    /**
+     * [KO] 뷰포트 기준 Y 좌표
+     * [EN] Viewport-relative Y coordinate
+     */
     clientY: number;
+    /**
+     * [KO] 대상 요소 기준 X 좌표
+     * [EN] Target-element-relative X coordinate
+     */
     offsetX: number;
+    /**
+     * [KO] 대상 요소 기준 Y 좌표
+     * [EN] Target-element-relative Y coordinate
+     */
     offsetY: number;
+    /**
+     * [KO] 화면 기준 X 좌표
+     * [EN] Screen-relative X coordinate
+     */
     screenX: number;
+    /**
+     * [KO] 화면 기준 Y 좌표
+     * [EN] Screen-relative Y coordinate
+     */
     screenY: number;
+    /**
+     * [KO] 문서 기준 X 좌표
+     * [EN] Page-relative X coordinate
+     */
     pageX: number;
+    /**
+     * [KO] 문서 기준 Y 좌표
+     * [EN] Page-relative Y coordinate
+     */
     pageY: number;
+    /**
+     * [KO] 눌린 마우스 버튼 인덱스
+     * [EN] Pressed mouse button index
+     */
     button: number;
+    /**
+     * [KO] 현재 눌려 있는 마우스 버튼 비트마스크
+     * [EN] Bitmask of currently pressed mouse buttons
+     */
     buttons: number;
+    /**
+     * [KO] `Ctrl` 키 눌림 여부
+     * [EN] Whether the `Ctrl` key was pressed
+     */
     ctrlKey: boolean;
+    /**
+     * [KO] `Shift` 키 눌림 여부
+     * [EN] Whether the `Shift` key was pressed
+     */
     shiftKey: boolean;
+    /**
+     * [KO] `Alt` 키 눌림 여부
+     * [EN] Whether the `Alt` key was pressed
+     */
     altKey: boolean;
+    /**
+     * [KO] `Meta` 키 눌림 여부
+     * [EN] Whether the `Meta` key was pressed
+     */
     metaKey: boolean;
 }
 
@@ -172,8 +236,8 @@ class PickingEvent {
      * [KO] 피킹 이벤트 타입
      * [EN] Picking event type
      * @param nativeEvent -
-     * [KO] 원본 브라우저 `MouseEvent` 객체
-     * [EN] Native browser `MouseEvent` object
+     * [KO] 원본 브라우저 `MouseEvent` 또는 정규화된 `PickingNativeEventPayload` 객체
+     * [EN] Native browser `MouseEvent` or normalized `PickingNativeEventPayload` object
      * @param hit -
      * [KO] 레이캐스팅 교차 상세 결과 (선택)
      * [EN] Detailed raycasting intersection result (optional)

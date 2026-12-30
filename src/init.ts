@@ -33,8 +33,8 @@ export interface RedGPUInitOptions {
      */
     alphaMode?: GPUCanvasAlphaMode;
     /**
-     * [KO] WebGPU 어댑터 요청 옵션 (기본값: `DEFAULT_REQUEST_ADAPTER_OPTIONS`)
-     * [EN] WebGPU adapter request options (default: `DEFAULT_REQUEST_ADAPTER_OPTIONS`)
+     * [KO] WebGPU 어댑터 요청 옵션 (기본값: `{ powerPreference: 'high-performance', forceFallbackAdapter: false }`)
+     * [EN] WebGPU adapter request options (default: `{ powerPreference: 'high-performance', forceFallbackAdapter: false }`)
      */
     requestAdapterOptions?: GPURequestAdapterOptions;
 }
@@ -97,8 +97,8 @@ function init(
  * [KO] 캔버스 알파 합성 모드 (기본값: `'premultiplied'`)
  * [EN] Canvas alpha compositing mode (default: `'premultiplied'`)
  * @param requestAdapterOptions -
- * [KO] WebGPU 어댑터 요청 옵션 (기본값: `DEFAULT_REQUEST_ADAPTER_OPTIONS`)
- * [EN] WebGPU adapter request options (default: `DEFAULT_REQUEST_ADAPTER_OPTIONS`)
+ * [KO] WebGPU 어댑터 요청 옵션 (기본값: `{ powerPreference: 'high-performance', forceFallbackAdapter: false }`)
+ * [EN] WebGPU adapter request options (default: `{ powerPreference: 'high-performance', forceFallbackAdapter: false }`)
  * @returns
  * [KO] 초기화 완료를 나타내는 `Promise<void>`
  * [EN] `Promise<void>` representing the completion of initialization

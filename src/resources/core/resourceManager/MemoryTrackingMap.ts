@@ -30,6 +30,10 @@ export const getTrackedMemorySize = (value: unknown): number => {
 class MemoryTrackingMap<K, V> extends Map<K, V> {
     #videoMemory: number = 0;
 
+    /**
+     * [KO] MemoryTrackingMap 인스턴스를 생성합니다.
+     * [EN] Creates a MemoryTrackingMap instance.
+     */
     constructor() {
         super();
     }

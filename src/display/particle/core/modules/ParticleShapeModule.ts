@@ -344,6 +344,10 @@ class ParticleShapeModule {
     /**
      * [KO] `SimParams` Float32Array의 `shapeParams0` / `shapeParams1` 슬롯(`index 36..43`)에 현재 형상 파라미터를 Zero-GC로 기록합니다.
      * [EN] Writes current shape parameters into `SimParams` `shapeParams0` / `shapeParams1` slots (`index 36..43`) with Zero-GC.
+     *
+     * @param data -
+     * [KO] 시뮬레이션 파라미터가 기록되는 `Float32Array` 버퍼
+     * [EN] `Float32Array` buffer where simulation parameters are written
      */
     writeSimParams(data: Float32Array): void {
         const shapeCode = SHAPE_TYPE_TO_CODE[this.#type];

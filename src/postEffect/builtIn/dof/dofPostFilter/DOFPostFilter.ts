@@ -19,6 +19,17 @@ import uniformStructCode from "./wgsl/uniformStructCode.wgsl";
 class DOFPostFilter extends ASingleComputePassPostEffect {
     #passMode: number = DOF_CONFIG.PASS_MODE.BACKGROUND;
 
+    /**
+     * [KO] `DOFPostFilter` 인스턴스를 생성합니다.
+     * [EN] Creates a `DOFPostFilter` instance.
+     *
+     * @param redGPUContext -
+     * [KO] RedGPUContext 인스턴스
+     * [EN] RedGPUContext instance
+     * @param passMode -
+     * [KO] 패스 모드 (`0`: 배경 보케, `1`: 전경 보케)
+     * [EN] Pass mode (`0`: background bokeh, `1`: foreground bokeh)
+     */
     constructor(redGPUContext: RedGPUContext, passMode: number = DOF_CONFIG.PASS_MODE.BACKGROUND) {
         super(redGPUContext, {workSizeX: 8, workSizeY: 8, workSizeZ: 1});
         this.#passMode = passMode;

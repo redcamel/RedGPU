@@ -77,6 +77,14 @@ export interface ShaderMaterialOptions {
 /**
  * [KO] WGSL 소스 문자열에 대한 결정론적 FNV-1a 32비트 해시 문자열을 생성합니다.
  * [EN] Computes a deterministic FNV-1a 32-bit hash string for a WGSL source string.
+ *
+ * @param source -
+ * [KO] 해시를 계산할 WGSL 소스 문자열
+ * [EN] WGSL source string to hash
+ * @returns
+ * [KO] 36진수 인코딩된 32비트 FNV-1a 해시 문자열
+ * [EN] Base-36 encoded 32-bit FNV-1a hash string
+ * @category Material
  */
 export function hashWGSL(source: string): string {
     let hash = 0x811c9dc5;
@@ -90,6 +98,14 @@ export function hashWGSL(source: string): string {
 /**
  * [KO] JavaScript 초기값으로부터 WGSL 유니폼 멤버 타입 문자열을 추론합니다.
  * [EN] Infers a WGSL uniform member type string from a JavaScript initial value.
+ *
+ * @param value -
+ * [KO] 타입을 추론할 유니폼 초기값
+ * [EN] Initial uniform value to infer the WGSL type from
+ * @returns
+ * [KO] 추론된 WGSL 타입 문자열 (예: `'f32'`, `'vec4<f32>'`, `'mat4x4<f32>'`)
+ * [EN] Inferred WGSL type string (e.g., `'f32'`, `'vec4<f32>'`, `'mat4x4<f32>'`)
+ * @category Material
  */
 export function inferWGSLType(value: ShaderUniformValue): string {
     if (typeof value === 'number') return 'f32';
@@ -121,6 +137,14 @@ export function inferWGSLType(value: ShaderUniformValue): string {
 /**
  * [KO] `ShaderMaterialOptions`로부터 최종 프래그먼트 WGSL 소스를 생성합니다.
  * [EN] Builds the final fragment WGSL source string from `ShaderMaterialOptions`.
+ *
+ * @param options -
+ * [KO] `ShaderMaterial` 구성 옵션 객체
+ * [EN] `ShaderMaterial` configuration options object
+ * @returns
+ * [KO] 전처리 지시문과 바인딩 선언이 포함된 최종 프래그먼트 WGSL 소스 문자열
+ * [EN] Final fragment WGSL source string including preprocessor directives and binding declarations
+ * @category Material
  */
 export function buildFragmentShaderSource(options: ShaderMaterialOptions): string {
     if (!options || (typeof options.fragmentShader !== 'string' && typeof options.fragmentBody !== 'string')) {

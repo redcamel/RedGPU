@@ -29,10 +29,12 @@ const BASIC_OPTIONS = {
  * [KO] 1D, 2D, 3D Simplex 노이즈를 지원하며, FBM(Fractal Brownian Motion)을 통해 복잡한 패턴을 만들 수 있습니다.
  * [EN] Supports 1D, 2D, and 3D Simplex noise, and can create complex patterns through FBM (Fractal Brownian Motion).
  *
- * * ### Example
+ * ### Example
  * ```typescript
  * const texture = new RedGPU.Resource.SimplexTexture(redGPUContext);
  * ```
+ *
+ * @see [Simplex noise basic example](/RedGPU/examples/3d/noiseTexture/simplex/basic/)
  * @experimental
  * @category NoiseTexture
  */
@@ -100,21 +102,13 @@ class SimplexTexture extends ANoiseTexture {
     }
 
     /**
-     * [KO] 노이즈 차원을 반환합니다.
-     * [EN] Returns the noise dimension.
+     * [KO] 노이즈 차원을 반환하거나 설정합니다. (`NOISE_DIMENSION` 값)
+     * [EN] Gets or sets the noise dimension (`NOISE_DIMENSION` value).
      */
     get noiseDimension(): number {
         return this.#noiseDimension;
     }
 
-    /**
-     * [KO] 노이즈 차원을 설정합니다.
-     * [EN] Sets the noise dimension.
-     *
-     * @param value -
-     * [KO] 노이즈 차원 값
-     * [EN] Noise dimension value
-     */
     set noiseDimension(value: number) {
         if (validDimensions.includes(value)) {
             this.#noiseDimension = value;
@@ -125,21 +119,13 @@ class SimplexTexture extends ANoiseTexture {
     }
 
     /**
-     * [KO] 주파수(Frequency)를 반환합니다.
-     * [EN] Returns the frequency.
+     * [KO] 주파수(Frequency)를 반환하거나 설정합니다.
+     * [EN] Gets or sets the frequency.
      */
     get frequency(): number {
         return this.#frequency;
     }
 
-    /**
-     * [KO] 주파수(Frequency)를 설정합니다.
-     * [EN] Sets the frequency.
-     *
-     * @param value -
-     * [KO] 주파수 값
-     * [EN] Frequency value
-     */
     set frequency(value: number) {
         validatePositiveNumberRange(value);
         this.#frequency = value;
@@ -147,21 +133,13 @@ class SimplexTexture extends ANoiseTexture {
     }
 
     /**
-     * [KO] 진폭(Amplitude)을 반환합니다.
-     * [EN] Returns the amplitude.
+     * [KO] 진폭(Amplitude)을 반환하거나 설정합니다.
+     * [EN] Gets or sets the amplitude.
      */
     get amplitude(): number {
         return this.#amplitude;
     }
 
-    /**
-     * [KO] 진폭(Amplitude)을 설정합니다.
-     * [EN] Sets the amplitude.
-     *
-     * @param value -
-     * [KO] 진폭 값
-     * [EN] Amplitude value
-     */
     set amplitude(value: number) {
         validatePositiveNumberRange(value);
         this.#amplitude = value;
@@ -169,21 +147,13 @@ class SimplexTexture extends ANoiseTexture {
     }
 
     /**
-     * [KO] 옥타브(Octaves) 수를 반환합니다.
-     * [EN] Returns the number of octaves.
+     * [KO] 옥타브(Octaves) 수를 반환하거나 설정합니다. (1 ~ 8)
+     * [EN] Gets or sets the number of octaves (1 to 8).
      */
     get octaves(): number {
         return this.#octaves;
     }
 
-    /**
-     * [KO] 옥타브(Octaves) 수를 설정합니다.
-     * [EN] Sets the number of octaves.
-     *
-     * @param value -
-     * [KO] 옥타브 수 (1 ~ 8)
-     * [EN] Number of octaves (1 to 8)
-     */
     set octaves(value: number) {
         validateUintRange(value, 1, 8);
         this.#octaves = value;
@@ -191,21 +161,13 @@ class SimplexTexture extends ANoiseTexture {
     }
 
     /**
-     * [KO] 지속성(Persistence)을 반환합니다.
-     * [EN] Returns the persistence.
+     * [KO] 지속성(Persistence)을 반환하거나 설정합니다. (0 ~ 1)
+     * [EN] Gets or sets the persistence (0 to 1).
      */
     get persistence(): number {
         return this.#persistence;
     }
 
-    /**
-     * [KO] 지속성(Persistence)을 설정합니다.
-     * [EN] Sets the persistence.
-     *
-     * @param value -
-     * [KO] 지속성 값 (0 ~ 1)
-     * [EN] Persistence value (0 to 1)
-     */
     set persistence(value: number) {
         validatePositiveNumberRange(value, 0, 1);
         this.#persistence = value;
@@ -213,21 +175,13 @@ class SimplexTexture extends ANoiseTexture {
     }
 
     /**
-     * [KO] 간극성(Lacunarity)을 반환합니다.
-     * [EN] Returns the lacunarity.
+     * [KO] 간극성(Lacunarity)을 반환하거나 설정합니다.
+     * [EN] Gets or sets the lacunarity.
      */
     get lacunarity(): number {
         return this.#lacunarity;
     }
 
-    /**
-     * [KO] 간극성(Lacunarity)을 설정합니다.
-     * [EN] Sets the lacunarity.
-     *
-     * @param value -
-     * [KO] 간극성 값
-     * [EN] Lacunarity value
-     */
     set lacunarity(value: number) {
         validatePositiveNumberRange(value);
         this.#lacunarity = value;
@@ -235,21 +189,13 @@ class SimplexTexture extends ANoiseTexture {
     }
 
     /**
-     * [KO] 시드(Seed)를 반환합니다.
-     * [EN] Returns the seed.
+     * [KO] 시드(Seed)를 반환하거나 설정합니다.
+     * [EN] Gets or sets the seed.
      */
     get seed(): number {
         return this.#seed;
     }
 
-    /**
-     * [KO] 시드(Seed)를 설정합니다.
-     * [EN] Sets the seed.
-     *
-     * @param value -
-     * [KO] 시드 값
-     * [EN] Seed value
-     */
     set seed(value: number) {
         this.#seed = value;
         this.updateUniform('seed', value);

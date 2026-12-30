@@ -22,15 +22,55 @@ const validOutputTypes: number[] = Object.values(VORONOI_OUTPUT_TYPE);
  * @category NoiseTexture
  */
 type VoronoiSettings = {
+    /**
+     * [KO] 셀 밀도 주파수
+     * [EN] Cell density frequency
+     */
     frequency: number;
+    /**
+     * [KO] 출력 거리 스케일 배율
+     * [EN] Output distance scale multiplier
+     */
     distanceScale: number;
+    /**
+     * [KO] 합성할 옥타브 수 (1~8)
+     * [EN] Number of octaves to combine (1~8)
+     */
     octaves: number;
+    /**
+     * [KO] 옥타브당 진폭 감쇠 비율 (0~1)
+     * [EN] Amplitude decay ratio per octave (0~1)
+     */
     persistence: number;
+    /**
+     * [KO] 옥타브당 주파수 증가 비율
+     * [EN] Frequency multiplier per octave
+     */
     lacunarity: number;
+    /**
+     * [KO] 노이즈 시드 값
+     * [EN] Noise seed value
+     */
     seed: number;
+    /**
+     * [KO] 거리 계산 방식 (`VORONOI_DISTANCE_TYPE`)
+     * [EN] Distance calculation method (`VORONOI_DISTANCE_TYPE`)
+     */
     distanceType: number;
+    /**
+     * [KO] 출력 타입 (`VORONOI_OUTPUT_TYPE`)
+     * [EN] Output type (`VORONOI_OUTPUT_TYPE`)
+     */
     outputType: number;
+    /**
+     * [KO] 셀 중심점 무작위 분포 정도 (0~1)
+     * [EN] Cell center random jitter amount (0~1)
+     */
     jitter: number;
+    /**
+     * [KO] 셀 ID 색상 강도
+     * [EN] Cell ID color intensity
+     */
     cellIdColorIntensity: number;
 }
 

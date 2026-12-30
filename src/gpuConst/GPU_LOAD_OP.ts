@@ -11,7 +11,7 @@ const GPU_LOAD_OP = {
      */
     LOAD: 'load',
     /**
-     * [KO] 렌더 패스 시작 시 어태치먼트를 지정된 초기화 값(`clearValue` 또는 ` depthClearValue`)으로 지웁니다.
+     * [KO] 렌더 패스 시작 시 어태치먼트를 지정된 초기화 값(`clearValue` 또는 `depthClearValue`)으로 지웁니다.
      * [EN] Clears the attachment to the specified clear value (`clearValue` or `depthClearValue`) at the start of the render pass.
      */
     CLEAR: 'clear',

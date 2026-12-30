@@ -4,8 +4,8 @@ import type ANoiseTexture from "../../../../texture/noiseTexture/core/ANoiseText
 import type TextureArray from "../../../../texture/TextureArray";
 
 /**
- * [KO] 2D 비트맵 텍스처(`BitmapTexture`, `ANoiseTexture`, `DirectTexture`)의 리소스 관리 상태를 나타내는 클래스입니다.
- * [EN] Class representing the resource management state of 2D bitmap textures (`BitmapTexture`, `ANoiseTexture`, `DirectTexture`).
+ * [KO] 2D 비트맵 텍스처(`BitmapTexture`, `ANoiseTexture`, `ADirectTexture`, `TextureArray`)의 리소스 관리 상태를 나타내는 클래스입니다.
+ * [EN] Class representing the resource management state of 2D bitmap textures (`BitmapTexture`, `ANoiseTexture`, `ADirectTexture`, `TextureArray`).
  *
  * ::: warning
  * [KO] 이 클래스는 시스템에 의해 자동으로 생성됩니다.<br/>'new' 키워드를 사용하여 직접 인스턴스를 생성하지 마십시오.

@@ -104,7 +104,9 @@ export interface GrassOptions extends AScatterTypeInitOptions {
  * });
  * ```
  *
- * @see [Foliage and Impostors example](/RedGPU/examples/3d/landscape/foliageAndImpostors/)
+ * <iframe src="/RedGPU/examples/3d/landscape/proceduralGrass/"></iframe>
+ *
+ * @see [Procedural Grass Field example](/RedGPU/examples/3d/landscape/proceduralGrass/)
  * @category Landscape
  */
 class Grass extends AScatterType<GrassTypeAllocation> {

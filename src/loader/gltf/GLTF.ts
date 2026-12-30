@@ -208,6 +208,10 @@ export interface KHRTextureTransform extends GlTfProperty {
  * @category Loader
  */
 export interface TextureInfoExtensions extends GlTfExtensions {
+    /**
+     * [KO] UV 좌표 변환 확장(`KHR_texture_transform`) 데이터
+     * [EN] UV coordinate transform extension (`KHR_texture_transform`) data
+     */
     KHR_texture_transform?: KHRTextureTransform;
 }
 
@@ -246,7 +250,15 @@ export interface EXTTextureWebp extends GlTfProperty {
  * @category Loader
  */
 export interface TextureExtensions extends GlTfExtensions {
+    /**
+     * [KO] KTX2/BasisU 텍스처 확장(`KHR_texture_basisu`) 데이터
+     * [EN] KTX2/BasisU texture extension (`KHR_texture_basisu`) data
+     */
     KHR_texture_basisu?: KHRTextureBasisu;
+    /**
+     * [KO] WebP 텍스처 확장(`EXT_texture_webp`) 데이터
+     * [EN] WebP texture extension (`EXT_texture_webp`) data
+     */
     EXT_texture_webp?: EXTTextureWebp;
 }
 
@@ -257,10 +269,30 @@ export interface TextureExtensions extends GlTfExtensions {
  * @category Loader
  */
 export interface KHRMaterialsPbrSpecularGlossiness extends GlTfProperty {
+    /**
+     * [KO] 반사된 디퓨즈 색상 배율 (`[r, g, b, a]`)
+     * [EN] Reflected diffuse color factor (`[r, g, b, a]`)
+     */
     diffuseFactor?: number[];
+    /**
+     * [KO] 디퓨즈 텍스처 참조 정보
+     * [EN] Diffuse texture reference descriptor
+     */
     diffuseTexture?: TextureInfo;
+    /**
+     * [KO] 스페큘러 RGB 색상 배율 (`[r, g, b]`)
+     * [EN] Specular RGB color factor (`[r, g, b]`)
+     */
     specularFactor?: number[];
+    /**
+     * [KO] 표면 광택도 계수 (`0.0` ~ `1.0`)
+     * [EN] Glossiness factor of the surface (`0.0` to `1.0`)
+     */
     glossinessFactor?: number;
+    /**
+     * [KO] 스페큘러-광택도 텍스처 참조 정보
+     * [EN] Specular-glossiness texture reference descriptor
+     */
     specularGlossinessTexture?: TextureInfo;
 }
 
@@ -280,10 +312,30 @@ export interface KHRMaterialsUnlit extends GlTfProperty {
  * @category Loader
  */
 export interface KHRMaterialsClearcoat extends GlTfProperty {
+    /**
+     * [KO] 클리어코트 레이어 강도 계수 (`0.0` ~ `1.0`)
+     * [EN] Clearcoat layer intensity factor (`0.0` to `1.0`)
+     */
     clearcoatFactor?: number;
+    /**
+     * [KO] 클리어코트 강도 텍스처 참조 정보
+     * [EN] Clearcoat intensity texture reference descriptor
+     */
     clearcoatTexture?: TextureInfo;
+    /**
+     * [KO] 클리어코트 레이어 거칠기 계수 (`0.0` ~ `1.0`)
+     * [EN] Clearcoat layer roughness factor (`0.0` to `1.0`)
+     */
     clearcoatRoughnessFactor?: number;
+    /**
+     * [KO] 클리어코트 거칠기 텍스처 참조 정보
+     * [EN] Clearcoat roughness texture reference descriptor
+     */
     clearcoatRoughnessTexture?: TextureInfo;
+    /**
+     * [KO] 클리어코트 노멀 텍스처 참조 정보
+     * [EN] Clearcoat normal texture reference descriptor
+     */
     clearcoatNormalTexture?: MaterialNormalTextureInfo;
 }
 
@@ -294,7 +346,15 @@ export interface KHRMaterialsClearcoat extends GlTfProperty {
  * @category Loader
  */
 export interface KHRMaterialsTransmission extends GlTfProperty {
+    /**
+     * [KO] 빛 투과율 계수 (`0.0` ~ `1.0`)
+     * [EN] Light transmission factor (`0.0` to `1.0`)
+     */
     transmissionFactor?: number;
+    /**
+     * [KO] 투과율 텍스처 참조 정보
+     * [EN] Transmission texture reference descriptor
+     */
     transmissionTexture?: TextureInfo;
 }
 
@@ -305,9 +365,25 @@ export interface KHRMaterialsTransmission extends GlTfProperty {
  * @category Loader
  */
 export interface KHRMaterialsDiffuseTransmission extends GlTfProperty {
+    /**
+     * [KO] 확산 투과율 계수 (`0.0` ~ `1.0`)
+     * [EN] Diffuse transmission factor (`0.0` to `1.0`)
+     */
     diffuseTransmissionFactor?: number;
+    /**
+     * [KO] 확산 투과율 텍스처 참조 정보
+     * [EN] Diffuse transmission texture reference descriptor
+     */
     diffuseTransmissionTexture?: TextureInfo;
+    /**
+     * [KO] 투과되는 확산광 색상 배율 (`[r, g, b]`)
+     * [EN] Transmitted diffuse light color factor (`[r, g, b]`)
+     */
     diffuseTransmissionColorFactor?: [number, number, number];
+    /**
+     * [KO] 확산 투과 색상 텍스처 참조 정보
+     * [EN] Diffuse transmission color texture reference descriptor
+     */
     diffuseTransmissionColorTexture?: TextureInfo;
 }
 
@@ -318,9 +394,25 @@ export interface KHRMaterialsDiffuseTransmission extends GlTfProperty {
  * @category Loader
  */
 export interface KHRMaterialsVolume extends GlTfProperty {
+    /**
+     * [KO] 볼륨 두께 계수
+     * [EN] Volume thickness factor
+     */
     thicknessFactor?: number;
+    /**
+     * [KO] 두께 텍스처 참조 정보
+     * [EN] Thickness texture reference descriptor
+     */
     thicknessTexture?: TextureInfo;
+    /**
+     * [KO] 빛 감쇠 거리
+     * [EN] Light attenuation distance
+     */
     attenuationDistance?: number;
+    /**
+     * [KO] 매질 내부 빛 감쇠 색상 (`[r, g, b]`)
+     * [EN] Light attenuation color inside the medium (`[r, g, b]`)
+     */
     attenuationColor?: number[];
 }
 
@@ -331,6 +423,10 @@ export interface KHRMaterialsVolume extends GlTfProperty {
  * @category Loader
  */
 export interface KHRMaterialsIor extends GlTfProperty {
+    /**
+     * [KO] 재질의 굴절률(Index of Refraction)
+     * [EN] Index of refraction of the material
+     */
     ior?: number;
 }
 
@@ -341,9 +437,25 @@ export interface KHRMaterialsIor extends GlTfProperty {
  * @category Loader
  */
 export interface KHRMaterialsSpecular extends GlTfProperty {
+    /**
+     * [KO] 스페큘러 반사 강도 계수 (`0.0` ~ `1.0`)
+     * [EN] Specular reflection strength factor (`0.0` to `1.0`)
+     */
     specularFactor?: number;
+    /**
+     * [KO] 스페큘러 강도 텍스처 참조 정보
+     * [EN] Specular strength texture reference descriptor
+     */
     specularTexture?: TextureInfo;
+    /**
+     * [KO] 유전체 F0 스페큘러 색상 배율 (`[r, g, b]`)
+     * [EN] Dielectric F0 specular color factor (`[r, g, b]`)
+     */
     specularColorFactor?: [number, number, number];
+    /**
+     * [KO] 스페큘러 색상 텍스처 참조 정보
+     * [EN] Specular color texture reference descriptor
+     */
     specularColorTexture?: TextureInfo;
 }
 
@@ -354,9 +466,25 @@ export interface KHRMaterialsSpecular extends GlTfProperty {
  * @category Loader
  */
 export interface KHRMaterialsSheen extends GlTfProperty {
+    /**
+     * [KO] 시어(Sheen) 색상 배율 (`[r, g, b]`)
+     * [EN] Sheen color factor (`[r, g, b]`)
+     */
     sheenColorFactor?: [number, number, number];
+    /**
+     * [KO] 시어 색상 텍스처 참조 정보
+     * [EN] Sheen color texture reference descriptor
+     */
     sheenColorTexture?: TextureInfo;
+    /**
+     * [KO] 시어 거칠기 계수 (`0.0` ~ `1.0`)
+     * [EN] Sheen roughness factor (`0.0` to `1.0`)
+     */
     sheenRoughnessFactor?: number;
+    /**
+     * [KO] 시어 거칠기 텍스처 참조 정보
+     * [EN] Sheen roughness texture reference descriptor
+     */
     sheenRoughnessTexture?: TextureInfo;
 }
 
@@ -367,11 +495,35 @@ export interface KHRMaterialsSheen extends GlTfProperty {
  * @category Loader
  */
 export interface KHRMaterialsIridescence extends GlTfProperty {
+    /**
+     * [KO] 박막 간섭(Iridescence) 강도 계수 (`0.0` ~ `1.0`)
+     * [EN] Iridescence intensity factor (`0.0` to `1.0`)
+     */
     iridescenceFactor?: number;
+    /**
+     * [KO] 박막 간섭 강도 텍스처 참조 정보
+     * [EN] Iridescence intensity texture reference descriptor
+     */
     iridescenceTexture?: TextureInfo;
+    /**
+     * [KO] 박막층의 굴절률(IOR)
+     * [EN] Index of refraction of the thin-film layer
+     */
     iridescenceIor?: number;
+    /**
+     * [KO] 박막 최소 두께 (nm 단위)
+     * [EN] Minimum thickness of the thin-film layer (in nm)
+     */
     iridescenceThicknessMinimum?: number;
+    /**
+     * [KO] 박막 최대 두께 (nm 단위)
+     * [EN] Maximum thickness of the thin-film layer (in nm)
+     */
     iridescenceThicknessMaximum?: number;
+    /**
+     * [KO] 박막 두께 텍스처 참조 정보
+     * [EN] Thin-film thickness texture reference descriptor
+     */
     iridescenceThicknessTexture?: TextureInfo;
 }
 
@@ -382,8 +534,20 @@ export interface KHRMaterialsIridescence extends GlTfProperty {
  * @category Loader
  */
 export interface KHRMaterialsAnisotropy extends GlTfProperty {
+    /**
+     * [KO] 이방성(Anisotropy) 강도 계수 (`0.0` ~ `1.0`)
+     * [EN] Anisotropy strength factor (`0.0` to `1.0`)
+     */
     anisotropyStrength?: number;
+    /**
+     * [KO] 이방성 방향 회전 각도 (라디안)
+     * [EN] Anisotropy direction rotation angle (in radians)
+     */
     anisotropyRotation?: number;
+    /**
+     * [KO] 이방성 방향 및 강도 텍스처 참조 정보
+     * [EN] Anisotropy direction and strength texture reference descriptor
+     */
     anisotropyTexture?: TextureInfo;
 }
 
@@ -394,6 +558,10 @@ export interface KHRMaterialsAnisotropy extends GlTfProperty {
  * @category Loader
  */
 export interface KHRMaterialsDispersion extends GlTfProperty {
+    /**
+     * [KO] 색 분산(Dispersion) 강도 계수 (아베 수의 역수 기반)
+     * [EN] Chromatic dispersion strength factor
+     */
     dispersion?: number;
 }
 
@@ -404,6 +572,10 @@ export interface KHRMaterialsDispersion extends GlTfProperty {
  * @category Loader
  */
 export interface KHRMaterialsEmissiveStrength extends GlTfProperty {
+    /**
+     * [KO] 자체 발광 강도 배율 (`>= 0.0`)
+     * [EN] Emissive strength multiplier (`>= 0.0`)
+     */
     emissiveStrength?: number;
 }
 
@@ -414,18 +586,70 @@ export interface KHRMaterialsEmissiveStrength extends GlTfProperty {
  * @category Loader
  */
 export interface MaterialExtensions extends GlTfExtensions {
+    /**
+     * [KO] Specular-Glossiness 재질 확장
+     * [EN] Specular-glossiness material extension
+     */
     KHR_materials_pbrSpecularGlossiness?: KHRMaterialsPbrSpecularGlossiness;
+    /**
+     * [KO] 비조명(Unlit) 재질 확장
+     * [EN] Unlit material extension
+     */
     KHR_materials_unlit?: KHRMaterialsUnlit;
+    /**
+     * [KO] 클리어코트 재질 확장
+     * [EN] Clearcoat material extension
+     */
     KHR_materials_clearcoat?: KHRMaterialsClearcoat;
+    /**
+     * [KO] 투과(Transmission) 재질 확장
+     * [EN] Transmission material extension
+     */
     KHR_materials_transmission?: KHRMaterialsTransmission;
+    /**
+     * [KO] 확산 투과(Diffuse Transmission) 재질 확장
+     * [EN] Diffuse transmission material extension
+     */
     KHR_materials_diffuse_transmission?: KHRMaterialsDiffuseTransmission;
+    /**
+     * [KO] 볼륨(Volume) 재질 확장
+     * [EN] Volume material extension
+     */
     KHR_materials_volume?: KHRMaterialsVolume;
+    /**
+     * [KO] 굴절률(IOR) 재질 확장
+     * [EN] Index of refraction (IOR) material extension
+     */
     KHR_materials_ior?: KHRMaterialsIor;
+    /**
+     * [KO] 스페큘러(Specular) 재질 확장
+     * [EN] Specular material extension
+     */
     KHR_materials_specular?: KHRMaterialsSpecular;
+    /**
+     * [KO] 시어(Sheen) 재질 확장
+     * [EN] Sheen material extension
+     */
     KHR_materials_sheen?: KHRMaterialsSheen;
+    /**
+     * [KO] 박막 간섭(Iridescence) 재질 확장
+     * [EN] Iridescence material extension
+     */
     KHR_materials_iridescence?: KHRMaterialsIridescence;
+    /**
+     * [KO] 이방성(Anisotropy) 재질 확장
+     * [EN] Anisotropy material extension
+     */
     KHR_materials_anisotropy?: KHRMaterialsAnisotropy;
+    /**
+     * [KO] 분산(Dispersion) 재질 확장
+     * [EN] Dispersion material extension
+     */
     KHR_materials_dispersion?: KHRMaterialsDispersion;
+    /**
+     * [KO] 발광 강도(Emissive Strength) 재질 확장
+     * [EN] Emissive strength material extension
+     */
     KHR_materials_emissive_strength?: KHRMaterialsEmissiveStrength;
 }
 
@@ -488,7 +712,15 @@ export interface KHRMaterialsVariantsPrimitive extends GlTfProperty {
  * @category Loader
  */
 export interface MeshPrimitiveExtensions extends GlTfExtensions {
+    /**
+     * [KO] Draco 메쉬 압축 확장(`KHR_draco_mesh_compression`) 데이터
+     * [EN] Draco mesh compression extension (`KHR_draco_mesh_compression`) data
+     */
     KHR_draco_mesh_compression?: KHRDracoMeshCompression;
+    /**
+     * [KO] 재질 바리에이션 확장(`KHR_materials_variants`) 매핑 데이터
+     * [EN] Material variants extension (`KHR_materials_variants`) mapping data
+     */
     KHR_materials_variants?: KHRMaterialsVariantsPrimitive;
 }
 
@@ -513,7 +745,15 @@ export interface KHRMeshoptCompressionBuffer extends GlTfProperty {
  * @category Loader
  */
 export interface BufferExtensions extends GlTfExtensions {
+    /**
+     * [KO] Meshopt 압축 버퍼 확장(`KHR_meshopt_compression`)
+     * [EN] Meshopt compression buffer extension (`KHR_meshopt_compression`)
+     */
     KHR_meshopt_compression?: KHRMeshoptCompressionBuffer;
+    /**
+     * [KO] Meshopt 압축 버퍼 확장(`EXT_meshopt_compression`)
+     * [EN] Meshopt compression buffer extension (`EXT_meshopt_compression`)
+     */
     EXT_meshopt_compression?: KHRMeshoptCompressionBuffer;
 }
 
@@ -524,12 +764,40 @@ export interface BufferExtensions extends GlTfExtensions {
  * @category Loader
  */
 export interface KHRMeshoptCompressionBufferView extends GlTfProperty {
+    /**
+     * [KO] 압축 데이터가 저장된 `Buffer` 인덱스
+     * [EN] Index of the `Buffer` containing compressed data
+     */
     buffer: GlTfId;
+    /**
+     * [KO] 버퍼 내 압축 데이터 시작 바이트 오프셋
+     * [EN] Byte offset into the buffer for compressed data
+     */
     byteOffset?: number;
+    /**
+     * [KO] 압축된 데이터의 바이트 길이
+     * [EN] Byte length of the compressed data
+     */
     byteLength: number;
+    /**
+     * [KO] 디코딩 후 요소당 바이트 스트라이드
+     * [EN] Byte stride per element after decoding
+     */
     byteStride: number;
+    /**
+     * [KO] 디코딩될 요소 개수
+     * [EN] Number of elements to decode
+     */
     count: number;
+    /**
+     * [KO] Meshopt 압축 모드 (`'ATTRIBUTES'`, `'TRIANGLES'`, `'INDICES'`)
+     * [EN] Meshopt compression mode (`'ATTRIBUTES'`, `'TRIANGLES'`, `'INDICES'`)
+     */
     mode: MeshoptCompressionMode;
+    /**
+     * [KO] 디코딩 후 적용할 후처리 필터
+     * [EN] Post-processing filter applied after decoding
+     */
     filter?: MeshoptCompressionFilter;
 }
 
@@ -540,7 +808,15 @@ export interface KHRMeshoptCompressionBufferView extends GlTfProperty {
  * @category Loader
  */
 export interface BufferViewExtensions extends GlTfExtensions {
+    /**
+     * [KO] Meshopt 압축 버퍼 뷰 확장(`KHR_meshopt_compression`)
+     * [EN] Meshopt compression buffer view extension (`KHR_meshopt_compression`)
+     */
     KHR_meshopt_compression?: KHRMeshoptCompressionBufferView;
+    /**
+     * [KO] Meshopt 압축 버퍼 뷰 확장(`EXT_meshopt_compression`)
+     * [EN] Meshopt compression buffer view extension (`EXT_meshopt_compression`)
+     */
     EXT_meshopt_compression?: KHRMeshoptCompressionBufferView;
 }
 
@@ -565,6 +841,10 @@ export interface KHRNodeVisibility extends GlTfProperty {
  * @category Loader
  */
 export interface NodeExtensions extends GlTfExtensions {
+    /**
+     * [KO] 노드 가시성 제어 확장(`KHR_node_visibility`) 데이터
+     * [EN] Node visibility extension (`KHR_node_visibility`) data
+     */
     KHR_node_visibility?: KHRNodeVisibility;
 }
 
@@ -589,6 +869,10 @@ export interface KHRAnimationPointer extends GlTfProperty {
  * @category Loader
  */
 export interface AnimationChannelTargetExtensions extends GlTfExtensions {
+    /**
+     * [KO] JSON Pointer 애니메이션 대상 확장(`KHR_animation_pointer`) 데이터
+     * [EN] JSON Pointer animation target extension (`KHR_animation_pointer`) data
+     */
     KHR_animation_pointer?: KHRAnimationPointer;
 }
 
@@ -622,6 +906,10 @@ export interface KHRMaterialsVariantsRoot extends GlTfProperty {
  * @category Loader
  */
 export interface GLTFExtensions extends GlTfExtensions {
+    /**
+     * [KO] 모델 전역 재질 바리에이션 목록 확장(`KHR_materials_variants`) 데이터
+     * [EN] Model-wide material variants list extension (`KHR_materials_variants`) data
+     */
     KHR_materials_variants?: KHRMaterialsVariantsRoot;
 }
 

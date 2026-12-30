@@ -10,8 +10,8 @@ import PassClustersLightHelper from "./core/clusterLight/core/PassClustersLightH
  * [KO] 씬(`Scene`) 내의 모든 조명을 통합 관리하는 매니저 클래스입니다.
  * [EN] Manager class that integrates and manages all lights within a `Scene`.
  *
- * [KO] 방향광(`DirectionalLight`), 포인트 조명(`PointLight`), 스포트 조명(`SpotLight`), 환경광(`AmbientLight`)의 추가, 제거 및 최대 개수 제한을 관리하며, `Scene` 생성 시 내부적으로 자동 생성됩니다.
- * [EN] Manages the addition, removal, and maximum count limits of `DirectionalLight`, `PointLight`, `SpotLight`, and `AmbientLight`, and is automatically created internally when a `Scene` is created.
+ * [KO] 방향광(`DirectionalLight`), 포인트 조명(`PointLight`), 스포트 조명(`SpotLight`), 환경광(`AmbientLight`), 반구 환경광(`HemisphereLight`)의 추가, 제거 및 최대 개수 제한을 관리하며, `Scene` 생성 시 내부적으로 자동 생성됩니다.
+ * [EN] Manages the addition, removal, and maximum count limits of `DirectionalLight`, `PointLight`, `SpotLight`, `AmbientLight`, and `HemisphereLight`, and is automatically created internally when a `Scene` is created.
  *
  * ::: warning
  * [KO] 이 클래스는 시스템에 의해 자동으로 생성됩니다.<br/>'new' 키워드를 사용하여 직접 인스턴스를 생성하지 마십시오.
@@ -175,6 +175,10 @@ class LightManager {
      * ```typescript
      * scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#87CEEB', '#4A3728', 50);
      * ```
+     *
+     * @returns
+     * [KO] `HemisphereLight` 인스턴스 또는 `null`
+     * [EN] `HemisphereLight` instance or `null`
      */
     get hemisphereLight(): HemisphereLight | null {
         return this.#hemisphereLight;

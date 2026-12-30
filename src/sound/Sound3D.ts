@@ -19,23 +19,50 @@ import SoundListener, {
  * @category Sound
  */
 export interface Sound3DOptions extends SoundPlaybackOptions {
-    /** [KO] 씬 그래프 식별 이름 / [EN] Optional scene graph node name */
+    /**
+     * [KO] 씬 그래프 식별 이름
+     * [EN] Optional scene graph node name
+     */
     name?: string;
-    /** [KO] 패닝 알고리즘 모델 (`'HRTF'` | `'equalpower'`) / [EN] Spatialization panning model */
+    /**
+     * [KO] 패닝 알고리즘 모델 (`'HRTF'` | `'equalpower'`)
+     * [EN] Spatialization panning model (`'HRTF'` | `'equalpower'`)
+     */
     panningModel?: SoundPanningModel;
-    /** [KO] 거리 감쇠 모델 (`'linear'` | `'inverse'` | `'exponential'`) / [EN] Distance attenuation model */
+    /**
+     * [KO] 거리 감쇠 모델 (`'linear'` | `'inverse'` | `'exponential'`)
+     * [EN] Distance attenuation model (`'linear'` | `'inverse'` | `'exponential'`)
+     */
     distanceModel?: SoundDistanceModel;
-    /** [KO] 감쇠 기준 거리 (기본값: `1`) / [EN] Reference distance (default: `1`) */
+    /**
+     * [KO] 감쇠 기준 거리 (기본값: `1`)
+     * [EN] Reference distance (default: `1`)
+     */
     refDistance?: number;
-    /** [KO] 감쇠 최대 거리 (기본값: `10000`) / [EN] Maximum distance (default: `10000`) */
+    /**
+     * [KO] 감쇠 최대 거리 (기본값: `10000`)
+     * [EN] Maximum distance (default: `10000`)
+     */
     maxDistance?: number;
-    /** [KO] 거리 감쇠율 (기본값: `1`) / [EN] Rolloff factor (default: `1`) */
+    /**
+     * [KO] 거리 감쇠율 (기본값: `1`)
+     * [EN] Rolloff factor (default: `1`)
+     */
     rolloffFactor?: number;
-    /** [KO] 내부 콘 각도 (도, 기본값: `360`) / [EN] Inner cone angle in degrees (default: `360`) */
+    /**
+     * [KO] 내부 콘 각도 (도, 기본값: `360`)
+     * [EN] Inner cone angle in degrees (default: `360`)
+     */
     coneInnerAngle?: number;
-    /** [KO] 외부 콘 각도 (도, 기본값: `360`) / [EN] Outer cone angle in degrees (default: `360`) */
+    /**
+     * [KO] 외부 콘 각도 (도, 기본값: `360`)
+     * [EN] Outer cone angle in degrees (default: `360`)
+     */
     coneOuterAngle?: number;
-    /** [KO] 외부 콘 감쇠 비율 (`0`~`1`, 기본값: `0`) / [EN] Outer cone gain (`0`~`1`, default: `0`) */
+    /**
+     * [KO] 외부 콘 감쇠 비율 (`0`~`1`, 기본값: `0`)
+     * [EN] Outer cone gain (`0`~`1`, default: `0`)
+     */
     coneOuterGain?: number;
 }
 
@@ -43,9 +70,9 @@ const SYNC_EPSILON = 1e-5;
 
 /**
  * [KO] 3D 공간 좌표와 방향에 따라 HRTF 입체 패닝·거리 감쇠·지향성 콘을 적용하는 3D 공간 사운드 클래스입니다.
- *      `Group3D`를 상속하므로 씬이나 `Mesh`의 자식으로 `addChild()` 부착 시 월드 변환이 자동 동기화됩니다.
+ * [KO] `Group3D`를 상속하므로 씬이나 `Mesh`의 자식으로 `addChild()` 부착 시 월드 변환이 자동 동기화됩니다.
  * [EN] 3D spatial sound class applying HRTF panning, distance attenuation, and directional cones via `PannerNode`.
- *      Extends `Group3D` so it can be attached to a `Scene` or `Mesh` via `addChild()` for automatic transform tracking.
+ * [EN] Extends `Group3D` so it can be attached to a `Scene` or `Mesh` via `addChild()` for automatic transform tracking.
  *
  * ### Example
  * ```typescript
@@ -57,6 +84,10 @@ const SYNC_EPSILON = 1e-5;
  * mesh.addChild(sound3D);
  * ```
  *
+ * <iframe src="/RedGPU/examples/3d/sound/spatialSound/"></iframe>
+ *
+ * @see [Spatial Sound Example](/RedGPU/examples/3d/sound/spatialSound/)
+ * @see [Forest Sound Example](/RedGPU/examples/3d/sound/forestSound/)
  * @category Sound
  */
 class Sound3D extends Group3D {
@@ -316,6 +347,13 @@ class Sound3D extends Group3D {
     /**
      * [KO] 디코딩된 `AudioBuffer`를 직접 설정합니다.
      * [EN] Assigns a decoded `AudioBuffer` directly.
+     *
+     * @param buffer -
+     * [KO] 설정할 `AudioBuffer` 또는 `null`
+     * [EN] `AudioBuffer` to assign or `null`
+     * @returns
+     * [KO] 메서드 체이닝을 위한 현재 `Sound3D` 인스턴스
+     * [EN] Current `Sound3D` instance for method chaining
      */
     setBuffer(buffer: AudioBuffer | null): this {
         this.#playback.setBuffer(buffer);
@@ -325,6 +363,16 @@ class Sound3D extends Group3D {
     /**
      * [KO] URL에서 오디오를 비동기 로드·디코딩해 버퍼로 설정합니다. (`AbortSignal` 취소 지원)
      * [EN] Asynchronously fetches and decodes audio from a URL (`AbortSignal` supported).
+     *
+     * @param url -
+     * [KO] 로드할 오디오 파일 URL
+     * [EN] URL of the audio file to load
+     * @param signal -
+     * [KO] 요청 취소용 `AbortSignal` (선택)
+     * [EN] Optional `AbortSignal` to cancel the request
+     * @returns
+     * [KO] 로드가 완료된 현재 `Sound3D` 인스턴스 Promise
+     * [EN] Promise resolving to the current `Sound3D` instance
      */
     async load(url: string, signal?: AbortSignal): Promise<this> {
         await this.#playback.load(url, signal);
@@ -334,6 +382,13 @@ class Sound3D extends Group3D {
     /**
      * [KO] 사운드를 재생(또는 일시정지 위치에서 재개)합니다.
      * [EN] Starts (or resumes) audio playback.
+     *
+     * @param delay -
+     * [KO] 재생 시작 전 지연 시간(초, 기본값: `0`)
+     * [EN] Delay before playback starts in seconds (default: `0`)
+     * @returns
+     * [KO] 메서드 체이닝을 위한 현재 `Sound3D` 인스턴스
+     * [EN] Current `Sound3D` instance for method chaining
      */
     play(delay: number = 0): this {
         this.#playback.play(delay);
@@ -343,6 +398,10 @@ class Sound3D extends Group3D {
     /**
      * [KO] 현재 재생 위치를 저장하고 일시 정지합니다.
      * [EN] Pauses playback while preserving the current playback offset.
+     *
+     * @returns
+     * [KO] 메서드 체이닝을 위한 현재 `Sound3D` 인스턴스
+     * [EN] Current `Sound3D` instance for method chaining
      */
     pause(): this {
         this.#playback.pause();
@@ -352,6 +411,10 @@ class Sound3D extends Group3D {
     /**
      * [KO] 재생을 중단하고 오프셋을 `0`으로 초기화합니다.
      * [EN] Stops playback and resets the playback offset to `0`.
+     *
+     * @returns
+     * [KO] 메서드 체이닝을 위한 현재 `Sound3D` 인스턴스
+     * [EN] Current `Sound3D` instance for method chaining
      */
     stop(): this {
         this.#playback.stop();
@@ -361,6 +424,10 @@ class Sound3D extends Group3D {
     /**
      * [KO] 주어진 월드 모델 행렬(`modelMatrix`)에서 월드 위치와 전방 방향(`-Z`)을 추출해 `PannerNode`에 Zero-GC로 동기화합니다.
      * [EN] Extracts world position and forward direction (`-Z`) from a `modelMatrix` and syncs the `PannerNode` (Zero-GC).
+     *
+     * @param modelMatrix -
+     * [KO] 월드 변환 행렬(`mat4`)
+     * [EN] World transformation matrix (`mat4`)
      */
     updateFromMatrix(modelMatrix: mat4): void {
         if (this.#destroyed) return;
@@ -436,6 +503,10 @@ class Sound3D extends Group3D {
     /**
      * [KO] 씬 그래프 렌더링 순회 시 월드 변환 행렬을 갱신하고 `PannerNode`에 자동 동기화합니다.
      * [EN] Updates the world transform during scene traversal and syncs the `PannerNode` automatically.
+     *
+     * @param renderViewStateData -
+     * [KO] 현재 뷰의 렌더링 상태 데이터
+     * [EN] Render state data of the current view
      */
     render(renderViewStateData: RenderViewStateData): void {
         super.render(renderViewStateData);
@@ -446,6 +517,16 @@ class Sound3D extends Group3D {
     /**
      * [KO] 다른 `Sound3D` 인스턴스의 변환·오디오 파라미터·버퍼 및 하위 계층을 현재 인스턴스로 복사합니다.
      * [EN] Copies transform, spatial audio parameters, audio buffer, and optionally child hierarchy from another `Sound3D` instance.
+     *
+     * @param source -
+     * [KO] 복사할 원본 `Sound3D` 인스턴스
+     * [EN] Source `Sound3D` instance to copy from
+     * @param recursive -
+     * [KO] 자식 노드까지 재귀 복사할지 여부 (기본값: `true`)
+     * [EN] Whether to recursively copy child nodes (default: `true`)
+     * @returns
+     * [KO] 현재 `Sound3D` 인스턴스
+     * [EN] Current `Sound3D` instance
      */
     copy(source: this, recursive: boolean = true): this {
         if (source === this || this.#destroyed) return this;
@@ -468,6 +549,13 @@ class Sound3D extends Group3D {
     /**
      * [KO] 현재 `Sound3D` 인스턴스를 동일한 `SoundListener`와 오디오 설정으로 복제합니다. (복제본은 자동 재생되지 않음)
      * [EN] Clones this `Sound3D` instance sharing the same `SoundListener` and spatial audio configuration (clone does not auto-play).
+     *
+     * @param recursive -
+     * [KO] 자식 노드까지 재귀 복제할지 여부 (기본값: `true`)
+     * [EN] Whether to recursively clone child nodes (default: `true`)
+     * @returns
+     * [KO] 복제된 `Sound3D` 인스턴스
+     * [EN] Cloned `Sound3D` instance
      */
     clone(recursive: boolean = true): Sound3D {
         return new Sound3D(this.listener).copy(this, recursive);

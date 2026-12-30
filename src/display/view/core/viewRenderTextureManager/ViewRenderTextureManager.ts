@@ -330,6 +330,9 @@ class ViewRenderTextureManager extends RedGPUObject {
      * @returns
      * [KO] Resolve 대상 GPU 텍스처
      * [EN] Resolve target GPU texture
+     * @throws
+     * [KO] 해당 G-Buffer에 Resolve 텍스처가 없는 경우 에러 발생
+     * [EN] Throws an error if no resolve texture is available for the specified G-Buffer
      */
     getGBufferResolveTexture(type: GBUFFER_TYPE): GPUTexture {
         this.#update();
@@ -366,6 +369,9 @@ class ViewRenderTextureManager extends RedGPUObject {
      * @returns
      * [KO] Resolve 대상 GPU 텍스처 뷰
      * [EN] Resolve target GPU texture view
+     * @throws
+     * [KO] 해당 G-Buffer에 Resolve 텍스처 뷰가 없는 경우 에러 발생
+     * [EN] Throws an error if no resolve texture view is available for the specified G-Buffer
      */
     getGBufferResolveTextureView(type: GBUFFER_TYPE): GPUTextureView {
         this.#update();

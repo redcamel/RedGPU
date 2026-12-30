@@ -28,6 +28,14 @@ class DOFCoCDownsample extends ASingleComputePassPostEffect {
     #useAutoFocus: number = 0;
     #historyValid: number = 0;
 
+    /**
+     * [KO] `DOFCoCDownsample` 인스턴스를 생성합니다.
+     * [EN] Creates a `DOFCoCDownsample` instance.
+     *
+     * @param redGPUContext -
+     * [KO] RedGPUContext 인스턴스
+     * [EN] RedGPUContext instance
+     */
     constructor(redGPUContext: RedGPUContext) {
         super(redGPUContext, {workSizeX: 8, workSizeY: 8, workSizeZ: 1});
         this.init(
@@ -47,8 +55,8 @@ class DOFCoCDownsample extends ASingleComputePassPostEffect {
     }
 
     /**
-     * [KO] 초점 거리를 반환합니다.
-     * [EN] Returns the focus distance.
+     * [KO] 초점 거리를 반환하거나 설정합니다.
+     * [EN] Gets or sets the focus distance.
      *
      * @returns
      * [KO] 초점 거리
@@ -66,8 +74,8 @@ class DOFCoCDownsample extends ASingleComputePassPostEffect {
     }
 
     /**
-     * [KO] 조리개 값(F-Stop)을 반환합니다.
-     * [EN] Returns the aperture value (F-Stop).
+     * [KO] 조리개 값(F-Stop)을 반환하거나 설정합니다.
+     * [EN] Gets or sets the aperture value (F-Stop).
      *
      * @returns
      * [KO] 조리개 값
@@ -85,8 +93,8 @@ class DOFCoCDownsample extends ASingleComputePassPostEffect {
     }
 
     /**
-     * [KO] 렌즈 초점 거리(mm)를 반환합니다.
-     * [EN] Returns the lens focal length (mm).
+     * [KO] 렌즈 초점 거리(mm)를 반환하거나 설정합니다.
+     * [EN] Gets or sets the lens focal length (mm).
      *
      * @returns
      * [KO] 렌즈 초점 거리
@@ -104,8 +112,8 @@ class DOFCoCDownsample extends ASingleComputePassPostEffect {
     }
 
     /**
-     * [KO] 자동 초점 사용 여부 플래그(`0` 또는 `1`)를 반환합니다.
-     * [EN] Returns the autofocus usage flag (`0` or `1`).
+     * [KO] 자동 초점 사용 여부 플래그(`0` 또는 `1`)를 반환하거나 설정합니다.
+     * [EN] Gets or sets the autofocus usage flag (`0` or `1`).
      *
      * @returns
      * [KO] 자동 초점 사용 여부 플래그
@@ -123,8 +131,8 @@ class DOFCoCDownsample extends ASingleComputePassPostEffect {
     }
 
     /**
-     * [KO] 이전 프레임 CoC 히스토리 유효성 플래그(`0` 또는 `1`)를 반환합니다.
-     * [EN] Returns the previous frame CoC history validity flag (`0` or `1`).
+     * [KO] 이전 프레임 CoC 히스토리 유효성 플래그(`0` 또는 `1`)를 반환하거나 설정합니다.
+     * [EN] Gets or sets the previous frame CoC history validity flag (`0` or `1`).
      *
      * @returns
      * [KO] 히스토리 유효성 플래그

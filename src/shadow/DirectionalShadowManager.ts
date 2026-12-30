@@ -39,9 +39,11 @@ const g_cascadeSplits = new Float32Array(5);
  * ```typescript
  * // [KO] 올바른 접근 방법
  * // [EN] Correct access method
- * const directionalShadowManager = view.directionalShadowManager;
+ * const directionalShadowManager = scene.shadowManager.directionalShadowManager;
  * ```
  *
+ * @see [Directional Shadow Example](/RedGPU/examples/3d/shadow/directionalShadow/)
+ * @see [GLTF Directional Shadow Example](/RedGPU/examples/3d/shadow/gltfDirectionalShadow/)
  * @category Shadow
  */
 class DirectionalShadowManager {
@@ -152,22 +154,14 @@ class DirectionalShadowManager {
         return this.#shadowDepthTextureViewEmpty;
     }
 
-    /**
-     * [KO] 그림자 바이어스(Bias) 값을 설정합니다. (0.0 ~ 1.0)
-     * [EN] Sets the shadow bias value. (0.0 to 1.0)
-     *
-     * @param value -
-     * [KO] 바이어스 값
-     * [EN] Bias value
-     */
     set bias(value: number) {
         validatePositiveNumberRange(value, 0, 1);
         this.#bias = value;
     }
 
     /**
-     * [KO] 그림자 바이어스(Bias) 값을 반환합니다.
-     * [EN] Returns the shadow bias value.
+     * [KO] 그림자 바이어스(Bias) 값을 반환하거나 설정합니다. (범위: `0.0` ~ `1.0`, 기본값: `0.00015`)
+     * [EN] Gets or sets the shadow bias value. (Range: `0.0` to `1.0`, default: `0.00015`)
      *
      * @returns
      * [KO] 바이어스 값
@@ -177,34 +171,26 @@ class DirectionalShadowManager {
         return this.#bias;
     }
 
-    /**
-     * [KO] 그림자의 세기(Strength) 값을 설정합니다. (0.0 ~ 1.0)
-     * [EN] Sets the shadow strength value. (0.0 to 1.0)
-     *
-     * @param value -
-     * [KO] 세기 값
-     * [EN] Strength value
-     */
     set strength(value: number) {
         validatePositiveNumberRange(value, 0, 1);
         this.#strength = value;
     }
 
     /**
-     * [KO] 그림자의 세기(Strength) 값을 반환합니다.
-     * [EN] Returns the shadow strength value.
+     * [KO] 그림자의 세기(Strength) 값을 반환하거나 설정합니다. (범위: `0.0` ~ `1.0`, 기본값: `0.9`)
+     * [EN] Gets or sets the shadow strength value. (Range: `0.0` to `1.0`, default: `0.9`)
      *
      * @returns
-     * [KO] 세기 값 (0.0 ~ 1.0)
-     * [EN] Strength value (0.0 to 1.0)
+     * [KO] 세기 값 (`0.0` ~ `1.0`)
+     * [EN] Strength value (`0.0` to `1.0`)
      */
     get strength(): number {
         return this.#strength;
     }
 
     /**
-     * [KO] CSM(Cascaded Shadow Maps)의 캐스케이드 분할 수(1 ~ 4, 기본값: 3)를 반환합니다.
-     * [EN] Returns the number of cascade splits for CSM (Cascaded Shadow Maps) (1 to 4, default: 3).
+     * [KO] CSM(Cascaded Shadow Maps)의 캐스케이드 분할 수(`1` ~ `4` 정수, 기본값: `4`)를 반환하거나 설정합니다.
+     * [EN] Gets or sets the number of cascade splits for CSM (Cascaded Shadow Maps) (integer `1` to `4`, default: `4`).
      *
      * @returns
      * [KO] 캐스케이드 개수
@@ -215,34 +201,22 @@ class DirectionalShadowManager {
     }
 
     /**
-     * [KO] 직사광 그림자가 도달할 수 있는 최대 가시거리(기본값: 200m)를 반환합니다.
-     * [EN] Returns the maximum shadow distance (default: 200m).
+     * [KO] 직사광 그림자가 도달할 수 있는 최대 가시거리(`1` 이상, 기본값: `200`m)를 반환하거나 설정합니다.
+     * [EN] Gets or sets the maximum shadow distance (`1` or greater, default: `200`m).
+     *
+     * @returns
+     * [KO] 최대 그림자 가시거리 (m)
+     * [EN] Maximum shadow distance in meters
      */
     get maxShadowDistance(): number {
         return this.#maxShadowDistance;
     }
 
-    /**
-     * [KO] 직사광 그림자가 도달할 수 있는 최대 가시거리(기본값: 200m)를 설정합니다.
-     * [EN] Sets the maximum shadow distance (default: 200m).
-     *
-     * @param value -
-     * [KO] 최대 그림자 가시거리 (m)
-     * [EN] Maximum shadow distance in meters
-     */
     set maxShadowDistance(value: number) {
         validatePositiveNumberRange(value, 1);
         this.#maxShadowDistance = value;
     }
 
-    /**
-     * [KO] CSM(Cascaded Shadow Maps)의 캐스케이드 분할 수(1 ~ 4)를 설정합니다.
-     * [EN] Sets the number of cascade splits for CSM (Cascaded Shadow Maps) (1 to 4).
-     *
-     * @param value -
-     * [KO] 캐스케이드 개수 (1 ~ 4)
-     * [EN] Cascade count (1 to 4)
-     */
     set cascadeCount(value: number) {
         validateUintRange(value, 1, 4);
         this.#cascadeCount = value;
@@ -273,8 +247,8 @@ class DirectionalShadowManager {
     }
 
     /**
-     * [KO] 섀도우 뎁스 텍스처의 크기(해상도, 기본값: 2048)를 반환합니다.
-     * [EN] Returns the size (resolution, default: 2048) of the shadow depth texture.
+     * [KO] 섀도우 뎁스 텍스처의 크기(해상도, `1` 이상의 정수, 기본값: `2048`)를 반환하거나 설정합니다.
+     * [EN] Gets or sets the size (resolution, integer `1` or greater, default: `2048`) of the shadow depth texture.
      *
      * @returns
      * [KO] 해상도 값
@@ -284,14 +258,6 @@ class DirectionalShadowManager {
         return this.#shadowDepthTextureSize;
     }
 
-    /**
-     * [KO] 섀도우 뎁스 텍스처의 크기(해상도, 기본값: 2048)를 설정합니다. (정수)
-     * [EN] Sets the size (resolution, default: 2048) of the shadow depth texture. (Integer)
-     *
-     * @param value -
-     * [KO] 해상도 값 (기본값: 2048)
-     * [EN] Resolution value (default: 2048)
-     */
     set shadowDepthTextureSize(value: number) {
         validateUintRange(value, 1);
         this.#shadowDepthTextureSize = value;
@@ -323,11 +289,13 @@ class DirectionalShadowManager {
 
     /**
      * [KO] Auto-CSM 물리 기반 텍셀 밀도 역산 모델 및 절두체 8정점 완전 포섭 대칭 외접구(Symmetric Bounding Sphere)
-     *      알고리즘을 적용하여 CSM 행렬과 분할 깊이를 직접(In-Place) 계산합니다.
+     * 알고리즘을 적용하여 CSM 행렬과 분할 깊이를 직접(In-Place) 계산합니다.
      * [EN] In-place calculates jitter-free high-precision CSM matrices and split depths directly into member buffers
-     *      using the Auto-CSM physical texel density inversion model and symmetric bounding sphere algorithm.
+     * using the Auto-CSM physical texel density inversion model and symmetric bounding sphere algorithm.
      *
-     * @param view - 대상 View3D
+     * @param view -
+     * [KO] 대상 View3D
+     * [EN] Target View3D
      */
     calculateCSMMatrices(view: View3D): void {
         const rawCamera = view.rawCamera;
@@ -505,6 +473,9 @@ class DirectionalShadowManager {
      * @param redGPUContext -
      * [KO] RedGPUContext 인스턴스
      * [EN] RedGPUContext instance
+     * @returns
+     * [KO] 뎁스 텍스처 재생성 여부
+     * [EN] Whether the depth texture was recreated
      */
     update(redGPUContext: RedGPUContext): boolean {
         this.#redGPUContext = redGPUContext;

@@ -80,6 +80,11 @@ import getIsFinite_wgsl from './shader/math/getIsFinite.wgsl';
  */
 export namespace MathLibrary {
 
+    /**
+     * [KO] 셰이더 해시 및 난수 생성 함수 네임스페이스입니다.
+     * [EN] Namespace for shader hash and pseudo-random number generation functions.
+     * @category Shader
+     */
     export namespace hash {
         /**
          * // [KO] 단일 시드값을 정수로 변환하여 1D 난수(0.0 ~ 1.0)를 생성합니다. (안정적 그리드 기반)
@@ -481,6 +486,11 @@ export namespace MathLibrary {
      */
     export const getIsFinite = getIsFinite_wgsl;
 
+    /**
+     * [KO] 빌보드 행렬 및 정점 변환 함수 네임스페이스입니다.
+     * [EN] Namespace for billboard matrix and vertex transformation functions.
+     * @category Shader
+     */
     export namespace billboard {
         /**
          * // [KO] 빌보드 행렬을 계산합니다.
@@ -626,6 +636,11 @@ export namespace MathLibrary {
         export const getBillboardResult = getBillboardResult_wgsl;
     }
 
+    /**
+     * [KO] 시선·광선·반사 방향 벡터 계산 함수 네임스페이스입니다.
+     * [EN] Namespace for view, ray, and reflection direction vector calculation functions.
+     * @category Shader
+     */
     export namespace direction {
         /**
          * // [KO] 월드 좌표와 카메라 위치를 사용하여 정규화된 시선 방향 벡터(카메라를 향하는 벡터)를 계산합니다.
@@ -680,6 +695,11 @@ export namespace MathLibrary {
         export const getReflectionVectorFromViewDirection = getReflectionVectorFromViewDirection_wgsl;
     }
 
+    /**
+     * [KO] 깊이 버퍼 및 G-Buffer로부터 위치·법선 복원 함수 네임스페이스입니다.
+     * [EN] Namespace for reconstructing position and normal from depth buffer and G-Buffer.
+     * @category Shader
+     */
     export namespace reconstruct {
         /**
          * // [KO] 스크린 UV와 깊이 값을 WebGPU 표준 NDC(Normalized Device Coordinates) 좌표로 변환합니다.
@@ -787,6 +807,11 @@ export namespace MathLibrary {
         export const getViewNormalFromGNormalBuffer = getViewNormalFromGNormalBuffer_wgsl;
     }
 
+    /**
+     * [KO] TBN 행렬 구축 및 노멀 맵 변환 함수 네임스페이스입니다.
+     * [EN] Namespace for TBN matrix construction and normal map transformation functions.
+     * @category Shader
+     */
     export namespace tnb {
         /**
          * // [KO] 법선(Normal)과 버텍스 탄젠트(vec4)를 사용하여 TBN(Tangent, Bitangent, Normal) 행렬을 구축합니다.
@@ -906,16 +931,53 @@ export namespace MathLibrary {
         export const getNormalFromNormalMap = getNormalFromNormalMap_wgsl;
     }
 
+    /**
+     * [KO] WGSL 원주율 상수 (`PI`) 선언 문자열입니다.
+     * [EN] WGSL pi constant (`PI`) declaration string.
+     */
     export const PI = 'const PI: f32 = 3.141592653589793;';
+    /**
+     * [KO] WGSL `2 * PI` 상수 (`PI2`) 선언 문자열입니다.
+     * [EN] WGSL `2 * PI` constant (`PI2`) declaration string.
+     */
     export const PI2 = 'const PI2: f32 = 6.283185307179586;';
+    /**
+     * [KO] WGSL `PI / 2` 상수 (`HPI`) 선언 문자열입니다.
+     * [EN] WGSL `PI / 2` constant (`HPI`) declaration string.
+     */
     export const HPI = 'const HPI: f32 = 1.5707963267948966;';
+    /**
+     * [KO] WGSL `1 / PI` 상수 (`INV_PI`) 선언 문자열입니다.
+     * [EN] WGSL `1 / PI` constant (`INV_PI`) declaration string.
+     */
     export const INV_PI = 'const INV_PI: f32 = 0.31830988618379067;';
+    /**
+     * [KO] WGSL 도(Degree)를 라디안(Radian)으로 변환하는 상수 (`DEG_TO_RAD`) 선언 문자열입니다.
+     * [EN] WGSL degrees-to-radians conversion constant (`DEG_TO_RAD`) declaration string.
+     */
     export const DEG_TO_RAD = 'const DEG_TO_RAD: f32 = 0.017453292519943295;';
+    /**
+     * [KO] WGSL 라디안(Radian)을 도(Degree)로 변환하는 상수 (`RAD_TO_DEG`) 선언 문자열입니다.
+     * [EN] WGSL radians-to-degrees conversion constant (`RAD_TO_DEG`) declaration string.
+     */
     export const RAD_TO_DEG = 'const RAD_TO_DEG: f32 = 57.29577951308232;';
+    /**
+     * [KO] WGSL 부동소수점 허용 오차 상수 (`EPSILON`) 선언 문자열입니다.
+     * [EN] WGSL floating-point epsilon constant (`EPSILON`) declaration string.
+     */
     export const EPSILON = 'const EPSILON: f32 = 1e-6;';
+    /**
+     * [KO] WGSL `f32` 최대 유한값 상수 (`FLT_MAX`) 선언 문자열입니다.
+     * [EN] WGSL maximum finite `f32` constant (`FLT_MAX`) declaration string.
+     */
     export const FLT_MAX = 'const FLT_MAX: f32 = 3.402823466e+38;';
 }
 
+/**
+ * [KO] 그림자 좌표 변환 및 가시성 샘플링 WGSL 함수 라이브러리입니다.
+ * [EN] WGSL function library for shadow coordinate transformation and visibility sampling.
+ * @category Shader
+ */
 export namespace ShadowLibrary {
     /**
      * // [KO] 월드 좌표를 빛의 클립 공간 좌표(UV + Depth)로 변환합니다.
@@ -1654,12 +1716,109 @@ export namespace ShadowLibrary {
      */
     export const getDirectionalShadowVisibilityFoliage = getDirectionalShadowVisibilityFoliage_wgsl;
     /**
-     * [KO] Shadow Atlas에서 로컬 광원(`SpotLight` · `PointLight`)의 그림자 가시성을 4-Tap PCF로 샘플링하는 WGSL 함수입니다.
-     * [EN] WGSL function that samples local light (`SpotLight` / `PointLight`) shadow visibility from the Shadow Atlas using 4-tap PCF.
+     * // [KO] Shadow Atlas에서 로컬 광원(`SpotLight` · `PointLight`)의 그림자 가시성(`0.0` = 완전 그림자, `1.0` = 완전 조명)을 IGN 회전 9-Tap Poisson Disk PCF로 샘플링합니다.
+     * // [EN] Samples local light (`SpotLight` / `PointLight`) shadow visibility (`0.0` = fully shadowed, `1.0` = fully lit) from the Shadow Atlas using IGN-rotated 9-tap Poisson Disk PCF.
+     *
+     *
+     * ```wgsl
+     * const LOCAL_SHADOW_POISSON_9: array<vec2<f32>, 9> = array<vec2<f32>, 9>(
+     *     vec2<f32>( 0.000000,  0.000000),
+     *     vec2<f32>(-0.326212, -0.405805),
+     *     vec2<f32>(-0.840144, -0.073580),
+     *     vec2<f32>(-0.695914,  0.457137),
+     *     vec2<f32>(-0.203345,  0.620716),
+     *     vec2<f32>( 0.962340, -0.194983),
+     *     vec2<f32>( 0.473434, -0.480026),
+     *     vec2<f32>( 0.519456,  0.767022),
+     *     vec2<f32>( 0.185461, -0.893124)
+     * );
+     *
+     * fn getLocalShadowVisibility(
+     *     worldPos: vec3<f32>,
+     *     normal: vec3<f32>,
+     *     lightDir: vec3<f32>,
+     *     lightPos: vec3<f32>,
+     *     isSpotLight: f32,
+     *     shadowIndex: f32,
+     *     shadowBias: f32,
+     *     screenPos: vec2<f32>
+     * ) -> f32 {
+     *     if (shadowIndex < 0.0) {
+     *         return 1.0;
+     *     }
+     *
+     *     let nDotL = max(dot(normal, lightDir), 0.0);
+     *     let slopeFactor = saturate(1.0 - nDotL);
+     *     let offsetPos = worldPos + normal * (0.01 + 0.03 * slopeFactor);
+     *
+     *     var entryIndex: u32 = u32(shadowIndex);
+     *     if (isSpotLight <= 0.5) {
+     *         let v = offsetPos - lightPos;
+     *         let av = abs(v);
+     *         var faceIdx: u32 = 0u;
+     *         if (av.x >= av.y && av.x >= av.z) {
+     *             faceIdx = select(1u, 0u, v.x >= 0.0);
+     *         } else if (av.y >= av.x && av.y >= av.z) {
+     *             faceIdx = select(3u, 2u, v.y >= 0.0);
+     *         } else {
+     *             faceIdx = select(5u, 4u, v.z >= 0.0);
+     *         }
+     *         entryIndex = entryIndex + faceIdx;
+     *     }
+     *
+     *     let entry = localShadowData[entryIndex];
+     *     let clipPos = entry.viewProjectionMatrix * vec4<f32>(offsetPos, 1.0);
+     *     if (clipPos.w <= 0.0) {
+     *         return 1.0;
+     *     }
+     *
+     *     let ndc = clipPos.xyz / clipPos.w;
+     *     if (ndc.z <= 0.0 || ndc.z >= 1.0) {
+     *         return 1.0;
+     *     }
+     *
+     *     let localUV = vec2<f32>(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
+     *     if (localUV.x < 0.0 || localUV.x > 1.0 || localUV.y < 0.0 || localUV.y > 1.0) {
+     *         return 1.0;
+     *     }
+     *
+     *     let atlasDims = vec2<f32>(textureDimensions(localShadowAtlasTexture));
+     *     let invAtlasDims = 1.0 / max(atlasDims, vec2<f32>(1.0));
+     *     let halfTexel = invAtlasDims * 0.5;
+     *     let uvMin = entry.atlasRect.xy + halfTexel;
+     *     let uvMax = entry.atlasRect.xy + entry.atlasRect.zw - halfTexel;
+     *     let baseUV = clamp(entry.atlasRect.xy + localUV * entry.atlasRect.zw, uvMin, uvMax);
+     *
+     *     let compareDepth = saturate(ndc.z - shadowBias * (1.0 + slopeFactor * 2.0));
+     *
+     *     let ign = fract(52.9829189 * fract(dot(screenPos, vec2<f32>(0.06711056, 0.00583715))));
+     *     let rotAngle = ign * 6.2831853;
+     *     let sinA = sin(rotAngle);
+     *     let cosA = cos(rotAngle);
+     *     let filterRadius = invAtlasDims * 2.25;
+     *
+     *     var vis: f32 = 0.0;
+     *     for (var tap: u32 = 0u; tap < 9u; tap = tap + 1u) {
+     *         let p = LOCAL_SHADOW_POISSON_9[tap];
+     *         let rotated = vec2<f32>(
+     *             p.x * cosA - p.y * sinA,
+     *             p.x * sinA + p.y * cosA
+     *         );
+     *         let sampleUV = clamp(baseUV + rotated * filterRadius, uvMin, uvMax);
+     *         vis += textureSampleCompareLevel(localShadowAtlasTexture, directionalShadowMapSampler, sampleUV, compareDepth);
+     *     }
+     *     return vis * (1.0 / 9.0);
+     * }
+     * ```
      */
     export const getLocalShadowVisibility = getLocalShadowVisibility_wgsl;
 }
 
+/**
+ * [KO] 색 공간 변환 및 틴트 블렌드 연산 WGSL 함수 라이브러리입니다.
+ * [EN] WGSL function library for color space conversion and tint blend operations.
+ * @category Shader
+ */
 export namespace ColorLibrary {
     /**
      * // [KO] RGB 색상을 YCoCg 색 공간으로 변환합니다. (TAA 및 압축 효율 최적화)
@@ -2028,6 +2187,11 @@ export namespace ColorLibrary {
     export const getTintBlendMode = getTintBlendMode_wgsl;
 }
 
+/**
+ * [KO] 깊이 값 선형화 WGSL 함수 라이브러리입니다.
+ * [EN] WGSL function library for depth linearization.
+ * @category Shader
+ */
 export namespace DepthLibrary {
     /**
      * // [KO] 비선형 깊이(Depth) 값을 선형 거리로 복구합니다. (Stable Version)
@@ -2051,6 +2215,11 @@ export namespace DepthLibrary {
     export const getLinearizeDepth = getLinearizeDepth_wgsl;
 }
 
+/**
+ * [KO] 광원 거리 및 각도 감쇄 계산 WGSL 함수 라이브러리입니다.
+ * [EN] WGSL function library for light distance and angle attenuation calculations.
+ * @category Shader
+ */
 export namespace LightingLibrary {
     /**
      * // [KO] 물리적인 역제곱 법칙(Inverse Square Law)에 따른 광원 감쇄 계수를 계산합니다.
@@ -2125,8 +2294,18 @@ export namespace LightingLibrary {
     export const getLightAngleAttenuation = getLightAngleAttenuation_wgsl;
 }
 
+/**
+ * [KO] 피킹·그림자 패스용 표준 셰이더 엔트리 포인트 WGSL 라이브러리입니다.
+ * [EN] WGSL library of standard shader entry points for picking and shadow passes.
+ * @category Shader
+ */
 export namespace EntryPointLibrary {
 
+    /**
+     * [KO] 일반 메시용 피킹·그림자 엔트리 포인트 네임스페이스입니다.
+     * [EN] Namespace for mesh picking and shadow entry points.
+     * @category Shader
+     */
     export namespace mesh {
         /**
          * // [KO] 메쉬 피킹 버텍스 셰이더 엔트리 포인트입니다.
@@ -2242,6 +2421,11 @@ export namespace EntryPointLibrary {
         export const entryPointShadowVertex = meshEntryPointShadowVertex_wgsl;
     }
 
+    /**
+     * [KO] 빌보드 객체용 피킹 엔트리 포인트 네임스페이스입니다.
+     * [EN] Namespace for billboard picking entry points.
+     * @category Shader
+     */
     export namespace billboard {
         /**
          * // [KO] 빌보드용 피킹 버텍스 셰이더 엔트리 포인트입니다.
@@ -2319,6 +2503,11 @@ export namespace EntryPointLibrary {
         export const entryPointPickingVertex = billboardEntryPointPickingVertex_wgsl;
     }
 
+    /**
+     * [KO] 빈 지오메트리용 피킹·그림자 엔트리 포인트 네임스페이스입니다.
+     * [EN] Namespace for empty geometry picking and shadow entry points.
+     * @category Shader
+     */
     export namespace empty {
         /**
          * // [KO] 비어있는 피킹 버텍스 셰이더 엔트리 포인트입니다.
@@ -2359,6 +2548,11 @@ export namespace EntryPointLibrary {
     }
 }
 
+/**
+ * [KO] 엔진 전역 시스템 유니폼 및 출력 구조체 WGSL 정의 라이브러리입니다.
+ * [EN] WGSL library of engine-wide system uniform and output structure definitions.
+ * @category Shader
+ */
 export namespace SystemStructLibrary {
     /**
      * // [KO] 프래그먼트 출력(OutputFragment) 구조체 정의입니다.
@@ -2472,6 +2666,18 @@ export namespace SystemStructLibrary {
     /**
      * // [KO] 반구 환경광(HemisphereLight) 구조체 정의입니다. (48 Bytes, 16바이트 정렬)
      * // [EN] Definition of the HemisphereLight structure (48 Bytes, 16-byte aligned).
+     *
+     *
+     * ```wgsl
+     * struct HemisphereLight {
+     *     skyColor: vec3<f32>,
+     *     intensity: f32,
+     *     groundColor: vec3<f32>,
+     *     pad0: f32,
+     *     direction: vec3<f32>,
+     *     pad1: f32
+     * };
+     * ```
      */
     export const HemisphereLight = HemisphereLight_wgsl;
     /**
@@ -2777,6 +2983,11 @@ export namespace SystemStructLibrary {
     export const globalFragmentStructBuiltIn = globalFragmentStructBuiltIn_wgsl;
 }
 
+/**
+ * [KO] 변위(Displacement) 맵 샘플링 및 법선 재계산 WGSL 함수 라이브러리입니다.
+ * [EN] WGSL function library for displacement map sampling and normal recalculation.
+ * @category Shader
+ */
 export namespace DisplacementLibrary {
     /**
      * // [KO] 디스플레이스먼트 텍스처를 바이큐빅 필터링으로 샘플링하여 변형된 정점 위치를 계산합니다.
@@ -2932,6 +3143,7 @@ export namespace ShaderLibrary {
      * ```wgsl
      * #redgpu_include systemStruct.DirectionalLight
      * #redgpu_include systemStruct.AmbientLight
+     * #redgpu_include systemStruct.HemisphereLight
      * 
      * #redgpu_include systemStruct.Camera
      * #redgpu_include systemStruct.Projection
@@ -2961,6 +3173,7 @@ export namespace ShaderLibrary {
      *       directionalLights:array<DirectionalLight,3>,
      * 	  //
      * 	  ambientLight:AmbientLight,
+     *      hemisphereLight:HemisphereLight,
      * 	  //
      * 	  wind:Wind,
      * };
@@ -2993,6 +3206,18 @@ export namespace ShaderLibrary {
      * @group(0) @binding(19) var<storage> globalFragmentSSBO_BuiltIn : array<GlobalFragmentStructBuiltIn>;
      * 
      * @group(0) @binding(20) var renderPath1DepthTexture: texture_depth_2d;
+     *
+     * /**
+     *  * [KO] Shadow Atlas 내 단일 로컬 광원 타일의 투영 행렬 및 아틀라스 UV 영역 정보입니다. (80 Bytes, 16바이트 정렬)
+     *  * [EN] Projection matrix and atlas UV rect for a single local light tile in the Shadow Atlas. (80 Bytes, 16-byte aligned)
+     *  *
+     *  *\/
+     * struct LocalShadowEntry {
+     *     viewProjectionMatrix: mat4x4<f32>,
+     *     atlasRect: vec4<f32>,
+     * };
+     * @group(0) @binding(21) var localShadowAtlasTexture: texture_depth_2d;
+     * @group(0) @binding(22) var<storage, read> localShadowData: array<LocalShadowEntry>;
      * 
      * #redgpu_include depth.getLinearizeDepth
      * 
@@ -3029,7 +3254,7 @@ export namespace ShaderLibrary {
      *     position : vec3<f32>, radius : f32,
      *     color : vec3<f32>,    intensity : f32,
      *     isSpotLight:f32,    directionX:f32,    directionY:f32,    directionZ:f32,
-     *     outerCutoff:f32,    innerCutoff:f32,
+     *     outerCutoff:f32,    innerCutoff:f32,    shadowIndex:f32,    shadowBias:f32,
      * };
      * 
      * /**
@@ -3043,6 +3268,16 @@ export namespace ShaderLibrary {
      * };
      * @group(0) @binding(5) var<storage> clusterLightList : ClusterLightList;
      * @group(0) @binding(6) var<storage, read_write> clusterLightGrid : ClusterLightGrid;
+     *
+     * /**
+     *  * [KO] 반구 환경광(`HemisphereLight`)의 하늘·지면 블렌딩 색상을 계산합니다. (호출부에서 `intensity`와 노출 스케일을 결합)
+     *  * [EN] Computes the sky-ground blended color of a `HemisphereLight` (multiply by `intensity` and exposure at the call site).
+     *  *
+     *  *\/
+     * fn getHemisphereLightColor(hemi: HemisphereLight, N: vec3<f32>) -> vec3<f32> {
+     *     let blendFactor = saturate(dot(N, hemi.direction) * 0.5 + 0.5);
+     *     return mix(hemi.groundColor, hemi.skyColor, blendFactor);
+     * }
      * 
      * /**
      *  * [KO] 프래그먼트 좌표를 사용하여 해당 클러스터의 인덱스를 계산합니다.

@@ -10,6 +10,7 @@ import PrimitiveUtils from "./core/PrimitiveUtils";
  * ```typescript
  * const roundedBox = new RedGPU.Primitive.RoundedBox(redGPUContext, 1, 1, 1, 1, 1, 1, 0.1, 4);
  * ```
+ * <iframe src="/RedGPU/examples/3d/primitive/roundedBox/"></iframe>
  *
  * @see [RoundedBox example](/RedGPU/examples/3d/primitive/roundedBox/)
  * @see [Primitives example](/RedGPU/examples/3d/primitive/primitives/)

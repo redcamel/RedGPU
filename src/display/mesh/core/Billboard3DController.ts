@@ -5,8 +5,8 @@ import type Mesh from "../Mesh";
  * [EN] Internal composition controller dedicated to billboard orientation, size modes (`worldSize` / `pixelSize`), aspect-ratio rendering ratios (`renderRatioX`, `renderRatioY`), and GPU uniform uploads for 3D billboard objects (`Sprite3D`, `SpriteSheet3D`, `TextField3D`).
  *
  * ::: warning
- * [KO] 이 클래스는 3D 빌보드 객체 내부에서 자동으로 생성되는 시스템 클래스입니다.<br/>'new' 키워드를 사용하여 직접 인스턴스를 생성하지 마십시오.
- * [EN] This class is an internal system class automatically created by 3D billboard objects.<br/>Do not create an instance directly using the 'new' keyword.
+ * [KO] 이 클래스는 시스템에 의해 자동으로 생성됩니다.<br/>'new' 키워드를 사용하여 직접 인스턴스를 생성하지 마십시오.
+ * [EN] This class is automatically created by the system.<br/>Do not create an instance directly using the 'new' keyword.
  * :::
  *
  * @category Core
@@ -36,6 +36,10 @@ class Billboard3DController {
     /**
      * [KO] 빌보드 모드 활성화 여부를 반환하거나 설정합니다. (기본값: `true`)
      * [EN] Returns or sets whether billboard mode is enabled. (Default: `true`)
+     *
+     * @returns
+     * [KO] 빌보드 모드 활성화 여부
+     * [EN] Whether billboard mode is enabled
      */
     get useBillboard(): boolean {
         return this.#useBillboard;
@@ -53,6 +57,10 @@ class Billboard3DController {
     /**
      * [KO] 월드 단위 크기 모드(`usePixelSize: false`)의 기준 세로 크기(Unit 단위)를 반환하거나 설정합니다. (기본값: `1`)
      * [EN] Returns or sets the vertical size in world units when in world size mode (`usePixelSize: false`). (Default: `1`)
+     *
+     * @returns
+     * [KO] 월드 단위 기준 세로 크기
+     * [EN] Vertical size in world units
      */
     get worldSize(): number {
         return this.#worldSize;
@@ -67,6 +75,10 @@ class Billboard3DController {
     /**
      * [KO] 화면 고정 픽셀 크기 모드 사용 여부를 반환하거나 설정합니다. (기본값: `false`)
      * [EN] Returns or sets whether screen-fixed pixel size mode is enabled. (Default: `false`)
+     *
+     * @returns
+     * [KO] 화면 고정 픽셀 크기 모드 활성화 여부
+     * [EN] Whether screen-fixed pixel size mode is enabled
      */
     get usePixelSize(): boolean {
         return this.#usePixelSize;
@@ -86,6 +98,10 @@ class Billboard3DController {
     /**
      * [KO] 산출된 가로 렌더링 스케일 비율을 반환합니다.
      * [EN] Returns the calculated horizontal rendering scale ratio.
+     *
+     * @returns
+     * [KO] 가로 렌더링 스케일 비율
+     * [EN] Horizontal rendering scale ratio
      */
     get renderRatioX(): number {
         return this.#renderRatioX;
@@ -94,6 +110,10 @@ class Billboard3DController {
     /**
      * [KO] 산출된 세로 렌더링 스케일 비율을 반환합니다.
      * [EN] Returns the calculated vertical rendering scale ratio.
+     *
+     * @returns
+     * [KO] 세로 렌더링 스케일 비율
+     * [EN] Vertical rendering scale ratio
      */
     get renderRatioY(): number {
         return this.#renderRatioY;
@@ -102,6 +122,10 @@ class Billboard3DController {
     /**
      * [KO] 현재 캐시된 원본 텍스처/콘텐츠의 세로 크기(px 단위)를 반환합니다.
      * [EN] Returns the currently cached native height (in px) of the texture or content.
+     *
+     * @returns
+     * [KO] 원본 세로 크기 (px)
+     * [EN] Native height (px)
      */
     get nativeHeight(): number {
         return this.#nativeHeight;

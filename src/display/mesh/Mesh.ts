@@ -105,13 +105,7 @@ const LOOKAT_ROT = [0, 0, 0];
 
 /**
  * [KO] geometry와 material을 바탕으로 3D/2D 객체의 위치, 회전, 스케일, 피벗, 계층 구조, 렌더링, 그림자, 디버깅 등 다양한 기능을 제공하는 기본 메시 클래스입니다.
- * [EN] Basic mesh class that provides various functions such as position, rotation, scale, pivot, hierarchy, rendering, shadow, and debugging based on geometry and material.
- *
- * [KO] geometry(버텍스/메시 데이터)와 머티리얼을 바탕으로 실제 화면에 렌더링되는 객체를 표현합니다.
- * [EN] Represents objects rendered on the actual screen based on geometry (vertex/mesh data) and material.
- *
- * [KO] 위치, 회전, 스케일, 피벗, 계층 구조, 그림자, 디버깅, 이벤트 등 다양한 기능을 지원합니다.
- * [EN] Supports various functions such as position, rotation, scale, pivot, hierarchy, shadow, debugging, and events.
+ * [EN] Basic mesh class that provides position, rotation, scale, pivot, hierarchy, rendering, shadow, and debugging features based on geometry and material.
  *
  * ### Example
  * ```typescript
@@ -124,6 +118,7 @@ const LOOKAT_ROT = [0, 0, 0];
  * @see [Mesh Hierarchy example](/RedGPU/examples/3d/mesh/hierarchy/)
  * @see [Mesh Pivot example](/RedGPU/examples/3d/mesh/pivot/)
  * @see [Mesh Child Methods example](/RedGPU/examples/3d/mesh/childMethod/)
+ * @see [Mesh Clone example](/RedGPU/examples/3d/mesh/clone/)
  * @see [Mesh lookAt Methods example](/RedGPU/examples/3d/mesh/lookAt/)
  * @see [Mesh CPU LOD](/RedGPU/examples/3d/lod/MeshCPULOD/)
  * @category Mesh
@@ -289,6 +284,11 @@ class Mesh<TMaterial extends ABaseMaterial = ABaseMaterial> extends MeshBase {
     /**
      * [KO] Mesh 인스턴스를 생성합니다.
      * [EN] Creates an instance of Mesh.
+     *
+     * ### Example
+     * ```typescript
+     * const mesh = new RedGPU.Display.Mesh(redGPUContext, geometry, material, 'myMesh');
+     * ```
      *
      * @param redGPUContext -
      * [KO] RedGPUContext 인스턴스
@@ -898,8 +898,8 @@ class Mesh<TMaterial extends ABaseMaterial = ABaseMaterial> extends MeshBase {
     }
 
     /**
-     * [KO] 부모 계층을 고려한 통합 투명도를 계산하여 반환합니다.
-     * [EN] Calculates and returns the combined opacity considering the parent hierarchy.
+     * [KO] 부모 계층을 고려한 통합 투명도를 계산하여 반환합니다. 2D 메시(`is2DMeshType`)인 경우 부모 계층의 투명도를 누적 곱산하며, 일반 3D 메시는 `1`을 반환합니다.
+     * [EN] Calculates and returns the combined opacity considering the parent hierarchy. For 2D meshes (`is2DMeshType`), multiplies parent opacities recursively; for 3D meshes, returns `1`.
      *
      * @returns
      * [KO] 통합 투명도 값
@@ -936,6 +936,11 @@ class Mesh<TMaterial extends ABaseMaterial = ABaseMaterial> extends MeshBase {
      * [KO] 메시가 특정 좌표를 바라보도록 회전시킵니다.
      * [EN] Rotates the mesh to look at a specific coordinate.
      *
+     * ### Example
+     * ```typescript
+     * mesh.lookAt(0, 0, 0);
+     * ```
+     *
      * @param targetX -
      * [KO] 대상 X 좌표 또는 [x, y, z] 배열
      * [EN] Target X coordinate or [x, y, z] array
@@ -971,6 +976,11 @@ class Mesh<TMaterial extends ABaseMaterial = ABaseMaterial> extends MeshBase {
      * [KO] 스케일을 설정합니다.
      * [EN] Sets the scale.
      *
+     * ### Example
+     * ```typescript
+     * mesh.setScale(2, 2, 2);
+     * ```
+     *
      * @param x -
      * [KO] X축 스케일
      * [EN] X-axis scale
@@ -995,6 +1005,11 @@ class Mesh<TMaterial extends ABaseMaterial = ABaseMaterial> extends MeshBase {
      * [KO] 위치를 설정합니다.
      * [EN] Sets the position.
      *
+     * ### Example
+     * ```typescript
+     * mesh.setPosition(10, 5, 0);
+     * ```
+     *
      * @param x -
      * [KO] X 좌표
      * [EN] X coordinate
@@ -1018,6 +1033,11 @@ class Mesh<TMaterial extends ABaseMaterial = ABaseMaterial> extends MeshBase {
     /**
      * [KO] 회전값을 설정합니다. (도)
      * [EN] Sets the rotation values. (degrees)
+     *
+     * ### Example
+     * ```typescript
+     * mesh.setRotation(0, 45, 0);
+     * ```
      *
      * @param rotationX -
      * [KO] X축 회전
@@ -1105,12 +1125,20 @@ class Mesh<TMaterial extends ABaseMaterial = ABaseMaterial> extends MeshBase {
      * [KO] 메시를 복제합니다. `geometry`와 `material`은 참조를 공유하며 변환·렌더 상태·LOD·하위 계층은 독립적으로 복제됩니다.
      * [EN] Clones the mesh. `geometry` and `material` references are shared while transform, render states, LOD entries, and child hierarchy are cloned independently.
      *
+     * ### Example
+     * ```typescript
+     * const clonedMesh = mesh.clone();
+     * ```
+     *
      * @param recursive -
      * [KO] 하위 자식 객체까지 재귀 복제할지 여부 (기본값: `true`)
      * [EN] Whether to recursively clone child objects (default: `true`)
      * @returns
      * [KO] 복제된 `Mesh` 인스턴스
      * [EN] Cloned `Mesh` instance
+     * @throws
+     * [KO] `Mesh`의 서브클래스가 `clone()`을 오버라이드하지 않고 호출할 경우 에러 발생
+     * [EN] Throws an error if called on a subclass of `Mesh` that has not overridden `clone()`
      */
     clone(recursive: boolean = true): Mesh {
         if (this.constructor !== Mesh) {

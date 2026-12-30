@@ -9,6 +9,7 @@ for (let e = 1; e < 256; e++) {
 /**
  * [KO] HDR 텍스처 데이터를 나타내는 인터페이스입니다.
  * [EN] Interface representing HDR texture data.
+ * @category IBL
  */
 export interface HDRData {
     /**
@@ -31,6 +32,7 @@ export interface HDRData {
 /**
  * [KO] RLE 압축만 해제된 원시 RGBE 픽셀 데이터를 나타내는 인터페이스입니다.
  * [EN] Interface representing raw RGBE pixel data after RLE decompression.
+ * @category IBL
  */
 export interface HDRRawRGBEData {
     /**
@@ -101,17 +103,13 @@ class HDRLoader {
     }
 
     /**
-     * [KO] 디버그 로그 활성화 여부를 반환합니다.
-     * [EN] Returns whether debug logs are enabled.
+     * [KO] 디버그 로그 활성화 여부를 반환하거나 설정합니다.
+     * [EN] Gets or sets whether debug logs are enabled.
      */
     get enableDebugLogs(): boolean {
         return this.#enableDebugLogs;
     }
 
-    /**
-     * [KO] 디버그 로그 활성화 여부를 설정합니다.
-     * [EN] Sets whether to enable debug logs.
-     */
     set enableDebugLogs(value: boolean) {
         this.#enableDebugLogs = value;
     }
@@ -128,9 +126,12 @@ class HDRLoader {
      * @param src -
      * [KO] HDR 파일 경로
      * [EN] HDR file path
+     * @param signal -
+     * [KO] 비동기 요청 취소를 위한 `AbortSignal` (선택)
+     * [EN] Optional `AbortSignal` to cancel the asynchronous request
      * @returns
-     * [KO] 파싱된 HDR 데이터 (픽셀, 크기 정보 포함)
-     * [EN] Parsed HDR data (including pixel and size information)
+     * [KO] 파싱된 HDR 데이터(픽셀, 크기 정보 포함)를 담은 `Promise<HDRData>`
+     * [EN] `Promise<HDRData>` containing parsed HDR data (including pixel and size information)
      * @throws
      * [KO] HTTP 로드 실패 또는 잘못된 포맷일 경우 Error 발생
      * [EN] Throws Error on HTTP failure or invalid format
@@ -165,6 +166,16 @@ class HDRLoader {
     /**
      * [KO] HDR 파일을 로드하고 RLE만 해제된 원시 RGBE(`Uint8Array`) 데이터를 반환합니다. (GPU 직결 업로드용 고속 경로)
      * [EN] Loads an HDR file and returns RLE-decompressed raw RGBE (`Uint8Array`) data for direct GPU upload.
+     *
+     * @param src -
+     * [KO] HDR 파일 경로
+     * [EN] HDR file path
+     * @param signal -
+     * [KO] 비동기 요청 취소를 위한 `AbortSignal` (선택)
+     * [EN] Optional `AbortSignal` to cancel the asynchronous request
+     * @returns
+     * [KO] RLE 해제된 원시 RGBE 데이터(`Promise<HDRRawRGBEData>`)
+     * [EN] RLE-decompressed raw RGBE data (`Promise<HDRRawRGBEData>`)
      */
     async loadHDRRawRGBE(src: string, signal?: AbortSignal): Promise<HDRRawRGBEData> {
         throwIfAborted(signal);

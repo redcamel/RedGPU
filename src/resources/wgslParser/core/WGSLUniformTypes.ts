@@ -19,12 +19,40 @@ export type TypedArrayConstructor =
  * @category WGSL
  */
 export type TypeUniform = {
+    /**
+     * [KO] 타입에 포함된 스칼라 요소 개수
+     * [EN] Number of scalar elements in the type
+     */
     numElements: number;
+    /**
+     * [KO] WGSL 메모리 정렬 크기 (바이트)
+     * [EN] WGSL memory alignment in bytes
+     */
     align: number;
+    /**
+     * [KO] WGSL 타입 크기 (바이트)
+     * [EN] WGSL type size in bytes
+     */
     size: number;
+    /**
+     * [KO] 기본 스칼라 타입명
+     * [EN] Base scalar type name
+     */
     type: string;
+    /**
+     * [KO] CPU 측 데이터 기록용 `TypedArray` 생성자
+     * [EN] `TypedArray` constructor for writing CPU-side data
+     */
     View: TypedArrayConstructor;
+    /**
+     * [KO] 패딩 오프셋 정보 (선택)
+     * [EN] Padding offset metadata (optional)
+     */
     pad?: number[];
+    /**
+     * [KO] 전체 WGSL 타입 문자열 (예: `'vec3<f32>'`)
+     * [EN] Full WGSL type string (e.g., `'vec3<f32>'`)
+     */
     wgslType: string
 };
 

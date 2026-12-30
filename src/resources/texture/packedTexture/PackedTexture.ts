@@ -18,9 +18,25 @@ import PackedTextureManager from "./PackedTextureManager";
  * @category Texture
  */
 export type ComponentMapping = {
+    /**
+     * [KO] 출력 R 채널에 매핑할 소스 채널 (`'r' | 'g' | 'b' | 'a'`)
+     * [EN] Source channel mapped to the output R channel (`'r' | 'g' | 'b' | 'a'`)
+     */
     r?: 'r' | 'g' | 'b' | 'a';
+    /**
+     * [KO] 출력 G 채널에 매핑할 소스 채널 (`'r' | 'g' | 'b' | 'a'`)
+     * [EN] Source channel mapped to the output G channel (`'r' | 'g' | 'b' | 'a'`)
+     */
     g?: 'r' | 'g' | 'b' | 'a';
+    /**
+     * [KO] 출력 B 채널에 매핑할 소스 채널 (`'r' | 'g' | 'b' | 'a'`)
+     * [EN] Source channel mapped to the output B channel (`'r' | 'g' | 'b' | 'a'`)
+     */
     b?: 'r' | 'g' | 'b' | 'a';
+    /**
+     * [KO] 출력 A 채널에 매핑할 소스 채널 (`'r' | 'g' | 'b' | 'a'`)
+     * [EN] Source channel mapped to the output A channel (`'r' | 'g' | 'b' | 'a'`)
+     */
     a?: 'r' | 'g' | 'b' | 'a';
 };
 
@@ -97,12 +113,12 @@ class PackedTexture extends RedGPUObject {
     }
 
     /**
-     * [KO] 패킹 결과 GPUTexture입니다.
-     * [EN] Packed result GPUTexture.
+     * [KO] 패킹 결과 `GPUTexture`입니다.
+     * [EN] Packed result `GPUTexture`.
      *
      * @returns
-     * [KO] GPUTexture 인스턴스
-     * [EN] GPUTexture instance
+     * [KO] `GPUTexture` 인스턴스 또는 `null`
+     * [EN] `GPUTexture` instance or `null`
      */
     get gpuTexture(): GPUTexture | null {
         return this.#gpuTexture;

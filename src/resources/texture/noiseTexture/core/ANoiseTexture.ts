@@ -12,11 +12,31 @@ import type {WGSLUniformBufferInfo} from "../../../wgslParser/core/WGSLParserTyp
 
 const MANAGED_STATE_KEY = 'managedBitmapTextureState';
 
-/** [KO] 노이즈 정의 인터페이스 [EN] Noise definition interface */
+/**
+ * [KO] 노이즈 셰이더 정의 인터페이스입니다.
+ * [EN] Interface for noise shader definitions.
+ * @category NoiseTexture
+ */
 export interface NoiseDefine {
+    /**
+     * [KO] WGSL 컴퓨트 셰이더의 메인 노이즈 계산 로직 문자열
+     * [EN] Main noise calculation logic string for the WGSL compute shader
+     */
     mainLogic: string;
+    /**
+     * [KO] `Uniforms` 구조체에 추가할 WGSL 멤버 정의 문자열
+     * [EN] WGSL member definitions added to the `Uniforms` struct
+     */
     uniformStruct: string;
+    /**
+     * [KO] 유니폼 기본값 레코드 (`Record<string, UniformWriteValue>`)
+     * [EN] Record of default uniform values (`Record<string, UniformWriteValue>`)
+     */
     uniformDefaults: Record<string, UniformWriteValue>;
+    /**
+     * [KO] 노이즈 계산에 사용할 보조 WGSL 함수 코드 (선택)
+     * [EN] Helper WGSL function code used for noise calculation (optional)
+     */
     helperFunctions?: string;
 }
 
@@ -142,21 +162,13 @@ abstract class ANoiseTexture extends ManagementResourceBase {
     }
 
     /**
-     * [KO] 애니메이션 속도를 반환합니다.
-     * [EN] Returns the animation speed.
+     * [KO] 애니메이션 속도를 반환하거나 설정합니다.
+     * [EN] Gets or sets the animation speed.
      */
     get animationSpeed(): number {
         return this.#animationSpeed;
     }
 
-    /**
-     * [KO] 애니메이션 속도를 설정합니다.
-     * [EN] Sets the animation speed.
-     *
-     * @param value -
-     * [KO] 애니메이션 속도
-     * [EN] Animation speed
-     */
     set animationSpeed(value: number) {
         validatePositiveNumberRange(value);
         this.#animationSpeed = value;
@@ -164,21 +176,13 @@ abstract class ANoiseTexture extends ManagementResourceBase {
     }
 
     /**
-     * [KO] X축 애니메이션 값을 반환합니다.
-     * [EN] Returns the animation X value.
+     * [KO] X축 애니메이션 값을 반환하거나 설정합니다.
+     * [EN] Gets or sets the animation X value.
      */
     get animationX(): number {
         return this.#animationX;
     }
 
-    /**
-     * [KO] X축 애니메이션 값을 설정합니다.
-     * [EN] Sets the animation X value.
-     *
-     * @param value -
-     * [KO] X축 애니메이션 값
-     * [EN] Animation X value
-     */
     set animationX(value: number) {
         validateNumber(value);
         this.#animationX = value;
@@ -186,21 +190,13 @@ abstract class ANoiseTexture extends ManagementResourceBase {
     }
 
     /**
-     * [KO] Y축 애니메이션 값을 반환합니다.
-     * [EN] Returns the animation Y value.
+     * [KO] Y축 애니메이션 값을 반환하거나 설정합니다.
+     * [EN] Gets or sets the animation Y value.
      */
     get animationY(): number {
         return this.#animationY;
     }
 
-    /**
-     * [KO] Y축 애니메이션 값을 설정합니다.
-     * [EN] Sets the animation Y value.
-     *
-     * @param value -
-     * [KO] Y축 애니메이션 값
-     * [EN] Animation Y value
-     */
     set animationY(value: number) {
         validateNumber(value);
         this.#animationY = value;
@@ -224,21 +220,13 @@ abstract class ANoiseTexture extends ManagementResourceBase {
     }
 
     /**
-     * [KO] 현재 시간을 반환합니다.
-     * [EN] Returns the current time.
+     * [KO] 현재 시간(밀리초)을 반환하거나 설정합니다.
+     * [EN] Gets or sets the current time in milliseconds.
      */
     get time(): number {
         return this.#time;
     }
 
-    /**
-     * [KO] 현재 시간을 설정합니다.
-     * [EN] Sets the current time.
-     *
-     * @param value -
-     * [KO] 시간 (밀리초)
-     * [EN] Time in milliseconds
-     */
     set time(value: number) {
         validatePositiveNumberRange(value);
         this.#time = value;

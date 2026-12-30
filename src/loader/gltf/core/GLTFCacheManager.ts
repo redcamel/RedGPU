@@ -47,8 +47,8 @@ class GLTFCacheManager extends RedGPUObject {
      * [EN] Returns the GLTF JSON cache map and the pending load Promise map.
      *
      * @returns
-     * [KO] `cache`(`Map<string, GLTF>`)와 `pending`(`Map<string, Promise<any>>`)을 담은 객체
-     * [EN] Object containing `cache` (`Map<string, GLTF>`) and `pending` (`Map<string, Promise<any>>`)
+     * [KO] `cache`(`Map<string, GLTF>`)와 `pending`(`Map<string, Promise<GLTF>>`)을 담은 객체
+     * [EN] Object containing `cache` (`Map<string, GLTF>`) and `pending` (`Map<string, Promise<GLTF>>`)
      */
     get gltfCache() {
         return {

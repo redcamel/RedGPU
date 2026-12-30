@@ -17,10 +17,30 @@ const isPointerInputEvent = (e: Event): e is MouseEvent | TouchEvent =>
  * @category Core
  */
 export type controllerInit = {
+    /**
+     * [KO] 포인터 드래그 이동 시 호출되는 콜백 함수
+     * [EN] Callback invoked on pointer drag movement
+     */
     HD_Move?: (deltaX: number, deltaY: number) => void
+    /**
+     * [KO] 마우스 휠 입력 시 호출되는 콜백 함수
+     * [EN] Callback invoked on mouse wheel input
+     */
     HD_Wheel?: (e: WheelEvent) => void
+    /**
+     * [KO] 멀티터치 핀치 줌 입력 시 호출되는 콜백 함수
+     * [EN] Callback invoked on multi-touch pinch input
+     */
     HD_TouchPinch?: (deltaScale: number) => void
+    /**
+     * [KO] 키보드 입력 처리 활성화 여부
+     * [EN] Whether keyboard input handling is enabled
+     */
     useKeyboard?: boolean,
+    /**
+     * [KO] 컨트롤러가 제어할 초기 카메라 인스턴스
+     * [EN] Initial camera instance controlled by this controller
+     */
     camera?: PerspectiveCamera | OrthographicCamera
 }
 

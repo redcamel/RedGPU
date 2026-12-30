@@ -53,14 +53,22 @@ const EMA_ALPHA = 0.2;
 
 /**
  * [KO] WebGPU `timestamp-query` 기반의 Zero-GC 비동기 GPU 패스 프로파일러입니다.
- * 기본값은 비활성(`enabled = false`)이며, 비활성 또는 미지원 환경에서는 GPU 리소스를 전혀 할당하지 않습니다(`0 ms` / `0 B`).
+ * [KO] 기본값은 비활성(`enabled = false`)이며, 비활성 또는 미지원 환경에서는 GPU 리소스를 전혀 할당하지 않습니다(`0 ms` / `0 B`).
  * [EN] Zero-GC asynchronous GPU pass profiler built on WebGPU `timestamp-query`.
- * Disabled by default (`enabled = false`), allocating zero GPU resources when disabled or unsupported (`0 ms` / `0 B`).
+ * [EN] Disabled by default (`enabled = false`), allocating zero GPU resources when disabled or unsupported (`0 ms` / `0 B`).
  *
  * ::: warning
- * [KO] 이 클래스는 `CommandEncoderManager` 내부에서 자동으로 생성·관리됩니다.<br/>'new' 키워드를 사용하여 직접 인스턴스를 생성하지 마십시오.
- * [EN] This class is automatically created and managed inside `CommandEncoderManager`.<br/>Do not instantiate it directly using the 'new' keyword.
+ * [KO] 이 클래스는 시스템에 의해 자동으로 생성됩니다.<br/>'new' 키워드를 사용하여 직접 인스턴스를 생성하지 마십시오.
+ * [EN] This class is automatically created by the system.<br/>Do not create an instance directly using the 'new' keyword.
  * :::
+ *
+ * ### Example
+ * ```typescript
+ * // [KO] 올바른 접근 방법
+ * // [EN] Correct access method
+ * const profiler = redGPUContext.commandEncoderManager.timestampProfiler;
+ * profiler.enabled = true;
+ * ```
  *
  * @category CommandEncoderManager
  */
@@ -91,6 +99,17 @@ class GPUTimestampProfiler {
     #emaTotalGPUTimeMs: number = 0;
     #hasEmaSample: boolean = false;
 
+    /**
+     * [KO] GPUTimestampProfiler 인스턴스를 생성합니다.
+     * [EN] Creates a GPUTimestampProfiler instance.
+     *
+     * @param gpuDevice -
+     * [KO] WebGPU 논리 디바이스 (`GPUDevice`)
+     * [EN] WebGPU logical device (`GPUDevice`)
+     * @param resourceManager -
+     * [KO] GPU 버퍼 생성을 위한 `ResourceManager` 인스턴스
+     * [EN] `ResourceManager` instance for GPU buffer allocation
+     */
     constructor(gpuDevice: GPUDevice, resourceManager: ResourceManager) {
         this.#gpuDevice = gpuDevice;
         this.#resourceManager = resourceManager;
@@ -136,23 +155,27 @@ class GPUTimestampProfiler {
     /**
      * [KO] 현재 GPU 디바이스의 `timestamp-query` 지원 여부를 반환합니다.
      * [EN] Returns whether the current GPU device supports `timestamp-query`.
+     *
+     * @returns
+     * [KO] `timestamp-query` 지원 여부
+     * [EN] Whether `timestamp-query` is supported
      */
     get isSupported(): boolean {
         return this.#isSupported;
     }
 
     /**
-     * [KO] GPU 프로파일러 활성화 여부를 반환합니다.
-     * [EN] Returns whether the GPU profiler is enabled.
+     * [KO] GPU 프로파일러 활성화 여부를 가져오거나 설정합니다. 미지원 환경에서는 `true`를 입력해도 안전하게 `false`를 유지합니다.
+     * [EN] Gets or sets whether the GPU profiler is enabled. Remains `false` safely on unsupported devices.
+     *
+     * @returns
+     * [KO] 프로파일러 활성화 여부
+     * [EN] Whether the profiler is enabled
      */
     get enabled(): boolean {
         return this.#enabled;
     }
 
-    /**
-     * [KO] GPU 프로파일러 활성화 여부를 설정합니다. 미지원 환경에서는 `true`를 입력해도 안전하게 `false`를 유지합니다.
-     * [EN] Sets whether the GPU profiler is enabled. Remains `false` safely on unsupported devices.
-     */
     set enabled(value: boolean) {
         const next = Boolean(value) && this.#isSupported && !this.#destroyed;
         if (this.#enabled === next) return;
@@ -231,6 +254,19 @@ class GPUTimestampProfiler {
     /**
      * [KO] 패스 1건에 대한 `GPURenderPassTimestampWrites` 슬롯을 배정합니다.
      * [EN] Allocates a `GPURenderPassTimestampWrites` slot for a single pass.
+     *
+     * @param label -
+     * [KO] 프로파일링 결과에 기록할 패스 레이블
+     * [EN] Pass label recorded in profiling results
+     * @param phase -
+     * [KO] 커맨드 인코더 실행 단계 (`CommandEncoderType`)
+     * [EN] Command encoder execution phase (`CommandEncoderType`)
+     * @param type -
+     * [KO] 패스 종류 (`'render'` | `'compute'`)
+     * [EN] Pass type (`'render'` | `'compute'`)
+     * @returns
+     * [KO] 할당된 `GPURenderPassTimestampWrites` 객체, 비활성 또는 상한(`64`) 초과 시 `undefined`
+     * [EN] Allocated `GPURenderPassTimestampWrites` object, or `undefined` if inactive or limit (`64`) exceeded
      */
     allocateTimestampWrites(
         label: string,
@@ -257,6 +293,10 @@ class GPUTimestampProfiler {
     /**
      * [KO] 현재 프레임에 기록된 쿼리를 resolve할 수 있는지 여부를 반환합니다.
      * [EN] Returns whether recorded queries from the current frame can be resolved.
+     *
+     * @returns
+     * [KO] resolve 가능 여부
+     * [EN] Whether queries can be resolved
      */
     canResolve(): boolean {
         return (
@@ -271,6 +311,13 @@ class GPUTimestampProfiler {
     /**
      * [KO] 지정된 커맨드 인코더에 `resolveQuerySet` 및 비동기 리드백용 `copyBufferToBuffer`를 기록합니다.
      * [EN] Records `resolveQuerySet` and `copyBufferToBuffer` for asynchronous readback into the given command encoder.
+     *
+     * @param encoder -
+     * [KO] resolve 명령을 기록할 `GPUCommandEncoder`
+     * [EN] `GPUCommandEncoder` to record resolve commands into
+     * @returns
+     * [KO] resolve 기록 성공 여부
+     * [EN] Whether resolve recording succeeded
      */
     resolve(encoder: GPUCommandEncoder): boolean {
         if (!this.canResolve() || !this.#querySet || !this.#resolveBuffer) return false;

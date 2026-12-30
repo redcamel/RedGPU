@@ -16,6 +16,14 @@ import computeCode from "./wgsl/computeCode.wgsl";
  * @category PostEffect
  */
 class DOFTileMaxCoC extends ASingleComputePassPostEffect {
+    /**
+     * [KO] `DOFTileMaxCoC` 인스턴스를 생성합니다.
+     * [EN] Creates a `DOFTileMaxCoC` instance.
+     *
+     * @param redGPUContext -
+     * [KO] RedGPUContext 인스턴스
+     * [EN] RedGPUContext instance
+     */
     constructor(redGPUContext: RedGPUContext) {
         super(redGPUContext, {workSizeX: 8, workSizeY: 8, workSizeZ: 1});
         this.init(

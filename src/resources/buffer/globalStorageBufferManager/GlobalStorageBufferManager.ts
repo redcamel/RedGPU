@@ -2,8 +2,21 @@ import RedGPUContext from "../../../context/RedGPUContext";
 import RedGPUObject from "../../../base/RedGPUObject";
 
 
+/**
+ * [KO] `GlobalStorageBufferManager`에서 할당된 단일 SSBO 슬롯 정보입니다.
+ * [EN] Slot information allocated by `GlobalStorageBufferManager`.
+ * @category Resource
+ */
 interface BufferSlot {
+    /**
+     * [KO] 할당된 슬롯 인덱스
+     * [EN] Allocated slot index
+     */
     index: number;
+    /**
+     * [KO] 버퍼 내 바이트 오프셋
+     * [EN] Byte offset within the buffer
+     */
     byteOffset: number;
 }
 

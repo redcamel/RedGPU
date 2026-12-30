@@ -5,8 +5,22 @@ import keepLog from "../../keepLog";
 import createUUID from "../../uuid/createUUID";
 import getPreferredSrgbFormat from "../getPreferredSrgbFormat";
 
+/**
+ * [KO] 원본 바이너리 버퍼 및 DFD 별칭 필드를 포함할 수 있는 확장 `KTX2Container` 인터페이스입니다.
+ * [EN] Extended `KTX2Container` interface that may include raw binary buffer and DFD alias fields.
+ *
+ * @category Texture
+ */
 export interface RedGPUKTX2Container extends KTX2Container {
+    /**
+     * [KO] KTX2 컨테이너의 원본 바이너리 버퍼 (선택)
+     * [EN] Optional raw binary buffer of the KTX2 container
+     */
     _rawBuffer?: Uint8Array | ArrayBuffer | ArrayLike<number>;
+    /**
+     * [KO] 데이터 포맷 디스크립터(`dataFormatDescriptor`) 별칭 필드 (선택)
+     * [EN] Optional alias for `dataFormatDescriptor`
+     */
     dfd?: KTX2Container['dataFormatDescriptor'];
 }
 

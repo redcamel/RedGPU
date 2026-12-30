@@ -18,8 +18,8 @@ const CONVERT_RADIAN = Math.PI / 180;
  * [KO] 행렬을 갱신할 대상 객체 (`Mesh` 또는 `Group3D`)
  * [EN] Target object whose matrices will be updated (`Mesh` or `Group3D`)
  * @param view -
- * [KO] 현재 렌더링 중인 `View3D` 인스턴스
- * [EN] Currently rendering `View3D` instance
+ * [KO] 현재 렌더링 중인 `View3D` 인스턴스 또는 `pixelRectObject`를 포함한 뷰 정보 객체
+ * [EN] Currently rendering `View3D` instance or view info object containing `pixelRectObject`
  * @category Math
  */
 const updateObject3DMatrix = (targetMesh: Mesh | Group3D, view: View3D | { pixelRectObject: { height: number } }) => {

@@ -34,34 +34,73 @@ class EmptyResourcePool {
     #emptyBindGroup: GPUBindGroup | null = null;
     #emptyTextures: GPUTexture[] = [];
 
+    /**
+     * [KO] 빈 2D 비트맵 텍스처 뷰를 반환합니다.
+     * [EN] Returns the empty 2D bitmap texture view.
+     */
     get emptyBitmapTextureView(): GPUTextureView {
         return this.#requireInitialized(this.#emptyBitmapTextureView, 'emptyBitmapTextureView');
     }
 
+    /**
+     * [KO] 빈 2D 텍스처 배열 뷰를 반환합니다.
+     * [EN] Returns the empty 2D texture array view.
+     */
     get emptyTexture2DArrayView(): GPUTextureView {
         return this.#requireInitialized(this.#emptyTexture2DArrayView, 'emptyTexture2DArrayView');
     }
 
+    /**
+     * [KO] 빈 큐브 텍스처 뷰를 반환합니다.
+     * [EN] Returns the empty cube texture view.
+     */
     get emptyCubeTextureView(): GPUTextureView {
         return this.#requireInitialized(this.#emptyCubeTextureView, 'emptyCubeTextureView');
     }
 
+    /**
+     * [KO] 빈 큐브 텍스처 뷰 또는 미초기화 시 `null`을 반환합니다.
+     * [EN] Returns the empty cube texture view, or `null` if uninitialized.
+     */
     get emptyCubeTextureViewOrNull(): GPUTextureView | null {
         return this.#emptyCubeTextureView;
     }
 
+    /**
+     * [KO] 빈 3D 텍스처 뷰를 반환합니다.
+     * [EN] Returns the empty 3D texture view.
+     */
     get emptyTexture3DView(): GPUTextureView {
         return this.#requireInitialized(this.#emptyTexture3DView, 'emptyTexture3DView');
     }
 
+    /**
+     * [KO] 빈 깊이 텍스처 뷰를 반환합니다.
+     * [EN] Returns the empty depth texture view.
+     */
     get emptyDepthTextureView(): GPUTextureView {
         return this.#requireInitialized(this.#emptyDepthTextureView, 'emptyDepthTextureView');
     }
 
+    /**
+     * [KO] 빈 R32Float 텍스처 뷰를 반환합니다.
+     * [EN] Returns the empty R32Float texture view.
+     */
     get emptyR32FloatTextureView(): GPUTextureView {
         return this.#requireInitialized(this.#emptyR32FloatTextureView, 'emptyR32FloatTextureView');
     }
 
+    /**
+     * [KO] 6종의 폴백 빈 GPU 텍스처와 뷰를 초기화합니다.
+     * [EN] Initializes the 6 fallback empty GPU textures and their views.
+     *
+     * @param gpuDevice -
+     * [KO] WebGPU `GPUDevice` 인스턴스
+     * [EN] WebGPU `GPUDevice` instance
+     * @param createManagedTexture -
+     * [KO] 관리형 텍스처 생성 콜백 함수
+     * [EN] Managed texture creation callback function
+     */
     init(gpuDevice: GPUDevice, createManagedTexture: CreateManagedTextureFn): void {
         const emptyBitmapTexture = createManagedTexture({
             size: {width: 1, height: 1, depthOrArrayLayers: 1},
@@ -147,6 +186,17 @@ class EmptyResourcePool {
         this.#emptyR32FloatTextureView = emptyR32FloatTexture.createView({label: emptyR32FloatTexture.label});
     }
 
+    /**
+     * [KO] 전역 공용 빈 바인드 그룹 레이아웃(`entries: []`)을 반환합니다.
+     * [EN] Returns the global empty bind group layout (`entries: []`).
+     *
+     * @param createBindGroupLayout -
+     * [KO] 바인드 그룹 레이아웃 생성 콜백 함수
+     * [EN] Bind group layout creation callback function
+     * @returns
+     * [KO] 빈 `GPUBindGroupLayout` 인스턴스
+     * [EN] Empty `GPUBindGroupLayout` instance
+     */
     getEmptyBindGroupLayout(createBindGroupLayout: CreateBindGroupLayoutFn): GPUBindGroupLayout {
         if (!this.#emptyBindGroupLayout) {
             this.#emptyBindGroupLayout = createBindGroupLayout(
@@ -157,6 +207,20 @@ class EmptyResourcePool {
         return this.#emptyBindGroupLayout;
     }
 
+    /**
+     * [KO] 전역 공용 빈 바인드 그룹(`entries: []`)을 반환합니다.
+     * [EN] Returns the global empty bind group (`entries: []`).
+     *
+     * @param gpuDevice -
+     * [KO] WebGPU `GPUDevice` 인스턴스
+     * [EN] WebGPU `GPUDevice` instance
+     * @param createBindGroupLayout -
+     * [KO] 바인드 그룹 레이아웃 생성 콜백 함수
+     * [EN] Bind group layout creation callback function
+     * @returns
+     * [KO] 빈 `GPUBindGroup` 인스턴스
+     * [EN] Empty `GPUBindGroup` instance
+     */
     getEmptyBindGroup(gpuDevice: GPUDevice, createBindGroupLayout: CreateBindGroupLayoutFn): GPUBindGroup {
         if (!this.#emptyBindGroup) {
             this.#emptyBindGroup = gpuDevice.createBindGroup({
@@ -168,6 +232,10 @@ class EmptyResourcePool {
         return this.#emptyBindGroup;
     }
 
+    /**
+     * [KO] 풀 내부의 모든 빈 GPU 텍스처 및 뷰 참조를 해제합니다.
+     * [EN] Destroys all empty GPU textures and clears view references in the pool.
+     */
     destroy(): void {
         this.#emptyBitmapTextureView = null;
         this.#emptyTexture2DArrayView = null;

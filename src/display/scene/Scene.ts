@@ -22,6 +22,10 @@ import SoundListener from "../../sound/SoundListener";
  * scene.useBackgroundColor = true;
  * scene.backgroundColor.setColorByHEX('#111111');
  * ```
+ *
+ * <iframe src="/RedGPU/examples/3d/scene/"></iframe>
+ *
+ * @see [Scene example](/RedGPU/examples/3d/scene/)
  * @category Scene
  */
 class Scene extends Object3DContainer {
@@ -76,6 +80,9 @@ class Scene extends Object3DContainer {
      * @returns
      * [KO] WindManager 인스턴스
      * [EN] WindManager instance
+     * @throws
+     * [KO] 씬이 이미 파기된 경우 에러 발생
+     * [EN] Throws an error if the scene has been destroyed
      */
     get windManager(): WindManager {
         if (!this.#windManager) throw new Error('Scene has been destroyed.');
@@ -101,6 +108,10 @@ class Scene extends Object3DContainer {
     /**
      * [KO] 씬에 활성화된 `SoundListener`가 존재하는지 여부를 반환합니다. (지연 생성을 트리거하지 않음)
      * [EN] Returns whether this scene has an active `SoundListener` without triggering lazy creation.
+     *
+     * @returns
+     * [KO] 활성화된 `SoundListener` 존재 여부
+     * [EN] Whether an active `SoundListener` exists
      */
     get hasSoundListener(): boolean {
         return this.#soundListener !== null && !this.#soundListener.destroyed;
@@ -109,6 +120,13 @@ class Scene extends Object3DContainer {
     /**
      * [KO] 씬의 3D 공간 사운드 리스너(`SoundListener`)를 반환합니다. 미존재 시 최초 접근 시점에 자동 지연 생성합니다.
      * [EN] Returns the 3D spatial `SoundListener` for this scene, lazily creating one on first access.
+     *
+     * @returns
+     * [KO] `SoundListener` 인스턴스
+     * [EN] `SoundListener` instance
+     * @throws
+     * [KO] 씬이 이미 파기된 경우 에러 발생
+     * [EN] Throws an error if the scene has been destroyed
      */
     get soundListener(): SoundListener {
         if (this.#destroyed) {
@@ -127,6 +145,9 @@ class Scene extends Object3DContainer {
      * @returns
      * [KO] 배경 색상(ColorRGBA) 인스턴스
      * [EN] Background color (ColorRGBA) instance
+     * @throws
+     * [KO] `ColorRGBA` 인스턴스가 아닌 값을 설정할 경우 에러 발생
+     * [EN] Throws an error if the assigned value is not a `ColorRGBA` instance
      */
     get backgroundColor(): ColorRGBA {
         return this.#backgroundColor;
@@ -160,6 +181,9 @@ class Scene extends Object3DContainer {
      * @returns
      * [KO] 바인딩된 Landscape 인스턴스 또는 `null`
      * [EN] Bound Landscape instance or `null`
+     * @throws
+     * [KO] `Landscape` 인스턴스 또는 `null`이 아닌 값을 설정할 경우 에러 발생
+     * [EN] Throws an error if the assigned value is not a `Landscape` instance or `null`
      */
     get landscape(): Landscape | null {
         return this.#landscape;
@@ -191,6 +215,9 @@ class Scene extends Object3DContainer {
      * @param water -
      * [KO] 등록할 Lake 인스턴스
      * [EN] Lake instance to register
+     * @throws
+     * [KO] 유효한 `Lake` 인스턴스가 아닌 경우 에러 발생
+     * [EN] Throws an error if the argument is not a valid `Lake` instance
      */
     addWater(water: Lake): void {
         this.#checkWaterInstance(water);
@@ -209,6 +236,9 @@ class Scene extends Object3DContainer {
      * @param water -
      * [KO] 제거할 Lake 인스턴스
      * [EN] Lake instance to remove
+     * @throws
+     * [KO] 유효한 `Lake` 인스턴스가 아닌 경우 에러 발생
+     * [EN] Throws an error if the argument is not a valid `Lake` instance
      */
     removeWater(water: Lake): void {
         this.#checkWaterInstance(water);

@@ -10,6 +10,12 @@ import defineTexture from "../../../../../../defineProperty/funcs/texture/define
 import definePositiveNumber from "../../../../../../defineProperty/funcs/number/definePositiveNumber";
 import defineBoolean from "../../../../../../defineProperty/funcs/defineBoolean";
 
+/**
+ * [KO] `OctahedralImpostorMaterial`에 동적으로 정의되는 속성 인터페이스입니다.
+ * [EN] Interface for properties dynamically defined on `OctahedralImpostorMaterial`.
+ *
+ * @category Landscape
+ */
 interface OctahedralImpostorMaterial {
     /**
      * [KO] 팔면체 임포스터의 베이스 컬러 및 알파 아틀라스 텍스처입니다.

@@ -288,6 +288,10 @@ class ViewTransform extends RedGPUObject {
     /**
      * [KO] 3D 뷰(`View3D`) 인스턴스 여부를 반환합니다. (`View3D`에서 `true`, `View2D`에서 `false`로 오버라이드됩니다.)
      * [EN] Returns whether this instance is a 3D view (`View3D`). (Overridden to `true` in `View3D` and `false` in `View2D`.)
+     *
+     * @returns
+     * [KO] 3D 뷰 여부
+     * [EN] Whether this is a 3D view
      */
     get isView3D(): boolean {
         return false;
@@ -375,6 +379,13 @@ class ViewTransform extends RedGPUObject {
     /**
      * [KO] 오프스크린 렌더링 대상 `RenderTargetTexture`을 반환하거나 설정합니다. (`null`이면 기본 캔버스 스왑체인에 출력)
      * [EN] Gets or sets the offscreen `RenderTargetTexture` for this view (`null` renders to the default canvas swapchain).
+     *
+     * @returns
+     * [KO] 연결된 `RenderTargetTexture` 인스턴스 또는 `null`
+     * [EN] Bound `RenderTargetTexture` instance or `null`
+     * @throws
+     * [KO] `RenderTargetTexture` 인스턴스 또는 `null`이 아닌 값을 설정할 경우 에러 발생
+     * [EN] Throws an error if the assigned value is not a `RenderTargetTexture` instance or `null`
      */
     get renderTarget(): RenderTargetTexture | null {
         return this.#renderTarget;
@@ -396,6 +407,10 @@ class ViewTransform extends RedGPUObject {
     /**
      * [KO] 지정된 `RenderTargetTexture`의 해상도에 맞춰 물리 픽셀 영역을 동기화합니다.
      * [EN] Synchronizes the physical pixel rectangle to match the given `RenderTargetTexture` dimensions.
+     *
+     * @param target -
+     * [KO] 기준이 되는 `RenderTargetTexture` 인스턴스 (기본값: 현재 설정된 `renderTarget`)
+     * [EN] Reference `RenderTargetTexture` instance (default: currently bound `renderTarget`)
      */
     syncRenderTargetSize(target: RenderTargetTexture | null = this.#renderTarget): void {
         if (!target || target.destroyed) return;

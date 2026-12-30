@@ -172,10 +172,10 @@ class DOF extends AMultiPassPostEffect {
     }
 
     /**
-     * [KO] 조리개 F-값($N$, F-number)을 반환하거나 설정합니다. 낮을수록(`f/1.4`) 심도가 얕아지고 보케가 커지며, 높을수록(`f/8.0`) 전 영역이 선명해집니다. (`0.5 ~ 32.0`, 기본값: `2.0`)
-     * [EN] Gets or sets the aperture F-number ($N$). Lower values (`f/1.4`) produce shallower depth of field and larger bokeh; higher values (`f/8.0`) keep the entire scene sharp. (`0.5 ~ 32.0`, default: `2.0`)
+     * [KO] 조리개 F-값($N$, F-number)을 반환하거나 설정합니다. 낮을수록(`f/1.4`) 심도가 얕아지고 보케가 커지며, 높을수록(`f/8.0`) 전 영역이 선명해집니다. (`0.5 ~ 32.0`, 초기값: `1.4` (`setCinematic()`))
+     * [EN] Gets or sets the aperture F-number ($N$). Lower values (`f/1.4`) produce shallower depth of field and larger bokeh; higher values (`f/8.0`) keep the entire scene sharp. (`0.5 ~ 32.0`, initial value: `1.4` via `setCinematic()`)
      *
-     * @defaultValue 2.0
+     * @defaultValue 1.4
      * @returns
      * [KO] 조리개 F-값
      * [EN] Aperture F-number
@@ -193,10 +193,10 @@ class DOF extends AMultiPassPostEffect {
     }
 
     /**
-     * [KO] 렌즈 초점 거리 $f$(단위: `mm`)를 반환하거나 설정합니다. 망원(`85mm ~ 135mm`)일수록 배경 압축과 보케 크기가 증가합니다. (`12.0 ~ 300.0`, 기본값: `65.0`)
-     * [EN] Gets or sets the lens focal length $f$ (in `mm`). Longer telephoto focal lengths (`85mm ~ 135mm`) increase background compression and bokeh size. (`12.0 ~ 300.0`, default: `65.0`)
+     * [KO] 렌즈 초점 거리 $f$(단위: `mm`)를 반환하거나 설정합니다. 망원(`85mm ~ 135mm`)일수록 배경 압축과 보케 크기가 증가합니다. (`12.0 ~ 300.0`, 초기값: `85.0` (`setCinematic()`))
+     * [EN] Gets or sets the lens focal length $f$ (in `mm`). Longer telephoto focal lengths (`85mm ~ 135mm`) increase background compression and bokeh size. (`12.0 ~ 300.0`, initial value: `85.0` via `setCinematic()`)
      *
-     * @defaultValue 65.0
+     * @defaultValue 85.0
      * @returns
      * [KO] 렌즈 초점 거리 (`mm`)
      * [EN] Lens focal length (`mm`)
@@ -214,10 +214,10 @@ class DOF extends AMultiPassPostEffect {
     }
 
     /**
-     * [KO] 조리개 날 개수(`0 ~ 9`)를 반환하거나 설정합니다. `0 ~ 2`는 완전 원형 보케, `3 ~ 9`는 정다각형 조리개 보케를 생성합니다. (기본값: `6`)
-     * [EN] Gets or sets the aperture blade count (`0 ~ 9`). `0 ~ 2` produces circular bokeh; `3 ~ 9` produces regular polygonal aperture bokeh. (Default: `6`)
+     * [KO] 조리개 날 개수(`0 ~ 9`)를 반환하거나 설정합니다. `0 ~ 2`는 완전 원형 보케, `3 ~ 9`는 정다각형 조리개 보케를 생성합니다. (초기값: `8` (`setCinematic()`))
+     * [EN] Gets or sets the aperture blade count (`0 ~ 9`). `0 ~ 2` produces circular bokeh; `3 ~ 9` produces regular polygonal aperture bokeh. (Initial value: `8` via `setCinematic()`)
      *
-     * @defaultValue 6
+     * @defaultValue 8
      * @returns
      * [KO] 조리개 날 개수
      * [EN] Aperture blade count
@@ -235,10 +235,10 @@ class DOF extends AMultiPassPostEffect {
     }
 
     /**
-     * [KO] 고휘도 HDR 하이라이트 보케 디스크 강조 강도를 반환하거나 설정합니다. (`0.0 ~ 5.0`, 기본값: `1.5`)
-     * [EN] Gets or sets the high-luminance HDR highlight bokeh disc boost intensity. (`0.0 ~ 5.0`, default: `1.5`)
+     * [KO] 고휘도 HDR 하이라이트 보케 디스크 강조 강도를 반환하거나 설정합니다. (`0.0 ~ 5.0`, 초기값: `2.2` (`setCinematic()`))
+     * [EN] Gets or sets the high-luminance HDR highlight bokeh disc boost intensity. (`0.0 ~ 5.0`, initial value: `2.2` via `setCinematic()`)
      *
-     * @defaultValue 1.5
+     * @defaultValue 2.2
      * @returns
      * [KO] 보케 하이라이트 강조 강도
      * [EN] Bokeh highlight boost intensity

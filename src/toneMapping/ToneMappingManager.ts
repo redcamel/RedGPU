@@ -79,8 +79,8 @@ class ToneMappingManager extends RedGPUObject {
     }
 
     /**
-     * [KO] 명암 대비(Contrast)를 반환하거나 설정합니다. (0.0 ~ 2.0, 기본값: 1.0)
-     * [EN] Returns or sets the contrast. (0.0 to 2.0, Default: 1.0)
+     * [KO] 명암 대비(Contrast)를 반환하거나 설정합니다. (`0.5` ~ `20.0`, 기본값: `1.0`)
+     * [EN] Returns or sets the contrast. (`0.5` to `20.0`, Default: `1.0`)
      *
      * @returns
      * [KO] 명암 대비 값

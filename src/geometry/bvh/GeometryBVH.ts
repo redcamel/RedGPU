@@ -27,11 +27,20 @@ const g_tempClosestPoint = vec3.create();
  * @category Geometry
  */
 export const BVH_SHAPECAST_RESULT = Object.freeze({
-    /** [KO] 미교차 — 해당 노드와 하위 서브트리를 건너뜁니다. / [EN] Not intersected — skips this node and its subtree. */
+    /**
+     * [KO] 미교차 — 해당 노드와 하위 서브트리를 건너뜁니다.
+     * [EN] Not intersected — skips this node and its subtree.
+     */
     NOT_INTERSECTED: 0,
-    /** [KO] 경계 교차 — 자식 노드로 계속 탐색합니다. / [EN] Intersected — continues traversal into child nodes. */
+    /**
+     * [KO] 경계 교차 — 자식 노드로 계속 탐색합니다.
+     * [EN] Intersected — continues traversal into child nodes.
+     */
     INTERSECTED: 1,
-    /** [KO] 완전 포함 — 하위 박스 검사를 생략하고 모든 리프 삼각형을 즉시 순회합니다. / [EN] Fully contained — skips child bounds tests and visits all descendant triangles directly. */
+    /**
+     * [KO] 완전 포함 — 하위 박스 검사를 생략하고 모든 리프 삼각형을 즉시 순회합니다.
+     * [EN] Fully contained — skips child bounds tests and visits all descendant triangles directly.
+     */
     CONTAINED: 2,
 } as const);
 
@@ -79,11 +88,20 @@ export interface GeometryBVHOptions {
 }
 
 /**
- * [KO] 로컬 공간 지오메트리의 삼각형을 플랫 32바이트 `ArrayBuffer` 계층 바운딩 박스(BVH)로 분할해
- *      레이캐스팅을 $O(N) \to O(\log N)$으로 가속하는 Zero-GC 공간 자료구조입니다.
- * [EN] Zero-GC local-space Bounding Volume Hierarchy stored in a flat 32-byte-per-node `ArrayBuffer`,
- *      accelerating raycasting from $O(N)$ to $O(\log N)$.
+ * [KO] 로컬 공간 지오메트리의 삼각형을 플랫 32바이트 `ArrayBuffer` 계층 바운딩 박스(BVH)로 분할해 레이캐스팅을 `O(N)`에서 `O(log N)`으로 가속하는 Zero-GC 공간 자료구조입니다.
+ * [EN] Zero-GC local-space Bounding Volume Hierarchy stored in a flat 32-byte-per-node `ArrayBuffer`, accelerating raycasting from `O(N)` to `O(log N)`.
  *
+ * ### Example
+ * ```typescript
+ * const bvh = mesh.geometry.computeBVH();
+ * const closest = bvh?.closestPointToPoint([0, 1, 0]);
+ * ```
+ *
+ * <iframe src="/RedGPU/examples/3d/interaction/mouseEvent/raycastingBVH/"></iframe>
+ *
+ * @see [MouseEvent (Raycasting BVH) example](/RedGPU/examples/3d/interaction/mouseEvent/raycastingBVH/)
+ * @see [Closest Point BVH example](/RedGPU/examples/3d/interaction/closestPointBVH/)
+ * @see [Collision BVH example](/RedGPU/examples/3d/interaction/collisionBVH/)
  * @category Geometry
  */
 class GeometryBVH {
@@ -99,6 +117,26 @@ class GeometryBVH {
     #stack: Int32Array = new Int32Array(MAX_DEPTH);
     #stackDist: Float32Array = new Float32Array(MAX_DEPTH);
 
+    /**
+     * [KO] `GeometryBVH` 인스턴스를 생성하고 Binned SAH 기반으로 트리를 구축합니다.
+     * [EN] Creates a `GeometryBVH` instance and builds the hierarchy using Binned SAH.
+     *
+     * @param vertexData -
+     * [KO] 인터리브 정점 데이터 버퍼 (`Float32Array`)
+     * [EN] Interleaved vertex data buffer (`Float32Array`)
+     * @param stride -
+     * [KO] 정점 1개당 `float32` 요소 개수
+     * [EN] Number of `float32` elements per vertex
+     * @param indexData -
+     * [KO] 삼각형 인덱스 데이터 배열 (비인덱스 지오메트리는 `null`)
+     * [EN] Triangle index data array (`null` for non-indexed geometry)
+     * @param vertexCount -
+     * [KO] 총 정점 개수
+     * [EN] Total vertex count
+     * @param options -
+     * [KO] BVH 구축 옵션 (`GeometryBVHOptions`, 선택)
+     * [EN] Optional BVH build options (`GeometryBVHOptions`)
+     */
     constructor(
         vertexData: Float32Array,
         stride: number,
@@ -991,7 +1029,39 @@ class GeometryBVH {
 }
 
 /**
- * NaN-Safe Slab Method Ray-AABB 교차 판정: 교차 시 진입 거리 `tMin >= 0` (또는 내부 시 `0`), 미교차 시 `Infinity` 반환.
+ * [KO] NaN-Safe Slab Method로 광선과 BVH 노드 AABB의 교차를 판정합니다.
+ * [EN] Tests intersection between a ray and a BVH node AABB using the NaN-safe slab method.
+ *
+ * @param nodesF32 -
+ * [KO] 플랫 BVH 노드 `Float32Array` 뷰
+ * [EN] Flat BVH node `Float32Array` view
+ * @param off -
+ * [KO] 대상 노드의 `Float32Array` 시작 오프셋
+ * [EN] Starting `Float32Array` offset of the target node
+ * @param ox -
+ * [KO] 광선 원점 X 좌표
+ * [EN] Ray origin X coordinate
+ * @param oy -
+ * [KO] 광선 원점 Y 좌표
+ * [EN] Ray origin Y coordinate
+ * @param oz -
+ * [KO] 광선 원점 Z 좌표
+ * [EN] Ray origin Z coordinate
+ * @param invX -
+ * [KO] 광선 방향 X 성분의 역수 (`0`이면 축 평행)
+ * [EN] Reciprocal of ray direction X (`0` if parallel to axis)
+ * @param invY -
+ * [KO] 광선 방향 Y 성분의 역수 (`0`이면 축 평행)
+ * [EN] Reciprocal of ray direction Y (`0` if parallel to axis)
+ * @param invZ -
+ * [KO] 광선 방향 Z 성분의 역수 (`0`이면 축 평행)
+ * [EN] Reciprocal of ray direction Z (`0` if parallel to axis)
+ * @param maxT -
+ * [KO] 허용 최대 교차 거리 상한
+ * [EN] Maximum intersection distance threshold
+ * @returns
+ * [KO] 교차 시 진입 거리 `tMin >= 0` (내부 시 `0`), 미교차 시 `Infinity`
+ * [EN] Entry distance `tMin >= 0` (`0` if inside) on hit, or `Infinity` on miss
  */
 function intersectNodeAABB(
     nodesF32: Float32Array,

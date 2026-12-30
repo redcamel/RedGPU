@@ -1,6 +1,11 @@
 import CubeTexture from "../../texture/CubeTexture";
 import EmptyResourcePool from "./EmptyResourcePool";
 
+/**
+ * [KO] `TextureViewCache`에서 텍스처 뷰를 조회할 때 허용되는 소스 타입입니다.
+ * [EN] Source type accepted when retrieving a texture view from `TextureViewCache`.
+ * @category Resource
+ */
 export type TextureViewSource =
     | GPUTexture
     | { gpuTexture?: GPUTexture | null; viewDescriptor?: GPUTextureViewDescriptor }
@@ -23,10 +28,32 @@ class TextureViewCache {
     #cubeTextureViewCache: WeakMap<GPUTexture, Map<string, GPUTextureView>> = new WeakMap();
     #emptyResourcePool: EmptyResourcePool;
 
+    /**
+     * [KO] TextureViewCache 인스턴스를 생성합니다.
+     * [EN] Creates a TextureViewCache instance.
+     *
+     * @param emptyResourcePool -
+     * [KO] 폴백용 `EmptyResourcePool` 인스턴스
+     * [EN] Fallback `EmptyResourcePool` instance
+     */
     constructor(emptyResourcePool: EmptyResourcePool) {
         this.#emptyResourcePool = emptyResourcePool;
     }
 
+    /**
+     * [KO] 2D/Array 텍스처에 대한 `GPUTextureView`를 캐시에서 조회하거나 생성합니다.
+     * [EN] Retrieves from cache or creates a `GPUTextureView` for a 2D/Array texture.
+     *
+     * @param texture -
+     * [KO] 대상 텍스처 또는 `GPUTexture` (선택)
+     * [EN] Target texture or `GPUTexture` (optional)
+     * @param viewDescriptor -
+     * [KO] 뷰 디스크립터 (선택)
+     * [EN] View descriptor (optional)
+     * @returns
+     * [KO] 조회되거나 생성된 `GPUTextureView`
+     * [EN] Retrieved or created `GPUTextureView`
+     */
     getBitmapTextureView(
         texture?: TextureViewSource,
         viewDescriptor?: GPUTextureViewDescriptor
@@ -71,6 +98,20 @@ class TextureViewCache {
         return cachedView;
     }
 
+    /**
+     * [KO] 큐브 텍스처에 대한 `GPUTextureView`를 캐시에서 조회하거나 생성합니다.
+     * [EN] Retrieves from cache or creates a `GPUTextureView` for a cube texture.
+     *
+     * @param cubeTexture -
+     * [KO] 대상 큐브 텍스처 또는 `GPUTexture` (선택)
+     * [EN] Target cube texture or `GPUTexture` (optional)
+     * @param viewDescriptor -
+     * [KO] 뷰 디스크립터 (선택)
+     * [EN] View descriptor (optional)
+     * @returns
+     * [KO] 조회되거나 생성된 `GPUTextureView` 또는 `null`
+     * [EN] Retrieved or created `GPUTextureView` or `null`
+     */
     getCubeTextureView(
         cubeTexture?: TextureViewSource,
         viewDescriptor?: GPUTextureViewDescriptor
@@ -102,6 +143,14 @@ class TextureViewCache {
         return cachedView ?? null;
     }
 
+    /**
+     * [KO] 지정된 `GPUTexture`와 연관된 캐시된 뷰 항목을 모두 제거합니다.
+     * [EN] Clears all cached view entries associated with the specified `GPUTexture`.
+     *
+     * @param texture -
+     * [KO] 캐시를 비울 `GPUTexture`
+     * [EN] `GPUTexture` whose cached views should be cleared
+     */
     clearTexture(texture: GPUTexture): void {
         this.#bitmapTextureViewCache.get(texture)?.clear();
         this.#bitmapTextureViewCache.delete(texture);

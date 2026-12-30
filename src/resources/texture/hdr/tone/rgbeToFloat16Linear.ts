@@ -56,10 +56,22 @@ interface RGBEConversionBuffers {
 }
 
 /**
- * [KO] RLE가 해제된 원시 RGBE(`Uint8Array`, 픽셀당 4바이트) 데이터를 GPU 컴퓨트 셰이더에서
- *      직접 `rgba16float` 텍스처로 변환·업로드합니다.
- * [EN] Converts RLE-decompressed raw RGBE (`Uint8Array`, 4 bytes/pixel) data directly into an
- *      `rgba16float` texture via a GPU compute shader.
+ * [KO] RLE가 해제된 원시 RGBE(`Uint8Array`, 픽셀당 4바이트) 데이터를 GPU 컴퓨트 셰이더에서 직접 `rgba16float` 텍스처로 변환·업로드합니다.
+ * [EN] Converts RLE-decompressed raw RGBE (`Uint8Array`, 4 bytes/pixel) data directly into an `rgba16float` texture via a GPU compute shader.
+ *
+ * @param redGPUContext -
+ * [KO] `RedGPUContext` 인스턴스
+ * [EN] `RedGPUContext` instance
+ * @param rgbeData -
+ * [KO] RLE가 해제된 원시 RGBE 바이트 배열(`Uint8Array`)
+ * [EN] RLE-decompressed raw RGBE byte array (`Uint8Array`)
+ * @param options -
+ * [KO] 변환 대상 해상도 및 출력 텍스처 옵션(`RGBEFloat16ConversionOptions`)
+ * [EN] Target dimensions and output texture options (`RGBEFloat16ConversionOptions`)
+ * @returns
+ * [KO] 변환 처리 픽셀 수와 실행 시간을 담은 `Promise<RGBEFloat16ConversionResult>`
+ * [EN] `Promise<RGBEFloat16ConversionResult>` containing processed pixel count and execution time
+ * @category IBL
  */
 export async function rgbeToFloat16Linear(
     redGPUContext: RedGPUContext,

@@ -191,6 +191,13 @@ class ShaderMaterial extends ABitmapBaseMaterial {
     /**
      * [KO] 설정된 커스텀 유니폼의 마지막 값을 반환합니다.
      * [EN] Returns the last set value of a custom uniform.
+     *
+     * @param name -
+     * [KO] 조회할 WGSL `Uniforms` 구조체의 멤버 이름
+     * [EN] Member name in the WGSL `Uniforms` struct to query
+     * @returns
+     * [KO] 저장된 유니폼 값 또는 미설정 시 `undefined`
+     * [EN] Stored uniform value, or `undefined` if not set
      */
     getUniform(name: string): ShaderUniformValue | undefined {
         return this.#uniformValues.get(name);
@@ -219,6 +226,13 @@ class ShaderMaterial extends ABitmapBaseMaterial {
     /**
      * [KO] 커스텀 텍스처 슬롯에 바인딩된 텍스처를 반환합니다.
      * [EN] Returns the texture bound to a custom texture slot.
+     *
+     * @param name -
+     * [KO] 조회할 WGSL `@group(2)` 텍스처 변수 이름
+     * [EN] WGSL `@group(2)` texture variable name to query
+     * @returns
+     * [KO] 바인딩된 텍스처 인스턴스 또는 `null`
+     * [EN] Bound texture instance, or `null`
      */
     getTexture(name: string): ShaderTextureSource {
         const target: object = this;
@@ -248,6 +262,13 @@ class ShaderMaterial extends ABitmapBaseMaterial {
     /**
      * [KO] 커스텀 샘플러 슬롯에 바인딩된 샘플러를 반환합니다.
      * [EN] Returns the sampler bound to a custom sampler slot.
+     *
+     * @param name -
+     * [KO] 조회할 WGSL `@group(2)` 샘플러 변수 이름
+     * [EN] WGSL `@group(2)` sampler variable name to query
+     * @returns
+     * [KO] 바인딩된 `Sampler` 인스턴스 또는 `null`
+     * [EN] Bound `Sampler` instance, or `null`
      */
     getSampler(name: string): Sampler | null {
         const target: object = this;

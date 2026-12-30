@@ -186,6 +186,9 @@ export default getGLTFBuffersResources
  * @param onError -
  * [KO] 로드 실패 시 호출될 콜백 함수
  * [EN] Callback function invoked on load failure
+ * @param signal -
+ * [KO] 로딩 취소용 `AbortSignal` (선택)
+ * [EN] Optional `AbortSignal` to cancel loading
  */
 const arrayBufferLoader = (
     gltfLoader: GLTFLoader,

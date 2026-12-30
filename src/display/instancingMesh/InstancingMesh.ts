@@ -83,48 +83,6 @@ const TEMP_VEC3 = new Float32Array(3);
  */
 class InstancingMesh<TMaterial extends ABaseMaterial = ABaseMaterial> extends Mesh<TMaterial> {
     /**
-     * [KO] `InstancingMesh` 인스턴스 식별자입니다. 번들러 난독화 환경에서도 안전하게 타입을 판별합니다.
-     * [EN] Type guard flag for `InstancingMesh` instances, safe under bundler class-name minification.
-     */
-    get isInstancingMesh(): boolean {
-        return true;
-    }
-
-    /**
-     * [KO] 개별 인스턴스 변환/속성 데이터가 변경되어 GPU 버퍼 갱신이 필요한지 여부
-     * [EN] Whether individual instance transform or property data has changed and requires a GPU buffer update
-     */
-    dirtyInstanceMeshObject3D: boolean = true;
-    /**
-     * [KO] 활성 인스턴스 개수가 변경되었는지 여부
-     * [EN] Whether the active instance count has changed
-     */
-    dirtyInstanceNum: boolean = true;
-    #lastLodSlotIndexes: Uint32Array = new Uint32Array(8);
-
-    #lastUpdateMSAAID: string = '';
-    #prevIsDirect2DOverlay: boolean = false;
-    #redGPUContext: RedGPUContext;
-    #instanceCount: number = 1;
-    #maxInstanceCount: number = 1;
-    #instanceChildren: InstancingMeshObject3D[] = [];
-
-    #displacementScale: number = 0;
-    #useDisplacementTexture: boolean = false;
-
-    #cullingComputePipeline: GPUComputePipeline | null;
-    #cullingBindGroup: GPUBindGroup | null;
-    #cullingUniformBuffer: StorageBuffer | null;
-
-    #visibilityBuffer: StorageBuffer | null;
-    #visibilityStrideBytes: number = 0;
-    #visibilityStrideU32: number = 0;
-
-    #indirectDrawBuffer: GPUBuffer | null;
-
-    #lodGPURenderInfoList: LODGPURenderInfo[] = [];
-
-    /**
      * [KO] `InstancingMesh` 인스턴스를 생성합니다.
      * [EN] Creates an `InstancingMesh` instance.
      *
@@ -137,11 +95,11 @@ class InstancingMesh<TMaterial extends ABaseMaterial = ABaseMaterial> extends Me
      * [KO] `RedGPUContext` 인스턴스
      * [EN] `RedGPUContext` instance
      * @param maxInstanceCount -
-     * [KO] 생성 가능한 최대 인스턴스 개수
-     * [EN] Maximum number of instances that can be created
+     * [KO] 생성 가능한 최대 인스턴스 개수 (`InstancingMesh.getLimitSize` 한계값으로 클램프)
+     * [EN] Maximum number of instances that can be created (clamped to `InstancingMesh.getLimitSize` limit)
      * @param instanceCount -
-     * [KO] 초기 활성 인스턴스 개수
-     * [EN] Initial active instance count
+     * [KO] 초기 활성 인스턴스 개수 (최대 인스턴스 개수로 클램프)
+     * [EN] Initial active instance count (clamped to maximum instance count)
      * @param geometry -
      * [KO] 지오메트리 또는 프리미티브 객체 (선택)
      * [EN] Geometry or primitive object (optional)
@@ -180,6 +138,52 @@ class InstancingMesh<TMaterial extends ABaseMaterial = ABaseMaterial> extends Me
         this.#cullingComputePipeline = cullingComputePipeline;
         this.#cullingBindGroup = cullingBindGroup;
         this.instanceCount = this.#instanceCount;
+    }
+
+    /**
+     * [KO] 개별 인스턴스 변환/속성 데이터가 변경되어 GPU 버퍼 갱신이 필요한지 여부
+     * [EN] Whether individual instance transform or property data has changed and requires a GPU buffer update
+     */
+    dirtyInstanceMeshObject3D: boolean = true;
+    /**
+     * [KO] 활성 인스턴스 개수가 변경되었는지 여부
+     * [EN] Whether the active instance count has changed
+     */
+    dirtyInstanceNum: boolean = true;
+    #lastLodSlotIndexes: Uint32Array = new Uint32Array(8);
+
+    #lastUpdateMSAAID: string = '';
+    #prevIsDirect2DOverlay: boolean = false;
+    #redGPUContext: RedGPUContext;
+    #instanceCount: number = 1;
+    #maxInstanceCount: number = 1;
+    #instanceChildren: InstancingMeshObject3D[] = [];
+
+    #displacementScale: number = 0;
+    #useDisplacementTexture: boolean = false;
+
+    #cullingComputePipeline: GPUComputePipeline | null;
+    #cullingBindGroup: GPUBindGroup | null;
+    #cullingUniformBuffer: StorageBuffer | null;
+
+    #visibilityBuffer: StorageBuffer | null;
+    #visibilityStrideBytes: number = 0;
+    #visibilityStrideU32: number = 0;
+
+    #indirectDrawBuffer: GPUBuffer | null;
+
+    #lodGPURenderInfoList: LODGPURenderInfo[] = [];
+
+    /**
+     * [KO] `InstancingMesh` 인스턴스 식별자입니다. 번들러 난독화 환경에서도 안전하게 타입을 판별합니다.
+     * [EN] Type guard flag for `InstancingMesh` instances, safe under bundler class-name minification.
+     *
+     * @returns
+     * [KO] `true`
+     * [EN] `true`
+     */
+    get isInstancingMesh(): boolean {
+        return true;
     }
 
     /**

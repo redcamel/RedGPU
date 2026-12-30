@@ -155,6 +155,10 @@ class RedGPUContext extends RedGPUContextViewContainer {
     /**
      * [KO] `RedGPUContext` 인스턴스 식별자입니다. 번들러 난독화 환경에서도 안전하게 타입을 판별합니다.
      * [EN] Type guard flag for `RedGPUContext` instances, safe under bundler class-name minification.
+     *
+     * @returns
+     * [KO] 항상 `true`
+     * [EN] Always `true`
      */
     get isRedGPUContext(): boolean {
         return true;
@@ -597,6 +601,10 @@ class RedGPUContext extends RedGPUContextViewContainer {
     /**
      * [KO] 1초(`1000ms`) 윈도우 내 `uncapturederror` 발생 시 렌더 루프 서킷브레이커가 발동되는 임계 횟수를 반환하거나 설정합니다. (기본값: `10`, 최소 `1`)
      * [EN] Gets or sets the `uncapturederror` threshold within a 1-second (`1000ms`) window at which the render-loop circuit breaker trips. (default: `10`, minimum: `1`)
+     *
+     * @returns
+     * [KO] 초당 최대 미포착 에러 허용 횟수
+     * [EN] Maximum uncaptured errors allowed per second
      */
     get maxUncapturedErrorsPerSecond(): number {
         return this.#maxUncapturedErrorsPerSecond;

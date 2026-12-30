@@ -121,6 +121,9 @@ class SkyBox extends RedGPUObject {
      * @returns
      * [KO] 현재 큐브 텍스처 인스턴스
      * [EN] Current cube texture instance
+     * @throws
+     * [KO] 스카이박스가 이미 파기된 경우 에러 발생
+     * [EN] Throws an error if the SkyBox has been destroyed
      */
     get texture(): CubeTexture | DirectCubeTexture {
         if (!this.#texture) throw new Error('SkyBox has been destroyed.');

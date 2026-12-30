@@ -16,6 +16,12 @@ import GPU_FILTER_MODE from "../../gpuConst/GPU_FILTER_MODE";
 import GPU_MIPMAP_FILTER_MODE from "../../gpuConst/GPU_MIPMAP_FILTER_MODE";
 import DirectTexture from "../../resources/texture/DirectTexture";
 
+/**
+ * [KO] `LakeMaterial`의 동적 재질 속성 인터페이스입니다.
+ * [EN] Dynamic material properties interface for `LakeMaterial`.
+ *
+ * @category Water
+ */
 interface LakeMaterial {
     /**
      * [KO] 얕은 수면의 기본 색상입니다. (기본값: `'#18d8b6'`)

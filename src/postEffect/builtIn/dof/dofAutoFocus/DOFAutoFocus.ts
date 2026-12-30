@@ -23,6 +23,14 @@ class DOFAutoFocus extends ASingleComputePassPostEffect {
     #focusDistance: number = DOF_CONFIG.DEFAULT_FOCUS_DISTANCE;
     #historyMode: number = DOF_CONFIG.AF_HISTORY_MODE.NONE;
 
+    /**
+     * [KO] `DOFAutoFocus` 인스턴스를 생성합니다.
+     * [EN] Creates a `DOFAutoFocus` instance.
+     *
+     * @param redGPUContext -
+     * [KO] RedGPUContext 인스턴스
+     * [EN] RedGPUContext instance
+     */
     constructor(redGPUContext: RedGPUContext) {
         super(redGPUContext, {workSizeX: 1, workSizeY: 1, workSizeZ: 1});
         this.init(
@@ -40,8 +48,8 @@ class DOFAutoFocus extends ASingleComputePassPostEffect {
     }
 
     /**
-     * [KO] 수동 초점 거리를 반환합니다.
-     * [EN] Returns the manual focus distance.
+     * [KO] 수동 초점 거리를 반환하거나 설정합니다.
+     * [EN] Gets or sets the manual focus distance.
      *
      * @returns
      * [KO] 수동 초점 거리
@@ -59,8 +67,8 @@ class DOFAutoFocus extends ASingleComputePassPostEffect {
     }
 
     /**
-     * [KO] 자동 초점 히스토리 모드를 반환합니다.
-     * [EN] Returns the autofocus history mode.
+     * [KO] 자동 초점 히스토리 모드를 반환하거나 설정합니다.
+     * [EN] Gets or sets the autofocus history mode.
      *
      * @returns
      * [KO] 자동 초점 히스토리 모드

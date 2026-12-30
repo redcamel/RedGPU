@@ -26,6 +26,17 @@ class DOFBokehBlur extends ASingleComputePassPostEffect {
     #bladeCount: number = DOF_CONFIG.DEFAULT_BLADE_COUNT;
     #passMode: number = DOF_CONFIG.PASS_MODE.BACKGROUND;
 
+    /**
+     * [KO] `DOFBokehBlur` 인스턴스를 생성합니다.
+     * [EN] Creates a `DOFBokehBlur` instance.
+     *
+     * @param redGPUContext -
+     * [KO] RedGPUContext 인스턴스
+     * [EN] RedGPUContext instance
+     * @param passMode -
+     * [KO] 패스 모드 (`0`: 배경 보케, `1`: 전경 보케)
+     * [EN] Pass mode (`0`: background bokeh, `1`: foreground bokeh)
+     */
     constructor(redGPUContext: RedGPUContext, passMode: number = DOF_CONFIG.PASS_MODE.BACKGROUND) {
         super(redGPUContext, {workSizeX: 16, workSizeY: 16, workSizeZ: 1});
         this.#passMode = passMode;
@@ -48,8 +59,8 @@ class DOFBokehBlur extends ASingleComputePassPostEffect {
     }
 
     /**
-     * [KO] 보케 하이라이트 부스트 배율을 반환합니다.
-     * [EN] Returns the bokeh highlight boost multiplier.
+     * [KO] 보케 하이라이트 부스트 배율을 반환하거나 설정합니다.
+     * [EN] Gets or sets the bokeh highlight boost multiplier.
      *
      * @returns
      * [KO] 보케 하이라이트 부스트 배율
@@ -67,8 +78,8 @@ class DOFBokehBlur extends ASingleComputePassPostEffect {
     }
 
     /**
-     * [KO] 조리개 날 개수를 반환합니다.
-     * [EN] Returns the number of aperture blades.
+     * [KO] 조리개 날 개수를 반환하거나 설정합니다.
+     * [EN] Gets or sets the number of aperture blades.
      *
      * @returns
      * [KO] 조리개 날 개수

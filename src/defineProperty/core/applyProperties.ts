@@ -13,6 +13,10 @@ export type DefinePropertyTarget = { prototype: object };
  * @category DefineProperty
  */
 export interface DefinePropertyKeyInfo {
+    /**
+     * [KO] 대상 프로토타입에 정의할 프로퍼티 키 이름
+     * [EN] Property key name to define on the target prototype
+     */
     key: string;
 }
 

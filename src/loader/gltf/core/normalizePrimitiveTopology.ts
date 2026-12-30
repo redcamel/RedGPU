@@ -9,7 +9,15 @@ const EMPTY_UINT32_ARRAY = new Uint32Array(0);
  * @category GLTF
  */
 export interface NormalizedPrimitiveTopologyResult {
+    /**
+     * [KO] 정규화된 WebGPU 네이티브 프리미티브 토폴로지
+     * [EN] Normalized WebGPU-native primitive topology
+     */
     topology: GPUPrimitiveTopology;
+    /**
+     * [KO] 토폴로지에 맞게 변환된 인덱스 `Uint32Array`
+     * [EN] Converted index `Uint32Array` matching the topology
+     */
     indices: Uint32Array;
 }
 

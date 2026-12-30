@@ -1,12 +1,46 @@
 const EMPTY_FLOAT32_ARRAY = new Float32Array(0);
 
+/**
+ * [KO] 플랫 노멀 생성을 위해 비인덱스로 전개된 정점 속성 데이터 인터페이스입니다.
+ * [EN] Interface holding non-indexed expanded vertex attributes for flat normal generation.
+ *
+ * @category GLTF
+ */
 export interface ExpandedFlatMeshAttributes {
+    /**
+     * [KO] 비인덱스 전개된 정점 위치 `Float32Array`
+     * [EN] Expanded non-indexed vertex position `Float32Array`
+     */
     vertices: Float32Array;
+    /**
+     * [KO] 계산된 플랫 노멀 `Float32Array`
+     * [EN] Computed flat normal `Float32Array`
+     */
     normals: Float32Array;
+    /**
+     * [KO] 비인덱스 전개된 정점 색상 `Float32Array`
+     * [EN] Expanded non-indexed vertex color `Float32Array`
+     */
     verticesColor_0: Float32Array;
+    /**
+     * [KO] 비인덱스 전개된 첫 번째 UV `Float32Array`
+     * [EN] Expanded non-indexed first UV `Float32Array`
+     */
     uvs: Float32Array;
+    /**
+     * [KO] 비인덱스 전개된 두 번째 UV `Float32Array`
+     * [EN] Expanded non-indexed second UV `Float32Array`
+     */
     uvs1: Float32Array;
+    /**
+     * [KO] 비인덱스 전개된 조인트 가중치 `Float32Array`
+     * [EN] Expanded non-indexed joint weight `Float32Array`
+     */
     jointWeights: Float32Array;
+    /**
+     * [KO] 비인덱스 전개된 조인트 인덱스 `Float32Array`
+     * [EN] Expanded non-indexed joint index `Float32Array`
+     */
     joints: Float32Array;
 }
 

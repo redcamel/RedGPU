@@ -21,6 +21,9 @@ import type {mat4, vec3} from "gl-matrix";
  * @returns
  * [KO] 라디안 단위의 오일러 회전 각도 배열 (`[x, y, z]`)
  * [EN] Euler rotation angle array in radians (`[x, y, z]`)
+ * @typeParam T -
+ * [KO] 출력 배열 또는 `vec3` 타입
+ * [EN] Output array or `vec3` type
  * @category Math
  */
 function mat4ToEuler<T extends vec3 | number[] | Float32Array>(

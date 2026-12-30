@@ -13,14 +13,50 @@ import {MaterialVariantEntry} from "./materialVariantsHelper";
  * @category GLTF
  */
 export interface GLTFTextureRawEntry extends TextureLoaderSrcInfo {
+    /**
+     * [KO] 로드할 텍스처 이미지 URI
+     * [EN] Texture image URI to load
+     */
     src: string;
+    /**
+     * [KO] 텍스처 캐시 키 (선택)
+     * [EN] Optional texture cache key
+     */
     cacheKey?: string;
+    /**
+     * [KO] 이미지 MIME 타입 (선택)
+     * [EN] Optional image MIME type
+     */
     mimeType?: string;
+    /**
+     * [KO] 대상 `PBRMaterial`의 텍스처 프로퍼티 키 이름
+     * [EN] Target texture property key name on `PBRMaterial`
+     */
     targetTextureKey: string;
+    /**
+     * [KO] 대상 `PBRMaterial`의 샘플러 프로퍼티 키 이름
+     * [EN] Target sampler property key name on `PBRMaterial`
+     */
     targetSamplerKey: string;
+    /**
+     * [KO] 동일 소스를 공유하는 `PBRMaterial` 목록
+     * [EN] List of `PBRMaterial` instances sharing this texture source
+     */
     materialList: PBRMaterial[];
+    /**
+     * [KO] 각 머티리얼에 매핑되는 `Sampler` 목록
+     * [EN] List of `Sampler` instances paired with each material
+     */
     samplerList: Sampler[];
+    /**
+     * [KO] GPU 텍스처 포맷
+     * [EN] GPU texture format
+     */
     format: GPUTextureFormat;
+    /**
+     * [KO] 밉맵 생성 여부
+     * [EN] Whether to generate mipmaps
+     */
     useMipmap: boolean;
 }
 
@@ -31,8 +67,20 @@ export interface GLTFTextureRawEntry extends TextureLoaderSrcInfo {
  * @category GLTF
  */
 export interface CachedStaticGeometryEntry {
+    /**
+     * [KO] 캐싱된 공유 `Geometry` 인스턴스
+     * [EN] Cached shared `Geometry` instance
+     */
     geometry: Geometry;
+    /**
+     * [KO] 정점 색상(`COLOR_0`) 속성 포함 여부
+     * [EN] Whether vertex color (`COLOR_0`) attribute is present
+     */
     hasVertexColor: boolean;
+    /**
+     * [KO] 정점 탄젠트(`TANGENT`) 속성 포함 여부
+     * [EN] Whether vertex tangent (`TANGENT`) attribute is present
+     */
     hasVertexTangent: boolean;
 }
 
@@ -43,7 +91,15 @@ export interface CachedStaticGeometryEntry {
  * @category GLTF
  */
 export interface PendingSkinEntry {
+    /**
+     * [KO] 바인딩할 glTF 스킨 인덱스
+     * [EN] glTF skin index to bind
+     */
     skinId: GlTfId;
+    /**
+     * [KO] 스킨이 적용될 대상 `Mesh` 인스턴스
+     * [EN] Target `Mesh` instance to attach the skin to
+     */
     mesh: Mesh;
 }
 

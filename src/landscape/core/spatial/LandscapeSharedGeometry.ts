@@ -87,8 +87,8 @@ class LandscapeSharedGeometry extends RedGPUObject {
      * [KO] 생성할 최대 LOD 단계 수
      * [EN] Maximum number of LOD levels to generate
      * @param lod0SizeQuads -
-     * [KO] 최고 해상도인 LOD 0 단계의 축당 쿼드 분할 수
-     * [EN] Quad subdivision count per axis at the highest resolution LOD 0
+     * [KO] 최고 해상도인 LOD 0 단계의 축당 쿼드 분할 수 (기본값: `256`)
+     * [EN] Quad subdivision count per axis at the highest resolution LOD 0 (default: `256`)
      */
     constructor(redGPUContext: RedGPUContext, tileSizeX: number, tileSizeZ: number, componentSizeQuads: number, lodMaxLevel: number, lod0SizeQuads: number = 256) {
         super(redGPUContext);

@@ -11,6 +11,7 @@ const MANAGED_STATE_KEY = 'managedHDRTextureState'
 /**
  * [KO] HDR 텍스처 소스 정보 타입입니다. 이미지 URL 문자열이거나 src와 cacheKey를 가진 객체일 수 있습니다.
  * [EN] HDR texture source information type. Can be an image URL string or an object with src and cacheKey.
+ * @category Texture
  */
 export type HDRSrcInfo = string | { src: string, cacheKey: string }
 
@@ -84,8 +85,8 @@ class HDRTexture extends ManagementResourceBase<ResourceStateHDRTexture> {
      * [KO] HDR 파일 경로 또는 정보
      * [EN] HDR file path or information
      * @param options -
-     * [KO] 로드 완료 및 에러 콜백 옵션
-     * [EN] Options for load completion and error callbacks
+     * [KO] 로드 완료/에러 콜백 및 `AbortSignal` 옵션
+     * [EN] Options for load completion/error callbacks and `AbortSignal`
      */
     constructor(
         redGPUContext: RedGPUContext,
@@ -157,16 +158,16 @@ class HDRTexture extends ManagementResourceBase<ResourceStateHDRTexture> {
      * [EN] Returns the GPUTexture object.
      *
      * @returns
-     * [KO] GPUTexture 인스턴스
-     * [EN] GPUTexture instance
+     * [KO] `GPUTexture` 인스턴스 또는 `null`
+     * [EN] `GPUTexture` instance or `null`
      */
     get gpuTexture(): GPUTexture | null {
         return this.#gpuTexture;
     }
 
     /**
-     * [KO] 텍스처 소스 경로를 반환합니다.
-     * [EN] Returns the texture source path.
+     * [KO] 텍스처 소스 경로를 반환하거나 설정합니다. 값을 변경하면 새 HDR 텍스처를 비동기로 다시 로드합니다.
+     * [EN] Gets or sets the texture source path. Changing this value reloads the new HDR texture asynchronously.
      *
      * @returns
      * [KO] 소스 경로
@@ -176,14 +177,6 @@ class HDRTexture extends ManagementResourceBase<ResourceStateHDRTexture> {
         return this.#src;
     }
 
-    /**
-     * [KO] 텍스처 소스 경로 설정 및 로드를 시작합니다.
-     * [EN] Sets the texture source path and starts loading.
-     *
-     * @param value -
-     * [KO] 설정할 소스 정보
-     * [EN] Source info to set
-     */
     set src(value: HDRSrcInfo) {
         const newSrc = this.#getParsedSrc(value)
         this.#validateHDRFormat(newSrc);

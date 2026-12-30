@@ -86,8 +86,8 @@ class PrimitiveUtils {
      * [KO] 인터리브 정점 데이터 배열 (`Array<number>`)
      * [EN] Interleaved vertex data array (`Array<number>`)
      * @param indexData -
-     * [KO] 인덱스 데이터 배열 (`Array<number>`)
-     * [EN] Index data array (`Array<number>`)
+     * [KO] 인덱스 데이터 배열 (`Array<number> | null`)
+     * [EN] Index data array (`Array<number> | null`)
      * @param resolutionX -
      * [KO] 가로(X) 방향 분할 수
      * [EN] Horizontal (X) resolution
@@ -943,8 +943,8 @@ class PrimitiveUtils {
      * [KO] 인터리브 정점 데이터 배열 (`Array<number>`)
      * [EN] Interleaved vertex data array (`Array<number>`)
      * @param indexData -
-     * [KO] 인덱스 데이터 배열 (`Array<number>`)
-     * [EN] Index data array (`Array<number>`)
+     * [KO] 인덱스 데이터 배열 (`Array<number> | null`)
+     * [EN] Index data array (`Array<number> | null`)
      * @param radiusTop -
      * [KO] 상단 반지름
      * [EN] Top radius
@@ -976,8 +976,8 @@ class PrimitiveUtils {
      * [KO] 세로(V) 기저 벡터
      * [EN] Vertical (V) basis vector
      * @param axisVector -
-     * [KO] 높이 중심축 벡터
-     * [EN] Height axis vector
+     * [KO] 높이 중심축 벡터 (기본값: `{ x: 0, y: 1, z: 0 }`)
+     * [EN] Height axis vector (default: `{ x: 0, y: 1, z: 0 }`)
      * @param skipIndices -
      * [KO] 인덱스 생성 생략 여부 (기본값: `false`)
      * [EN] Whether to skip index generation (default: `false`)

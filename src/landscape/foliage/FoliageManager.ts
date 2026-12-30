@@ -35,6 +35,8 @@ const DEFAULT_UNMOUNT_BUDGET = 32;
  * });
  * ```
  *
+ * <iframe src="/RedGPU/examples/3d/landscape/foliageAndImpostors/"></iframe>
+ *
  * @see [Foliage and Impostors example](/RedGPU/examples/3d/landscape/foliageAndImpostors/)
  * @category Landscape
  */

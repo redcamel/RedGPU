@@ -8,6 +8,10 @@ import {TypeInterleave} from "./VertexInterleaveType";
  * @category Buffer
  */
 export interface VertexInterleavedAttribute extends GPUVertexAttribute {
+    /**
+     * [KO] 정점 속성 이름
+     * [EN] Vertex attribute name
+     */
     attributeName: string;
 }
 
@@ -38,8 +42,8 @@ export default class VertexInterleavedStruct {
      * [KO] 속성 정의 맵 (`Record<string, TypeInterleave>`)
      * [EN] Attribute definition map (`Record<string, TypeInterleave>`)
      * @param name -
-     * [KO] 구조 이름 (선택)
-     * [EN] Structure name (optional)
+     * [KO] 구조 이름 (기본값: 빈 문자열)
+     * [EN] Structure name (default: empty string)
      */
     constructor(attributes: Record<string, TypeInterleave>, name: string = '') {
         this.#name = name;

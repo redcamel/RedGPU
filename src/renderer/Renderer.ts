@@ -48,6 +48,10 @@ class Renderer {
         depthStencilAttachment: GPURenderPassDepthStencilAttachment;
     }> = new WeakMap()
 
+    /**
+     * [KO] `Renderer` 인스턴스를 생성합니다.
+     * [EN] Creates a `Renderer` instance.
+     */
     constructor() {
     }
 
@@ -378,10 +382,7 @@ class Renderer {
         }
     }
 
-    /**
-     * [KO] 렌더 패스 생성 전 씬 계층(Axis 및 자식 객체)을 순회하여 레이어별 렌더 번들, 그림자 캐스팅 목록을 수집하고 Indirect 드로우 버퍼를 플러시합니다.
-     * [EN] Traverses the scene hierarchy (Axis and child objects) before render pass creation to collect per-layer render bundles and shadow casting lists, then flushes the indirect draw buffer.
-     */
+    // 렌더 패스 생성 전 씬 계층(Grid, Axis, Light 디버거 및 자식 객체)을 순회하여 레이어별 렌더 번들과 그림자 캐스팅 목록을 수집하고 Indirect 드로우 버퍼를 플러시
     #collectSceneRenderBundles(view: View3D) {
         const {redGPUContext, renderViewStateData, scene, grid, axis} = view;
         if (grid) grid.render(renderViewStateData);

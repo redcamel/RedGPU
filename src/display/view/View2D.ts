@@ -26,6 +26,10 @@ class View2D extends View3D {
     /**
      * [KO] `View2D`는 `View3D`를 상속하지만 2D 전용 뷰이므로 `false`를 반환합니다.
      * [EN] Returns `false` because `View2D` is a 2D-only view despite extending `View3D`.
+     *
+     * @returns
+     * [KO] `false`
+     * [EN] `false`
      */
     get isView3D(): boolean {
         return false;

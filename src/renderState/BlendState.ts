@@ -8,7 +8,15 @@ import consoleAndThrowError from "../utils/consoleAndThrowError";
  * @category RenderState
  */
 export interface DirtyPipelineTarget {
+    /**
+     * [KO] 렌더 파이프라인 재생성이 필요한지 여부 플래그
+     * [EN] Flag indicating whether the render pipeline needs to be rebuilt
+     */
     dirtyPipeline: boolean;
+    /**
+     * [KO] 대상의 프리미티브 상태 정보 (선택)
+     * [EN] Optional primitive state info of the target
+     */
     primitiveState?: { topology: GPUPrimitiveTopology };
 }
 
@@ -26,7 +34,7 @@ const BLEND_OPERATION_LIST = Object.values(GPU_BLEND_OPERATION)
  *
  * ### Example
  * ```typescript
- * const blendState = material.blendStateColor;
+ * const blendState = material.blendColorState;
  * blendState.operation = RedGPU.GPU_BLEND_OPERATION.ADD;
  * blendState.srcFactor = RedGPU.GPU_BLEND_FACTOR.SRC_ALPHA;
  * blendState.dstFactor = RedGPU.GPU_BLEND_FACTOR.ONE_MINUS_SRC_ALPHA;

@@ -12,8 +12,22 @@ const MESHOPT_DECODER_CDN_URL = 'https://cdn.jsdelivr.net/npm/meshoptimizer/mesh
 
 export type {MeshoptCompressionMode, MeshoptCompressionFilter};
 
+/**
+ * [KO] `meshoptimizer` WASM 디코더 모듈 인터페이스입니다.
+ * [EN] Interface for the `meshoptimizer` WASM decoder module.
+ *
+ * @category GLTF
+ */
 export interface MeshoptDecoderLike {
+    /**
+     * [KO] WASM 디코더 초기화 완료 `Promise`
+     * [EN] `Promise` resolving when the WASM decoder is ready
+     */
     ready: Promise<void>;
+    /**
+     * [KO] 압축된 Meshopt 버퍼 데이터를 대상 `Uint8Array`로 디코딩합니다.
+     * [EN] Decodes compressed Meshopt buffer data into the target `Uint8Array`.
+     */
     decodeGltfBuffer: (
         target: Uint8Array,
         count: number,
@@ -30,6 +44,14 @@ let meshoptDecoderPromise: Promise<MeshoptDecoderLike> | null = null;
 /**
  * [KO] glTF 데이터에서 `KHR_meshopt_compression` 또는 `EXT_meshopt_compression` 확장 사용 여부를 확인합니다.
  * [EN] Checks whether the glTF data uses `KHR_meshopt_compression` or `EXT_meshopt_compression`.
+ *
+ * @param gltfData -
+ * [KO] 파싱된 glTF 데이터 객체
+ * [EN] Parsed glTF data object
+ * @returns
+ * [KO] Meshopt 압축 사용 여부
+ * [EN] Whether Meshopt compression is used
+ * @category GLTF
  */
 export const hasMeshoptCompression = (gltfData: GLTF): boolean => {
     const used = gltfData.extensionsUsed;
@@ -47,6 +69,14 @@ export const hasMeshoptCompression = (gltfData: GLTF): boolean => {
 /**
  * [KO] 버퍼가 Meshopt 압축용 `fallback: true` 더미 버퍼인지 확인합니다.
  * [EN] Checks whether a buffer is a `fallback: true` placeholder buffer for Meshopt compression.
+ *
+ * @param buffer -
+ * [KO] 검사할 glTF `Buffer` 객체
+ * [EN] glTF `Buffer` object to inspect
+ * @returns
+ * [KO] 폴백 더미 버퍼 여부
+ * [EN] Whether the buffer is a fallback placeholder buffer
+ * @category GLTF
  */
 export const isMeshoptFallbackBuffer = (buffer: Buffer): boolean => {
     const ext = buffer.extensions;
@@ -57,6 +87,14 @@ export const isMeshoptFallbackBuffer = (buffer: Buffer): boolean => {
 /**
  * [KO] `bufferView`에서 `KHR_meshopt_compression` 또는 `EXT_meshopt_compression` 확장 객체를 추출합니다.
  * [EN] Extracts the `KHR_meshopt_compression` or `EXT_meshopt_compression` extension from a `bufferView`.
+ *
+ * @param bufferView -
+ * [KO] 검사할 glTF `BufferView` 객체
+ * [EN] glTF `BufferView` object to inspect
+ * @returns
+ * [KO] Meshopt 버퍼 뷰 확장 객체 또는 `null`
+ * [EN] Meshopt buffer view extension object or `null`
+ * @category GLTF
  */
 export const getMeshoptExtension = (bufferView: BufferView): KHRMeshoptCompressionBufferView | null => {
     const ext = bufferView?.extensions;
@@ -100,6 +138,20 @@ const initMeshoptDecoder = async (): Promise<MeshoptDecoderLike> => {
 /**
  * [KO] 전달받은 `MeshoptDecoder` 인스턴스를 사용해 압축된 모든 `bufferView`를 복원하고 `bufferDataViews`에 매핑합니다.
  * [EN] Decodes all compressed `bufferView` entries using the provided `MeshoptDecoder` instance and maps them into `bufferDataViews`.
+ *
+ * @param gltfData -
+ * [KO] 파싱된 glTF 데이터 객체
+ * [EN] Parsed glTF data object
+ * @param bufferDataViews -
+ * [KO] 로드된 버퍼 `DataView` 배열
+ * [EN] Loaded buffer `DataView` array
+ * @param decoder -
+ * [KO] 초기화된 `MeshoptDecoderLike` 인스턴스
+ * [EN] Initialized `MeshoptDecoderLike` instance
+ * @returns
+ * [KO] 복원된 `bufferView` 개수
+ * [EN] Number of decoded `bufferView` entries
+ * @category GLTF
  */
 export const applyDecodedMeshoptBufferViews = (
     gltfData: GLTF,

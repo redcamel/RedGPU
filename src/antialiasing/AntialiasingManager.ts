@@ -140,8 +140,8 @@ class AntialiasingManager {
      * ```
      *
      * @param view -
-     * [KO] TAA 히스토리를 리셋할 대상 뷰 객체
-     * [EN] Target view object whose TAA history will be reset
+     * [KO] TAA 히스토리를 리셋할 대상 뷰 객체 (선택)
+     * [EN] Target view object whose TAA history will be reset (optional)
      */
     resetHistory(view?: { taa?: { reset(): void } }): void {
         view?.taa?.reset();

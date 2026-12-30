@@ -39,11 +39,11 @@ class TorusKnot extends Primitive {
      * [KO] 튜브 단면 반지름 (기본값: 0.4)
      * [EN] Tube cross-section radius (default: 0.4)
      * @param tubularSegments -
-     * [KO] 둘레 방향 세그먼트 수 (기본값: 64, 최소: 3)
-     * [EN] Number of tubular segments (default: 64, min: 3)
+     * [KO] 둘레 방향 세그먼트 수 (기본값: 64, 권장 최소값: 3)
+     * [EN] Number of tubular segments (default: 64, recommended min: 3)
      * @param radialSegments -
-     * [KO] 단면 방향 세그먼트 수 (기본값: 8, 최소: 3)
-     * [EN] Number of radial segments (default: 8, min: 3)
+     * [KO] 단면 방향 세그먼트 수 (기본값: 8, 권장 최소값: 3)
+     * [EN] Number of radial segments (default: 8, recommended min: 3)
      * @param windingsAroundAxis -
      * [KO] 중심축 기준 회전 횟수 p (기본값: 2)
      * [EN] Number of windings around the central axis p (default: 2)

@@ -37,25 +37,20 @@ class Object3DContainer extends BaseObject {
     }
 
     /**
-     * [KO] 객체 및 하위 자식 계층의 렌더링 가시성 여부를 반환합니다.
-     * [EN] Returns whether this object and its descendant hierarchy are visible during rendering.
+     * [KO] 객체 및 하위 자식 계층의 렌더링 가시성 여부를 반환하거나 설정합니다. `false`로 설정하면 자신과 모든 자식의 렌더링·섀도우·피킹이 스킵됩니다.
+     * [EN] Gets or sets whether this object and its descendant hierarchy are visible during rendering. Setting to `false` skips rendering, shadow casting, and picking for this object and all descendants.
      *
      * @returns
      * [KO] 가시성 여부 (기본값: `true`)
      * [EN] Visibility flag (default: `true`)
+     * @throws
+     * [KO] boolean이 아닌 값을 설정할 경우 에러 발생
+     * [EN] Throws an error if a non-boolean value is assigned
      */
     get visible(): boolean {
         return this.#visible;
     }
 
-    /**
-     * [KO] 객체 및 하위 자식 계층의 렌더링 가시성 여부를 설정합니다. `false`로 설정하면 자신과 모든 자식의 렌더링·섀도우·피킹이 스킵됩니다.
-     * [EN] Sets whether this object and its descendant hierarchy are visible during rendering. Setting to `false` skips rendering, shadow casting, and picking for this object and all descendants.
-     *
-     * @param value -
-     * [KO] 설정할 가시성 불리언 값
-     * [EN] Boolean visibility value to set
-     */
     set visible(value: boolean) {
         if (typeof value !== 'boolean') {
             consoleAndThrowError(`visible must be a boolean. input : ${value}`);
@@ -137,8 +132,8 @@ class Object3DContainer extends BaseObject {
      * [KO] 삽입할 인덱스 위치
      * [EN] Index position to insert at
      * @returns
-     * [KO] 현재 컨테이너 인스턴스
-     * [EN] Current container instance
+     * [KO] 현재 컨테이너 인스턴스 (실패 시 `undefined`)
+     * [EN] Current container instance (`undefined` on failure)
      */
     addChildAt(child: Mesh, index: number) {
         validateUintRange(index);
@@ -208,6 +203,9 @@ class Object3DContainer extends BaseObject {
      * @param index -
      * [KO] 새로 지정할 인덱스
      * [EN] New index to assign
+     * @throws
+     * [KO] 자식 객체가 아니거나 인덱스가 범위를 벗어난 경우 에러 발생
+     * [EN] Throws an error if the object is not a child or if the index is out of bounds
      */
     setChildIndex(child: Mesh, index: number) {
         this.#checkObject3DInstance(child);
@@ -237,6 +235,9 @@ class Object3DContainer extends BaseObject {
      * @param child2 -
      * [KO] 두 번째 자식 객체
      * [EN] Second child object
+     * @throws
+     * [KO] 동일한 객체이거나 컨테이너의 자식이 아닌 경우 에러 발생
+     * [EN] Throws an error if both arguments are the same object or if either is not a child of this container
      */
     swapChildren(child1: Mesh, child2: Mesh) {
         this.#checkObject3DInstance(child1);
@@ -263,6 +264,9 @@ class Object3DContainer extends BaseObject {
      * @param index2 -
      * [KO] 두 번째 인덱스
      * [EN] Second index
+     * @throws
+     * [KO] 인덱스가 동일하거나 자식 개수를 초과할 경우 에러 발생
+     * [EN] Throws an error if the indices are identical or exceed the number of children
      */
     swapChildrenAt(index1: number, index2: number) {
         validateUintRange(index1);
@@ -289,6 +293,9 @@ class Object3DContainer extends BaseObject {
      * @returns
      * [KO] 제거된 자식 객체
      * [EN] Removed child object
+     * @throws
+     * [KO] 해당 자식 객체가 컨테이너에 존재하지 않을 경우 에러 발생
+     * [EN] Throws an error if the specified child is not found in this container
      */
     removeChild(child: Mesh) {
         this.#checkObject3DInstance(child);

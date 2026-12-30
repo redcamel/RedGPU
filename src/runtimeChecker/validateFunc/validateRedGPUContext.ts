@@ -2,8 +2,8 @@ import type RedGPUContext from "../../context/RedGPUContext";
 import consoleAndThrowError from "../../utils/consoleAndThrowError";
 
 /**
- * [KO] 값이 RedGPUContext 인스턴스인지 생성자 이름으로 검증하며, 실패 시 예외를 발생시킵니다.
- * [EN] Validates that the value is a RedGPUContext instance by its constructor name and throws an exception on failure.
+ * [KO] 값이 `RedGPUContext` 인스턴스인지 식별 플래그(`isRedGPUContext`) 및 생성자 이름으로 검증하며, 실패 시 예외를 발생시킵니다.
+ * [EN] Validates that the value is a `RedGPUContext` instance via its `isRedGPUContext` flag and constructor name fallback, throwing an exception on failure.
  *
  * ### Example
  * ```typescript
@@ -17,8 +17,8 @@ import consoleAndThrowError from "../../utils/consoleAndThrowError";
  * [KO] RedGPUContext 인스턴스이면 true
  * [EN] True if the value is a RedGPUContext instance
  * @throws
- * [KO] 생성자 이름이 'RedGPUContext'가 아닌 경우 Error 발생
- * [EN] Throws Error if the constructor name is not 'RedGPUContext'
+ * [KO] `RedGPUContext` 인스턴스가 아닌 경우 `Error` 발생
+ * [EN] Throws `Error` if the value is not a `RedGPUContext` instance
  * @category Validation
  */
 const validateRedGPUContext = (value: unknown): value is RedGPUContext => {

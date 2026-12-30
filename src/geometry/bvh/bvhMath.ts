@@ -3,6 +3,38 @@ import {vec3} from "gl-matrix";
 /**
  * [KO] 3D 점과 축 정렬 경계 상자(AABB) 사이의 최소 제곱 거리를 계산합니다. 점이 내부에 있으면 `0`을 반환합니다.
  * [EN] Computes the minimum squared distance between a 3D point and an AABB. Returns `0` if the point is inside.
+ *
+ * @param px -
+ * [KO] 점의 X 좌표
+ * [EN] Point X coordinate
+ * @param py -
+ * [KO] 점의 Y 좌표
+ * [EN] Point Y coordinate
+ * @param pz -
+ * [KO] 점의 Z 좌표
+ * [EN] Point Z coordinate
+ * @param minX -
+ * [KO] AABB 최소 X 좌표
+ * [EN] AABB minimum X coordinate
+ * @param minY -
+ * [KO] AABB 최소 Y 좌표
+ * [EN] AABB minimum Y coordinate
+ * @param minZ -
+ * [KO] AABB 최소 Z 좌표
+ * [EN] AABB minimum Z coordinate
+ * @param maxX -
+ * [KO] AABB 최대 X 좌표
+ * [EN] AABB maximum X coordinate
+ * @param maxY -
+ * [KO] AABB 최대 Y 좌표
+ * [EN] AABB maximum Y coordinate
+ * @param maxZ -
+ * [KO] AABB 최대 Z 좌표
+ * [EN] AABB maximum Z coordinate
+ * @returns
+ * [KO] 점과 AABB 사이의 최소 제곱 거리
+ * [EN] Minimum squared distance between the point and the AABB
+ * @category Geometry
  */
 export function distSqPointToAABB(
     px: number, py: number, pz: number,
@@ -17,9 +49,53 @@ export function distSqPointToAABB(
 
 /**
  * [KO] 3D 점 `(px, py, pz)`에서 삼각형 `(a, b, c)` 위의 가장 가까운 점을 계산해 `outPoint`에 기록하고 제곱 거리를 반환합니다.
- *      Christer Ericson, *Real-Time Collision Detection* (Section 5.1.5) 표준 7-보로노이 영역 Zero-GC 구현입니다.
- * [EN] Computes the closest point on triangle `(a, b, c)` to point `(px, py, pz)`, writes it to `outPoint`,
- *      and returns the squared distance. Zero-GC implementation of Ericson Section 5.1.5.
+ * [KO] Christer Ericson, *Real-Time Collision Detection* (Section 5.1.5) 표준 7-보로노이 영역 Zero-GC 구현입니다.
+ * [EN] Computes the closest point on triangle `(a, b, c)` to point `(px, py, pz)`, writes it to `outPoint`, and returns the squared distance.
+ * [EN] Zero-GC implementation of Ericson Section 5.1.5.
+ *
+ * @param px -
+ * [KO] 질의 점 X 좌표
+ * [EN] Query point X coordinate
+ * @param py -
+ * [KO] 질의 점 Y 좌표
+ * [EN] Query point Y coordinate
+ * @param pz -
+ * [KO] 질의 점 Z 좌표
+ * [EN] Query point Z coordinate
+ * @param ax -
+ * [KO] 삼각형 꼭짓점 A의 X 좌표
+ * [EN] Triangle vertex A X coordinate
+ * @param ay -
+ * [KO] 삼각형 꼭짓점 A의 Y 좌표
+ * [EN] Triangle vertex A Y coordinate
+ * @param az -
+ * [KO] 삼각형 꼭짓점 A의 Z 좌표
+ * [EN] Triangle vertex A Z coordinate
+ * @param bx -
+ * [KO] 삼각형 꼭짓점 B의 X 좌표
+ * [EN] Triangle vertex B X coordinate
+ * @param by -
+ * [KO] 삼각형 꼭짓점 B의 Y 좌표
+ * [EN] Triangle vertex B Y coordinate
+ * @param bz -
+ * [KO] 삼각형 꼭짓점 B의 Z 좌표
+ * [EN] Triangle vertex B Z coordinate
+ * @param cx -
+ * [KO] 삼각형 꼭짓점 C의 X 좌표
+ * [EN] Triangle vertex C X coordinate
+ * @param cy -
+ * [KO] 삼각형 꼭짓점 C의 Y 좌표
+ * [EN] Triangle vertex C Y coordinate
+ * @param cz -
+ * [KO] 삼각형 꼭짓점 C의 Z 좌표
+ * [EN] Triangle vertex C Z coordinate
+ * @param outPoint -
+ * [KO] 삼각형 위 최근접점을 기록할 출력 `vec3` 버퍼
+ * [EN] Output `vec3` buffer to write the closest point on the triangle
+ * @returns
+ * [KO] 점과 삼각형 사이의 최소 제곱 거리
+ * [EN] Minimum squared distance between the point and the triangle
+ * @category Geometry
  */
 export function closestPointOnTriangle(
     px: number, py: number, pz: number,
@@ -156,10 +232,58 @@ export function closestPointOnTriangle(
 }
 
 /**
- * [KO] 삼각형 `(a, b, c)`와 중심 `(bcx, bcy, bcz)` · 반치수 `(hx, hy, hz)` AABB의 교차 여부를
- *      Tomas Akenine-Möller 13-축 SAT(JGT 2001)로 Zero-GC 판정합니다.
- * [EN] Tests whether triangle `(a, b, c)` overlaps an AABB centered at `(bcx, bcy, bcz)` with half-extents `(hx, hy, hz)`
- *      using Tomas Akenine-Möller's 13-axis SAT (JGT 2001), Zero-GC.
+ * [KO] 삼각형 `(a, b, c)`와 중심 `(bcx, bcy, bcz)` · 반치수 `(hx, hy, hz)` AABB의 교차 여부를 Tomas Akenine-Möller 13-축 SAT(JGT 2001)로 Zero-GC 판정합니다.
+ * [EN] Tests whether triangle `(a, b, c)` overlaps an AABB centered at `(bcx, bcy, bcz)` with half-extents `(hx, hy, hz)` using Tomas Akenine-Möller's 13-axis SAT (JGT 2001), Zero-GC.
+ *
+ * @param bcx -
+ * [KO] AABB 중심 X 좌표
+ * [EN] AABB center X coordinate
+ * @param bcy -
+ * [KO] AABB 중심 Y 좌표
+ * [EN] AABB center Y coordinate
+ * @param bcz -
+ * [KO] AABB 중심 Z 좌표
+ * [EN] AABB center Z coordinate
+ * @param hx -
+ * [KO] AABB X축 반치수
+ * [EN] AABB half-extent along X
+ * @param hy -
+ * [KO] AABB Y축 반치수
+ * [EN] AABB half-extent along Y
+ * @param hz -
+ * [KO] AABB Z축 반치수
+ * [EN] AABB half-extent along Z
+ * @param ax -
+ * [KO] 삼각형 꼭짓점 A의 X 좌표
+ * [EN] Triangle vertex A X coordinate
+ * @param ay -
+ * [KO] 삼각형 꼭짓점 A의 Y 좌표
+ * [EN] Triangle vertex A Y coordinate
+ * @param az -
+ * [KO] 삼각형 꼭짓점 A의 Z 좌표
+ * [EN] Triangle vertex A Z coordinate
+ * @param bx -
+ * [KO] 삼각형 꼭짓점 B의 X 좌표
+ * [EN] Triangle vertex B X coordinate
+ * @param by -
+ * [KO] 삼각형 꼭짓점 B의 Y 좌표
+ * [EN] Triangle vertex B Y coordinate
+ * @param bz -
+ * [KO] 삼각형 꼭짓점 B의 Z 좌표
+ * [EN] Triangle vertex B Z coordinate
+ * @param cx -
+ * [KO] 삼각형 꼭짓점 C의 X 좌표
+ * [EN] Triangle vertex C X coordinate
+ * @param cy -
+ * [KO] 삼각형 꼭짓점 C의 Y 좌표
+ * [EN] Triangle vertex C Y coordinate
+ * @param cz -
+ * [KO] 삼각형 꼭짓점 C의 Z 좌표
+ * [EN] Triangle vertex C Z coordinate
+ * @returns
+ * [KO] 삼각형과 AABB가 교차하면 `true`, 아니면 `false`
+ * [EN] `true` if the triangle overlaps the AABB, otherwise `false`
+ * @category Geometry
  */
 export function triangleIntersectsAABB(
     bcx: number, bcy: number, bcz: number,
@@ -306,9 +430,56 @@ const g_tmpTriPt = vec3.create();
 
 /**
  * [KO] 두 3D 선분 `P1Q1`과 `P2Q2` 사이의 최단 제곱 거리를 계산하고 최근접점을 `outP1`, `outP2`에 기록합니다.
- *      Christer Ericson, *Real-Time Collision Detection* (Section 5.1.9) 표준 Zero-GC 구현입니다.
+ * [KO] Christer Ericson, *Real-Time Collision Detection* (Section 5.1.9) 표준 Zero-GC 구현입니다.
  * [EN] Computes the minimum squared distance between two 3D segments `P1Q1` and `P2Q2`, writing closest points to `outP1` and `outP2`.
- *      Zero-GC implementation of Ericson Section 5.1.9.
+ * [EN] Zero-GC implementation of Ericson Section 5.1.9.
+ *
+ * @param p1x -
+ * [KO] 선분 1 시작점 `P1`의 X 좌표
+ * [EN] Segment 1 start point `P1` X coordinate
+ * @param p1y -
+ * [KO] 선분 1 시작점 `P1`의 Y 좌표
+ * [EN] Segment 1 start point `P1` Y coordinate
+ * @param p1z -
+ * [KO] 선분 1 시작점 `P1`의 Z 좌표
+ * [EN] Segment 1 start point `P1` Z coordinate
+ * @param q1x -
+ * [KO] 선분 1 끝점 `Q1`의 X 좌표
+ * [EN] Segment 1 end point `Q1` X coordinate
+ * @param q1y -
+ * [KO] 선분 1 끝점 `Q1`의 Y 좌표
+ * [EN] Segment 1 end point `Q1` Y coordinate
+ * @param q1z -
+ * [KO] 선분 1 끝점 `Q1`의 Z 좌표
+ * [EN] Segment 1 end point `Q1` Z coordinate
+ * @param p2x -
+ * [KO] 선분 2 시작점 `P2`의 X 좌표
+ * [EN] Segment 2 start point `P2` X coordinate
+ * @param p2y -
+ * [KO] 선분 2 시작점 `P2`의 Y 좌표
+ * [EN] Segment 2 start point `P2` Y coordinate
+ * @param p2z -
+ * [KO] 선분 2 시작점 `P2`의 Z 좌표
+ * [EN] Segment 2 start point `P2` Z coordinate
+ * @param q2x -
+ * [KO] 선분 2 끝점 `Q2`의 X 좌표
+ * [EN] Segment 2 end point `Q2` X coordinate
+ * @param q2y -
+ * [KO] 선분 2 끝점 `Q2`의 Y 좌표
+ * [EN] Segment 2 end point `Q2` Y coordinate
+ * @param q2z -
+ * [KO] 선분 2 끝점 `Q2`의 Z 좌표
+ * [EN] Segment 2 end point `Q2` Z coordinate
+ * @param outP1 -
+ * [KO] 선분 1 위의 최근접점을 기록할 출력 `vec3` 버퍼
+ * [EN] Output `vec3` buffer to write the closest point on segment 1
+ * @param outP2 -
+ * [KO] 선분 2 위의 최근접점을 기록할 출력 `vec3` 버퍼
+ * [EN] Output `vec3` buffer to write the closest point on segment 2
+ * @returns
+ * [KO] 두 선분 사이의 최단 제곱 거리
+ * [EN] Minimum squared distance between the two segments
+ * @category Geometry
  */
 export function closestPointSegmentSegment(
     p1x: number, p1y: number, p1z: number,
@@ -406,9 +577,65 @@ export function closestPointSegmentSegment(
 
 /**
  * [KO] 3D 선분 `AB`와 삼각형 `(v0, v1, v2)` 사이의 최단 제곱 거리를 계산하고 최근접점을 `outSegPoint`, `outTriPoint`에 기록합니다.
- *      선분이 삼각형 내부를 관통하면 `0`을 반환하고 교차점을 양쪽 버퍼에 기록합니다. (Zero-GC)
+ * [KO] 선분이 삼각형 내부를 관통하면 `0`을 반환하고 교차점을 양쪽 버퍼에 기록합니다. (Zero-GC)
  * [EN] Computes the minimum squared distance between 3D segment `AB` and triangle `(v0, v1, v2)`, writing closest points to `outSegPoint` and `outTriPoint`.
- *      Returns `0` if the segment pierces the triangle interior. (Zero-GC)
+ * [EN] Returns `0` if the segment pierces the triangle interior. (Zero-GC)
+ *
+ * @param ax -
+ * [KO] 선분 끝점 `A`의 X 좌표
+ * [EN] Segment endpoint `A` X coordinate
+ * @param ay -
+ * [KO] 선분 끝점 `A`의 Y 좌표
+ * [EN] Segment endpoint `A` Y coordinate
+ * @param az -
+ * [KO] 선분 끝점 `A`의 Z 좌표
+ * [EN] Segment endpoint `A` Z coordinate
+ * @param bx -
+ * [KO] 선분 끝점 `B`의 X 좌표
+ * [EN] Segment endpoint `B` X coordinate
+ * @param by -
+ * [KO] 선분 끝점 `B`의 Y 좌표
+ * [EN] Segment endpoint `B` Y coordinate
+ * @param bz -
+ * [KO] 선분 끝점 `B`의 Z 좌표
+ * [EN] Segment endpoint `B` Z coordinate
+ * @param v0x -
+ * [KO] 삼각형 꼭짓점 `v0`의 X 좌표
+ * [EN] Triangle vertex `v0` X coordinate
+ * @param v0y -
+ * [KO] 삼각형 꼭짓점 `v0`의 Y 좌표
+ * [EN] Triangle vertex `v0` Y coordinate
+ * @param v0z -
+ * [KO] 삼각형 꼭짓점 `v0`의 Z 좌표
+ * [EN] Triangle vertex `v0` Z coordinate
+ * @param v1x -
+ * [KO] 삼각형 꼭짓점 `v1`의 X 좌표
+ * [EN] Triangle vertex `v1` X coordinate
+ * @param v1y -
+ * [KO] 삼각형 꼭짓점 `v1`의 Y 좌표
+ * [EN] Triangle vertex `v1` Y coordinate
+ * @param v1z -
+ * [KO] 삼각형 꼭짓점 `v1`의 Z 좌표
+ * [EN] Triangle vertex `v1` Z coordinate
+ * @param v2x -
+ * [KO] 삼각형 꼭짓점 `v2`의 X 좌표
+ * [EN] Triangle vertex `v2` X coordinate
+ * @param v2y -
+ * [KO] 삼각형 꼭짓점 `v2`의 Y 좌표
+ * [EN] Triangle vertex `v2` Y coordinate
+ * @param v2z -
+ * [KO] 삼각형 꼭짓점 `v2`의 Z 좌표
+ * [EN] Triangle vertex `v2` Z coordinate
+ * @param outSegPoint -
+ * [KO] 선분 위의 최근접점을 기록할 출력 `vec3` 버퍼
+ * [EN] Output `vec3` buffer to write the closest point on the segment
+ * @param outTriPoint -
+ * [KO] 삼각형 위의 최근접점을 기록할 출력 `vec3` 버퍼
+ * [EN] Output `vec3` buffer to write the closest point on the triangle
+ * @returns
+ * [KO] 선분과 삼각형 사이의 최단 제곱 거리 (관통 시 `0`)
+ * [EN] Minimum squared distance between the segment and the triangle (`0` if piercing)
+ * @category Geometry
  */
 export function closestPointSegmentTriangle(
     ax: number, ay: number, az: number,

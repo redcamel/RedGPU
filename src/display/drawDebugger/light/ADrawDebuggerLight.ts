@@ -143,15 +143,27 @@ abstract class ADrawDebuggerLight<T extends ABaseLight> extends RedGPUObject {
     }
 
     /**
-     * [KO] 두 3D 좌표를 잇는 선분 1개를 정점 버퍼에 직접 기록합니다. (Zero-GC)
-     * [EN] Writes a single line segment connecting two 3D coordinates directly into the vertex buffer. (Zero-GC)
+     * [KO] 두 3D 좌표를 잇는 선분 1개를 정점 버퍼에 직접 기록합니다.
+     * [EN] Writes a single line segment connecting two 3D coordinates directly into the vertex buffer.
      *
-     * @param x0 - [KO] 시작점 X 좌표 / [EN] Start X coordinate
-     * @param y0 - [KO] 시작점 Y 좌표 / [EN] Start Y coordinate
-     * @param z0 - [KO] 시작점 Z 좌표 / [EN] Start Z coordinate
-     * @param x1 - [KO] 끝점 X 좌표 / [EN] End X coordinate
-     * @param y1 - [KO] 끝점 Y 좌표 / [EN] End Y coordinate
-     * @param z1 - [KO] 끝점 Z 좌표 / [EN] End Z coordinate
+     * @param x0 -
+     * [KO] 시작점 X 좌표
+     * [EN] Start X coordinate
+     * @param y0 -
+     * [KO] 시작점 Y 좌표
+     * [EN] Start Y coordinate
+     * @param z0 -
+     * [KO] 시작점 Z 좌표
+     * [EN] Start Z coordinate
+     * @param x1 -
+     * [KO] 끝점 X 좌표
+     * [EN] End X coordinate
+     * @param y1 -
+     * [KO] 끝점 Y 좌표
+     * [EN] End Y coordinate
+     * @param z1 -
+     * [KO] 끝점 Z 좌표
+     * [EN] End Z coordinate
      */
     pushSegment(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): void {
         const data = this.#vertexData;
@@ -188,20 +200,42 @@ abstract class ADrawDebuggerLight<T extends ABaseLight> extends RedGPUObject {
     }
 
     /**
-     * [KO] 중심점과 두 직교 기저 벡터로 정의된 평면 위에 원형 와이어프레임 링을 기록합니다. (Zero-GC)
-     * [EN] Writes a circular wireframe ring on the plane defined by a center point and two orthogonal basis vectors. (Zero-GC)
+     * [KO] 중심점과 두 직교 기저 벡터로 정의된 평면 위에 원형 와이어프레임 링을 기록합니다.
+     * [EN] Writes a circular wireframe ring on the plane defined by a center point and two orthogonal basis vectors.
      *
-     * @param cx - [KO] 중심 X / [EN] Center X
-     * @param cy - [KO] 중심 Y / [EN] Center Y
-     * @param cz - [KO] 중심 Z / [EN] Center Z
-     * @param ax - [KO] 첫 번째 기저 벡터 X / [EN] First basis vector X
-     * @param ay - [KO] 첫 번째 기저 벡터 Y / [EN] First basis vector Y
-     * @param az - [KO] 첫 번째 기저 벡터 Z / [EN] First basis vector Z
-     * @param bx - [KO] 두 번째 기저 벡터 X / [EN] Second basis vector X
-     * @param by - [KO] 두 번째 기저 벡터 Y / [EN] Second basis vector Y
-     * @param bz - [KO] 두 번째 기저 벡터 Z / [EN] Second basis vector Z
-     * @param radius - [KO] 링 반지름 / [EN] Ring radius
-     * @param segments - [KO] 원 분할 세그먼트 수 / [EN] Number of ring segments
+     * @param cx -
+     * [KO] 중심 X 좌표
+     * [EN] Center X coordinate
+     * @param cy -
+     * [KO] 중심 Y 좌표
+     * [EN] Center Y coordinate
+     * @param cz -
+     * [KO] 중심 Z 좌표
+     * [EN] Center Z coordinate
+     * @param ax -
+     * [KO] 첫 번째 기저 벡터 X 성분
+     * [EN] First basis vector X component
+     * @param ay -
+     * [KO] 첫 번째 기저 벡터 Y 성분
+     * [EN] First basis vector Y component
+     * @param az -
+     * [KO] 첫 번째 기저 벡터 Z 성분
+     * [EN] First basis vector Z component
+     * @param bx -
+     * [KO] 두 번째 기저 벡터 X 성분
+     * [EN] Second basis vector X component
+     * @param by -
+     * [KO] 두 번째 기저 벡터 Y 성분
+     * [EN] Second basis vector Y component
+     * @param bz -
+     * [KO] 두 번째 기저 벡터 Z 성분
+     * [EN] Second basis vector Z component
+     * @param radius -
+     * [KO] 링 반지름
+     * [EN] Ring radius
+     * @param segments -
+     * [KO] 원 분할 세그먼트 수
+     * [EN] Number of ring segments
      */
     pushRing(
         cx: number, cy: number, cz: number,
