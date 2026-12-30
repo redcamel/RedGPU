@@ -820,6 +820,14 @@ export const ExampleList: ExampleListType = [
                                     en: 'Demonstrates cone-shaped SpotLight properties and angle controls.'
                                 },
                             },
+                            {
+                                name: 'HemisphereLight',
+                                path: '3d/light/hemisphereLight',
+                                description: {
+                                    ko: '하늘(skyColor)과 지면 반사(groundColor) 2색을 표면 법선으로 블렌딩하는 반구 환경광(HemisphereLight) 예제입니다.',
+                                    en: 'Demonstrates HemisphereLight blending sky and ground bounce colors by surface normal.'
+                                },
+                            },
                         ]
                     },
                     {

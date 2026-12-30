@@ -20,7 +20,8 @@ const SceneLightShadowView = ({scene}: { scene: Scene }) => {
     const spotCount = lightManager ? lightManager.spotLightCount : 0;
     const clusterLimit = lightManager ? lightManager.limitClusterLightCount : 0;
     const ambientLight = lightManager ? lightManager.ambientLight : null;
-    const totalLights = dirCount + pointCount + spotCount + (ambientLight ? 1 : 0);
+    const hemisphereLight = lightManager ? lightManager.hemisphereLight : null;
+    const totalLights = dirCount + pointCount + spotCount + (ambientLight ? 1 : 0) + (hemisphereLight ? 1 : 0);
 
     const casterCount = shadowManager ? shadowManager.castingList.length : 0;
     const mapSize = shadowManager ? shadowManager.shadowDepthTextureSize : 0;
@@ -52,6 +53,12 @@ const SceneLightShadowView = ({scene}: { scene: Scene }) => {
                         label="Ambient Light"
                         value={Boolean(ambientLight)}
                         trueLabel={ambientLight ? `ON (${formatNumber(ambientLight.lux)} lx)` : 'ON'}
+                        falseLabel="OFF"
+                    />
+                    <StatBoolItem
+                        label="Hemisphere Light"
+                        value={Boolean(hemisphereLight)}
+                        trueLabel={hemisphereLight ? `ON (${formatNumber(hemisphereLight.lux)} lx)` : 'ON'}
                         falseLabel="OFF"
                     />
                 </Section>
