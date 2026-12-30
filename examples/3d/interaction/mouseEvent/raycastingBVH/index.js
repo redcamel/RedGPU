@@ -62,6 +62,9 @@ RedGPU.init(
             lastRaycastMs: 0,
             faceIndex: -1,
             distance: 0,
+            point: '0.00, 0.00, 0.00',
+            localPoint: '0.00, 0.00, 0.00',
+            uv: '0.000, 0.000',
         };
 
         canvas.addEventListener('pointermove', (e) => {
@@ -82,9 +85,16 @@ RedGPU.init(
                 marker.setPosition(hit.point[0], hit.point[1], hit.point[2]);
                 stats.faceIndex = hit.faceIndex ?? -1;
                 stats.distance = Number(hit.distance.toFixed(3));
+                stats.point = `${hit.point[0].toFixed(2)}, ${hit.point[1].toFixed(2)}, ${hit.point[2].toFixed(2)}`;
+                stats.localPoint = `${hit.localPoint[0].toFixed(2)}, ${hit.localPoint[1].toFixed(2)}, ${hit.localPoint[2].toFixed(2)}`;
+                stats.uv = hit.uv ? `${hit.uv[0].toFixed(3)}, ${hit.uv[1].toFixed(3)}` : 'N/A';
             } else {
                 marker.visible = false;
                 stats.faceIndex = -1;
+                stats.distance = 0;
+                stats.point = '0.00, 0.00, 0.00';
+                stats.localPoint = '0.00, 0.00, 0.00';
+                stats.uv = '0.000, 0.000';
             }
         });
 
@@ -115,6 +125,9 @@ const renderTestPane = (redGPUContext, stats) => {
             bvhFolder.addBinding(stats, 'lastRaycastMs', {readonly: true, interval: 100});
             bvhFolder.addBinding(stats, 'faceIndex', {readonly: true, interval: 100});
             bvhFolder.addBinding(stats, 'distance', {readonly: true, interval: 100});
+            bvhFolder.addBinding(stats, 'point', {readonly: true, interval: 100});
+            bvhFolder.addBinding(stats, 'localPoint', {readonly: true, interval: 100});
+            bvhFolder.addBinding(stats, 'uv', {readonly: true, interval: 100});
         }
     });
 };
