@@ -360,7 +360,7 @@ class DirectionalShadowManager {
         const aspect = view.aspect;
 
         const light = directionalLights[0];
-        vec3.set(g_lightDir, light.direction[0], light.direction[1], light.direction[2]);
+        vec3.set(g_lightDir, light.directionX, light.directionY, light.directionZ);
         vec3.normalize(g_lightDir, g_lightDir);
 
         this.#updateCasterBoundingVolume(view, g_lightDir);

@@ -40,6 +40,8 @@ class ColorRGB {
     #r: number = 255;
     #g: number = 255;
     #b: number = 255;
+    #rgb: number[] = [255, 255, 255];
+    #rgbNormal: number[] = [1, 1, 1];
     #rgbNormalLinear: number[] = [1, 1, 1];
     #onChange: (() => void) | undefined;
 
@@ -136,7 +138,11 @@ class ColorRGB {
      * [EN] Array of numbers in `[r, g, b]` format
      */
     get rgb(): number[] {
-        return [this.#r, this.#g, this.#b];
+        const out = this.#rgb;
+        out[0] = this.#r;
+        out[1] = this.#g;
+        out[2] = this.#b;
+        return out;
     }
 
     /**
@@ -148,7 +154,11 @@ class ColorRGB {
      * [EN] Normalized RGB array `[r/255, g/255, b/255]`
      */
     get rgbNormal(): number[] {
-        return [this.#r / 255, this.#g / 255, this.#b / 255];
+        const out = this.#rgbNormal;
+        out[0] = this.#r / 255;
+        out[1] = this.#g / 255;
+        out[2] = this.#b / 255;
+        return out;
     }
 
     /**

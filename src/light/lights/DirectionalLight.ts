@@ -23,6 +23,7 @@ class DirectionalLight extends ABaseLight {
     #directionX: number = 0;
     #directionY: number = 0;
     #directionZ: number = 0;
+    #directionArray: [number, number, number] = [0, 0, 0];
 
     #elevation: number = 0;
     #azimuth: number = 0;
@@ -165,7 +166,11 @@ class DirectionalLight extends ABaseLight {
      * [EN] Direction vector tuple (`[number, number, number]`)
      */
     get direction(): [number, number, number] {
-        return [this.#directionX, this.#directionY, this.#directionZ];
+        const out = this.#directionArray;
+        out[0] = this.#directionX;
+        out[1] = this.#directionY;
+        out[2] = this.#directionZ;
+        return out;
     }
 
     set direction(value: [number, number, number]) {

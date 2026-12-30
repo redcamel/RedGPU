@@ -30,6 +30,7 @@ class PointLight extends ABaseLight {
     #x: number = 0;
     #y: number = 0;
     #z: number = 0;
+    #positionArray: [number, number, number] = [0, 0, 0];
     #lumen: number;
     #drawDebugger: DrawDebuggerPointLight | null = null;
     #castShadow: boolean = false;
@@ -130,7 +131,11 @@ class PointLight extends ABaseLight {
      * [EN] Position coordinate tuple (`[number, number, number]`)
      */
     get position(): [number, number, number] {
-        return [this.#x, this.#y, this.#z];
+        const out = this.#positionArray;
+        out[0] = this.#x;
+        out[1] = this.#y;
+        out[2] = this.#z;
+        return out;
     }
 
     /**

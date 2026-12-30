@@ -32,9 +32,11 @@ class SpotLight extends ABaseLight {
     #x: number = 0;
     #y: number = 2;
     #z: number = 0;
+    #positionArray: [number, number, number] = [0, 2, 0];
     #directionX: number = 0;
     #directionY: number = -1;
     #directionZ: number = 0;
+    #directionArray: [number, number, number] = [0, -1, 0];
     #innerCutoff: number = 0.0;
     #outerCutoff: number = 44.0;
     #lumen: number;
@@ -137,7 +139,11 @@ class SpotLight extends ABaseLight {
      * [EN] Position coordinate tuple (`[number, number, number]`)
      */
     get position(): [number, number, number] {
-        return [this.#x, this.#y, this.#z];
+        const out = this.#positionArray;
+        out[0] = this.#x;
+        out[1] = this.#y;
+        out[2] = this.#z;
+        return out;
     }
 
     /**
@@ -213,7 +219,11 @@ class SpotLight extends ABaseLight {
      * [EN] Direction vector tuple (`[number, number, number]`)
      */
     get direction(): [number, number, number] {
-        return [this.#directionX, this.#directionY, this.#directionZ];
+        const out = this.#directionArray;
+        out[0] = this.#directionX;
+        out[1] = this.#directionY;
+        out[2] = this.#directionZ;
+        return out;
     }
 
     set direction(value: [number, number, number]) {

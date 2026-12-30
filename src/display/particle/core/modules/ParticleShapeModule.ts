@@ -44,6 +44,7 @@ class ParticleShapeModule {
     #boxWidth: number = 4.0;
     #boxHeight: number = 4.0;
     #boxDepth: number = 4.0;
+    #boxSizeArray: [number, number, number] = [4.0, 4.0, 4.0];
     #radius: number = 2.0;
     #innerRadius: number = 0.0;
     #angle: number = 25.0; // degrees
@@ -78,7 +79,11 @@ class ParticleShapeModule {
      * [EN] Gets or sets the dimensions `[width, height, depth]` for the `box` shape.
      */
     get boxSize(): [number, number, number] {
-        return [this.#boxWidth, this.#boxHeight, this.#boxDepth];
+        const out = this.#boxSizeArray;
+        out[0] = this.#boxWidth;
+        out[1] = this.#boxHeight;
+        out[2] = this.#boxDepth;
+        return out;
     }
 
     set boxSize(value: [number, number, number]) {

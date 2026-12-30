@@ -198,6 +198,13 @@ class ParticleEmitter extends Mesh {
     #frameCounter: number = 1;
 
     // Zero-GC 사전 할당 버퍼
+    #lifetimeRange: [number, number] = [1.5, 3.0];
+    #speedRange: [number, number] = [2.0, 5.0];
+    #startSizeRange: [number, number] = [0.4, 0.9];
+    #endSizeRange: [number, number] = [0.0, 0.1];
+    #startRotationRange: [number, number] = [-Math.PI, Math.PI];
+    #angularVelocityRange: [number, number] = [-2.0, 2.0];
+    #gravityArray: [number, number, number] = [0.0, -4.0, 0.0];
     #simParamData: Float32Array = new Float32Array(64); // 256 bytes (16 x vec4)
     #vertexUniformBufferData: ArrayBuffer = new ArrayBuffer(64); // 64 bytes (4 x vec4)
     #vertexUniformU32: Uint32Array = new Uint32Array(this.#vertexUniformBufferData, 0, 4);
@@ -434,7 +441,10 @@ class ParticleEmitter extends Mesh {
      * [EN] Gets or sets the particle lifetime range `[min, max]` in seconds.
      */
     get lifetimeRange(): [number, number] {
-        return [this.#lifeMin, this.#lifeMax];
+        const out = this.#lifetimeRange;
+        out[0] = this.#lifeMin;
+        out[1] = this.#lifeMax;
+        return out;
     }
 
     set lifetimeRange(value: [number, number]) {
@@ -447,7 +457,10 @@ class ParticleEmitter extends Mesh {
      * [EN] Gets or sets the initial launch speed range `[min, max]` in m/s.
      */
     get speedRange(): [number, number] {
-        return [this.#speedMin, this.#speedMax];
+        const out = this.#speedRange;
+        out[0] = this.#speedMin;
+        out[1] = this.#speedMax;
+        return out;
     }
 
     set speedRange(value: [number, number]) {
@@ -460,7 +473,10 @@ class ParticleEmitter extends Mesh {
      * [EN] Gets or sets the starting size range `[min, max]`.
      */
     get startSizeRange(): [number, number] {
-        return [this.#startSizeMin, this.#startSizeMax];
+        const out = this.#startSizeRange;
+        out[0] = this.#startSizeMin;
+        out[1] = this.#startSizeMax;
+        return out;
     }
 
     set startSizeRange(value: [number, number]) {
@@ -473,7 +489,10 @@ class ParticleEmitter extends Mesh {
      * [EN] Gets or sets the ending size range `[min, max]`.
      */
     get endSizeRange(): [number, number] {
-        return [this.#endSizeMin, this.#endSizeMax];
+        const out = this.#endSizeRange;
+        out[0] = this.#endSizeMin;
+        out[1] = this.#endSizeMax;
+        return out;
     }
 
     set endSizeRange(value: [number, number]) {
@@ -486,7 +505,10 @@ class ParticleEmitter extends Mesh {
      * [EN] Gets or sets the initial rotation range `[min, max]` in radians.
      */
     get startRotationRange(): [number, number] {
-        return [this.#startRotationMin, this.#startRotationMax];
+        const out = this.#startRotationRange;
+        out[0] = this.#startRotationMin;
+        out[1] = this.#startRotationMax;
+        return out;
     }
 
     set startRotationRange(value: [number, number]) {
@@ -499,7 +521,10 @@ class ParticleEmitter extends Mesh {
      * [EN] Gets or sets the angular velocity range `[min, max]` in rad/s.
      */
     get angularVelocityRange(): [number, number] {
-        return [this.#angularVelocityMin, this.#angularVelocityMax];
+        const out = this.#angularVelocityRange;
+        out[0] = this.#angularVelocityMin;
+        out[1] = this.#angularVelocityMax;
+        return out;
     }
 
     set angularVelocityRange(value: [number, number]) {
@@ -572,7 +597,11 @@ class ParticleEmitter extends Mesh {
      * [EN] Gets or sets the gravity acceleration vector `[x, y, z]` in m/s².
      */
     get gravity(): [number, number, number] {
-        return [this.#gravityX, this.#gravityY, this.#gravityZ];
+        const out = this.#gravityArray;
+        out[0] = this.#gravityX;
+        out[1] = this.#gravityY;
+        out[2] = this.#gravityZ;
+        return out;
     }
 
     set gravity(value: [number, number, number]) {
