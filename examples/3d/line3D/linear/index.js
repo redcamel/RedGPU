@@ -39,10 +39,7 @@ RedGPU.init(
         renderTestPane(redGPUContext, view);
     },
     (failReason) => {
-        console.error("RedGPU 초기화 실패:", failReason);
-        const errorMessage = document.createElement("div");
-        errorMessage.innerHTML = failReason;
-        document.body.appendChild(errorMessage);
+        console.error('Initialization failed:', failReason);
     }
 );
 

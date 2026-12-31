@@ -49,12 +49,7 @@ RedGPU.init(
         renderTestPane(redGPUContext);
     },
     (failReason) => {
-        // [KO] 초기화 실패 시 에러 출력
-        // [EN] Output error if initialization fails
         console.error('Initialization failed:', failReason);
-        const errorMessage = document.createElement('div');
-        errorMessage.innerHTML = failReason;
-        document.body.appendChild(errorMessage);
     }
 );
 

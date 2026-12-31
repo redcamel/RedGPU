@@ -34,10 +34,7 @@ RedGPU.init(
         renderTestPane(redGPUContext);
     },
     (failReason) => {
-        console.error('RedGPU initialization failed:', failReason);
-        const errorDiv = document.createElement('div');
-        errorDiv.innerHTML = failReason;
-        document.body.appendChild(errorDiv);
+        console.error('Initialization failed:', failReason);
     }
 );
 

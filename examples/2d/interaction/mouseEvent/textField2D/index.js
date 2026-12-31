@@ -1,8 +1,8 @@
 import * as RedGPU from "redgpu";
 import RedGPUExampleHelper from "@redgpu/example-helper";
 import {
-	createEventInfoBox,
-	updateEventInfo
+    createEventInfoBox,
+    updateEventInfo
 } from "../../../../3d/interaction/mouseEvent/eventInfoBox.js?t=1798688084280";
 
 /**
@@ -56,9 +56,6 @@ RedGPU.init(
 	},
 	(failReason) => {
 		console.error('Initialization failed:', failReason);
-		const errorMessage = document.createElement('div');
-		errorMessage.textContent = failReason;
-		document.body.appendChild(errorMessage);
 	}
 );
 
