@@ -47,8 +47,6 @@ const setupContext = (containerId, statusMsgId, colorHex, btnDestroyId, btnCreat
             renderer.start(redGPUContext, () => {
                 mesh.rotationY += 1;
             });
-
-            console.log(`[RedGPU] Initialized ${containerId}`);
         });
 
         btnDestroy.style.display = 'inline-block';
@@ -59,7 +57,6 @@ const setupContext = (containerId, statusMsgId, colorHex, btnDestroyId, btnCreat
     // [EN] Destruction and resource release function
     const destroy = () => {
         if (activeContext) {
-            console.log(`[RedGPU] 💥 Destroying ${containerId}`);
             activeContext.destroy();
             activeContext = null;
         }

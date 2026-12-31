@@ -39,21 +39,18 @@ RedGPU.init(
         // 5. [KO] 렌더러 생성 및 루프 시작
         // [EN] Create Renderer and Start Loop
         const renderer = new RedGPU.Renderer();
-        const render = (time) => {
+        renderer.start(redGPUContext, (time) => {
             // [KO] 정보 표시 UI 업데이트
             // [EN] Update Info Display UI
             updateInfoDisplay(demo);
-        };
-
-        renderer.start(redGPUContext, render);
+        });
 
         // 6. [KO] 테스트용 GUI 렌더링
         // [EN] Render Test GUI
         renderTestPane(redGPUContext);
     },
     (failReason) => {
-        console.error('RedGPU 초기화 실패:', failReason);
-        document.body.innerHTML = `<div style="color: red; padding: 20px;">오류: ${failReason}</div>`;
+        console.error('Initialization failed:', failReason);
     }
 );
 
@@ -128,36 +125,11 @@ function setupMouseEvents(canvas, view, targetMesh, mouseData) {
     canvas.addEventListener('mouseenter', () => {
         mouseData.isInCanvas = true;
     });
-
-    // [KO] 클릭 시 좌표를 콘솔에 출력
-    // [EN] Log coordinates to console on click
-    canvas.addEventListener('click', () => {
-        console.log('🎯 클릭 위치 (Clicked Position):');
-        console.log(`Screen: (${mouseData.screen.x}, ${mouseData.screen.y})`);
-        console.log(`World: (${mouseData.world.x.toFixed(3)}, ${mouseData.world.y.toFixed(3)}, ${mouseData.world.z.toFixed(3)})`);
-    });
 }
 
 function createInfoDisplay() {
     const infoDisplay = document.createElement('div');
-    Object.assign(infoDisplay.style, {
-        position: 'absolute',
-        top: '68px',
-        right: '16px',
-        color: '#333',
-        fontSize: '12px',
-        padding: '16px',
-        minWidth: '280px',
-        maxWidth: '320px',
-        fontFamily: 'system-ui, -apple-system, sans-serif',
-        background: 'rgba(255, 255, 255, 0.95)',
-        border: '1px solid rgba(0, 0, 0, 0.1)',
-        borderRadius: '8px',
-        boxShadow: '0 4px 16px rgba(0, 0, 0, 0.1)',
-        zIndex: 1000,
-        backdropFilter: 'blur(10px)',
-        lineHeight: '1.4'
-    });
+    infoDisplay.className = 'info-panel';
     document.body.appendChild(infoDisplay);
     return infoDisplay;
 }

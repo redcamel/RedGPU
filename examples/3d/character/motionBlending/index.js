@@ -60,7 +60,6 @@ const loadGLTF = (view, url) => {
             view.camera.distance = 2.3;
 
             const clips = loader.parsingResult.animations;
-            console.log("Loaded clips:", clips.map((c, i) => `${i}: ${c.name || 'unnamed'}`));
 
             if (clips && clips.length > 0) {
                 // [KO] Soldier.glb 애니메이션 클립 매핑 (0: Idle, 1: Run, 2: Walk, 3: WalkWithWeapon)

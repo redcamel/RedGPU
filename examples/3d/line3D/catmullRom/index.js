@@ -79,7 +79,6 @@ function createSampleLine3D(title, view, pointsPerLayer, posX, posZ, baseColor, 
     }
 
     const controlPoints = generatePoints(pointsPerLayer);
-    console.log(controlPoints);
     // [KO] 제어점 기반 Catmull-Rom 곡선 생성
     // [EN] Build Catmull-Rom spline from control points
     controlPoints.forEach((point, idx) => {

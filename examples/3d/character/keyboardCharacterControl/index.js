@@ -64,7 +64,6 @@ function loadCharacter(redGPUContext, scene, view) {
         redGPUContext,
         MODEL_URL,
         (loader) => {
-            console.log(loader)
             const mesh = loader.resultMesh;
             mesh.rotationY = view.camera.pan + 180 + 45;
 

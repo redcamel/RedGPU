@@ -43,7 +43,7 @@ RedGPU.init(
         // 6. [KO] 렌더러 생성 및 루프 시작
         // [EN] Create Renderer and Start Loop
         const renderer = new RedGPU.Renderer();
-        const render = (time) => {
+        renderer.start(redGPUContext, (time) => {
             // [KO] 부모 메시 회전 (상속된 변환 효과 확인용)
             // [EN] Rotate parent mesh (to observe inherited transformation)
             parentMesh.rotationX += 1.2;
@@ -51,17 +51,14 @@ RedGPU.init(
             // [KO] 좌표 변환 수행 및 UI 업데이트
             // [EN] Perform coordinate transformations and update UI
             updateCoordinateTests(parentMesh, localToWorldMesh, worldToLocalMesh, view, overlayBoxes);
-        };
-
-        renderer.start(redGPUContext, render);
+        });
 
         // 7. [KO] 테스트용 GUI 렌더링
         // [EN] Render Test GUI
         renderTestPane(redGPUContext);
     },
     (failReason) => {
-        console.error('RedGPU 초기화 실패:', failReason);
-        document.body.innerHTML = `<div>오류: ${failReason}</div>`;
+        console.error('Initialization failed:', failReason);
     }
 );
 
@@ -111,43 +108,22 @@ function createTestMeshes(redGPUContext, scene) {
 }
 
 function createOverlayBoxes() {
-    const boxStyle = {
-        position: 'absolute',
-        color: '#fff',
-        fontSize: '12px',
-        padding: '10px',
-        minWidth: '200px',
-        fontFamily: 'monospace',
-        borderRadius: '4px',
-        pointerEvents: 'none',
-        zIndex: 1000
-    };
-
     // [KO] 부모 메시 정보 박스
     // [EN] Parent Mesh Info Box
     const parentMeshInfoBox = document.createElement('div');
-    Object.assign(parentMeshInfoBox.style, boxStyle, {
-        background: 'rgba(255,107,107,0.9)',
-        border: '2px solid #ff6b6b'
-    });
+    parentMeshInfoBox.className = 'coord-box coord-box-parent';
     document.body.appendChild(parentMeshInfoBox);
 
     // [KO] localToWorld 테스트 박스
     // [EN] localToWorld Test Box
     const localToWorldTestBox = document.createElement('div');
-    Object.assign(localToWorldTestBox.style, boxStyle, {
-        background: 'rgba(78,205,196,0.9)',
-        border: '2px solid #4ecdc4'
-    });
+    localToWorldTestBox.className = 'coord-box coord-box-l2w';
     document.body.appendChild(localToWorldTestBox);
 
     // [KO] worldToLocal 테스트 박스
     // [EN] worldToLocal Test Box
     const worldToLocalTestBox = document.createElement('div');
-    Object.assign(worldToLocalTestBox.style, boxStyle, {
-        background: 'rgba(0,136,255,0.9)',
-        border: '2px solid #0088ff'
-    });
+    worldToLocalTestBox.className = 'coord-box coord-box-w2l';
     document.body.appendChild(worldToLocalTestBox);
 
     return {
