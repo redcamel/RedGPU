@@ -176,7 +176,8 @@ RedGPU.init(
 		};
 
 		let lastTime = 0;
-		const render = (time) => {
+        const renderer = new RedGPU.Renderer();
+        renderer.start(redGPUContext, (time) => {
 			if (!lastTime) lastTime = time;
 			const dt = (time - lastTime) / 1000;
 			lastTime = time;
@@ -197,15 +198,15 @@ RedGPU.init(
 				belt.offsetY -= (belt.speed * dt) / belt.length; 
 				belt.mesh.material.textureOffset = [0, belt.offsetY];
 			});
-		};
-
-		const renderer = new RedGPU.Renderer();
-		renderer.start(redGPUContext, render);
+        });
 
 		renderTestPane(redGPUContext, resetScene);
 	},
 	(failReason) => {
-		console.error(failReason);
+        console.error('Initialization failed:', failReason);
+        const errorMessage = document.createElement('div');
+        errorMessage.textContent = failReason;
+        document.body.appendChild(errorMessage);
 	}
 );
 

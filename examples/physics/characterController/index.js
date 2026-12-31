@@ -201,8 +201,28 @@ RedGPU.init(
 			}
 		};
 
+		// [KO] 리사이즈 핸들러 설정: 화면 크기 변경 시 카메라 거리 조절
+		// [EN] Set up resize handler: Adjust camera distance when screen size changes
+		redGPUContext.onResize = (resizeEvent) => {
+			const {width, height} = resizeEvent.pixelRectObject;
+			const aspect = width / height;
+			const baseDistance = redGPUContext.detector.isMobile ? 8 : 10;
+
+			controller.distance = aspect < 1 ? baseDistance / aspect : baseDistance;
+		};
+
+		redGPUContext.onResize({
+			target: redGPUContext,
+			screenRectObject: redGPUContext.screenRectObject,
+			pixelRectObject: redGPUContext.pixelRectObject
+		});
+
+		controller.centerX = charMesh.x;
+		controller.centerY = charMesh.y + 1.2;
+		controller.centerZ = charMesh.z;
+
 		const renderer = new RedGPU.Renderer();
-		const render = (time) => {
+		renderer.start(redGPUContext, (time) => {
 			const dt = lastTime !== null ? (time - lastTime) / 1000 : 0;
 			lastTime = time;
 
@@ -289,33 +309,15 @@ RedGPU.init(
 			controller.centerX += (charMesh.x - controller.centerX) * lerpFactor;
 			controller.centerY += ((charMesh.y + 1.2) - controller.centerY) * lerpFactor;
 			controller.centerZ += (charMesh.z - controller.centerZ) * lerpFactor;
-		};
-		// [KO] 리사이즈 핸들러 설정: 화면 크기 변경 시 카메라 거리 조절
-		// [EN] Set up resize handler: Adjust camera distance when screen size changes
-		redGPUContext.onResize = (resizeEvent) => {
-			const {width, height} = resizeEvent.pixelRectObject;
-			const aspect = width / height;
-			const baseDistance = redGPUContext.detector.isMobile ? 8 : 10;
-
-			controller.distance = aspect < 1 ? baseDistance / aspect : baseDistance;
-		};
-
-		redGPUContext.onResize({
-			target: redGPUContext,
-			screenRectObject: redGPUContext.screenRectObject,
-			pixelRectObject: redGPUContext.pixelRectObject
 		});
-
-		controller.centerX = charMesh.x;
-		controller.centerY = charMesh.y + 1.2;
-		controller.centerZ = charMesh.z;
-
-		renderer.start(redGPUContext, render);
 
 		renderTestPane(redGPUContext, resetCharacter);
 	},
 	(failReason) => {
-		console.error(failReason);
+		console.error('Initialization failed:', failReason);
+		const errorMessage = document.createElement('div');
+		errorMessage.textContent = failReason;
+		document.body.appendChild(errorMessage);
 	}
 );
 

@@ -152,12 +152,16 @@ RedGPU.init(
 		};
 
 		const renderer = new RedGPU.Renderer();
-		renderer.start(redGPUContext);
+        renderer.start(redGPUContext, (time) => {
+        });
 
 		renderTestPane(redGPUContext, scene, triggerMesh, resetScene);
 	},
 	(failReason) => {
-		console.error(failReason);
+        console.error('Initialization failed:', failReason);
+        const errorMessage = document.createElement('div');
+        errorMessage.textContent = failReason;
+        document.body.appendChild(errorMessage);
 	}
 );
 
@@ -170,9 +174,7 @@ const renderTestPane = async (redGPUContext, scene, triggerMesh, resetScene) => 
 
 			// [KO] 센서 영역 가시성 제어 (addChild/removeChild 사용)
 			// [EN] Control sensor area visibility (using addChild/removeChild)
-			pane.addBinding(params, 'showSensor', {
-				label: 'Show Sensor Mesh'
-			}).on('change', (ev) => {
+            pane.addBinding(params, 'showSensor').on('change', (ev) => {
 				if (ev.value) {
 					scene.addChild(triggerMesh);
 				} else {

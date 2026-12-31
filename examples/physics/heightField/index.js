@@ -168,14 +168,18 @@ RedGPU.init(
 		spawnSpheres();
 
 		const renderer = new RedGPU.Renderer();
-		renderer.start(redGPUContext);
+        renderer.start(redGPUContext, (time) => {
+        });
 
 		// [KO] 테스트 패널 생성
 		// [EN] Create test pane
 		renderTestPane(redGPUContext, physicsEngine, spawnSpheres, resetScene);
 	},
 	(failReason) => {
-		console.error(failReason);
+        console.error('Initialization failed:', failReason);
+        const errorMessage = document.createElement('div');
+        errorMessage.textContent = failReason;
+        document.body.appendChild(errorMessage);
 	}
 );
 

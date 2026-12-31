@@ -151,12 +151,16 @@ RedGPU.init(
 		setInterval(() => spawnBall('RAINBOW'), 1500);
 
 		const renderer = new RedGPU.Renderer();
-		renderer.start(redGPUContext);
+        renderer.start(redGPUContext, (time) => {
+        });
 
 		renderTestPane(redGPUContext, resetScene);
 	},
 	(failReason) => {
-		console.error(failReason);
+        console.error('Initialization failed:', failReason);
+        const errorMessage = document.createElement('div');
+        errorMessage.textContent = failReason;
+        document.body.appendChild(errorMessage);
 	}
 );
 

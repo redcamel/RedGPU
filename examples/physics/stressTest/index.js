@@ -108,7 +108,12 @@ RedGPU.init(
 		new RedGPU.Renderer().start(redGPUContext);
 		renderTestPane(redGPUContext, createBall, resetScene, activeObjects);
 	},
-	(failReason) => console.error(failReason)
+    (failReason) => {
+        console.error('Initialization failed:', failReason);
+        const errorMessage = document.createElement('div');
+        errorMessage.textContent = failReason;
+        document.body.appendChild(errorMessage);
+    }
 );
 
 const renderTestPane = (redGPUContext, createBall, resetScene, activeObjects) => {

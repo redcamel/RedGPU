@@ -222,7 +222,28 @@ RedGPU.init(
 		const jumpForce = 0.2;
 		const friction = 0.8;
 
-		const render = (time) => {
+        // [KO] 리사이즈 핸들러 설정: 화면 크기 변경 시 카메라 거리 조절
+        // [EN] Set up resize handler: Adjust camera distance when screen size changes
+        redGPUContext.onResize = (resizeEvent) => {
+            const {width, height} = resizeEvent.pixelRectObject;
+            const aspect = width / height;
+            const baseDistance = redGPUContext.detector.isMobile ? 8 : 10;
+
+            controller.distance = aspect < 1 ? baseDistance / aspect : baseDistance;
+        };
+
+        redGPUContext.onResize({
+            target: redGPUContext,
+            screenRectObject: redGPUContext.screenRectObject,
+            pixelRectObject: redGPUContext.pixelRectObject
+        });
+
+        controller.centerX = charMesh.x;
+        controller.centerY = charMesh.y + 0.3;
+        controller.centerZ = charMesh.z;
+
+        const renderer = new RedGPU.Renderer();
+        renderer.start(redGPUContext, (time) => {
 			const isGrounded = charController.computedGrounded();
 			if (isGrounded) {
 				velocity.y = 0;
@@ -323,30 +344,7 @@ RedGPU.init(
 			controller.centerX += (charMesh.x - controller.centerX) * lerpFactor;
 			controller.centerY += ((charMesh.y + 0.3) - controller.centerY) * lerpFactor;
 			controller.centerZ += (charMesh.z - controller.centerZ) * lerpFactor;
-		};
-
-		// [KO] 리사이즈 핸들러 설정: 화면 크기 변경 시 카메라 거리 조절
-		// [EN] Set up resize handler: Adjust camera distance when screen size changes
-		redGPUContext.onResize = (resizeEvent) => {
-			const {width, height} = resizeEvent.pixelRectObject;
-			const aspect = width / height;
-			const baseDistance = redGPUContext.detector.isMobile ? 8 : 10;
-
-			controller.distance = aspect < 1 ? baseDistance / aspect : baseDistance;
-		};
-
-		redGPUContext.onResize({
-			target: redGPUContext,
-			screenRectObject: redGPUContext.screenRectObject,
-			pixelRectObject: redGPUContext.pixelRectObject
 		});
-
-		controller.centerX = charMesh.x;
-		controller.centerY = charMesh.y + 0.3;
-		controller.centerZ = charMesh.z;
-
-		const renderer = new RedGPU.Renderer();
-		renderer.start(redGPUContext, render);
 
 		renderTestPane(redGPUContext, () => {
 			charBody.nativeBody.setTranslation({ x: 0, y: 5, z: 0 }, true);
@@ -356,7 +354,12 @@ RedGPU.init(
 			}
 		});
 	},
-	(failReason) => { console.error(failReason); }
+    (failReason) => {
+        console.error('Initialization failed:', failReason);
+        const errorMessage = document.createElement('div');
+        errorMessage.textContent = failReason;
+        document.body.appendChild(errorMessage);
+    }
 );
 
 const renderTestPane = async (redGPUContext, resetFunc) => {

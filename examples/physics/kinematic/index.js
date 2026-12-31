@@ -124,19 +124,21 @@ RedGPU.init(
 		const renderer = new RedGPU.Renderer();
 		// [KO] 매 프레임 실행될 렌더링 루프
 		// [EN] Rendering loop to be executed every frame
-		const render = (time) => {
+        renderer.start(redGPUContext, (time) => {
 			// [KO] 키네마틱 바디의 회전을 매 프레임 업데이트
 			// [EN] Update the rotation of the kinematic body every frame
 			const speed = 0.001;
 			const angle = time * speed;
 			obstacleBody.nativeBody.setNextKinematicRotation({x: 0, y: Math.sin(angle / 2), z: 0, w: Math.cos(angle / 2)});
-		};
-		renderer.start(redGPUContext, render);
+        });
 
 		renderTestPane(redGPUContext, resetScene);
 	},
 	(failReason) => {
-		console.error(failReason);
+        console.error('Initialization failed:', failReason);
+        const errorMessage = document.createElement('div');
+        errorMessage.textContent = failReason;
+        document.body.appendChild(errorMessage);
 	}
 );
 
