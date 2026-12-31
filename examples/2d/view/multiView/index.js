@@ -70,11 +70,10 @@ RedGPU.init(
         // 7. [KO] 렌더러 시작 및 애니메이션 루프 정의
         // [EN] Start renderer and define animation loop
         const renderer = new RedGPU.Renderer();
-        const render = (time) => {
+        renderer.start(redGPUContext, (time) => {
             sprite2D.rotation += 1;
             sprite2D_2.setScale(Math.sin(time / 500) + Math.PI);
-        };
-        renderer.start(redGPUContext, render);
+        });
 
         // 8. [KO] 테스트 GUI 구성
         // [EN] Configure test GUI
@@ -84,6 +83,9 @@ RedGPU.init(
         // [KO] 초기화 실패 시 에러 처리
         // [EN] Error handling on initialization failure
         console.error('Initialization failed:', failReason);
+        const errorMessage = document.createElement('div');
+        errorMessage.textContent = failReason;
+        document.body.appendChild(errorMessage);
     }
 );
 

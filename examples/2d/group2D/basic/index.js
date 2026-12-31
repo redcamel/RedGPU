@@ -35,9 +35,8 @@ RedGPU.init(
         });
 
         const renderer = new RedGPU.Renderer();
-        const render = () => {
-        };
-        renderer.start(redGPUContext, render);
+        renderer.start(redGPUContext, (time) => {
+        });
 
         renderTestPane(redGPUContext, rootGroup, parentSprite2D, childSprite2D);
     },

@@ -44,7 +44,8 @@ RedGPU.init(
         // 5. [KO] 렌더러 시작
         // [EN] Start renderer
         const renderer = new RedGPU.Renderer();
-        renderer.start(redGPUContext);
+        renderer.start(redGPUContext, (time) => {
+        });
 
         // 6. [KO] 테스트 GUI 구성
         // [EN] Configure test GUI
@@ -62,6 +63,9 @@ RedGPU.init(
         // [KO] 초기화 실패 시 처리
         // [EN] Handle initialization failure
         console.error('Initialization failed:', failReason);
+        const errorMessage = document.createElement('div');
+        errorMessage.textContent = failReason;
+        document.body.appendChild(errorMessage);
     }
 );
 

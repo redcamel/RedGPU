@@ -26,14 +26,19 @@ RedGPU.init(
 		sprite.setSize(100, 100);
 		scene.addChild(sprite);
 
-		// [KO] 화면 중앙에 배치
-		// [EN] Position in the center of the screen
-		sprite.x = redGPUContext.screenRectObject.width / 2;
-		sprite.y = redGPUContext.screenRectObject.height / 2;
+		// [KO] 화면 중앙 배치 및 리사이즈 대응
+		// [EN] Center on screen and handle resize
+		const centerSprite = ({width, height}) => {
+			sprite.x = width / 2;
+			sprite.y = height / 2;
+		};
+		redGPUContext.onResize = (resizeEvent) => centerSprite(resizeEvent.screenRectObject);
+		centerSprite(redGPUContext.screenRectObject);
 
 		const speed = 5;
 
-		const render = () => {
+		const renderer = new RedGPU.Renderer();
+		renderer.start(redGPUContext, (time) => {
 			const { keyboardKeyBuffer } = redGPUContext;
 
 			// [KO] keyboardKeyBuffer를 통한 실시간 키 상태 체크
@@ -67,10 +72,7 @@ RedGPU.init(
 				sprite.scaleX -= 0.01;
 				sprite.scaleY -= 0.01;
 			}
-		};
-
-		const renderer = new RedGPU.Renderer();
-		renderer.start(redGPUContext, render);
+		});
 
 		// [KO] 테스트용 GUI 헬퍼 초기화
 		// [EN] Initialize GUI helper for testing
@@ -78,6 +80,9 @@ RedGPU.init(
 	},
 	(failReason) => {
 		console.error('Initialization failed:', failReason);
+		const errorMessage = document.createElement('div');
+		errorMessage.textContent = failReason;
+		document.body.appendChild(errorMessage);
 	}
 );
 
@@ -112,7 +117,6 @@ const renderTestPane = (redGPUContext, keyboardKeyBuffer) => {
 
 			activeKeysFolder.addBinding(MONITOR_DATA, 'pressedKeys', {
 				readonly: true,
-				label: 'Pressed',
 				interval: 100
 			});
 		}

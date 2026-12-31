@@ -33,7 +33,7 @@ RedGPU.init(
 
 		const renderer = new RedGPU.Renderer();
 
-		const render = () => {
+		renderer.start(redGPUContext, (time) => {
 			const radius = 250;
 			const numChildren = view.scene.children.length;
 			let centerX = redGPUContext.screenRectObject.width / 2;
@@ -50,15 +50,15 @@ RedGPU.init(
 					spriteSheet2D.y + (endY - spriteSheet2D.y) * 0.3
 				);
 			});
-		};
-		renderer.start(redGPUContext, render);
+		});
 
-		// [KO] 테스트용 GUI 헬퍼 초기화
-		// [EN] Initialize GUI helper for testing
-		new RedGPUExampleHelper(redGPUContext);
+		renderTestPane(redGPUContext);
 	},
 	(failReason) => {
 		console.error('Initialization failed:', failReason);
+		const errorMessage = document.createElement('div');
+		errorMessage.textContent = failReason;
+		document.body.appendChild(errorMessage);
 	}
 );
 
@@ -94,4 +94,9 @@ const createSampleSprite2D = async (redGPUContext, scene, infoBox) => {
 		label.background = 'rgba(104,54,54,0.9)';
 		spriteSheet.addChild(label);
 	});
+};
+
+
+const renderTestPane = (redGPUContext) => {
+	new RedGPUExampleHelper(redGPUContext);
 };

@@ -53,6 +53,9 @@ RedGPU.init(
         // [KO] 초기화 실패 시 처리
         // [EN] Handle initialization failure
         console.error('Initialization failed:', failReason);
+        const errorMessage = document.createElement('div');
+        errorMessage.textContent = failReason;
+        document.body.appendChild(errorMessage);
     }
 );
 
