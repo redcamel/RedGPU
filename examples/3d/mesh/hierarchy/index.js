@@ -21,9 +21,9 @@ RedGPU.init(
 
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/neutral.37290948.hdr');
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/pisa.hdr', 38000);
         view.ibl = ibl;
-        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
         view.skybox.blur = 1.0;
         view.grid = true;
         redGPUContext.addView(view);
