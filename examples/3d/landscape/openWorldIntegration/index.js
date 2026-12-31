@@ -160,12 +160,12 @@ RedGPU.init(
             }
         );
 
-        new RedGPUExampleHelper(redGPUContext);
-
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
             character.update(view, time);
         });
+
+        renderTestPane(redGPUContext);
     },
     (failReason) => {
         console.error('Initialization failed:', failReason);
@@ -263,4 +263,9 @@ const initCharacter = (redGPUContext, scene, landscape, characterOrbitController
             else targetState = 'Idle';
         }
     };
+};
+
+
+const renderTestPane = (redGPUContext) => {
+    new RedGPUExampleHelper(redGPUContext);
 };

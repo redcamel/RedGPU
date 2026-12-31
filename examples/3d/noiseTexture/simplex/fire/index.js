@@ -113,199 +113,211 @@ RedGPU.init(
 
         // 5. [KO] 테스트 GUI 구성
         // [EN] Configure Test GUI
-        new RedGPUExampleHelper(redGPUContext, {
-            gui: (pane) => {
-                const targetNoiseTexture = material.diffuseTexture;
-
-                // [KO] 불꽃 프리셋 데이터 정의
-                // [EN] Define Fire Preset Data
-                const PRESETS = [
-                    {title: '🕯️ Candle Flame',
-                        values: {
-                            frequency: 3.5,
-                            amplitude: 0.7,
-                            octaves: 3,
-                            persistence: 0.35,
-                            lacunarity: 1.9,
-                            seed: 101
-                        },
-                        uniforms: {
-                            fireHeight: 0.6,
-                            fireIntensity: 0.8,
-                            flickerSpeed: 1.8,
-                            turbulence: 0.04,
-                            fireSpeed: 0.5
-                        }
-                    },
-                    {title: '🔥 Torch Fire',
-                        values: {
-                            frequency: 5.5,
-                            amplitude: 1.0,
-                            octaves: 4,
-                            persistence: 0.45,
-                            lacunarity: 2.0,
-                            seed: 202
-                        },
-                        uniforms: {
-                            fireHeight: 0.75,
-                            fireIntensity: 1.1,
-                            flickerSpeed: 2.5,
-                            turbulence: 0.08,
-                            fireSpeed: 0.8
-                        }
-                    },
-                    {title: '🌋 Volcano Fire',
-                        values: {
-                            frequency: 7.0,
-                            amplitude: 1.4,
-                            octaves: 5,
-                            persistence: 0.65,
-                            lacunarity: 2.3,
-                            seed: 303
-                        },
-                        uniforms: {
-                            fireHeight: 0.85,
-                            fireIntensity: 1.6,
-                            flickerSpeed: 4.0,
-                            turbulence: 0.18,
-                            fireSpeed: 1.2
-                        }
-                    },
-                    {title: '🔥 Campfire',
-                        values: {
-                            frequency: 4.8,
-                            amplitude: 0.9,
-                            octaves: 4,
-                            persistence: 0.5,
-                            lacunarity: 2.1,
-                            seed: 404
-                        },
-                        uniforms: {
-                            fireHeight: 0.68,
-                            fireIntensity: 1.0,
-                            flickerSpeed: 2.2,
-                            turbulence: 0.07,
-                            fireSpeed: 0.7
-                        }
-                    },
-                    {title: '🔥 Dragon Breath',
-                        values: {
-                            frequency: 9.0,
-                            amplitude: 1.8,
-                            octaves: 6,
-                            persistence: 0.7,
-                            lacunarity: 2.5,
-                            seed: 505
-                        },
-                        uniforms: {
-                            fireHeight: 0.9,
-                            fireIntensity: 2.2,
-                            flickerSpeed: 5.5,
-                            turbulence: 0.25,
-                            fireSpeed: 1.8
-                        }
-                    },
-                    {title: '🌙 Spirit Fire',
-                        values: {
-                            frequency: 2.8,
-                            amplitude: 0.6,
-                            octaves: 2,
-                            persistence: 0.3,
-                            lacunarity: 1.7,
-                            seed: 606
-                        },
-                        uniforms: {
-                            fireHeight: 0.55,
-                            fireIntensity: 0.7,
-                            flickerSpeed: 1.2,
-                            turbulence: 0.03,
-                            fireSpeed: 0.3
-                        }
-                    },
-                    {title: '⚡ Lightning Fire',
-                        values: {
-                            frequency: 12.0,
-                            amplitude: 1.5,
-                            octaves: 3,
-                            persistence: 0.8,
-                            lacunarity: 3.0,
-                            seed: 707
-                        },
-                        uniforms: {
-                            fireHeight: 0.8,
-                            fireIntensity: 1.8,
-                            flickerSpeed: 8.0,
-                            turbulence: 0.15,
-                            fireSpeed: 2.5
-                        }
-                    },
-                    {title: '🍃 Gentle Breeze',
-                        values: {
-                            frequency: 3.0,
-                            amplitude: 0.5,
-                            octaves: 2,
-                            persistence: 0.25,
-                            lacunarity: 1.6,
-                            seed: 808
-                        },
-                        uniforms: {
-                            fireHeight: 0.5,
-                            fireIntensity: 0.6,
-                            flickerSpeed: 1.0,
-                            turbulence: 0.02,
-                            fireSpeed: 0.4
-                        }
-                    },
-                ];
-
-                // [KO] 프리셋 버튼 동적 생성
-                // [EN] Dynamic Generation of Preset Buttons
-                const f_presets = pane.addFolder({title: 'Fire Presets', expanded: true});
-                PRESETS.forEach(item => {
-                    f_presets.addButton({title: item.title}).on('click', () => {
-                        Object.assign(targetNoiseTexture, item.values);
-                        if (item.uniforms) {
-                            for (const key in item.uniforms) targetNoiseTexture.updateUniform(key, item.uniforms[key]);
-                        }
-                        pane.refresh();
-                    });
-                });
-
-                // [KO] 노이즈 기본 파라미터 제어
-                // [EN] Noise Basic Parameter Controls
-                const f_params = pane.addFolder({title: 'Parameters', expanded: true});
-                f_params.addBinding(targetNoiseTexture, 'frequency', {min: 0, max: 30, step: 0.01});
-                f_params.addBinding(targetNoiseTexture, 'amplitude', {min: 0, max: 10, step: 0.01});
-                f_params.addBinding(targetNoiseTexture, 'octaves', {min: 1, max: 8, step: 1});
-                f_params.addBinding(targetNoiseTexture, 'persistence', {min: 0, max: 1, step: 0.01});
-                f_params.addBinding(targetNoiseTexture, 'lacunarity', {min: 0, max: 10, step: 0.01});
-                f_params.addBinding(targetNoiseTexture, 'seed', {min: 0, max: 1000, step: 0.01});
-                f_params.addBinding(targetNoiseTexture, 'noiseDimension', {options: RedGPU.Resource.NOISE_DIMENSION});
-
-                // [KO] 불꽃 전용 설정 및 커스텀 유니폼 제어
-                // [EN] Fire Specific Settings and Custom Uniform Controls
-                const f_fire = pane.addFolder({title: 'Fire Settings', expanded: true});
-                const FIRE_CONFIG = {
-                    fireHeight: {min: 0, max: 1, step: 0.01},
-                    fireIntensity: {min: 0, max: 3, step: 0.01},
-                    flickerSpeed: {min: 0, max: 10, step: 0.1},
-                    turbulence: {min: 0, max: 0.5, step: 0.01},
-                    fireSpeed: {min: 0, max: 2, step: 0.01}
-                };
-                Object.keys(FIRE_CONFIG).forEach(key => {
-                    f_fire.addBinding({[key]: targetNoiseTexture.getUniform(key)}, key, FIRE_CONFIG[key]).on('change', (ev) => {
-                        targetNoiseTexture.updateUniform(key, ev.value);
-                    });
-                });
-
-                // [KO] 애니메이션 제어
-                // [EN] Animation Controls
-                const f_animation = pane.addFolder({title: 'Animation', expanded: true});
-                f_animation.addBinding(testData, 'useAnimation');
-            }
-        });
+        renderTestPane(redGPUContext, material, testData);
     },
     (failReason) => {
         console.error("Initialization failed:", failReason);
     }
 );
+
+const renderTestPane = (redGPUContext, material, testData) => {
+    new RedGPUExampleHelper(redGPUContext, {
+        gui: (pane) => {
+            const targetNoiseTexture = material.diffuseTexture;
+
+            // [KO] 불꽃 프리셋 데이터 정의
+            // [EN] Define Fire Preset Data
+            const PRESETS = [
+                {
+                    title: '🕯️ Candle Flame',
+                    values: {
+                        frequency: 3.5,
+                        amplitude: 0.7,
+                        octaves: 3,
+                        persistence: 0.35,
+                        lacunarity: 1.9,
+                        seed: 101
+                    },
+                    uniforms: {
+                        fireHeight: 0.6,
+                        fireIntensity: 0.8,
+                        flickerSpeed: 1.8,
+                        turbulence: 0.04,
+                        fireSpeed: 0.5
+                    }
+                },
+                {
+                    title: '🔥 Torch Fire',
+                    values: {
+                        frequency: 5.5,
+                        amplitude: 1.0,
+                        octaves: 4,
+                        persistence: 0.45,
+                        lacunarity: 2.0,
+                        seed: 202
+                    },
+                    uniforms: {
+                        fireHeight: 0.75,
+                        fireIntensity: 1.1,
+                        flickerSpeed: 2.5,
+                        turbulence: 0.08,
+                        fireSpeed: 0.8
+                    }
+                },
+                {
+                    title: '🌋 Volcano Fire',
+                    values: {
+                        frequency: 7.0,
+                        amplitude: 1.4,
+                        octaves: 5,
+                        persistence: 0.65,
+                        lacunarity: 2.3,
+                        seed: 303
+                    },
+                    uniforms: {
+                        fireHeight: 0.85,
+                        fireIntensity: 1.6,
+                        flickerSpeed: 4.0,
+                        turbulence: 0.18,
+                        fireSpeed: 1.2
+                    }
+                },
+                {
+                    title: '🔥 Campfire',
+                    values: {
+                        frequency: 4.8,
+                        amplitude: 0.9,
+                        octaves: 4,
+                        persistence: 0.5,
+                        lacunarity: 2.1,
+                        seed: 404
+                    },
+                    uniforms: {
+                        fireHeight: 0.68,
+                        fireIntensity: 1.0,
+                        flickerSpeed: 2.2,
+                        turbulence: 0.07,
+                        fireSpeed: 0.7
+                    }
+                },
+                {
+                    title: '🔥 Dragon Breath',
+                    values: {
+                        frequency: 9.0,
+                        amplitude: 1.8,
+                        octaves: 6,
+                        persistence: 0.7,
+                        lacunarity: 2.5,
+                        seed: 505
+                    },
+                    uniforms: {
+                        fireHeight: 0.9,
+                        fireIntensity: 2.2,
+                        flickerSpeed: 5.5,
+                        turbulence: 0.25,
+                        fireSpeed: 1.8
+                    }
+                },
+                {
+                    title: '🌙 Spirit Fire',
+                    values: {
+                        frequency: 2.8,
+                        amplitude: 0.6,
+                        octaves: 2,
+                        persistence: 0.3,
+                        lacunarity: 1.7,
+                        seed: 606
+                    },
+                    uniforms: {
+                        fireHeight: 0.55,
+                        fireIntensity: 0.7,
+                        flickerSpeed: 1.2,
+                        turbulence: 0.03,
+                        fireSpeed: 0.3
+                    }
+                },
+                {
+                    title: '⚡ Lightning Fire',
+                    values: {
+                        frequency: 12.0,
+                        amplitude: 1.5,
+                        octaves: 3,
+                        persistence: 0.8,
+                        lacunarity: 3.0,
+                        seed: 707
+                    },
+                    uniforms: {
+                        fireHeight: 0.8,
+                        fireIntensity: 1.8,
+                        flickerSpeed: 8.0,
+                        turbulence: 0.15,
+                        fireSpeed: 2.5
+                    }
+                },
+                {
+                    title: '🍃 Gentle Breeze',
+                    values: {
+                        frequency: 3.0,
+                        amplitude: 0.5,
+                        octaves: 2,
+                        persistence: 0.25,
+                        lacunarity: 1.6,
+                        seed: 808
+                    },
+                    uniforms: {
+                        fireHeight: 0.5,
+                        fireIntensity: 0.6,
+                        flickerSpeed: 1.0,
+                        turbulence: 0.02,
+                        fireSpeed: 0.4
+                    }
+                },
+            ];
+
+            // [KO] 프리셋 버튼 동적 생성
+            // [EN] Dynamic Generation of Preset Buttons
+            const f_presets = pane.addFolder({title: 'Fire Presets', expanded: true});
+            PRESETS.forEach(item => {
+                f_presets.addButton({title: item.title}).on('click', () => {
+                    Object.assign(targetNoiseTexture, item.values);
+                    if (item.uniforms) {
+                        for (const key in item.uniforms) targetNoiseTexture.updateUniform(key, item.uniforms[key]);
+                    }
+                    pane.refresh();
+                });
+            });
+
+            // [KO] 노이즈 기본 파라미터 제어
+            // [EN] Noise Basic Parameter Controls
+            const f_params = pane.addFolder({title: 'Parameters', expanded: true});
+            f_params.addBinding(targetNoiseTexture, 'frequency', {min: 0, max: 30, step: 0.01});
+            f_params.addBinding(targetNoiseTexture, 'amplitude', {min: 0, max: 10, step: 0.01});
+            f_params.addBinding(targetNoiseTexture, 'octaves', {min: 1, max: 8, step: 1});
+            f_params.addBinding(targetNoiseTexture, 'persistence', {min: 0, max: 1, step: 0.01});
+            f_params.addBinding(targetNoiseTexture, 'lacunarity', {min: 0, max: 10, step: 0.01});
+            f_params.addBinding(targetNoiseTexture, 'seed', {min: 0, max: 1000, step: 0.01});
+            f_params.addBinding(targetNoiseTexture, 'noiseDimension', {options: RedGPU.Resource.NOISE_DIMENSION});
+
+            // [KO] 불꽃 전용 설정 및 커스텀 유니폼 제어
+            // [EN] Fire Specific Settings and Custom Uniform Controls
+            const f_fire = pane.addFolder({title: 'Fire Settings', expanded: true});
+            const FIRE_CONFIG = {
+                fireHeight: {min: 0, max: 1, step: 0.01},
+                fireIntensity: {min: 0, max: 3, step: 0.01},
+                flickerSpeed: {min: 0, max: 10, step: 0.1},
+                turbulence: {min: 0, max: 0.5, step: 0.01},
+                fireSpeed: {min: 0, max: 2, step: 0.01}
+            };
+            Object.keys(FIRE_CONFIG).forEach(key => {
+                f_fire.addBinding({[key]: targetNoiseTexture.getUniform(key)}, key, FIRE_CONFIG[key]).on('change', (ev) => {
+                    targetNoiseTexture.updateUniform(key, ev.value);
+                });
+            });
+
+            // [KO] 애니메이션 제어
+            // [EN] Animation Controls
+            const f_animation = pane.addFolder({title: 'Animation', expanded: true});
+            f_animation.addBinding(testData, 'useAnimation');
+        }
+    });
+};
