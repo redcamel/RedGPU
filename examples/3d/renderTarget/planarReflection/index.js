@@ -23,11 +23,15 @@ RedGPU.init(
         controller.pan = 25;
 
         const scene = new RedGPU.Display.Scene();
-        scene.useBackgroundColor = true;
-        scene.backgroundColor.setColorByHEX('#101524');
-        scene.lightManager.addDirectionalLight(new RedGPU.Light.DirectionalLight([-1, -2, -1]));
+        scene.lightManager.addDirectionalLight(new RedGPU.Light.DirectionalLight([-1, -2, -1], '#fff7eb', 80000));
+
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/Cannon_Exterior.hdr', 28000);
+        const skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
+        skybox.blur = 0.6;
 
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        view.ibl = ibl;
+        view.skybox = skybox;
         redGPUContext.addView(view);
 
         const {torusKnot, orbiterA, orbiterB} = createReflectedObjects(redGPUContext, scene);
@@ -61,11 +65,13 @@ RedGPU.init(
 
         const reflectionCamera = new RedGPU.Camera.PerspectiveCamera();
         const reflectionView = new RedGPU.Display.View3D(redGPUContext, scene, reflectionCamera);
+        reflectionView.ibl = ibl;
+        reflectionView.skybox = skybox;
         reflectionView.renderTarget = renderTargetTexture;
 
         // [KO] 3. 반사 RenderTargetTexture를 샘플링하는 평면 거울 바닥 메쉬 생성
         // [EN] 3. Create planar mirror floor mesh sampling the reflection RenderTargetTexture
-        const uFloorColor = new RedGPU.Color.ColorRGBA(28, 36, 56, 1);
+        const uFloorColor = new RedGPU.Color.ColorRGBA(24, 30, 46, 1);
         const {floorMesh, mirrorMaterial} = createMirrorFloor(redGPUContext, scene, renderTargetTexture, uFloorColor);
 
         const renderer = new RedGPU.Renderer();
@@ -98,26 +104,38 @@ RedGPU.init(
 );
 
 const createReflectedObjects = (redGPUContext, scene) => {
+    const knotMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+    knotMaterial.baseColorFactor = [0.22, 0.74, 0.97, 1.0];
+    knotMaterial.metallicFactor = 0.88;
+    knotMaterial.roughnessFactor = 0.12;
     const torusKnot = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.TorusKnot(redGPUContext, 1.1, 0.35, 128, 32),
-        new RedGPU.Material.PhongMaterial(redGPUContext, '#38bdf8')
+        knotMaterial
     );
     torusKnot.y = 2.0;
     scene.addChild(torusKnot);
 
+    const orbiterAMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+    orbiterAMaterial.baseColorFactor = [0.98, 0.45, 0.09, 1.0];
+    orbiterAMaterial.metallicFactor = 0.8;
+    orbiterAMaterial.roughnessFactor = 0.18;
     const orbiterA = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.Box(redGPUContext, 1, 1, 1),
-        new RedGPU.Material.PhongMaterial(redGPUContext, '#f97316')
+        orbiterAMaterial
     );
     orbiterA.setPosition(-3, 1.2, 0);
     scene.addChild(orbiterA);
 
+    const orbiterBMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+    orbiterBMaterial.baseColorFactor = [0.66, 0.33, 0.97, 1.0];
+    orbiterBMaterial.metallicFactor = 0.85;
+    orbiterBMaterial.roughnessFactor = 0.14;
     const orbiterB = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.Sphere(redGPUContext, 0.75, 32, 32),
-        new RedGPU.Material.PhongMaterial(redGPUContext, '#a855f7')
+        orbiterBMaterial
     );
     orbiterB.setPosition(3, 1.3, 0);
     scene.addChild(orbiterB);
@@ -129,7 +147,7 @@ const createMirrorFloor = (redGPUContext, scene, renderTargetTexture, uFloorColo
     const mirrorMaterial = new RedGPU.Material.ShaderMaterial(redGPUContext, {
         uniforms: {
             uFloorColor,
-            uReflectivity: 0.78,
+            uReflectivity: 0.82,
         },
         textures: {
             uReflection: renderTargetTexture,
@@ -165,7 +183,7 @@ const createMirrorFloor = (redGPUContext, scene, renderTargetTexture, uFloorColo
 
 const renderTestPane = (redGPUContext, state, syncReflectionResolution, mirrorMaterial, uFloorColor) => {
     const config = {
-        uReflectivity: 0.78,
+        uReflectivity: 0.82,
         uFloorColor: uFloorColor.hex,
     };
 

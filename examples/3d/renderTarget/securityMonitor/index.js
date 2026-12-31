@@ -23,11 +23,15 @@ RedGPU.init(
         controller.pan = -18;
 
         const scene = new RedGPU.Display.Scene();
-        scene.useBackgroundColor = true;
-        scene.backgroundColor.setColorByHEX('#111520');
-        scene.lightManager.addDirectionalLight(new RedGPU.Light.DirectionalLight([-1, -2, -1]));
+        scene.lightManager.addDirectionalLight(new RedGPU.Light.DirectionalLight([-1, -2, -1], '#fff7eb', 80000));
+
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/Cannon_Exterior.hdr', 28000);
+        const skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
+        skybox.blur = 0.6;
 
         const mainView = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        mainView.ibl = ibl;
+        mainView.skybox = skybox;
         mainView.grid = true;
         redGPUContext.addView(mainView);
 
@@ -47,6 +51,8 @@ RedGPU.init(
         cctvCamera.lookAt(0, 1.0, 0);
 
         const cctvView = new RedGPU.Display.View3D(redGPUContext, scene, cctvCamera);
+        cctvView.ibl = ibl;
+        cctvView.skybox = skybox;
         cctvView.renderTarget = renderTargetTexture;
         redGPUContext.addView(cctvView);
 
@@ -81,18 +87,26 @@ RedGPU.init(
 );
 
 const createTargetObjects = (redGPUContext, scene) => {
+    const knotMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+    knotMaterial.baseColorFactor = [0.13, 0.83, 0.93, 1.0];
+    knotMaterial.metallicFactor = 0.82;
+    knotMaterial.roughnessFactor = 0.16;
     const targetKnot = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.TorusKnot(redGPUContext, 0.9, 0.3, 96, 24),
-        new RedGPU.Material.PhongMaterial(redGPUContext, '#22d3ee')
+        knotMaterial
     );
     targetKnot.setPosition(-2.2, 1.3, 0.8);
     scene.addChild(targetKnot);
 
+    const patrolMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+    patrolMaterial.baseColorFactor = [0.98, 0.44, 0.52, 1.0];
+    patrolMaterial.metallicFactor = 0.75;
+    patrolMaterial.roughnessFactor = 0.22;
     const patrolCube = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.Box(redGPUContext, 0.9, 0.9, 0.9),
-        new RedGPU.Material.PhongMaterial(redGPUContext, '#fb7185')
+        patrolMaterial
     );
     patrolCube.setPosition(-2.2, 0.8, 2.5);
     scene.addChild(patrolCube);
@@ -106,10 +120,14 @@ const createSecurityMonitor = (redGPUContext, scene, renderTargetTexture) => {
     monitorGroup.rotationY = -22;
     scene.addChild(monitorGroup);
 
+    const bezelMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+    bezelMaterial.baseColorFactor = [0.12, 0.16, 0.22, 1.0];
+    bezelMaterial.metallicFactor = 0.88;
+    bezelMaterial.roughnessFactor = 0.28;
     const monitorBezel = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.Box(redGPUContext, 4.3, 3.3, 0.25),
-        new RedGPU.Material.PhongMaterial(redGPUContext, '#1f2937')
+        bezelMaterial
     );
     monitorGroup.addChild(monitorBezel);
 

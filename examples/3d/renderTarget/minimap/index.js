@@ -23,11 +23,15 @@ RedGPU.init(
         controller.pan = 35;
 
         const scene3D = new RedGPU.Display.Scene();
-        scene3D.useBackgroundColor = true;
-        scene3D.backgroundColor.setColorByHEX('#131926');
-        scene3D.lightManager.addDirectionalLight(new RedGPU.Light.DirectionalLight([-1, -2, -1]));
+        scene3D.lightManager.addDirectionalLight(new RedGPU.Light.DirectionalLight([-1, -2, -1], '#fff7eb', 80000));
+
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/Cannon_Exterior.hdr', 28000);
+        const skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
+        skybox.blur = 0.6;
 
         const mainView = new RedGPU.Display.View3D(redGPUContext, scene3D, controller);
+        mainView.ibl = ibl;
+        mainView.skybox = skybox;
         mainView.grid = true;
         redGPUContext.addView(mainView);
 
@@ -46,6 +50,8 @@ RedGPU.init(
         topCamera.lookAt(0, 0, 0);
 
         const minimapView = new RedGPU.Display.View3D(redGPUContext, scene3D, topCamera);
+        minimapView.ibl = ibl;
+        minimapView.skybox = skybox;
         minimapView.grid = true;
         minimapView.renderTarget = renderTargetTexture;
         redGPUContext.addView(minimapView);
@@ -76,27 +82,35 @@ const setCameraRange = (camera, range) => {
 
 const createSceneObjects = (redGPUContext, scene3D) => {
     const blocks = [
-        [-4, 1.0, -4, '#3b82f6'],
-        [4, 1.4, -3, '#10b981'],
-        [-3, 1.2, 4, '#f59e0b'],
-        [4, 0.9, 4, '#ec4899'],
-        [0, 1.6, 0, '#6366f1'],
+        [-4, 1.0, -4, [0.23, 0.51, 0.96, 1.0]],
+        [4, 1.4, -3, [0.06, 0.73, 0.51, 1.0]],
+        [-3, 1.2, 4, [0.96, 0.62, 0.04, 1.0]],
+        [4, 0.9, 4, [0.93, 0.28, 0.60, 1.0]],
+        [0, 1.6, 0, [0.39, 0.40, 0.95, 1.0]],
     ];
 
-    blocks.forEach(([x, h, z, hex]) => {
+    blocks.forEach(([x, h, z, baseColor]) => {
+        const material = new RedGPU.Material.PBRMaterial(redGPUContext);
+        material.baseColorFactor = baseColor;
+        material.metallicFactor = 0.72;
+        material.roughnessFactor = 0.24;
         const box = new RedGPU.Display.Mesh(
             redGPUContext,
             new RedGPU.Primitive.Box(redGPUContext, 1.8, h * 2, 1.8),
-            new RedGPU.Material.PhongMaterial(redGPUContext, hex)
+            material
         );
         box.setPosition(x, h, z);
         scene3D.addChild(box);
     });
 
+    const moverMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+    moverMaterial.baseColorFactor = [0.94, 0.27, 0.27, 1.0];
+    moverMaterial.metallicFactor = 0.85;
+    moverMaterial.roughnessFactor = 0.14;
     const mover = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.Sphere(redGPUContext, 0.65, 24, 24),
-        new RedGPU.Material.PhongMaterial(redGPUContext, '#ef4444')
+        moverMaterial
     );
     scene3D.addChild(mover);
 
