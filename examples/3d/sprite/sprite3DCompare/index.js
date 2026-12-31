@@ -20,7 +20,15 @@ RedGPU.init(
         controller.tilt = -15;
 
         const scene = new RedGPU.Display.Scene();
+        const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
+        scene.lightManager.addDirectionalLight(directionalLight);
+        scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#c8dff8', '#1e2433', 18000);
+
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/Cannon_Exterior.hdr', 35000);
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
+        view.skybox.blur = 0.5;
         view.grid = true;
         redGPUContext.addView(view);
 
@@ -36,10 +44,14 @@ RedGPU.init(
 
         // [KO] 기준점: 일반 3D 메쉬 (중앙)
         // [EN] Reference: Standard 3D Mesh (Center)
+        const refMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+        refMaterial.baseColorFactor = [0.86, 0.88, 0.92, 1.0];
+        refMaterial.metallicFactor = 0.6;
+        refMaterial.roughnessFactor = 0.25;
         const refBox = new RedGPU.Display.Mesh(
             redGPUContext,
             new RedGPU.Primitive.Box(redGPUContext),
-            new RedGPU.Material.ColorMaterial(redGPUContext, '#ffffff')
+            refMaterial
         );
         refBox.setScale(2);
         scene.addChild(refBox);
@@ -73,11 +85,12 @@ function createComparisonLabels(redGPUContext, scene) {
         mainLabel.color = '#ffffff';
         mainLabel.fontSize = 24;
         mainLabel.background = color;
-        mainLabel.padding = 10;
+        mainLabel.padding = '6px 14px';
+        mainLabel.borderRadius = '8px';
 
         const subLabel = new RedGPU.Display.TextField3D(redGPUContext, subText);
         subLabel.y = -1.2;
-        subLabel.color = '#cccccc';
+        subLabel.color = '#1e293b';
         subLabel.fontSize = 16;
 
         group.setPosition(x, 3.5, 0);
@@ -86,9 +99,9 @@ function createComparisonLabels(redGPUContext, scene) {
         scene.addChild(group);
     };
 
-    createLabel('World Size', 'Actual 3D Object', -5, '#3333ff');
-    createLabel('Standard Mesh', 'Reference Box', 0, '#666666');
-    createLabel('Pixel Size', 'UI / Icon / Label', 5, '#ff3333');
+    createLabel('World Size', 'Actual 3D Object', -5, '#2563eb');
+    createLabel('Standard Mesh', 'Reference Box', 0, '#334155');
+    createLabel('Pixel Size', 'UI / Icon / Label', 5, '#dc2626');
 }
 
 const renderTestPane = (redGPUContext, spriteWorld, spritePixel) => {
