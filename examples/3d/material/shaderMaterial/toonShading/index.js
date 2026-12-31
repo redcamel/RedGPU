@@ -20,11 +20,11 @@ RedGPU.init(
         controller.tilt = -15;
 
         const scene = new RedGPU.Display.Scene();
-        scene.useBackgroundColor = true;
-        scene.backgroundColor.setColorByHEX('#181c28');
-
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        view.grid = true;
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../../assets/hdr/the_sky_is_on_fire_1k.hdr', 14000);
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
+        view.skybox.blur = 0.7;
         redGPUContext.addView(view);
 
         // [KO] 단계별 툰 셰이딩과 프레넬 림 라이트를 적용한 ShaderMaterial 생성

@@ -20,11 +20,11 @@ RedGPU.init(
         controller.tilt = -12;
 
         const scene = new RedGPU.Display.Scene();
-        scene.useBackgroundColor = true;
-        scene.backgroundColor.setColorByHEX('#141218');
-
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        view.grid = true;
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../../assets/hdr/the_sky_is_on_fire_1k.hdr', 14000);
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
+        view.skybox.blur = 0.7;
         redGPUContext.addView(view);
 
         // [KO] 노이즈 텍스처 바인딩과 discard 기반 발광 디졸브 ShaderMaterial 생성
