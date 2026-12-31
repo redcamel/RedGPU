@@ -65,11 +65,12 @@ RedGPU.init(
         // [KO] 초기 틴트 설정 및 재질 이름 라벨 배치
         // [EN] Initial tint setup and material name label placement
         const meshes = [meshColor, meshBitmap, meshPhong, meshPBR];
-        meshes.forEach((mesh) => {
+        const materialLabels = ['ColorMaterial', 'BitmapMaterial', 'PhongMaterial', 'PBRMaterial'];
+        meshes.forEach((mesh, index) => {
             mesh.material.useTint = true;
             mesh.material.tint.setColorByRGBA(255, 128, 0, 1);
 
-            const label = new RedGPU.Display.TextField3D(redGPUContext, mesh.material.constructor.name);
+            const label = new RedGPU.Display.TextField3D(redGPUContext, materialLabels[index]);
             label.setPosition(mesh.x, 2, 0);
             scene.addChild(label);
         });
@@ -87,7 +88,7 @@ RedGPU.init(
     (failReason) => {
         console.error('Initialization failed:', failReason);
         const errorMessage = document.createElement('div');
-        errorMessage.innerHTML = failReason;
+        errorMessage.textContent = failReason;
         document.body.appendChild(errorMessage);
     }
 );

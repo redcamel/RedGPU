@@ -33,6 +33,7 @@ RedGPU.init(
         // [EN] Create parent Sprite2D and apply tint
         const base = new RedGPU.Display.Sprite2D(redGPUContext, material_base);
         base.setSize(200, 200);
+        base.material.useTint = true;
         base.material.tint.setColorByRGBA(255, 128, 0, 1);
         scene.addChild(base);
 

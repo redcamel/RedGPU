@@ -32,6 +32,7 @@ RedGPU.init(
         // [EN] Create Sprite2D (ColorMaterial) and apply tint
         const sprite2D_color = new RedGPU.Display.Sprite2D(redGPUContext, new RedGPU.Material.ColorMaterial(redGPUContext, '#cf8989'));
         sprite2D_color.setSize(200, 200);
+        sprite2D_color.material.useTint = true;
         sprite2D_color.material.tint.setColorByRGBA(255, 128, 0, 1);
         scene.addChild(sprite2D_color);
 
@@ -39,6 +40,7 @@ RedGPU.init(
         // [EN] Create Sprite2D (BitmapMaterial) and apply tint
         const sprite2D_bitmap = new RedGPU.Display.Sprite2D(redGPUContext, new RedGPU.Material.BitmapMaterial(redGPUContext, texture_blendTest_base));
         sprite2D_bitmap.setSize(200, 200);
+        sprite2D_bitmap.material.useTint = true;
         sprite2D_bitmap.material.tint.setColorByRGBA(255, 128, 0, 1);
         scene.addChild(sprite2D_bitmap);
 
@@ -46,6 +48,7 @@ RedGPU.init(
         // [EN] Create SpriteSheet2D and apply tint
         const spriteSheetInfo = new RedGPU.Display.SpriteSheetInfo(redGPUContext, '../../../assets/spriteSheet/spriteSheet.png', 5, 3, {frameRate: 24});
         const spriteSheet2D = new RedGPU.Display.SpriteSheet2D(redGPUContext, spriteSheetInfo);
+        spriteSheet2D.material.useTint = true;
         spriteSheet2D.material.tint.setColorByRGBA(255, 128, 0, 1);
         scene.addChild(spriteSheet2D);
 
@@ -53,6 +56,7 @@ RedGPU.init(
         // [EN] Create TextField2D and apply tint
         const textField2D = new RedGPU.Display.TextField2D(redGPUContext);
         textField2D.text = 'RedGPU';
+        textField2D.material.useTint = true;
         textField2D.material.tint.setColorByRGBA(255, 128, 0, 1);
         scene.addChild(textField2D);
 
