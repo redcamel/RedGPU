@@ -21,11 +21,16 @@ RedGPU.init(
 
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/Cannon_Exterior.hdr', 35000);
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
+        view.skybox.blur = 1.0;
         view.grid = true;
         redGPUContext.addView(view);
 
-        const light = new RedGPU.Light.DirectionalLight([-1, -1, -1], '#ffffff');
+        const light = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
         scene.lightManager.addDirectionalLight(light);
+        scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#c8dff8', '#1e2433', 18000);
 
         // [KO] Group3D: 지오메트리·재질 없이 자식들의 변환만 묶어서 전파하는 컨테이너
         // [EN] Group3D: a container without geometry/material that only groups and propagates transforms to children
@@ -33,12 +38,16 @@ RedGPU.init(
         scene.addChild(rootGroup);
 
         const parentMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
-        parentMaterial.baseColorFactor = [0.2, 0.6, 1.0, 1.0];
+        parentMaterial.baseColorFactor = [0.22, 0.56, 0.92, 1.0];
+        parentMaterial.metallicFactor = 0.65;
+        parentMaterial.roughnessFactor = 0.25;
         const parentMesh = new RedGPU.Display.Mesh(redGPUContext, new RedGPU.Primitive.Box(redGPUContext), parentMaterial);
         rootGroup.addChild(parentMesh);
 
         const childMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
-        childMaterial.baseColorFactor = [1.0, 0.4, 0.4, 1.0];
+        childMaterial.baseColorFactor = [0.96, 0.42, 0.34, 1.0];
+        childMaterial.metallicFactor = 0.6;
+        childMaterial.roughnessFactor = 0.25;
         const childMesh = new RedGPU.Display.Mesh(redGPUContext, new RedGPU.Primitive.Box(redGPUContext, 0.5, 0.5, 0.5), childMaterial);
         childMesh.setPosition(1.5, 1.5, 0);
         parentMesh.addChild(childMesh);

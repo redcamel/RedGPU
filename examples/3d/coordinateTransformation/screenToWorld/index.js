@@ -25,6 +25,10 @@ RedGPU.init(
         // [EN] Configure Scene and View
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr', 30000);
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
+        view.skybox.blur = 1.0;
         view.grid = true;
         redGPUContext.addView(view);
 
@@ -59,14 +63,16 @@ const renderTestPane = (redGPUContext) => {
 };
 
 function setupSimpleDemo(redGPUContext, scene, view) {
-    // [KO] 타겟 메시 생성 (빨간색 구체)
-    // [EN] Create target mesh (red sphere)
-    const material = new RedGPU.Material.PhongMaterial(redGPUContext);
-    material.color.setColorByRGB(255, 100, 100);
+    // [KO] 타겟 메시 생성 (빨간색 PBR 구체)
+    // [EN] Create target mesh (red PBR sphere)
+    const material = new RedGPU.Material.PBRMaterial(redGPUContext);
+    material.baseColorFactor = [0.92, 0.32, 0.32, 1.0];
+    material.metallicFactor = 0.65;
+    material.roughnessFactor = 0.22;
 
     const targetMesh = new RedGPU.Display.Mesh(
         redGPUContext,
-        new RedGPU.Primitive.Sphere(redGPUContext, 0.8, 16, 16),
+        new RedGPU.Primitive.Sphere(redGPUContext, 0.8, 32, 32),
         material
     );
     scene.addChild(targetMesh);
@@ -201,7 +207,7 @@ function updateInfoDisplay(demo) {
 }
 
 function setupLighting(scene) {
-    const directionalLight = new RedGPU.Light.DirectionalLight();
-    directionalLight.direction = [-0.5, -1, -0.5];
+    const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
     scene.lightManager.addDirectionalLight(directionalLight);
+    scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#c8dff8', '#1e2433', 18000);
 }

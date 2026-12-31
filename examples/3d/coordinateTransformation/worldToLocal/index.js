@@ -25,9 +25,9 @@ RedGPU.init(
         // [EN] Configure Scene and View
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr', 30000);
         view.ibl = ibl;
-        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
         view.skybox.blur = 1.0;
         view.grid = true;
         redGPUContext.addView(view);
@@ -74,8 +74,8 @@ function createTestMeshes(redGPUContext, scene) {
     const createSphereMat = (baseColorFactor) => {
         const mat = new RedGPU.Material.PBRMaterial(redGPUContext);
         mat.baseColorFactor = baseColorFactor;
-        mat.metallicFactor = 0.25;
-        mat.roughnessFactor = 0.28;
+        mat.metallicFactor = 0.65;
+        mat.roughnessFactor = 0.22;
         return mat;
     };
 
@@ -140,8 +140,9 @@ function createOverlayBoxes() {
 }
 
 function setupLighting(scene) {
-    const directionalLight = new RedGPU.Light.DirectionalLight();
+    const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
     scene.lightManager.addDirectionalLight(directionalLight);
+    scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#c8dff8', '#1e2433', 18000);
 }
 
 function updateCoordinateTests(parentMesh, localToWorldMesh, worldToLocalMesh, view, overlayBoxes) {
