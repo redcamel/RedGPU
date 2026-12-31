@@ -18,16 +18,18 @@ RedGPU.init(
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
         controller.maxDistance = 50;
 
-        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr');
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
         const skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
 
         const scene = new RedGPU.Display.Scene();
-        const directionalLight = new RedGPU.Light.DirectionalLight();
+        const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
         scene.lightManager.addDirectionalLight(directionalLight);
+        scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#c8dff8', '#1e2433', 18000);
 
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
         view.axis = true;
         view.grid = true;
+        view.ibl = ibl;
         view.skybox = skybox;
         redGPUContext.addView(view);
 
@@ -47,10 +49,15 @@ RedGPU.init(
 const createSampleMeshes = (redGPUContext, scene) => {
     // [KO] 원점의 중심 구체 및 주변을 둘러싼 참조용 박스 배치
     // [EN] Place a central sphere at the origin and surrounding reference boxes
+    const centerMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+    centerMaterial.baseColorFactor = [0.92, 0.34, 0.34, 1.0];
+    centerMaterial.metallicFactor = 0.8;
+    centerMaterial.roughnessFactor = 0.2;
+
     const centerMesh = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.Sphere(redGPUContext, 1.2, 32, 32),
-        new RedGPU.Material.PhongMaterial(redGPUContext, '#ff3333')
+        centerMaterial
     );
     scene.addChild(centerMesh);
 
@@ -60,12 +67,15 @@ const createSampleMeshes = (redGPUContext, scene) => {
 
     for (let i = 0; i < ringCount; i++) {
         const angle = (i / ringCount) * Math.PI * 2;
-        const material = new RedGPU.Material.PhongMaterial(redGPUContext);
-        material.color.setColorByRGB(
-            Math.floor(127 + 127 * Math.cos(angle)),
-            Math.floor(127 + 127 * Math.sin(angle)),
-            220
-        );
+        const material = new RedGPU.Material.PBRMaterial(redGPUContext);
+        material.baseColorFactor = [
+            0.5 + 0.42 * Math.cos(angle),
+            0.5 + 0.42 * Math.sin(angle),
+            0.85,
+            1.0
+        ];
+        material.metallicFactor = 0.75;
+        material.roughnessFactor = 0.25;
 
         const mesh = new RedGPU.Display.Mesh(redGPUContext, boxGeometry, material);
         mesh.setPosition(
@@ -88,6 +98,7 @@ const renderTestPane = (redGPUContext, controller) => {
             const view2 = new RedGPU.Display.View3D(redGPUContext, view1.scene, controller2);
             view2.axis = true;
             view2.grid = true;
+            view2.ibl = view1.ibl;
             view2.skybox = view1.skybox;
 
             const setSingleViewLayout = (view) => {

@@ -20,16 +20,18 @@ RedGPU.init(
         controller.z = 10;
         controller.tilt = -45;
 
-        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr');
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
         const skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
 
         const scene = new RedGPU.Display.Scene();
-        const directionalLight = new RedGPU.Light.DirectionalLight();
+        const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
         scene.lightManager.addDirectionalLight(directionalLight);
+        scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#c8dff8', '#1e2433', 18000);
 
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
         view.axis = true;
         view.grid = true;
+        view.ibl = ibl;
         view.skybox = skybox;
         redGPUContext.addView(view);
 
@@ -48,13 +50,21 @@ RedGPU.init(
 
 const createSampleMeshes = (redGPUContext, scene, count = 500) => {
     const geometry = new RedGPU.Primitive.Sphere(redGPUContext, 2);
-    const materialPool = Array.from({length: 20}, () => {
-        const material = new RedGPU.Material.PhongMaterial(redGPUContext);
-        material.color.setColorByRGB(
-            Math.floor(Math.random() * 256),
-            Math.floor(Math.random() * 256),
-            Math.floor(Math.random() * 256)
-        );
+    const palette = [
+        [0.92, 0.34, 0.34, 1.0],
+        [0.96, 0.62, 0.24, 1.0],
+        [0.92, 0.78, 0.32, 1.0],
+        [0.28, 0.78, 0.56, 1.0],
+        [0.24, 0.66, 0.94, 1.0],
+        [0.54, 0.44, 0.94, 1.0],
+        [0.88, 0.42, 0.74, 1.0],
+        [0.86, 0.88, 0.92, 1.0]
+    ];
+    const materialPool = Array.from({length: 20}, (_, i) => {
+        const material = new RedGPU.Material.PBRMaterial(redGPUContext);
+        material.baseColorFactor = palette[i % palette.length];
+        material.metallicFactor = i % 3 === 0 ? 0.85 : i % 3 === 1 ? 0.35 : 0.1;
+        material.roughnessFactor = i % 3 === 0 ? 0.2 : i % 3 === 1 ? 0.4 : 0.6;
         return material;
     });
 
@@ -78,6 +88,7 @@ const renderTestPane = (redGPUContext, controller) => {
             const view2 = new RedGPU.Display.View3D(redGPUContext, view1.scene, controller2);
             view2.axis = true;
             view2.grid = true;
+            view2.ibl = view1.ibl;
             view2.skybox = view1.skybox;
 
             const setSingleViewLayout = (view) => {
