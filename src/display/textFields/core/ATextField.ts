@@ -30,10 +30,10 @@ interface ATextField {
      */
     fontFamily: string;
     /**
-     * [KO] 글자 굵기 (예: `'normal'`, `'bold'`, `'100'`~`'900'`)
-     * [EN] Font weight (e.g., `'normal'`, `'bold'`, `'100'`~`'900'`)
+     * [KO] 글자 굵기 (예: `'normal'`, `'bold'`, `'100'`~`'900'`, `100`~`900`)
+     * [EN] Font weight (e.g., `'normal'`, `'bold'`, `'100'`~`'900'`, `100`~`900`)
      */
-    fontWeight: string;
+    fontWeight: string | number;
     /**
      * [KO] 글자 스타일 (예: `'normal'`, `'italic'`)
      * [EN] Font style (e.g., `'normal'`, `'italic'`)
