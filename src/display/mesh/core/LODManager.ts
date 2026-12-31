@@ -107,6 +107,7 @@ type LODEntry = {
  * @category Core
  */
 class LODManager {
+    #owner: unknown;
     #lodList: LODEntry[] = [];
     #callback: () => void;
     #isInstanceMode: boolean = false
@@ -123,6 +124,7 @@ class LODManager {
      * [EN] Callback function invoked when the LOD list changes
      */
     constructor(owner: unknown, callback: () => void) {
+        this.#owner = owner;
         if (typeof owner === 'object' && owner !== null && 'isInstancingMesh' in owner && owner.isInstancingMesh === true) {
             this.#isInstanceMode = true
         }
@@ -163,7 +165,7 @@ class LODManager {
      * [KO] LOD 레벨이 8개를 초과하거나 동일한 거리의 LOD가 이미 존재할 경우 Error 발생
      * [EN] Throws Error if LOD levels exceed 8 or if a LOD with the same distance already exists
      */
-    addLOD(distance: number, geometry: LODGeometry, material: ABaseMaterial) {
+    addLOD(distance: number, geometry: LODGeometry, material?: ABaseMaterial) {
         validatePositiveNumberRange(distance, 1)
         if (this.#lodList.length >= 8) {
             throw new Error("Maximum of 8 LOD levels allowed.");
@@ -171,8 +173,12 @@ class LODManager {
         if (this.#lodList.some(lod => lod.distance === distance)) {
             throw new Error(`LOD with distance ${distance} already exists.`);
         }
+        const ownerMaterial = (typeof this.#owner === 'object' && this.#owner !== null && 'material' in this.#owner && this.#owner.material instanceof ABaseMaterial)
+            ? this.#owner.material
+            : undefined;
+        const effectiveMaterial = material ?? ownerMaterial;
         const geometryIsPBR = geometry.vertexBuffer.interleavedStruct.label === 'PBR'
-        const materialIsPBR = material instanceof PBRMaterial
+        const materialIsPBR = effectiveMaterial instanceof PBRMaterial
         const info = {
             distance,
             distanceSquared: distance * distance,
@@ -185,7 +191,7 @@ class LODManager {
             ...info,
             ...(this.#isInstanceMode ? {} : {
                 label: `vertex_${geometryIsPBR ? 'pbr' : 'noPbr'}_fragment_${materialIsPBR ? 'pbr' : 'noPbr'}`,
-                source: this.#getLODVertexModuleSource(geometry, material)
+                source: this.#getLODVertexModuleSource(geometry, effectiveMaterial)
             })
         })
         this.#lodList.sort((a, b) => a.distance - b.distance);
@@ -232,7 +238,7 @@ class LODManager {
         this.#callback?.()
     }
 
-    #getLODVertexModuleSource(geometry: Geometry | Primitive, material: ABaseMaterial): string {
+    #getLODVertexModuleSource(geometry: Geometry | Primitive, material?: ABaseMaterial): string {
 
         const {
             SHADER_INFO_PBR,
