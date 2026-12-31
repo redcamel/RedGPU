@@ -2065,6 +2065,18 @@ export namespace ColorLibrary {
      *     return vec3<f32>(r, g, b);
      * }
      * 
+     * fn tintSoftLightChannel(cb: f32, cs: f32) -> f32 {
+     *     if (cs <= 0.5) {
+     *         return cb - (1.0 - 2.0 * cs) * cb * (1.0 - cb);
+     *     }
+     *     let d = select(
+     *         sqrt(max(cb, 0.0)),
+     *         ((16.0 * cb - 12.0) * cb + 4.0) * cb,
+     *         cb <= 0.25
+     *     );
+     *     return cb + (2.0 * cs - 1.0) * (d - cb);
+     * }
+     * 
      * /**
      *  * [KO] 베이스 색상에 틴트(Tint) 색상을 지정된 블렌딩 모드로 합성합니다.
      *  * [EN] Blends the base color with a tint color using the specified blending mode.
@@ -2121,10 +2133,12 @@ export namespace ColorLibrary {
      *             );
      *         }
      *         case 11u: { // SOFT_LIGHT
-     *             tintedColor = mix(
-     *                 baseColor.rgb * (tint.rgb + tint.rgb - vec3<f32>(1.0)),
-     *                 baseColor.rgb + tint.rgb - baseColor.rgb * tint.rgb,
-     *                 step(vec3<f32>(0.5), tint.rgb)
+     *             let base01 = saturate(baseColor.rgb);
+     *             let tint01 = saturate(tint.rgb);
+     *             tintedColor = vec3<f32>(
+     *                 tintSoftLightChannel(base01.r, tint01.r),
+     *                 tintSoftLightChannel(base01.g, tint01.g),
+     *                 tintSoftLightChannel(base01.b, tint01.b)
      *             );
      *         }
      *         case 12u: { // DIFFERENCE
@@ -2137,11 +2151,11 @@ export namespace ColorLibrary {
      *             tintedColor = clamp(baseColor.rgb / (tint.rgb + EPSILON), vec3<f32>(0.0), vec3<f32>(1.0));
      *         }
      *         case 15u: { // VIVID_LIGHT
-     *             tintedColor = mix(
-     *                 clamp(baseColor.rgb / (1.0 - (tint.rgb - vec3<f32>(0.5)) * 2.0 + EPSILON), vec3<f32>(0.0), vec3<f32>(1.0)),
-     *                 1.0 - clamp((1.0 - baseColor.rgb) / (tint.rgb * 2.0 + EPSILON), vec3<f32>(0.0), vec3<f32>(1.0)),
-     *                 step(vec3<f32>(0.5), tint.rgb)
-     *             );
+     *             let base01 = saturate(baseColor.rgb);
+     *             let tint01 = saturate(tint.rgb);
+     *             let burn = 1.0 - saturate((1.0 - base01) / max(2.0 * tint01, vec3<f32>(EPSILON)));
+     *             let dodge = saturate(base01 / max(2.0 * (1.0 - tint01), vec3<f32>(EPSILON)));
+     *             tintedColor = select(dodge, burn, tint01 < vec3<f32>(0.5));
      *         }
      *         case 16u: { // LINEAR_BURN
      *             tintedColor = clamp(baseColor.rgb + tint.rgb - vec3<f32>(1.0), vec3<f32>(0.0), vec3<f32>(1.0));
