@@ -38,13 +38,13 @@ fn main(inputData: InputData) -> OutputFragment {
   #redgpu_endIf
 
   let alpha2D = select(finalColor.a, 1.0, systemUniforms.isView3D == 1u);
-  finalColor = vec4<f32>(finalColor.rgb * alpha2D, finalColor.a * globalFragmentData.opacity * inputData.combinedOpacity);
+  finalColor.a = finalColor.a * globalFragmentData.opacity * inputData.combinedOpacity;
 
-      #redgpu_if useTint
-        finalColor = getTintBlendMode(finalColor, globalFragmentData.tintBlendMode, globalFragmentData.tint);
-      #redgpu_endIf
-  // alpha 값이 0일 경우 discard
-  if (systemUniforms.isView3D == 1 && finalColor.a == 0.0) {
+  #redgpu_if useTint
+    finalColor = getTintBlendMode(finalColor, globalFragmentData.tintBlendMode, globalFragmentData.tint);
+  #redgpu_endIf
+
+  if (systemUniforms.isView3D == 1u && finalColor.a == 0.0) {
       discard;
   }
 
@@ -52,8 +52,9 @@ fn main(inputData: InputData) -> OutputFragment {
       if (finalColor.a <= 0.0001) {
           discard;
       }
-      let srcStraight = select(finalColor.rgb, finalColor.rgb / max(alpha2D, 1e-6), alpha2D > 0.0001);
-      finalColor = getW3CBlendMode(vec4<f32>(srcStraight, finalColor.a), renderPath1ResultTexture, vec2<i32>(inputData.position.xy), BLEND_MODE_ID, BLEND_OUTPUT_LINEAR);
+      finalColor = getW3CBlendMode(finalColor, renderPath1ResultTexture, vec2<i32>(inputData.position.xy), BLEND_MODE_ID, BLEND_OUTPUT_LINEAR);
+  } else {
+      finalColor = vec4<f32>(finalColor.rgb * alpha2D, finalColor.a);
   }
 
   output.color = vec4<f32>(finalColor.rgb , finalColor.a);
