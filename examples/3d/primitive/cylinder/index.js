@@ -17,12 +17,20 @@ RedGPU.init(
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
         controller.distance = 10;
-        controller.tilt = 0;
+        controller.tilt = -18;
         controller.speedDistance = 0.3;
 
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 1.0;
         redGPUContext.addView(view);
+
+        const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
+        scene.lightManager.addDirectionalLight(directionalLight);
+        scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#c8dff8', '#1e2433', 18000);
 
         const meshEntries = createPrimitive(redGPUContext, scene);
 
@@ -38,11 +46,24 @@ RedGPU.init(
 );
 
 const createPrimitive = (redGPUContext, scene) => {
-    const createBitmapMaterial = (src) => new RedGPU.Material.BitmapMaterial(redGPUContext, new RedGPU.Resource.BitmapTexture(redGPUContext, src));
+    const createPBRMaterial = (baseColorFactor, metallicFactor, roughnessFactor) => {
+        const mat = new RedGPU.Material.PBRMaterial(redGPUContext);
+        mat.baseColorFactor = baseColorFactor;
+        mat.metallicFactor = metallicFactor;
+        mat.roughnessFactor = roughnessFactor;
+        return mat;
+    };
+    const createUVMaterial = () => {
+        const mat = new RedGPU.Material.PBRMaterial(redGPUContext);
+        mat.baseColorTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/UV_Grid_Sm.jpg');
+        mat.metallicFactor = 0.05;
+        mat.roughnessFactor = 0.45;
+        return mat;
+    };
 
     // [KO] Cylinder 지오메트리 생성 (radiusTop, radiusBottom, height, radialSegments, heightSegments, capTop, capBottom, thetaStart, thetaLength, isRadialTop, isRadialBottom)
     // [EN] Create Cylinder geometry (radiusTop, radiusBottom, height, radialSegments, heightSegments, capTop, capBottom, thetaStart, thetaLength, isRadialTop, isRadialBottom)
-    const geometry = new RedGPU.Primitive.Cylinder(redGPUContext, 1, 1, 1, 32, 8, true, true, 0, Math.PI * 2, false, false);
+    const geometry = new RedGPU.Primitive.Cylinder(redGPUContext, 0.8, 0.8, 2, 32, 8, true, true, 0, Math.PI * 2, false, false);
     const radialGeometry = new RedGPU.Primitive.Cylinder(redGPUContext, 1, 1, 1, 32, 8, true, true, 0, Math.PI * 2, true, true);
 
     // [KO] 토폴로지(LINE_LIST / TRIANGLE_LIST / POINT_LIST) 및 캡의 평면·방사형 UV 매핑별 비교 배치
@@ -50,26 +71,16 @@ const createPrimitive = (redGPUContext, scene) => {
     const GAP = 3.5;
     const items = [
         {
-            material: new RedGPU.Material.ColorMaterial(redGPUContext, '#00ff00'),
+            material: new RedGPU.Material.ColorMaterial(redGPUContext, '#38bdf8'),
             topology: RedGPU.GPU_PRIMITIVE_TOPOLOGY.LINE_LIST,
-            text: 'Line List<br/>(Planar)',
-            isRadial: false
+            text: 'Line List'
         },
+        {material: createPBRMaterial([0.85, 0.72, 0.45, 1.0], 0.85, 0.2), text: 'Triangle List'},
+        {material: createUVMaterial(), text: 'Triangle List'},
         {
-            material: createBitmapMaterial('../../../assets/UV_Grid_Sm.jpg'),
-            text: 'Triangle List<br/>(Grid)',
-            isRadial: false
-        },
-        {
-            material: createBitmapMaterial('../../../assets/texture/h_test.jpg'),
-            text: 'Triangle List<br/>(Radial)',
-            isRadial: true
-        },
-        {
-            material: new RedGPU.Material.ColorMaterial(redGPUContext, '#00ffff'),
+            material: new RedGPU.Material.ColorMaterial(redGPUContext, '#ffffff'),
             topology: RedGPU.GPU_PRIMITIVE_TOPOLOGY.POINT_LIST,
-            text: 'Point List',
-            isRadial: false
+            text: 'Point List'
         },
     ];
 
@@ -81,33 +92,27 @@ const createPrimitive = (redGPUContext, scene) => {
         scene.addChild(mesh);
 
         const label = new RedGPU.Display.TextField3D(redGPUContext);
-        label.setPosition(x, 1.8, 0);
+        label.setPosition(x, 2.0, 0);
         label.text = text;
-        label.color = '#ffffff';
-        label.fontSize = 32;
-        label.worldSize = text.includes('<br/>') ? 1.0 : 0.5;
+        label.color = '#cbd5e1';
+        label.background = 'rgba(20, 24, 34, 0.85)';
+        label.padding = '6px 16px';
+        label.borderRadius = 8;
+        label.fontSize = 24;
+        label.worldSize = 0.38;
         scene.addChild(label);
 
         return {mesh, isRadial};
     });
-
-    const title = new RedGPU.Display.TextField3D(redGPUContext);
-    title.setPosition(0, -2.3, 0);
-    title.text = 'Customizable Cylinder Primitive';
-    title.color = '#ffffff';
-    title.fontSize = 96;
-    title.fontWeight = 500;
-    title.worldSize = 1.3;
-    scene.addChild(title);
 
     return meshEntries;
 };
 
 const renderTestPane = (redGPUContext, meshEntries) => {
     const config = {
-        radiusTop: 1,
-        radiusBottom: 1,
-        height: 1,
+        radiusTop: 0.8,
+        radiusBottom: 0.8,
+        height: 2,
         radialSegments: 32,
         heightSegments: 8,
         capTop: true,
