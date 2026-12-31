@@ -55,18 +55,22 @@ const createPrimitives = (redGPUContext, scene) => {
     // [KO] RedGPU 기본 제공 프리미티브 지오메트리 목록 정의
     // [EN] Define the list of built-in primitive geometries in RedGPU
     const primitives = [
-        {constructor: RedGPU.Primitive.Box, args: [redGPUContext, 1, 1, 1, 2, 2, 2]},
-        {constructor: RedGPU.Primitive.RoundedBox, args: [redGPUContext, 1, 1, 1, 1, 1, 1, 0.25, 8]},
-        {constructor: RedGPU.Primitive.Circle, args: [redGPUContext, 1, 64]},
-        {constructor: RedGPU.Primitive.Cone, args: [redGPUContext, 1, 2, 32]},
-        {constructor: RedGPU.Primitive.Cylinder, args: [redGPUContext, 0.5, 1, 2, 64, 64]},
-        {constructor: RedGPU.Primitive.Capsule, args: [redGPUContext, 0.5, 1, 32, 1, 12]},
-        {constructor: RedGPU.Primitive.Plane, args: [redGPUContext, 2, 2, 10, 10]},
-        {constructor: RedGPU.Primitive.Ground, args: [redGPUContext, 2, 2, 10, 10]},
-        {constructor: RedGPU.Primitive.Sphere, args: [redGPUContext, 1, 32, 32]},
-        {constructor: RedGPU.Primitive.Torus, args: [redGPUContext, 0.7, 0.3, 32, 32]},
-        {constructor: RedGPU.Primitive.TorusKnot, args: [redGPUContext, 0.5, 0.2, 128, 64, 2, 3]},
-        {constructor: RedGPU.Primitive.Ring, args: [redGPUContext, 0.5, 1, 64, 1]}
+        {name: 'Box', constructor: RedGPU.Primitive.Box, args: [redGPUContext, 1, 1, 1, 2, 2, 2]},
+        {
+            name: 'RoundedBox',
+            constructor: RedGPU.Primitive.RoundedBox,
+            args: [redGPUContext, 1, 1, 1, 1, 1, 1, 0.25, 8]
+        },
+        {name: 'Circle', constructor: RedGPU.Primitive.Circle, args: [redGPUContext, 1, 64]},
+        {name: 'Cone', constructor: RedGPU.Primitive.Cone, args: [redGPUContext, 1, 2, 32]},
+        {name: 'Cylinder', constructor: RedGPU.Primitive.Cylinder, args: [redGPUContext, 0.5, 1, 2, 64, 64]},
+        {name: 'Capsule', constructor: RedGPU.Primitive.Capsule, args: [redGPUContext, 0.5, 1, 32, 1, 12]},
+        {name: 'Plane', constructor: RedGPU.Primitive.Plane, args: [redGPUContext, 2, 2, 10, 10]},
+        {name: 'Ground', constructor: RedGPU.Primitive.Ground, args: [redGPUContext, 2, 2, 10, 10]},
+        {name: 'Sphere', constructor: RedGPU.Primitive.Sphere, args: [redGPUContext, 1, 32, 32]},
+        {name: 'Torus', constructor: RedGPU.Primitive.Torus, args: [redGPUContext, 0.7, 0.3, 32, 32]},
+        {name: 'TorusKnot', constructor: RedGPU.Primitive.TorusKnot, args: [redGPUContext, 0.5, 0.2, 128, 64, 2, 3]},
+        {name: 'Ring', constructor: RedGPU.Primitive.Ring, args: [redGPUContext, 0.5, 1, 64, 1]}
     ];
 
     // [KO] 토폴로지(TRIANGLE_LIST, LINE_LIST, POINT_LIST)별로 프리미티브 행 생성 및 배치
@@ -84,7 +88,7 @@ const createPrimitives = (redGPUContext, scene) => {
             if (yPos === startY) {
                 const primitiveName = new RedGPU.Display.TextField3D(redGPUContext);
                 primitiveName.setPosition(xPos, startY + 2.2, 0);
-                primitiveName.text = primitive.constructor.name;
+                primitiveName.text = primitive.name;
                 primitiveName.color = '#ffffff';
                 primitiveName.fontSize = 64;
                 primitiveName.worldSize = 0.6;

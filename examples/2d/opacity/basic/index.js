@@ -48,7 +48,15 @@ RedGPU.init(
 
         // 6. [KO] 테스트 GUI 구성
         // [EN] Configure test GUI
-        renderTestPane(redGPUContext, parentSprite, [childSprite, childTextField, childSpriteSheet]);
+        renderTestPane(
+            redGPUContext,
+            {target: parentSprite, label: 'Sprite2D'},
+            [
+                {target: childSprite, label: 'Sprite2D'},
+                {target: childTextField, label: 'TextField2D'},
+                {target: childSpriteSheet, label: 'SpriteSheet2D'}
+            ]
+        );
     },
     (failReason) => {
         // [KO] 초기화 실패 시 처리
@@ -112,30 +120,30 @@ const createChildTextField2D = (redGPUContext, parent) => {
     return textField2D;
 };
 
-const renderTestPane = (redGPUContext, parent, children) => {
+const renderTestPane = (redGPUContext, parentItem, childItems) => {
     new RedGPUExampleHelper(redGPUContext, {
         gui: (pane) => {
-            const updateText = (obj) => {
-                if (obj instanceof RedGPU.Display.TextField2D) {
-                    obj.text = `TextField2D<br/>Opacity ${obj.opacity.toFixed(2)}<br/>combinedOpacity ${obj.getCombinedOpacity().toFixed(2)}`;
+            const updateText = ({target, label}) => {
+                if (target instanceof RedGPU.Display.TextField2D) {
+                    target.text = `${label}<br/>Opacity ${target.opacity.toFixed(2)}<br/>combinedOpacity ${target.getCombinedOpacity().toFixed(2)}`;
                 } else {
-                    const title = obj.children?.find(c => c instanceof RedGPU.Display.TextField2D);
+                    const title = target.children?.find(c => c instanceof RedGPU.Display.TextField2D);
                     if (title) {
-                        title.text = `${obj.constructor.name}<br/>Opacity ${obj.opacity.toFixed(2)}<br/>combinedOpacity ${obj.getCombinedOpacity().toFixed(2)}`;
+                        title.text = `${label}<br/>Opacity ${target.opacity.toFixed(2)}<br/>combinedOpacity ${target.getCombinedOpacity().toFixed(2)}`;
                     }
                 }
             };
 
-            const parentFolder = pane.addFolder({title: 'Parent Sprite2D'});
-            parentFolder.addBinding(parent, 'opacity', {min: 0, max: 1, step: 0.01}).on('change', () => {
-                updateText(parent);
-                children.forEach(updateText);
+            const parentFolder = pane.addFolder({title: `Parent ${parentItem.label}`});
+            parentFolder.addBinding(parentItem.target, 'opacity', {min: 0, max: 1, step: 0.01}).on('change', () => {
+                updateText(parentItem);
+                childItems.forEach(updateText);
             });
 
-            children.forEach((child) => {
-                const childFolder = pane.addFolder({title: `Child ${child.constructor.name}`});
-                childFolder.addBinding(child, 'opacity', {min: 0, max: 1, step: 0.01}).on('change', () => {
-                    updateText(child);
+            childItems.forEach((childItem) => {
+                const childFolder = pane.addFolder({title: `Child ${childItem.label}`});
+                childFolder.addBinding(childItem.target, 'opacity', {min: 0, max: 1, step: 0.01}).on('change', () => {
+                    updateText(childItem);
                 });
             });
         }
