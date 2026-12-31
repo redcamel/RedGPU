@@ -126,4 +126,23 @@ test.describe('ToneMapping.ToneMappingManager', () => {
         expect(Math.abs(result[2] - 151)).toBeLessThanOrEqual(8);
         expect(result[3]).toBe(255);
     });
+
+    test('official example examples/postEffect/toneMapping/ renders 4-mode multi-view cleanly with 0 errors', async ({page}) => {
+        const errors: string[] = [];
+        page.on('pageerror', (err) => errors.push(err.message));
+        page.on('console', (msg) => {
+            if (msg.type() === 'error') errors.push(msg.text());
+        });
+
+        await page.goto('/examples/postEffect/toneMapping/index.html', {waitUntil: 'networkidle'});
+        await page.waitForTimeout(800);
+        const info = await page.evaluate(() => ({
+            hasCanvas: Boolean(document.querySelector('canvas')),
+            labelCount: document.querySelectorAll('.tone-label').length,
+        }));
+
+        expect(info.hasCanvas).toBe(true);
+        expect(info.labelCount).toBe(4);
+        expect(errors).toEqual([]);
+    });
 });

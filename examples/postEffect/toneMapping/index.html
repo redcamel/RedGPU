@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <meta content="#0a0a0b" name="theme-color">
+    <title>Tone Mapping (4-Mode Compare) | RedGPU Examples</title>
+    <meta content="Compares all 4 tone mapping modes (KHRONOS_PBR_NEUTRAL, ACES_FILMIC_HILL, ACES_FILMIC_NARKOWICZ, LINEAR) side by side in a 2×2 multi-view HDR PBR scene."
+          name="description">
+    <meta content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, postEffect, toneMapping, Tone Mapping (4-Mode Compare)"
+          name="keywords">
+    <link href="https://redcamel.github.io/RedGPU/examples/postEffect/toneMapping/" rel="canonical">
+    <link href="../../assets/logo/favicon.ico" rel="icon" type="image/x-icon">
+    <link href="../../assets/logo/favicon-32x32.png" rel="icon" sizes="32x32" type="image/png">
+    <link href="../../assets/logo/favicon-16x16.png" rel="icon" sizes="16x16" type="image/png">
+    <link href="../../assets/logo/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180">
+
+    <!-- Open Graph / Facebook -->
+    <meta content="website" property="og:type">
+    <meta content="RedGPU" property="og:site_name">
+    <meta content="https://redcamel.github.io/RedGPU/examples/postEffect/toneMapping/" property="og:url">
+    <meta content="Tone Mapping (4-Mode Compare) | RedGPU Examples" property="og:title">
+    <meta content="Compares all 4 tone mapping modes (KHRONOS_PBR_NEUTRAL, ACES_FILMIC_HILL, ACES_FILMIC_NARKOWICZ, LINEAR) side by side in a 2×2 multi-view HDR PBR scene."
+          property="og:description">
+    <meta content="https://redcamel.github.io/RedGPU/examples/assets/og-image.png" property="og:image">
+    <meta content="1200" property="og:image:width">
+    <meta content="630" property="og:image:height">
+    <meta content="Tone Mapping (4-Mode Compare) | RedGPU Examples" property="og:image:alt">
+
+    <!-- Twitter -->
+    <meta content="summary_large_image" name="twitter:card">
+    <meta content="https://redcamel.github.io/RedGPU/examples/postEffect/toneMapping/" name="twitter:url">
+    <meta content="Tone Mapping (4-Mode Compare) | RedGPU Examples" name="twitter:title">
+    <meta content="Compares all 4 tone mapping modes (KHRONOS_PBR_NEUTRAL, ACES_FILMIC_HILL, ACES_FILMIC_NARKOWICZ, LINEAR) side by side in a 2×2 multi-view HDR PBR scene."
+          name="twitter:description">
+    <meta content="https://redcamel.github.io/RedGPU/examples/assets/og-image.png" name="twitter:image">
+    <meta content="Tone Mapping (4-Mode Compare) | RedGPU Examples" name="twitter:image:alt">
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">{
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "SoftwareApplication",
+                "name": "Tone Mapping (4-Mode Compare)",
+                "applicationCategory": "DeveloperApplication",
+                "operatingSystem": "Web",
+                "description": "Compares all 4 tone mapping modes (KHRONOS_PBR_NEUTRAL, ACES_FILMIC_HILL, ACES_FILMIC_NARKOWICZ, LINEAR) side by side in a 2×2 multi-view HDR PBR scene.",
+                "url": "https://redcamel.github.io/RedGPU/examples/postEffect/toneMapping/",
+                "screenshot": "https://redcamel.github.io/RedGPU/examples/assets/og-image.png",
+                "isPartOf": {
+                    "@type": "CollectionPage",
+                    "name": "RedGPU Examples",
+                    "url": "https://redcamel.github.io/RedGPU/examples/"
+                },
+                "author": {
+                    "@type": "Person",
+                    "name": "redcamel"
+                }
+            },
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": 1,
+                        "name": "RedGPU",
+                        "item": "https://redcamel.github.io/RedGPU/"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 2,
+                        "name": "Examples",
+                        "item": "https://redcamel.github.io/RedGPU/examples/"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 3,
+                        "name": "PostEffect",
+                        "item": "https://redcamel.github.io/RedGPU/examples/?tab=PostEffect"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 4,
+                        "name": "BuiltInEffect",
+                        "item": "https://redcamel.github.io/RedGPU/examples/?tab=PostEffect&q=BuiltInEffect"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 5,
+                        "name": "Camera & Lens",
+                        "item": "https://redcamel.github.io/RedGPU/examples/?tab=PostEffect&q=Camera%20%26%20Lens"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 6,
+                        "name": "Tone Mapping (4-Mode Compare)",
+                        "item": "https://redcamel.github.io/RedGPU/examples/postEffect/toneMapping/"
+                    }
+                ]
+            }
+        ]
+    }</script>
+
+    <!-- Module Preload -->
+    <link href="../../../dist/index.js?t=1798688084280" rel="modulepreload">
+    <link href="../../exampleHelper/dist/index.js?t=1798688084280" rel="modulepreload">
+
+    <!-- Assets -->
+    <link href="../../assets/css/example.css?t=1798688084280" rel="stylesheet">
+    <script type="importmap">
+        {
+            "imports": {
+                "redgpu": "../../../dist/index.js?t=1798688084280",
+                "@redgpu/example-helper": "../../exampleHelper/dist/index.js?t=1798688084280"
+            }
+        }
+    </script>
+    <script src="index.js?t=1798688084280" type="module"></script>
+
+    <style>
+        .tone-grid-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .tone-grid-overlay::before,
+        .tone-grid-overlay::after {
+            content: '';
+            position: absolute;
+            background: rgba(255, 255, 255, 0.22);
+        }
+
+        .tone-grid-overlay::before {
+            left: 50%;
+            top: 0;
+            width: 1px;
+            height: 100%;
+        }
+
+        .tone-grid-overlay::after {
+            top: 50%;
+            left: 0;
+            width: 100%;
+            height: 1px;
+        }
+
+        .tone-label {
+            position: absolute;
+            padding: 4px 10px;
+            border-radius: 4px;
+            background: #141418;
+            color: #f3f4f6;
+            font: 600 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+            letter-spacing: 0.02em;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+        }
+
+        .tone-label-tl {
+            bottom: calc(50% + 12px);
+            left: 12px;
+        }
+
+        .tone-label-tr {
+            bottom: calc(50% + 12px);
+            left: calc(50% + 12px);
+        }
+
+        .tone-label-bl {
+            top: calc(50% + 12px);
+            left: 12px;
+        }
+
+        .tone-label-br {
+            top: calc(50% + 12px);
+            left: calc(50% + 12px);
+        }
+    </style>
+</head>
+<body>
+<main class="seo-static-content" id="seo-static-content">
+    <article>
+        <p>PostEffect BuiltInEffect Camera &amp; Lens</p>
+        <h1>Tone Mapping (4-Mode Compare) | RedGPU Examples</h1>
+        <p>Compares all 4 tone mapping modes (KHRONOS_PBR_NEUTRAL, ACES_FILMIC_HILL, ACES_FILMIC_NARKOWICZ, LINEAR) side
+            by side in a 2×2 multi-view HDR PBR scene.</p>
+        <p lang="ko">동일한 HDR PBR 씬을 2×2 멀티뷰로 분할해 4종 톤 매핑(KHRONOS_PBR_NEUTRAL, ACES_FILMIC_HILL, ACES_FILMIC_NARKOWICZ,
+            LINEAR)을 실시간 비교합니다.</p>
+        <nav aria-label="Example Navigation">
+            <ul>
+                <li><a href="/RedGPU/examples/">All RedGPU Examples</a></li>
+                <li><a href="/RedGPU/manual/en/">RedGPU Manual</a></li>
+                <li><a href="/RedGPU/examples/postEffect/builtIn/lens/autoExposure/">Auto Exposure</a></li>
+                <li><a href="/RedGPU/examples/postEffect/builtIn/lens/dof/">Depth of Field</a></li>
+                <li><a href="/RedGPU/examples/postEffect/builtIn/lens/dofAutoFocus/">Depth of Field (Auto Focus)</a>
+                </li>
+                <li><a href="/RedGPU/examples/postEffect/builtIn/lens/bloom/">Bloom</a></li>
+                <li><a href="/RedGPU/examples/postEffect/builtIn/lens/lensFlareSkyAtmosphere/">Lens Flare
+                    (SkyAtmosphere)</a></li>
+                <li><a href="/RedGPU/examples/postEffect/builtIn/lens/lensFlareSkyBox/">Lens Flare (SkyBox)</a></li>
+            </ul>
+        </nav>
+    </article>
+</main>
+
+<div aria-hidden="true" class="tone-grid-overlay">
+    <span class="tone-label tone-label-tl">KHRONOS_PBR_NEUTRAL</span>
+    <span class="tone-label tone-label-tr">ACES_FILMIC_HILL</span>
+    <span class="tone-label tone-label-bl">ACES_FILMIC_NARKOWICZ</span>
+    <span class="tone-label tone-label-br">LINEAR</span>
+</div>
+</body>
+</html>
