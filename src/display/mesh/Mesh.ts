@@ -1,6 +1,5 @@
 import {mat4} from "gl-matrix";
 import OrthographicCamera from "../../camera/camera/OrthographicCamera";
-import IsometricController from "../../camera/controller/IsometricController";
 import RedGPUContext from "../../context/RedGPUContext";
 import getPreferredSrgbFormat from "../../utils/texture/getPreferredSrgbFormat";
 import Geometry from "../../geometry/Geometry";
@@ -1371,81 +1370,49 @@ class Mesh<TMaterial extends ABaseMaterial = ABaseMaterial> extends MeshBase {
         }
         if (frustumPlanes && passFrustumCulling && !this.#ignoreFrustumCulling && aabb) {
             const {rawCamera} = view
-            if (view.camera instanceof IsometricController && rawCamera instanceof OrthographicCamera) {
-                const {centerX, centerY, centerZ, geometryRadius: radius} = aabb;
-                const {left, right, top, bottom, nearClipping: near, farClipping: far} = rawCamera;
-                const {x: camX, y: camY, z: camZ} = rawCamera;
-                const cameraAngle = 45;
+            const centerX = aabb.centerX;
+            const centerY = aabb.centerY;
+            const centerZ = aabb.centerZ;
+            const radius = aabb.geometryRadius;
 
-                if (cameraAngle) {
-                    const relX = centerX - camX;
-                    const relY = centerY - camY;
-                    const relZ = centerZ - camZ;
+            const viewMatrix = rawCamera.viewMatrix;
+            const camForwardX = -viewMatrix[2];
+            const camForwardY = -viewMatrix[6];
+            const camForwardZ = -viewMatrix[10];
 
-                    const angleRad = cameraAngle * (Math.PI / 180);
-                    const cos = Math.cos(angleRad);
-                    const sin = Math.sin(angleRad);
+            const dx = centerX - rawCamera.x;
+            const dy = centerY - rawCamera.y;
+            const dz = centerZ - rawCamera.z;
 
-                    const rotatedX = relX * cos + relZ * sin;
-                    const rotatedZ = -relX * sin + relZ * cos;
+            const dot = dx * camForwardX + dy * camForwardY + dz * camForwardZ;
+            const bias = 1.0;
 
-                    if (rotatedX + radius < left || rotatedX - radius > right ||
-                        relY + radius < bottom || relY - radius > top ||
-                        rotatedZ + radius < near || rotatedZ - radius > far) {
-                        passFrustumCulling = false;
-                    }
-                } else {
-                    if (centerX + radius < left || centerX - radius > right ||
-                        centerY + radius < bottom || centerY - radius > top ||
-                        centerZ + radius < near || centerZ - radius > far) {
+            if (dot < -radius - bias) {
+                passFrustumCulling = false;
+            } else {
+                let passedScreenSpaceCulling = true;
+                if (this.#useScreenSpaceSizeCulling && !(rawCamera instanceof OrthographicCamera) && dot > 0) {
+                    const screenRatio = (radius * 2.0 / dot) * interleavedCullingInfo.projectionScale;
+                    if (screenRatio < this.#minScreenSpaceSize) {
+                        passedScreenSpaceCulling = false;
                         passFrustumCulling = false;
                     }
                 }
-            } else {
-                const centerX = aabb.centerX;
-                const centerY = aabb.centerY;
-                const centerZ = aabb.centerZ;
-                const radius = aabb.geometryRadius;
 
-                const viewMatrix = rawCamera.viewMatrix;
-                const camForwardX = -viewMatrix[2];
-                const camForwardY = -viewMatrix[6];
-                const camForwardZ = -viewMatrix[10];
+                if (passedScreenSpaceCulling) {
+                    const frustumPlanes0 = frustumPlanes[0];
+                    const frustumPlanes1 = frustumPlanes[1];
+                    const frustumPlanes2 = frustumPlanes[2];
+                    const frustumPlanes3 = frustumPlanes[3];
+                    const frustumPlanes4 = frustumPlanes[4];
+                    const frustumPlanes5 = frustumPlanes[5];
 
-                const dx = centerX - rawCamera.x;
-                const dy = centerY - rawCamera.y;
-                const dz = centerZ - rawCamera.z;
-
-                const dot = dx * camForwardX + dy * camForwardY + dz * camForwardZ;
-                const bias = 1.0;
-
-                if (dot < -radius - bias) {
-                    passFrustumCulling = false;
-                } else {
-                    let passedScreenSpaceCulling = true;
-                    if (this.#useScreenSpaceSizeCulling && dot > 0) {
-                        const screenRatio = (radius * 2.0 / dot) * interleavedCullingInfo.projectionScale;
-                        if (screenRatio < this.#minScreenSpaceSize) {
-                            passedScreenSpaceCulling = false;
-                            passFrustumCulling = false;
-                        }
-                    }
-
-                    if (passedScreenSpaceCulling) {
-                        const frustumPlanes0 = frustumPlanes[0];
-                        const frustumPlanes1 = frustumPlanes[1];
-                        const frustumPlanes2 = frustumPlanes[2];
-                        const frustumPlanes3 = frustumPlanes[3];
-                        const frustumPlanes4 = frustumPlanes[4];
-                        const frustumPlanes5 = frustumPlanes[5];
-
-                        frustumPlanes0[0] * centerX + frustumPlanes0[1] * centerY + frustumPlanes0[2] * centerZ + frustumPlanes0[3] <= -radius - bias ? passFrustumCulling = false
-                            : frustumPlanes1[0] * centerX + frustumPlanes1[1] * centerY + frustumPlanes1[2] * centerZ + frustumPlanes1[3] <= -radius - bias ? passFrustumCulling = false
-                                : frustumPlanes2[0] * centerX + frustumPlanes2[1] * centerY + frustumPlanes2[2] * centerZ + frustumPlanes2[3] <= -radius - bias ? passFrustumCulling = false
-                                    : frustumPlanes3[0] * centerX + frustumPlanes3[1] * centerY + frustumPlanes3[2] * centerZ + frustumPlanes3[3] <= -radius - bias ? passFrustumCulling = false
-                                        : frustumPlanes4[0] * centerX + frustumPlanes4[1] * centerY + frustumPlanes4[2] * centerZ + frustumPlanes4[3] <= -radius - bias ? passFrustumCulling = false
-                                            : frustumPlanes5[0] * centerX + frustumPlanes5[1] * centerY + frustumPlanes5[2] * centerZ + frustumPlanes5[3] <= -radius - bias ? passFrustumCulling = false : 0;
-                    }
+                    frustumPlanes0[0] * centerX + frustumPlanes0[1] * centerY + frustumPlanes0[2] * centerZ + frustumPlanes0[3] <= -radius - bias ? passFrustumCulling = false
+                        : frustumPlanes1[0] * centerX + frustumPlanes1[1] * centerY + frustumPlanes1[2] * centerZ + frustumPlanes1[3] <= -radius - bias ? passFrustumCulling = false
+                            : frustumPlanes2[0] * centerX + frustumPlanes2[1] * centerY + frustumPlanes2[2] * centerZ + frustumPlanes2[3] <= -radius - bias ? passFrustumCulling = false
+                                : frustumPlanes3[0] * centerX + frustumPlanes3[1] * centerY + frustumPlanes3[2] * centerZ + frustumPlanes3[3] <= -radius - bias ? passFrustumCulling = false
+                                    : frustumPlanes4[0] * centerX + frustumPlanes4[1] * centerY + frustumPlanes4[2] * centerZ + frustumPlanes4[3] <= -radius - bias ? passFrustumCulling = false
+                                        : frustumPlanes5[0] * centerX + frustumPlanes5[1] * centerY + frustumPlanes5[2] * centerZ + frustumPlanes5[3] <= -radius - bias ? passFrustumCulling = false : 0;
                 }
             }
         }
