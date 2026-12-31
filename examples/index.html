@@ -53,10 +53,11 @@
     }</script>
 
     <!-- JS Module Preloading (Resolve Critical Request Chain) -->
-    <link href="./exampleHelper/dist/LabelButton-B3M2V646.js?t=1798688084280" rel="modulepreload">
-    <link href="./exampleHelper/dist/exampleList-Dc9RX3Kx.js?t=1798688084280" rel="modulepreload">
-    <link href="./exampleHelper/dist/rolldown-runtime-DRv5CuaM.js?t=1798688084280" rel="modulepreload">
-    <link href="./exampleHelper/dist/vendor-react-Dl8CPDE3.js?t=1798688084280" rel="modulepreload">
+    <link href="./exampleHelper/dist/LabelButton-B3M2V646.js" rel="modulepreload">
+    <link href="./exampleHelper/dist/exampleList-IJk05_Ki.js" rel="modulepreload">
+    <link href="./exampleHelper/dist/rolldown-runtime-DRv5CuaM.js" rel="modulepreload">
+    <link href="./exampleHelper/dist/store-D42bWvjq.js" rel="modulepreload">
+    <link href="./exampleHelper/dist/vendor-react-Dl8CPDE3.js" rel="modulepreload">
 
     <style>
         body {
@@ -1089,6 +1090,11 @@
         <section>
             <h2>PostEffect BuiltInEffect Screen Space</h2>
             <ul>
+                <li><a href="/RedGPU/examples/postEffect/antialiasing/">Antialiasing (NONE · FXAA · MSAA · TAA)</a> —
+                    Compares NONE, FXAA, MSAA, and TAA anti-aliasing quality and specular shimmering on a high-contrast
+                    checkerboard, thin metallic fence, and rotating glossy rings. (고대비 체커보드, 가는 금속 격자, 회전하는 고광택 링으로
+                    NONE·FXAA·MSAA·TAA 안티앨리어싱 품질과 스페큘러 반짝임 차이를 실시간 비교합니다.)
+                </li>
                 <li><a href="/RedGPU/examples/postEffect/builtIn/screenSpace/ssao/">SSAO</a> — An example demonstrating Screen Space Ambient Occlusion (SSAO) effects. (화면 공간 앰비언트 오클루전(SSAO) 효과를 시연하는 예제입니다.)</li>
                 <li><a href="/RedGPU/examples/postEffect/builtIn/screenSpace/ssr/">SSR</a> — An example demonstrating Screen Space Reflection (SSR) effects. (화면 공간 반사(SSR) 효과를 시연하는 예제입니다.)</li>
             </ul>
@@ -1384,8 +1390,8 @@
     </article>
 </main>
 <script type="module">
-    import * as RedGPU from '../dist/index.js?t=1798688084280';
-    import RedGPUExamples from './exampleHelper/dist/examples.js?t=1798688084280';
+    import * as RedGPU from '../dist/index.js?t=1798688959285';
+    import RedGPUExamples from './exampleHelper/dist/examples.js?t=1798688959285';
 
     new RedGPUExamples()
     const canvas = document.getElementById('bg-canvas');

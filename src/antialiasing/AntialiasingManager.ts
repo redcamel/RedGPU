@@ -148,6 +148,9 @@ class AntialiasingManager {
     }
 
     #clearAll() {
+        if (this.#useMSAA) {
+            this.#msaaID = createUUID();
+        }
         this.#useMSAA = false;
         this.#useFXAA = false;
         this.#useTAA = false;

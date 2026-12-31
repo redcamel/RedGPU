@@ -78,4 +78,45 @@ test.describe('AntialiasingManager', () => {
 
         expect(ok).toBe(true);
     });
+
+    // MSAA 활성화 상태에서 TAA / FXAA로 직접 전환 시에도 msaaID가 갱신되어 G-Buffer가 안전하게 재생성되는지 검증
+    test('regenerates msaaID when switching directly from MSAA to TAA or FXAA', async () => {
+        const ok = await harness.page.evaluate(() => {
+            const RedGPU = (window as any).RedGPU;
+            const manager = new RedGPU.Antialiasing.AntialiasingManager();
+            manager.useMSAA = true;
+            const idAfterMSAA1 = manager.msaaID;
+            manager.useTAA = true;
+            const idAfterTAA = manager.msaaID;
+
+            manager.useMSAA = true;
+            const idAfterMSAA2 = manager.msaaID;
+            manager.useFXAA = true;
+            const idAfterFXAA = manager.msaaID;
+
+            return idAfterTAA !== idAfterMSAA1 && idAfterFXAA !== idAfterMSAA2;
+        });
+
+        expect(ok).toBe(true);
+    });
+
+    test('official example examples/postEffect/antialiasing/ switches NONE/FXAA/MSAA/TAA cleanly with 0 errors', async ({page}) => {
+        const errors: string[] = [];
+        page.on('pageerror', (err) => errors.push(err.message));
+        page.on('console', (msg) => {
+            if (msg.type() === 'error') errors.push(msg.text());
+        });
+
+        await page.goto('/examples/postEffect/antialiasing/index.html', {waitUntil: 'networkidle'});
+        await page.waitForTimeout(500);
+        // Includes direct MSAA(3) -> TAA(4) and MSAA(3) -> FXAA(2) transitions
+        for (const key of ['1', '2', '3', '4', '3', '2', '3', '4']) {
+            await page.keyboard.press(key);
+            await page.waitForTimeout(200);
+        }
+        const hasCanvas = await page.evaluate(() => Boolean(document.querySelector('canvas')));
+
+        expect(hasCanvas).toBe(true);
+        expect(errors).toEqual([]);
+    });
 });
