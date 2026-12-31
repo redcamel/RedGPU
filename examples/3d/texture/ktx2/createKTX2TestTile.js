@@ -24,12 +24,7 @@ export function createKTX2DeviceInfoHUD(redGPUContext) {
         styleEl.textContent = `
             @media (max-width: 768px) {
                 #ktx2-device-info-hud {
-                    top: auto !important;
-                    bottom: 160px !important;
-                    left: 50% !important;
-                    transform: translateX(-50%) !important;
-                    width: fit-content !important;
-                    max-width: calc(100vw - 20px) !important;
+                    max-width: calc(100vw - 44px) !important;
                     padding: 5px 9px !important;
                     font-size: 10px !important;
                 }
@@ -46,9 +41,8 @@ export function createKTX2DeviceInfoHUD(redGPUContext) {
     container.id = 'ktx2-device-info-hud';
     container.style.cssText = `
         position: fixed;
-        bottom: 58px;
-        left: 50%;
-        transform: translateX(-50%);
+        bottom: 126px;
+        left: 20px;
         z-index: 20000;
         background-color: rgba(248, 250, 252, 0.96);
         backdrop-filter: blur(12px);
@@ -102,6 +96,51 @@ export function createKTX2DeviceInfoHUD(redGPUContext) {
     `;
 
     document.body.appendChild(container);
+
+    const findDescriptionContainer = () => {
+        const toggleBtn = document.querySelector('button[title="Switch to English"], button[title="한국어로 전환"]');
+        if (!toggleBtn) return null;
+        let el = toggleBtn.parentElement;
+        while (el && el !== document.body) {
+            if (getComputedStyle(el).position === 'fixed') return el;
+            el = el.parentElement;
+        }
+        return null;
+    };
+
+    let observedDesc = null;
+    const descResizeObserver = new ResizeObserver(() => syncHudPosition());
+
+    const syncHudPosition = () => {
+        const descEl = findDescriptionContainer();
+        if (descEl) {
+            if (observedDesc !== descEl) {
+                if (observedDesc) descResizeObserver.unobserve(observedDesc);
+                observedDesc = descEl;
+                descResizeObserver.observe(descEl);
+            }
+            const rect = descEl.getBoundingClientRect();
+            if (rect.height > 0) {
+                container.style.top = 'auto';
+                container.style.bottom = `${Math.max(16, Math.round(window.innerHeight - rect.top + 12))}px`;
+                container.style.left = `${Math.round(rect.left)}px`;
+                container.style.transform = 'none';
+                return;
+            }
+        }
+        const isNarrow = window.innerWidth <= 768;
+        container.style.top = 'auto';
+        container.style.bottom = isNarrow ? '204px' : '126px';
+        container.style.left = isNarrow ? '22px' : '20px';
+        container.style.transform = 'none';
+    };
+
+    const bodyObserver = new MutationObserver(() => {
+        if (!observedDesc || !observedDesc.isConnected) syncHudPosition();
+    });
+    bodyObserver.observe(document.body, {childList: true, subtree: true});
+    window.addEventListener('resize', syncHudPosition);
+    requestAnimationFrame(syncHudPosition);
 }
 
 /**
@@ -115,10 +154,13 @@ export function createKTX2DeviceInfoHUD(redGPUContext) {
  * @param {number} posX
  * @param {number} posY
  */
-export function createKTX2TestTile(redGPUContext, scene, geometry, linearSampler, item, posX, posY) {
+export function createKTX2TestTile(redGPUContext, scene, geometry, linearSampler, item, posX = 0, posY = 0) {
     createKTX2DeviceInfoHUD(redGPUContext);
 
     const fileName = item.path.split('/').pop();
+    const tileGroup = new RedGPU.Display.Group3D(redGPUContext);
+    tileGroup.setPosition(posX, posY, 0);
+    scene.addChild(tileGroup);
 
     const labelField = new RedGPU.Display.TextField3D(redGPUContext);
     labelField.useBillboard = true;
@@ -129,9 +171,9 @@ export function createKTX2TestTile(redGPUContext, scene, geometry, linearSampler
     labelField.background = 'rgba(0,0,0,0.88)';
     labelField.border = '3px solid rgba(255,255,255,0.3)';
     labelField.borderRadius = 16;
-    labelField.setPosition(posX, posY - 3.1, 0.1);
+    labelField.setPosition(0, -3.1, 0.1);
     labelField.text = `<div style="text-align:center; padding: 6px 12px; line-height: 1.35;"><b style="font-size:46px; color:#ffffff;">${fileName}</b><br/><span style="color:#ffc107; font-size:38px; display:inline-block; margin-top:8px;">⏳ Loading...</span></div>`;
-    scene.addChild(labelField);
+    tileGroup.addChild(labelField);
 
     let mesh;
 
@@ -183,11 +225,11 @@ export function createKTX2TestTile(redGPUContext, scene, geometry, linearSampler
             legacyReasonField.background = 'rgba(40, 10, 5, 0.92)';
             legacyReasonField.border = '2px solid rgba(255,87,34,0.7)';
             legacyReasonField.borderRadius = 12;
-            legacyReasonField.setPosition(posX, posY - 5.3, 0.15);
+            legacyReasonField.setPosition(0, -5.3, 0.15);
             legacyReasonField.text = `<div style="text-align:center; padding: 4px 8px; line-height: 1.4;">
                 <span style="color:#ffd54f; font-size:34px; line-height: 1.5;">${legacyReason}</span>
             </div>`;
-            scene.addChild(legacyReasonField);
+            tileGroup.addChild(legacyReasonField);
         }
     };
 
@@ -210,7 +252,85 @@ export function createKTX2TestTile(redGPUContext, scene, geometry, linearSampler
     material.diffuseTextureSampler = linearSampler;
 
     mesh = new RedGPU.Display.Mesh(redGPUContext, geometry, material);
-    mesh.setPosition(posX, posY, 0);
+    mesh.setPosition(0, 0, 0);
     mesh.primitiveState.cullMode = RedGPU.GPU_CULL_MODE.NONE;
-    scene.addChild(mesh);
+    tileGroup.addChild(mesh);
+
+    return tileGroup;
+}
+
+/**
+ * [KO] 화면 종횡비와 카메라 FOV에 맞춰 타일들이 한 화면에 가장 크게 채워지는 최적 그리드 배열과 거리를 계산합니다.
+ * [EN] Computes the optimal grid layout and camera distance so tiles fill the viewport as large as possible for any aspect ratio.
+ * @param {RedGPU.Display.View3D} view
+ * @param {RedGPU.Camera.OrbitController} controller
+ * @param {RedGPU.Display.Group3D[]} tiles
+ * @param {{spacingX?: number, spacingY?: number, tileW?: number, tileTop?: number, tileBottom?: number, margin?: number}} [options]
+ */
+export function layoutKTX2Grid(view, controller, tiles, options = {}) {
+    const {
+        spacingX = 8.8,
+        spacingY = 8.2,
+        tileW = 8.2,
+        tileTop = 1.5,
+        tileBottom = 4.6,
+        margin = 1.12,
+    } = options;
+
+    const tileH = tileTop + tileBottom;
+    const centerOffsetY = (tileTop - tileBottom) * 0.5;
+
+    const applyLayout = () => {
+        const n = tiles.length;
+        if (n === 0) return;
+
+        const width = view.pixelRectObject?.width || window.innerWidth || 1280;
+        const height = view.pixelRectObject?.height || window.innerHeight || 720;
+        const cssH = Math.max(1, window.innerHeight || height);
+        const isNarrow = window.innerWidth <= 768;
+        const topSafePx = isNarrow ? 70 : 0;
+        const bottomSafePx = isNarrow ? 275 : 0;
+        const usableHFrac = isNarrow ? Math.max(0.45, (cssH - topSafePx - bottomSafePx) / cssH) : 1;
+        const aspect = Math.max(0.35, width / Math.max(1, height));
+        const fovDeg = view.rawCamera?.fieldOfView || 60;
+        const tanHalfFov = Math.tan((fovDeg * 0.5) * Math.PI / 180);
+
+        let bestCols = 1;
+        let bestDist = Infinity;
+
+        for (let cols = 1; cols <= n; cols++) {
+            const rows = Math.ceil(n / cols);
+            const gridW = (cols - 1) * spacingX + tileW;
+            const gridH = (rows - 1) * spacingY + tileH;
+            const distY = (gridH * 0.5) / (tanHalfFov * usableHFrac);
+            const distX = (gridW * 0.5) / (tanHalfFov * aspect);
+            const dist = Math.max(distX, distY) * margin;
+            if (dist < bestDist) {
+                bestDist = dist;
+                bestCols = cols;
+            }
+        }
+
+        const totalRows = Math.ceil(n / bestCols);
+        for (let i = 0; i < n; i++) {
+            const row = Math.floor(i / bestCols);
+            const col = i % bestCols;
+            const itemsInThisRow = Math.min(bestCols, n - row * bestCols);
+            const posX = (col - (itemsInThisRow - 1) * 0.5) * spacingX;
+            const posY = ((totalRows - 1) * 0.5 - row) * spacingY;
+            tiles[i].setPosition(posX, posY, 0);
+        }
+
+        const visibleH = 2 * bestDist * tanHalfFov;
+        const safeShiftFrac = isNarrow ? ((bottomSafePx - topSafePx) * 0.5) / cssH : 0;
+
+        controller.centerX = 0;
+        controller.centerY = centerOffsetY - visibleH * safeShiftFrac;
+        controller.centerZ = 0;
+        controller.distance = bestDist;
+    };
+
+    applyLayout();
+    view.onResize = applyLayout;
+    return applyLayout;
 }

@@ -1,6 +1,6 @@
 import * as RedGPU from 'redgpu';
 import RedGPUExampleHelper from '@redgpu/example-helper';
-import {createKTX2TestTile} from '../createKTX2TestTile.js?t=1798688084280';
+import {createKTX2TestTile, layoutKTX2Grid} from '../createKTX2TestTile.js?t=1798688084280';
 
 /**
  * [KO] KTX2 ASTC 예제
@@ -16,16 +16,16 @@ document.body.appendChild(canvas);
 RedGPU.init(
     canvas,
     (redGPUContext) => {
-        const isNarrow = window.innerWidth <= 768;
-
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
         controller.tilt = 0;
 
         const scene = new RedGPU.Display.Scene();
-        scene.useBackgroundColor = true;
-        scene.backgroundColor.setColorByHEX('#1b1c2b');
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../../assets/hdr/the_sky_is_on_fire_1k.hdr', 16000);
 
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
+        view.skybox.blur = 0.85;
         redGPUContext.addView(view);
 
         // [KO] ASTC 압축 KTX2 텍스처 리스트
@@ -63,13 +63,6 @@ RedGPU.init(
             {path: BASE_URL + 'astc_mipmap_ldr_cubemap_6x6.ktx2'}
         ];
 
-        const cols = isNarrow ? 3 : Math.max(4, Math.floor(window.innerWidth / 150));
-        const totalRows = Math.ceil(testKTX2Files.length / cols);
-        const spacingX = isNarrow ? 9.5 : 8.5;
-        const spacingY = isNarrow ? 10.5 : 8.0;
-
-        controller.distance = isNarrow ? 28 + totalRows * 4.5 : Math.max(25, 12 + cols * 2.2 + totalRows * 2.5);
-
         const geometry = new RedGPU.Primitive.Plane(redGPUContext, 2.5, 2.5);
         const linearSampler = new RedGPU.Resource.Sampler(redGPUContext, {
             magFilter: 'linear',
@@ -77,15 +70,8 @@ RedGPU.init(
             mipmapFilter: 'linear'
         });
 
-        testKTX2Files.forEach((item, index) => {
-            const row = Math.floor(index / cols);
-            const col = index % cols;
-            const itemsInThisRow = Math.min(cols, testKTX2Files.length - row * cols);
-            const posX = (col - (itemsInThisRow - 1) / 2) * spacingX;
-            const posY = ((totalRows - 1) / 2 - row) * spacingY;
-
-            createKTX2TestTile(redGPUContext, scene, geometry, linearSampler, item, posX, posY);
-        });
+        const tiles = testKTX2Files.map((item) => createKTX2TestTile(redGPUContext, scene, geometry, linearSampler, item));
+        layoutKTX2Grid(view, controller, tiles, {spacingY: 7.6, tileBottom: 4.5});
 
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
