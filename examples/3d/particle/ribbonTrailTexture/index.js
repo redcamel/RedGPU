@@ -117,10 +117,12 @@ RedGPU.init(
 
         const ibl = new RedGPU.Resource.IBL(
             redGPUContext,
-            '../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr'
+            '../../../assets/hdr/the_sky_is_on_fire_1k.hdr',
+            15000
         );
         view.ibl = ibl;
-        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
+        view.skybox.blur = 0.7;
         view.grid = true;
 
         const textures = {};
@@ -189,26 +191,38 @@ const createSwordRig = (redGPUContext, scene) => {
     const swordRoot = new RedGPU.Display.Group3D();
     scene.addChild(swordRoot);
 
+    const handleMat = new RedGPU.Material.PBRMaterial(redGPUContext);
+    handleMat.baseColorFactor = [0.17, 0.19, 0.24, 1.0];
+    handleMat.metallicFactor = 0.7;
+    handleMat.roughnessFactor = 0.35;
     const handle = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.Box(redGPUContext, 0.16, 1.1, 0.16),
-        new RedGPU.Material.PhongMaterial(redGPUContext, '#2c313d')
+        handleMat
     );
     handle.y = 0.55;
     swordRoot.addChild(handle);
 
+    const guardMat = new RedGPU.Material.PBRMaterial(redGPUContext);
+    guardMat.baseColorFactor = [0.85, 0.64, 0.25, 1.0];
+    guardMat.metallicFactor = 0.92;
+    guardMat.roughnessFactor = 0.2;
     const guard = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.Box(redGPUContext, 0.85, 0.14, 0.28),
-        new RedGPU.Material.PhongMaterial(redGPUContext, '#d9a441')
+        guardMat
     );
     guard.y = 1.12;
     swordRoot.addChild(guard);
 
+    const bladeMat = new RedGPU.Material.PBRMaterial(redGPUContext);
+    bladeMat.baseColorFactor = [0.86, 0.91, 0.98, 1.0];
+    bladeMat.metallicFactor = 0.95;
+    bladeMat.roughnessFactor = 0.14;
     const blade = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.Box(redGPUContext, 0.22, 3.8, 0.08),
-        new RedGPU.Material.PhongMaterial(redGPUContext, '#dce8fa')
+        bladeMat
     );
     blade.y = 3.05;
     swordRoot.addChild(blade);

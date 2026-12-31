@@ -38,10 +38,12 @@ RedGPU.init(
 
         const ibl = new RedGPU.Resource.IBL(
             redGPUContext,
-            '../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr'
+            '../../../assets/hdr/the_sky_is_on_fire_1k.hdr',
+            15000
         );
         view.ibl = ibl;
-        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
+        view.skybox.blur = 0.7;
         view.grid = true;
 
         const streakTexture = new RedGPU.Resource.BitmapTexture(
@@ -123,26 +125,38 @@ const createSwordSlashScenario = (redGPUContext, scene, streakTexture) => {
     const root = new RedGPU.Display.Group3D();
     scene.addChild(root);
 
+    const handleMat = new RedGPU.Material.PBRMaterial(redGPUContext);
+    handleMat.baseColorFactor = [0.17, 0.19, 0.24, 1.0];
+    handleMat.metallicFactor = 0.7;
+    handleMat.roughnessFactor = 0.35;
     const handle = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.Box(redGPUContext, 0.16, 1.1, 0.16),
-        new RedGPU.Material.PhongMaterial(redGPUContext, '#2c313d')
+        handleMat
     );
     handle.y = 0.55;
     root.addChild(handle);
 
+    const guardMat = new RedGPU.Material.PBRMaterial(redGPUContext);
+    guardMat.baseColorFactor = [0.85, 0.64, 0.25, 1.0];
+    guardMat.metallicFactor = 0.92;
+    guardMat.roughnessFactor = 0.2;
     const guard = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.Box(redGPUContext, 0.85, 0.14, 0.28),
-        new RedGPU.Material.PhongMaterial(redGPUContext, '#d9a441')
+        guardMat
     );
     guard.y = 1.12;
     root.addChild(guard);
 
+    const bladeMat = new RedGPU.Material.PBRMaterial(redGPUContext);
+    bladeMat.baseColorFactor = [0.85, 0.91, 1.0, 1.0];
+    bladeMat.metallicFactor = 0.95;
+    bladeMat.roughnessFactor = 0.14;
     const blade = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.Box(redGPUContext, 0.22, 3.6, 0.08),
-        new RedGPU.Material.PhongMaterial(redGPUContext, '#d8e8ff')
+        bladeMat
     );
     blade.y = 2.95;
     root.addChild(blade);
@@ -296,8 +310,14 @@ const createMissileScenario = (redGPUContext, scene, streakTexture) => {
 
     const bodyGeometry = new RedGPU.Primitive.Cylinder(redGPUContext, 0.16, 0.16, 1.35, 12);
     const noseGeometry = new RedGPU.Primitive.Cylinder(redGPUContext, 0.01, 0.16, 0.45, 12);
-    const bodyMaterial = new RedGPU.Material.PhongMaterial(redGPUContext, '#cfd8e6');
-    const noseColors = ['#ff5533', '#33c8ff'];
+    const bodyMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+    bodyMaterial.baseColorFactor = [0.81, 0.85, 0.90, 1.0];
+    bodyMaterial.metallicFactor = 0.88;
+    bodyMaterial.roughnessFactor = 0.22;
+    const noseColors = [
+        [1.0, 0.33, 0.20, 1.0],
+        [0.20, 0.78, 1.0, 1.0],
+    ];
     const gradients = [
         [
             {time: 0.0, color: [1.0, 0.98, 0.82, 1.0]},
@@ -321,10 +341,14 @@ const createMissileScenario = (redGPUContext, scene, streakTexture) => {
         body.rotationX = 90;
         holder.addChild(body);
 
+        const noseMat = new RedGPU.Material.PBRMaterial(redGPUContext);
+        noseMat.baseColorFactor = noseColors[i];
+        noseMat.metallicFactor = 0.78;
+        noseMat.roughnessFactor = 0.22;
         const nose = new RedGPU.Display.Mesh(
             redGPUContext,
             noseGeometry,
-            new RedGPU.Material.PhongMaterial(redGPUContext, noseColors[i])
+            noseMat
         );
         nose.rotationX = 90;
         nose.z = 0.9;

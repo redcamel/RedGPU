@@ -69,10 +69,12 @@ RedGPU.init(
 
         const ibl = new RedGPU.Resource.IBL(
             redGPUContext,
-            '../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr'
+            '../../../assets/hdr/the_sky_is_on_fire_1k.hdr',
+            15000
         );
         view.ibl = ibl;
-        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
+        view.skybox.blur = 0.7;
         view.grid = true;
 
         const textureUrls = {
@@ -103,7 +105,10 @@ RedGPU.init(
 
 const createBlendComparisonEmitters = (redGPUContext, scene, initialTexture) => {
     const pedestalGeometry = new RedGPU.Primitive.Cylinder(redGPUContext, 1.1, 1.3, 0.4, 24);
-    const pedestalMaterial = new RedGPU.Material.PhongMaterial(redGPUContext, '#2b3445');
+    const pedestalMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+    pedestalMaterial.baseColorFactor = [0.18, 0.22, 0.29, 1.0];
+    pedestalMaterial.metallicFactor = 0.82;
+    pedestalMaterial.roughnessFactor = 0.28;
 
     // [KO] 3종 블렌드 모드(ADDITIVE, PREMULTIPLIED, ALPHA)를 나란히 배치
     // [EN] Place 3 emitters side-by-side for ADDITIVE, PREMULTIPLIED, and ALPHA blend modes

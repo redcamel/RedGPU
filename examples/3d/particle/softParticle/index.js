@@ -33,10 +33,12 @@ RedGPU.init(
 
         const ibl = new RedGPU.Resource.IBL(
             redGPUContext,
-            '../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr'
+            '../../../assets/hdr/the_sky_is_on_fire_1k.hdr',
+            15000
         );
         view.ibl = ibl;
-        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
+        view.skybox.blur = 0.7;
 
         createSceneGeometry(redGPUContext, scene);
         const emitter = createSoftSmokeEmitter(redGPUContext, scene);
@@ -53,7 +55,10 @@ RedGPU.init(
 );
 
 const createSceneGeometry = (redGPUContext, scene) => {
-    const floorMat = new RedGPU.Material.PhongMaterial(redGPUContext, '#2c3442');
+    const floorMat = new RedGPU.Material.PBRMaterial(redGPUContext);
+    floorMat.baseColorFactor = [0.17, 0.20, 0.26, 1.0];
+    floorMat.metallicFactor = 0.35;
+    floorMat.roughnessFactor = 0.55;
     const floor = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.Box(redGPUContext, 24, 0.5, 24),
@@ -62,7 +67,10 @@ const createSceneGeometry = (redGPUContext, scene) => {
     floor.y = -0.25;
     scene.addChild(floor);
 
-    const wallMat = new RedGPU.Material.PhongMaterial(redGPUContext, '#414d60');
+    const wallMat = new RedGPU.Material.PBRMaterial(redGPUContext);
+    wallMat.baseColorFactor = [0.26, 0.31, 0.39, 1.0];
+    wallMat.metallicFactor = 0.45;
+    wallMat.roughnessFactor = 0.42;
     const backWall = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.Box(redGPUContext, 12, 5.5, 0.6),
@@ -72,7 +80,10 @@ const createSceneGeometry = (redGPUContext, scene) => {
     backWall.z = -1.8;
     scene.addChild(backWall);
 
-    const pillarMat = new RedGPU.Material.PhongMaterial(redGPUContext, '#5a687d');
+    const pillarMat = new RedGPU.Material.PBRMaterial(redGPUContext);
+    pillarMat.baseColorFactor = [0.38, 0.44, 0.54, 1.0];
+    pillarMat.metallicFactor = 0.68;
+    pillarMat.roughnessFactor = 0.28;
     const pillarPositions = [
         [-2.8, 2.2, 0.6],
         [2.8, 2.2, 0.6],

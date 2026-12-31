@@ -40,15 +40,19 @@ RedGPU.init(
 
         const ibl = new RedGPU.Resource.IBL(
             redGPUContext,
-            '../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr'
+            '../../../assets/hdr/the_sky_is_on_fire_1k.hdr',
+            15000
         );
         view.ibl = ibl;
-        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
+        view.skybox.blur = 0.7;
 
         // [KO] 시각적 바닥 기준면 및 파티클 이미터 생성
         // [EN] Create visual floor plane and particle emitter
-        const floorMaterial = new RedGPU.Material.PhongMaterial(redGPUContext, '#131a29');
-        floorMaterial.shininess = 48;
+        const floorMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+        floorMaterial.baseColorFactor = [0.10, 0.13, 0.19, 1.0];
+        floorMaterial.metallicFactor = 0.65;
+        floorMaterial.roughnessFactor = 0.32;
         const floor = new RedGPU.Display.Mesh(
             redGPUContext,
             new RedGPU.Primitive.Box(redGPUContext, 24, 0.2, 24),
