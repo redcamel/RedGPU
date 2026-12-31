@@ -113,10 +113,11 @@ test.describe('Phase 20: Material Tint Blend Modes & Alpha Strength', () => {
             const multiplyZeroA = await runCase('#4080c0', [255, 0, 0, 0.0], 'MULTIPLY');
             // 2. tint.a = 0.5 -> blended halfway, alpha = 255
             const multiplyHalfA = await runCase('#ffffff', [0, 0, 0, 0.5], 'MULTIPLY');
-            // 3. VIVID_LIGHT: dark tint burns darker, bright tint dodges brighter
+            // 3. VIVID_LIGHT: dark tint burns darker, bright tint dodges brighter, mid-green orange (255,128,0) preserves green
             const vividDark = await runCase('#bcbcbc', [60, 60, 60, 1.0], 'VIVID_LIGHT');
             const vividBright = await runCase('#bcbcbc', [235, 235, 235, 1.0], 'VIVID_LIGHT');
-            // 4. SOFT_LIGHT with black tint: must NOT go negative/0 on mid-gray base (#bcbcbc -> linear ~0.5)
+            const vividOrangeMidGreen = await runCase('#40c040', [255, 128, 0, 1.0], 'VIVID_LIGHT');
+            // 4. SOFT_LIGHT with black tint: must NOT go negative/0 on mid-gray base (#bcbcbc)
             const softLightBlack = await runCase('#bcbcbc', [0, 0, 0, 1.0], 'SOFT_LIGHT');
             // 5. W3C Lum/Sat HUE & COLOR (blue-ish base + pure red tint)
             const hueRed = await runCase('#4080c0', [255, 0, 0, 1.0], 'HUE');
@@ -128,6 +129,7 @@ test.describe('Phase 20: Material Tint Blend Modes & Alpha Strength', () => {
                 multiplyHalfA,
                 vividDark,
                 vividBright,
+                vividOrangeMidGreen,
                 softLightBlack,
                 hueRed,
                 colorRed,
@@ -140,15 +142,19 @@ test.describe('Phase 20: Material Tint Blend Modes & Alpha Strength', () => {
         expect(Math.abs(result.multiplyZeroA[2] - 192)).toBeLessThanOrEqual(4);
         expect(result.multiplyZeroA[3]).toBe(255);
 
-        // 2. tint.a = 0.5 mid-blend & alpha = 255 (linear 0.5 -> sRGB ~188)
-        expect(result.multiplyHalfA[0]).toBeGreaterThan(150);
-        expect(result.multiplyHalfA[0]).toBeLessThan(215);
+        // 2. tint.a = 0.5 perceptual sRGB mid-blend (~128) & alpha = 255
+        expect(result.multiplyHalfA[0]).toBeGreaterThanOrEqual(120);
+        expect(result.multiplyHalfA[0]).toBeLessThanOrEqual(136);
         expect(result.multiplyHalfA[3]).toBe(255);
 
-        // 3. VIVID_LIGHT directionality (dark < base ~188 < bright)
+        // 3. VIVID_LIGHT directionality (dark < base ~188 < bright) & orange mid-green preservation (G ~193)
         expect(result.vividDark[0]).toBeLessThan(120);
         expect(result.vividBright[0]).toBeGreaterThan(220);
         expect(result.vividDark[3]).toBe(255);
+        expect(result.vividOrangeMidGreen[0]).toBeGreaterThan(240);
+        expect(result.vividOrangeMidGreen[1]).toBeGreaterThan(170);
+        expect(result.vividOrangeMidGreen[2]).toBeLessThan(15);
+        expect(result.vividOrangeMidGreen[3]).toBe(255);
 
         // 4. SOFT_LIGHT with black tint stays positive (linear 0.5 -> 0.25 -> sRGB ~137)
         expect(result.softLightBlack[0]).toBeGreaterThan(110);

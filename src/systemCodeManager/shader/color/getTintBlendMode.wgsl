@@ -1,4 +1,6 @@
 #redgpu_include math.EPSILON
+#redgpu_include color.linearToSrgbVec3
+#redgpu_include color.srgbToLinearVec3
 
 fn tintSoftLightChannel(cb: f32, cs: f32) -> f32 {
     if (cs <= 0.5) {
@@ -10,6 +12,33 @@ fn tintSoftLightChannel(cb: f32, cs: f32) -> f32 {
         cb <= 0.25
     );
     return cb + (2.0 * cs - 1.0) * (d - cb);
+}
+
+fn tintColorDodgeChannel(cb: f32, cs: f32) -> f32 {
+    if (cb <= 0.0) {
+        return 0.0;
+    }
+    if (cs >= 1.0) {
+        return 1.0;
+    }
+    return min(1.0, cb / max(1.0 - cs, EPSILON));
+}
+
+fn tintColorBurnChannel(cb: f32, cs: f32) -> f32 {
+    if (cb >= 1.0) {
+        return 1.0;
+    }
+    if (cs <= 0.0) {
+        return 0.0;
+    }
+    return 1.0 - min(1.0, (1.0 - cb) / max(cs, EPSILON));
+}
+
+fn tintVividLightChannel(cb: f32, cs: f32) -> f32 {
+    if (cs <= 0.5) {
+        return tintColorBurnChannel(cb, 2.0 * cs);
+    }
+    return tintColorDodgeChannel(cb, 2.0 * cs - 1.0);
 }
 
 fn tintLum(c: vec3<f32>) -> f32 {
@@ -50,107 +79,131 @@ fn tintSetSat(c: vec3<f32>, s: f32) -> vec3<f32> {
 }
 
 /**
- * [KO] 베이스 색상에 틴트(Tint) 색상을 지정된 블렌딩 모드로 합성합니다.
- * [EN] Blends the base color with a tint color using the specified blending mode.
+ * [KO] 베이스 색상에 틴트(Tint) 색상을 sRGB 기준 W3C/Photoshop 수식으로 합성하고 Linear 색공간으로 복원합니다.
+ * [EN] Blends the base color with a tint color in sRGB space using W3C/Photoshop formulas and converts back to Linear space.
  *
- * @param baseColor [KO] 원본 색상 (RGBA) [EN] Base color (RGBA)
+ * @param baseColor [KO] 원본 색상 (Linear RGBA) [EN] Base color (Linear RGBA)
  * @param tintBlendMode [KO] 블렌딩 모드 인덱스 (0: NORMAL, 1: MULTIPLY, ... 22: NEGATION) [EN] Blending mode index (0: NORMAL, 1: MULTIPLY, ... 22: NEGATION)
- * @param tint [KO] 합성할 틴트 색상 (RGBA, `tint.a`는 틴트 합성 강도) [EN] Tint color to blend (RGBA, `tint.a` controls blend strength)
- * @returns [KO] 합성된 최종 색상 (RGBA, `baseColor.a` 보존) [EN] Final blended color (RGBA, preserving `baseColor.a`)
+ * @param tint [KO] 합성할 틴트 색상 (Linear RGB + `tint.a` 강도) [EN] Tint color to blend (Linear RGB + `tint.a` strength)
+ * @returns [KO] 합성된 최종 색상 (Linear RGBA, `baseColor.a` 및 3D HDR 초과분 보존) [EN] Final blended color (Linear RGBA, preserving `baseColor.a` and 3D HDR headroom)
  */
 fn getTintBlendMode(baseColor: vec4<f32>, tintBlendMode: u32, tint: vec4<f32>) -> vec4<f32> {
-    let base01 = saturate(baseColor.rgb);
-    let tint01 = saturate(tint.rgb);
-    var tintedColor: vec3<f32> = baseColor.rgb;
+    let tintStrength = saturate(tint.a);
+    if (tintStrength <= 0.0) {
+        return baseColor;
+    }
+
+    let baseLinear = max(baseColor.rgb, vec3<f32>(0.0));
+    let hdrExcess = max(baseLinear - vec3<f32>(1.0), vec3<f32>(0.0));
+    let baseSrgb = linearToSrgbVec3(saturate(baseLinear));
+    let tintSrgb = linearToSrgbVec3(saturate(tint.rgb));
+    var tintedSrgb: vec3<f32> = baseSrgb;
 
     switch (tintBlendMode) {
         case 0u: { // NORMAL
-            tintedColor = tint.rgb;
+            tintedSrgb = tintSrgb;
         }
         case 1u: { // MULTIPLY
-            tintedColor = baseColor.rgb * tint.rgb;
+            tintedSrgb = baseSrgb * tintSrgb;
         }
         case 2u: { // LIGHTEN
-            tintedColor = max(baseColor.rgb, tint.rgb);
+            tintedSrgb = max(baseSrgb, tintSrgb);
         }
         case 3u: { // SCREEN
-            tintedColor = 1.0 - (1.0 - base01) * (1.0 - tint01);
+            tintedSrgb = 1.0 - (1.0 - baseSrgb) * (1.0 - tintSrgb);
         }
         case 4u: { // LINEAR_DODGE
-            tintedColor = saturate(baseColor.rgb + tint.rgb);
+            tintedSrgb = saturate(baseSrgb + tintSrgb);
         }
         case 5u: { // SUBTRACT
-            tintedColor = saturate(baseColor.rgb - tint.rgb);
+            tintedSrgb = saturate(baseSrgb - tintSrgb);
         }
         case 6u: { // DARKEN
-            tintedColor = min(baseColor.rgb, tint.rgb);
+            tintedSrgb = min(baseSrgb, tintSrgb);
         }
         case 7u: { // OVERLAY
-            let low = 2.0 * base01 * tint01;
-            let high = 1.0 - 2.0 * (1.0 - base01) * (1.0 - tint01);
-            tintedColor = select(high, low, base01 <= vec3<f32>(0.5));
+            let low = 2.0 * baseSrgb * tintSrgb;
+            let high = 1.0 - 2.0 * (1.0 - baseSrgb) * (1.0 - tintSrgb);
+            tintedSrgb = select(high, low, baseSrgb <= vec3<f32>(0.5));
         }
         case 8u: { // COLOR_DODGE
-            tintedColor = saturate(base01 / max(1.0 - tint01, vec3<f32>(EPSILON)));
+            tintedSrgb = vec3<f32>(
+                tintColorDodgeChannel(baseSrgb.r, tintSrgb.r),
+                tintColorDodgeChannel(baseSrgb.g, tintSrgb.g),
+                tintColorDodgeChannel(baseSrgb.b, tintSrgb.b)
+            );
         }
         case 9u: { // COLOR_BURN
-            tintedColor = 1.0 - saturate((1.0 - base01) / max(tint01, vec3<f32>(EPSILON)));
+            tintedSrgb = vec3<f32>(
+                tintColorBurnChannel(baseSrgb.r, tintSrgb.r),
+                tintColorBurnChannel(baseSrgb.g, tintSrgb.g),
+                tintColorBurnChannel(baseSrgb.b, tintSrgb.b)
+            );
         }
         case 10u: { // HARD_LIGHT
-            let low = 2.0 * base01 * tint01;
-            let high = 1.0 - 2.0 * (1.0 - base01) * (1.0 - tint01);
-            tintedColor = select(high, low, tint01 <= vec3<f32>(0.5));
+            let low = 2.0 * baseSrgb * tintSrgb;
+            let high = 1.0 - 2.0 * (1.0 - baseSrgb) * (1.0 - tintSrgb);
+            tintedSrgb = select(high, low, tintSrgb <= vec3<f32>(0.5));
         }
         case 11u: { // SOFT_LIGHT
-            tintedColor = vec3<f32>(
-                tintSoftLightChannel(base01.r, tint01.r),
-                tintSoftLightChannel(base01.g, tint01.g),
-                tintSoftLightChannel(base01.b, tint01.b)
+            tintedSrgb = vec3<f32>(
+                tintSoftLightChannel(baseSrgb.r, tintSrgb.r),
+                tintSoftLightChannel(baseSrgb.g, tintSrgb.g),
+                tintSoftLightChannel(baseSrgb.b, tintSrgb.b)
             );
         }
         case 12u: { // DIFFERENCE
-            tintedColor = abs(baseColor.rgb - tint.rgb);
+            tintedSrgb = abs(baseSrgb - tintSrgb);
         }
         case 13u: { // EXCLUSION
-            tintedColor = base01 + tint01 - 2.0 * base01 * tint01;
+            tintedSrgb = baseSrgb + tintSrgb - 2.0 * baseSrgb * tintSrgb;
         }
         case 14u: { // DIVIDE
-            tintedColor = saturate(baseColor.rgb / max(tint.rgb, vec3<f32>(EPSILON)));
+            tintedSrgb = saturate(baseSrgb / max(tintSrgb, vec3<f32>(EPSILON)));
         }
         case 15u: { // VIVID_LIGHT
-            let burn = 1.0 - saturate((1.0 - base01) / max(2.0 * tint01, vec3<f32>(EPSILON)));
-            let dodge = saturate(base01 / max(2.0 * (1.0 - tint01), vec3<f32>(EPSILON)));
-            tintedColor = select(dodge, burn, tint01 < vec3<f32>(0.5));
+            tintedSrgb = vec3<f32>(
+                tintVividLightChannel(baseSrgb.r, tintSrgb.r),
+                tintVividLightChannel(baseSrgb.g, tintSrgb.g),
+                tintVividLightChannel(baseSrgb.b, tintSrgb.b)
+            );
         }
         case 16u: { // LINEAR_BURN
-            tintedColor = saturate(baseColor.rgb + tint.rgb - vec3<f32>(1.0));
+            tintedSrgb = saturate(baseSrgb + tintSrgb - vec3<f32>(1.0));
         }
         case 17u: { // PIN_LIGHT
-            tintedColor = select(
-                max(base01, 2.0 * tint01 - vec3<f32>(1.0)),
-                min(base01, 2.0 * tint01),
-                tint01 < vec3<f32>(0.5)
+            tintedSrgb = select(
+                max(baseSrgb, 2.0 * tintSrgb - vec3<f32>(1.0)),
+                min(baseSrgb, 2.0 * tintSrgb),
+                tintSrgb < vec3<f32>(0.5)
             );
         }
         case 18u: { // SATURATION
-            tintedColor = tintSetLum(tintSetSat(base01, tintSat(tint01)), tintLum(base01));
+            tintedSrgb = tintSetLum(tintSetSat(baseSrgb, tintSat(tintSrgb)), tintLum(baseSrgb));
         }
         case 19u: { // HUE
-            tintedColor = tintSetLum(tintSetSat(tint01, tintSat(base01)), tintLum(base01));
+            tintedSrgb = tintSetLum(tintSetSat(tintSrgb, tintSat(baseSrgb)), tintLum(baseSrgb));
         }
         case 20u: { // LUMINOSITY
-            tintedColor = tintSetLum(base01, tintLum(tint01));
+            tintedSrgb = tintSetLum(baseSrgb, tintLum(tintSrgb));
         }
         case 21u: { // COLOR
-            tintedColor = tintSetLum(tint01, tintLum(base01));
+            tintedSrgb = tintSetLum(tintSrgb, tintLum(baseSrgb));
         }
         case 22u: { // NEGATION
-            tintedColor = 1.0 - abs(1.0 - base01 - tint01);
+            tintedSrgb = 1.0 - abs(1.0 - baseSrgb - tintSrgb);
         }
         default: {
-            tintedColor = baseColor.rgb;
+            tintedSrgb = baseSrgb;
         }
     }
 
-    return vec4<f32>(mix(baseColor.rgb, tintedColor, saturate(tint.a)), baseColor.a);
+    let mixedSrgb = mix(baseSrgb, saturate(tintedSrgb), tintStrength);
+    let ldrResult = srgbToLinearVec3(saturate(mixedSrgb));
+    let hdrTintWeight = select(
+        mix(vec3<f32>(1.0), saturate(tint.rgb), tintStrength),
+        vec3<f32>(1.0 - tintStrength),
+        tintBlendMode == 0u
+    );
+    return vec4<f32>(ldrResult + hdrExcess * hdrTintWeight, baseColor.a);
 }
