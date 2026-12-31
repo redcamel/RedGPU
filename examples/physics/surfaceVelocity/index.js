@@ -25,6 +25,7 @@ RedGPU.init(
 
 		const scene = new RedGPU.Display.Scene();
 		const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+		view.ibl = new RedGPU.Resource.IBL(redGPUContext, '../../assets/hdr/neutral.37290948.hdr');
 		view.grid = true;
 		redGPUContext.addView(view);
 
@@ -34,32 +35,35 @@ RedGPU.init(
 		await physicsEngine.init();
 		scene.physicsEngine = physicsEngine;
 
-		// [KO] 조명 설정
-		// [EN] Light setup
-		const directionalLight = new RedGPU.Light.DirectionalLight();
+		// [KO] 스튜디오 조명 설정
+		// [EN] Studio light setup
+		scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#b9d9f5', '#2a2f3a', 15000);
+		const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -0.8], '#fff7eb', 80000);
 		scene.lightManager.addDirectionalLight(directionalLight);
 
 		const beltSystems = [];
+		const sharedBoxGeometry = new RedGPU.Primitive.Box(redGPUContext);
+		const beltTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../assets/phongMaterial/test_diffuseMap.jpg');
+		const repeatSampler = new RedGPU.Resource.Sampler(redGPUContext, {
+			addressModeU: 'repeat',
+			addressModeV: 'repeat'
+		});
 
 		const createRealConveyor = (x, z, length, width, speed, direction) => {
-			// [KO] 벨트 텍스처 및 재질 설정
-			// [EN] Set up belt texture and material
-			const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../assets/UV_Grid_Sm.jpg');
-			const material = new RedGPU.Material.PhongMaterial(redGPUContext);
-			material.diffuseTexture = texture;
-
-			// [KO] 텍스처가 반복되도록 샘플러 설정
-			// [EN] Set up sampler to allow texture tiling
-			material.diffuseTextureSampler = new RedGPU.Resource.Sampler(redGPUContext, {
-				addressModeU: 'repeat',
-				addressModeV: 'repeat'
-			});
+			// [KO] 벨트 텍스처 및 PBR 재질 설정
+			// [EN] Set up belt texture and PBR material
+			const material = new RedGPU.Material.PBRMaterial(redGPUContext);
+			material.baseColorFactor = [0.22, 0.25, 0.30, 1.0];
+			material.baseColorTexture = beltTexture;
+			material.baseColorTextureSampler = repeatSampler;
+			material.roughnessFactor = 0.72;
+			material.metallicFactor = 0.15;
 
 			// [KO] 벨트 메쉬 생성 및 배치
 			// [EN] Create and place belt mesh
 			const mesh = new RedGPU.Display.Mesh(
 				redGPUContext,
-				new RedGPU.Primitive.Box(redGPUContext),
+				sharedBoxGeometry,
 				material
 			);
 			mesh.x = x;
@@ -99,10 +103,14 @@ RedGPU.init(
 
 		// [KO] 바닥 생성 (정적 바디)
 		// [EN] Create ground (Static body)
+		const floorMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+		floorMaterial.baseColorFactor = [0.04, 0.05, 0.07, 1.0];
+		floorMaterial.roughnessFactor = 0.88;
+		floorMaterial.metallicFactor = 0.05;
 		const floor = new RedGPU.Display.Mesh(
 			redGPUContext,
-			new RedGPU.Primitive.Box(redGPUContext),
-			new RedGPU.Material.PhongMaterial(redGPUContext, '#666666')
+			sharedBoxGeometry,
+			floorMaterial
 		);
 		floor.y = -3;
 		floor.scaleX = 30;
@@ -116,19 +124,31 @@ RedGPU.init(
 
 		const activeObjects = [];
 
-		const getRandomColor = () => {
-			const r = Math.floor(Math.random() * 255).toString(16).padStart(2, '0');
-			const g = Math.floor(Math.random() * 255).toString(16).padStart(2, '0');
-			const b = Math.floor(Math.random() * 255).toString(16).padStart(2, '0');
-			return `#${r}${g}${b}`;
-		};
+		// [KO] 모던 스튜디오 컬러 팔레트 (선형 RGB)
+		// [EN] Modern studio color palette (linear RGB)
+		const studioMaterials = [
+			[0.74, 0.19, 0.11, 1.0],
+			[0.05, 0.10, 0.21, 1.0],
+			[0.22, 0.44, 0.32, 1.0],
+			[0.88, 0.60, 0.27, 1.0],
+			[0.31, 0.53, 0.69, 1.0],
+			[0.46, 0.13, 0.18, 1.0]
+		].map((baseColorFactor) => {
+			const mat = new RedGPU.Material.PBRMaterial(redGPUContext);
+			mat.baseColorFactor = baseColorFactor;
+			mat.roughnessFactor = 0.35;
+			mat.metallicFactor = 0.15;
+			return mat;
+		});
+
+		let colorIndex = 0;
 
 		const createBox = () => {
 			const size = 0.4;
 			const mesh = new RedGPU.Display.Mesh(
 				redGPUContext,
-				new RedGPU.Primitive.Box(redGPUContext),
-				new RedGPU.Material.PhongMaterial(redGPUContext, getRandomColor())
+				sharedBoxGeometry,
+				studioMaterials[colorIndex++ % studioMaterials.length]
 			);
 			mesh.scaleX = size;
 			mesh.scaleY = size;

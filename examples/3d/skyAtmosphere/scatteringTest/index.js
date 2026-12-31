@@ -57,8 +57,8 @@ RedGPU.init(
 
 const createAtmosphereTestEnvironment = (redGPUContext, scene) => {
     const sphereGeo = new RedGPU.Primitive.Sphere(redGPUContext, 10, 32, 32);
-    const sphereColorMat = new RedGPU.Material.ColorMaterial(redGPUContext, '#ff0000');
-    const spherePhongMat = new RedGPU.Material.PhongMaterial(redGPUContext, '#ff0000');
+    const sphereColorMat = new RedGPU.Material.ColorMaterial(redGPUContext, '#e07a5f');
+    const spherePhongMat = new RedGPU.Material.PhongMaterial(redGPUContext, '#3d5a80');
 
     const GRID_X = 8;
     const GRID_Z = 50;
@@ -66,8 +66,8 @@ const createAtmosphereTestEnvironment = (redGPUContext, scene) => {
     const STEP_Z = 2000;
     const FIXED_Y = 100;
 
-    const testTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/UV_Grid_Sm.jpg');
-    const spriteMat = new RedGPU.Material.BitmapMaterial(redGPUContext, testTexture);
+    const spriteTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/logo/logo-512.webp');
+    const spriteMat = new RedGPU.Material.BitmapMaterial(redGPUContext, spriteTexture);
     const spriteSheetInfo = new RedGPU.Display.SpriteSheetInfo(redGPUContext, '../../../assets/spriteSheet/spriteSheet.png', 5, 3);
 
     const instanceMesh = new RedGPU.Display.InstancingMesh(redGPUContext, 250, 250, sphereGeo, spherePhongMat);
@@ -120,7 +120,7 @@ const createAtmosphereTestEnvironment = (redGPUContext, scene) => {
                 spriteSheet.worldSize = 300;
                 scene.addChild(spriteSheet);
             } else if (i === 7) {
-                const line = new RedGPU.Display.Line3D(redGPUContext, RedGPU.Display.LINE_TYPE.LINEAR, '#00ff00');
+                const line = new RedGPU.Display.Line3D(redGPUContext, RedGPU.Display.LINE_TYPE.LINEAR, '#38bdf8');
                 line.addPoint(0, -100, 0);
                 line.addPoint(0, 100, 0);
                 line.setPosition(posX, FIXED_Y, posZ);

@@ -36,21 +36,22 @@ RedGPU.init(
         scene.lightManager.addDirectionalLight(directionalLight);
 
         const sphereGeometry = new RedGPU.Primitive.Sphere(redGPUContext, 0.5, 32, 16);
-        const orangeMaterial = new RedGPU.Material.PhongMaterial(redGPUContext);
-        orangeMaterial.color.setColorByHEX('#af532e');
-        orangeMaterial.metallic = 0.1;
-        const floatingSphere = new RedGPU.Display.Mesh(redGPUContext, sphereGeometry, orangeMaterial);
+        const ceramicMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+        ceramicMaterial.baseColorFactor = [0.76, 0.22, 0.13, 1.0];
+        ceramicMaterial.metallicFactor = 0.15;
+        ceramicMaterial.roughnessFactor = 0.18;
+        const floatingSphere = new RedGPU.Display.Mesh(redGPUContext, sphereGeometry, ceramicMaterial);
         floatingSphere.x = -1.5;
         scene.addChild(floatingSphere);
 
         const colorBoxGeometry = new RedGPU.Primitive.Box(redGPUContext, 0.7, 0.7, 0.7);
-        const colorMaterial = new RedGPU.Material.ColorMaterial(redGPUContext, '#00d2ff');
+        const colorMaterial = new RedGPU.Material.ColorMaterial(redGPUContext, '#38bdf8');
         const colorMesh = new RedGPU.Display.Mesh(redGPUContext, colorBoxGeometry, colorMaterial);
         colorMesh.setPosition(-1.5, -0.4, 1.5);
         scene.addChild(colorMesh);
 
         const bitmapBoxGeometry = new RedGPU.Primitive.Box(redGPUContext, 0.7, 0.7, 0.7);
-        const bitmapTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/UV_Grid_Sm.jpg');
+        const bitmapTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/texture/crate.png');
         const bitmapMaterial = new RedGPU.Material.BitmapMaterial(redGPUContext, bitmapTexture);
         const bitmapMesh = new RedGPU.Display.Mesh(redGPUContext, bitmapBoxGeometry, bitmapMaterial);
         bitmapMesh.setPosition(1.5, -0.4, 1.5);
@@ -66,9 +67,10 @@ RedGPU.init(
         scene.addChild(textField3D);
 
         const groundGeometry = new RedGPU.Primitive.Ground(redGPUContext, 100, 100);
-        const groundMaterial = new RedGPU.Material.PhongMaterial(redGPUContext);
-        groundMaterial.color.setColorByHEX('#7a5d4a');
-        groundMaterial.metallic = 0.5;
+        const groundMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+        groundMaterial.baseColorFactor = [0.12, 0.14, 0.18, 1.0];
+        groundMaterial.metallicFactor = 0.75;
+        groundMaterial.roughnessFactor = 0.12;
         const ground = new RedGPU.Display.Mesh(redGPUContext, groundGeometry, groundMaterial);
         ground.y = -1;
         scene.addChild(ground);
