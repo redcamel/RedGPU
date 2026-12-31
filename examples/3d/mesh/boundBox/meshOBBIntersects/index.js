@@ -9,9 +9,13 @@ import RedGPUExampleHelper from "@redgpu/example-helper";
  * [EN] Detects OBB (Oriented Bounding Box) collision between two meshes in real-time via boundingOBB.intersects().
  */
 
-const COLOR_FIXED = '#4CAF50';
-const COLOR_MOVING = '#2196F3';
-const COLOR_HIT = '#FF5722';
+const COLOR_FIXED = '#86efac';
+const COLOR_MOVING = '#93c5fd';
+const COLOR_HIT = '#fb923c';
+
+const PBR_FIXED = [0.28, 0.78, 0.48, 1.0];
+const PBR_MOVING = [0.24, 0.64, 0.96, 1.0];
+const PBR_HIT = [0.96, 0.34, 0.22, 1.0];
 
 const canvas = document.createElement('canvas');
 document.body.appendChild(canvas);
@@ -24,17 +28,28 @@ RedGPU.init(
         controller.speedDistance = 0.3;
 
         const scene = new RedGPU.Display.Scene();
+        const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
+        scene.lightManager.addDirectionalLight(directionalLight);
+        scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#c8dff8', '#1e2433', 18000);
+
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        view.grid = true;
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../../assets/hdr/neutral.37290948.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 1.0;
         redGPUContext.addView(view);
 
-        const fixedMesh = createTestMesh(redGPUContext, scene, 3, COLOR_FIXED, -2, 'Fixed Mesh', 2.5);
-        const movingMesh = createTestMesh(redGPUContext, scene, 2, COLOR_MOVING, 2, 'Moving Mesh', 2.0);
+        const fixedMesh = createTestMesh(redGPUContext, scene, 3, PBR_FIXED, COLOR_FIXED, -2, 'Fixed Mesh', 2.5);
+        const movingMesh = createTestMesh(redGPUContext, scene, 2, PBR_MOVING, COLOR_MOVING, 2, 'Moving Mesh', 2.0);
 
         const statusLabel = new RedGPU.Display.TextField3D(redGPUContext, 'No Intersection');
         statusLabel.setPosition(0, 5, 0);
-        statusLabel.fontSize = 48;
+        statusLabel.fontSize = 42;
         statusLabel.worldSize = 1.3;
+        statusLabel.color = '#e2e8f0';
+        statusLabel.background = 'rgba(15, 18, 28, 0.78)';
+        statusLabel.padding = '8px 20px';
+        statusLabel.borderRadius = '12px';
         scene.addChild(statusLabel);
 
         let wasIntersecting = false;
@@ -53,9 +68,9 @@ RedGPU.init(
             if (isIntersecting !== wasIntersecting) {
                 wasIntersecting = isIntersecting;
                 statusLabel.text = isIntersecting ? 'INTERSECTION DETECTED!' : 'No Intersection';
-                statusLabel.color = isIntersecting ? COLOR_HIT : '#FFFFFF';
-                fixedMesh.material.color.setColorByHEX(isIntersecting ? COLOR_HIT : COLOR_FIXED);
-                movingMesh.material.color.setColorByHEX(isIntersecting ? COLOR_HIT : COLOR_MOVING);
+                statusLabel.color = isIntersecting ? COLOR_HIT : '#e2e8f0';
+                fixedMesh.material.baseColorFactor = isIntersecting ? PBR_HIT : PBR_FIXED;
+                movingMesh.material.baseColorFactor = isIntersecting ? PBR_HIT : PBR_MOVING;
             }
         });
 
@@ -66,11 +81,16 @@ RedGPU.init(
     }
 );
 
-const createTestMesh = (redGPUContext, scene, size, color, x, text, labelY) => {
+const createTestMesh = (redGPUContext, scene, size, pbrColor, labelColor, x, text, labelY) => {
+    const material = new RedGPU.Material.PBRMaterial(redGPUContext);
+    material.baseColorFactor = pbrColor;
+    material.metallicFactor = 0.55;
+    material.roughnessFactor = 0.28;
+
     const mesh = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.Box(redGPUContext, size, size, size),
-        new RedGPU.Material.ColorMaterial(redGPUContext, color)
+        material
     );
     mesh.setPosition(x, 0, 0);
     mesh.enableDebugger = true;
@@ -79,7 +99,10 @@ const createTestMesh = (redGPUContext, scene, size, color, x, text, labelY) => {
 
     const label = new RedGPU.Display.TextField3D(redGPUContext, text);
     label.setPosition(0, labelY, 0);
-    label.color = color;
+    label.color = labelColor;
+    label.background = 'rgba(15, 18, 28, 0.78)';
+    label.padding = '5px 12px';
+    label.borderRadius = '8px';
     label.fontSize = 14;
     label.worldSize = 0.7;
     mesh.addChild(label);

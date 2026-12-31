@@ -19,16 +19,29 @@ RedGPU.init(
         controller.speedDistance = 0.3;
 
         const scene = new RedGPU.Display.Scene();
+        const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
+        scene.lightManager.addDirectionalLight(directionalLight);
+        scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#c8dff8', '#1e2433', 18000);
+
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/neutral.37290948.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 1.0;
         view.grid = true;
         redGPUContext.addView(view);
 
         const meshes = createSampleMeshes(redGPUContext, scene, 100);
 
+        const targetMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+        targetMaterial.baseColorFactor = [0.96, 0.26, 0.26, 1.0];
+        targetMaterial.metallicFactor = 0.7;
+        targetMaterial.roughnessFactor = 0.2;
+
         const targetObject = new RedGPU.Display.Mesh(
             redGPUContext,
-            new RedGPU.Primitive.Sphere(redGPUContext, 0.2),
-            new RedGPU.Material.ColorMaterial(redGPUContext, '#ff0000')
+            new RedGPU.Primitive.Sphere(redGPUContext, 0.45, 24, 24),
+            targetMaterial
         );
         scene.addChild(targetObject);
 
@@ -55,11 +68,15 @@ RedGPU.init(
 
 const createSampleMeshes = (redGPUContext, scene, count) => {
     const geometry = new RedGPU.Primitive.Box(redGPUContext, 1, 1, 2);
-    const bodyMaterial = new RedGPU.Material.BitmapMaterial(
-        redGPUContext,
-        new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/texture/crate.png')
-    );
-    const frontMaterial = new RedGPU.Material.ColorMaterial(redGPUContext, '#00ff00');
+    const bodyMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+    bodyMaterial.baseColorTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/texture/crate.png');
+    bodyMaterial.metallicFactor = 0.08;
+    bodyMaterial.roughnessFactor = 0.55;
+
+    const frontMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+    frontMaterial.baseColorFactor = [0.18, 0.88, 0.52, 1.0];
+    frontMaterial.metallicFactor = 0.55;
+    frontMaterial.roughnessFactor = 0.25;
 
     const meshes = [];
     for (let i = 0; i < count; i++) {

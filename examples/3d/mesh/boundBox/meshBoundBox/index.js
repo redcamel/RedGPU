@@ -20,8 +20,15 @@ RedGPU.init(
         controller.speedDistance = 0.3;
 
         const scene = new RedGPU.Display.Scene();
+        const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
+        scene.lightManager.addDirectionalLight(directionalLight);
+        scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#c8dff8', '#1e2433', 18000);
+
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        view.grid = true;
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../../assets/hdr/neutral.37290948.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 1.0;
         redGPUContext.addView(view);
 
         const {parentMesh, childMesh} = createCombinedBoundingTest(redGPUContext, scene, 4);
@@ -50,17 +57,27 @@ RedGPU.init(
     }
 );
 
-const createSampleMesh = (redGPUContext, color = '#dfa9e6') => new RedGPU.Display.Mesh(
-    redGPUContext,
-    new RedGPU.Primitive.Box(redGPUContext, 2, 2, 2),
-    new RedGPU.Material.ColorMaterial(redGPUContext, color)
-);
+const createSampleMesh = (redGPUContext, baseColorFactor = [0.78, 0.58, 0.92, 1.0]) => {
+    const material = new RedGPU.Material.PBRMaterial(redGPUContext);
+    material.baseColorFactor = baseColorFactor;
+    material.metallicFactor = 0.6;
+    material.roughnessFactor = 0.28;
+    return new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Box(redGPUContext, 2, 2, 2),
+        material
+    );
+};
 
 const createLabel = (redGPUContext, scene, text, x, y, z, fontSize, worldSize) => {
     const label = new RedGPU.Display.TextField3D(redGPUContext, text);
     label.setPosition(x, y, z);
     label.fontSize = fontSize;
     label.worldSize = worldSize;
+    label.color = '#e2e8f0';
+    label.background = 'rgba(15, 18, 28, 0.78)';
+    label.padding = '6px 14px';
+    label.borderRadius = '10px';
     scene.addChild(label);
 };
 
@@ -92,7 +109,7 @@ const createCombinedBoundingTest = (redGPUContext, scene, zOffset) => {
     parentMesh.setPosition(0, 0, zOffset);
     scene.addChild(parentMesh);
 
-    const childMesh = createSampleMesh(redGPUContext, '#ff0000');
+    const childMesh = createSampleMesh(redGPUContext, [0.94, 0.32, 0.32, 1.0]);
     childMesh.x = 2.5;
     childMesh.setScale(0.5);
     parentMesh.addChild(childMesh);
@@ -102,7 +119,7 @@ const createCombinedBoundingTest = (redGPUContext, scene, zOffset) => {
     parentMesh.enableDebugger = true;
     parentMesh.drawDebugger.debugMode = 'COMBINED_AABB';
 
-    createLabel(redGPUContext, scene, 'combinedBoundingAABB', 0, -2.5, zOffset, 32, 1.0);
+    createLabel(redGPUContext, scene, 'combinedBoundingAABB', 0, -3.2, zOffset, 28, 1.0);
     return {parentMesh, childMesh};
 };
 

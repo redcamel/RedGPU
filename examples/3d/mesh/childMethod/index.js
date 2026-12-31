@@ -22,12 +22,27 @@ RedGPU.init(
         controller.speedDistance = 0.3;
 
         const scene = new RedGPU.Display.Scene();
+        const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
+        scene.lightManager.addDirectionalLight(directionalLight);
+        scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#c8dff8', '#1e2433', 18000);
+
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        view.grid = true;
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/neutral.37290948.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 1.0;
         redGPUContext.addView(view);
 
+        const initialPalette = [
+            [0.92, 0.34, 0.34, 1.0],
+            [0.96, 0.62, 0.24, 1.0],
+            [0.92, 0.78, 0.32, 1.0],
+            [0.28, 0.78, 0.56, 1.0],
+            [0.24, 0.66, 0.94, 1.0],
+            [0.64, 0.48, 0.94, 1.0]
+        ];
         for (let i = 0; i < 6; i++) {
-            scene.addChild(createChild(redGPUContext, '#ffffff'));
+            scene.addChild(createChild(redGPUContext, initialPalette[i]));
         }
         relabelChildren(scene);
 
@@ -55,20 +70,44 @@ RedGPU.init(
     }
 );
 
-const getRandomHexColor = () => `#${Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0')}`;
+const getRandomPBRColor = () => [
+    0.25 + Math.random() * 0.7,
+    0.25 + Math.random() * 0.7,
+    0.25 + Math.random() * 0.7,
+    1.0
+];
 
-const createChild = (redGPUContext, color = getRandomHexColor()) => {
-    const child = new RedGPU.Display.TextField3D(redGPUContext);
-    child.useBillboard = true;
-    child.fontSize = 32;
-    child.color = color;
-    return child;
+let sharedSphereGeometry = null;
+
+const createChild = (redGPUContext, baseColorFactor = getRandomPBRColor()) => {
+    if (!sharedSphereGeometry) {
+        sharedSphereGeometry = new RedGPU.Primitive.Sphere(redGPUContext, 0.85, 32, 32);
+    }
+    const material = new RedGPU.Material.PBRMaterial(redGPUContext);
+    material.baseColorFactor = baseColorFactor;
+    material.metallicFactor = 0.65;
+    material.roughnessFactor = 0.25;
+
+    const mesh = new RedGPU.Display.Mesh(redGPUContext, sharedSphereGeometry, material);
+
+    const label = new RedGPU.Display.TextField3D(redGPUContext);
+    label.useBillboard = true;
+    label.fontSize = 26;
+    label.color = '#e2e8f0';
+    label.background = 'rgba(15, 18, 28, 0.78)';
+    label.padding = '6px 14px';
+    label.borderRadius = '10px';
+    label.y = 1.6;
+    mesh.addChild(label);
+
+    return mesh;
 };
 
 const relabelChildren = (scene) => {
     const children = scene.children;
     for (let i = 0; i < children.length; i++) {
-        children[i].text = `Child ${i}`;
+        const label = children[i].children[0];
+        if (label) label.text = `Child ${i}`;
     }
 };
 
@@ -88,16 +127,16 @@ const renderTestPane = (redGPUContext, scene) => {
                 scene.addChild(createChild(redGPUContext));
             });
             addOrderButton(pane, 'addChildAt(child, 2)', () => {
-                scene.addChildAt(createChild(redGPUContext, '#ff0000'), 2);
+                scene.addChildAt(createChild(redGPUContext, [0.95, 0.24, 0.24, 1.0]), 2);
             });
 
             pane.addButton({title: 'getChildAt(1)'}).on('click', () => {
                 const child = scene.getChildAt(1);
-                if (child) child.color = getRandomHexColor();
+                if (child) child.material.baseColorFactor = getRandomPBRColor();
             });
             pane.addButton({title: 'getChildIndex(child0)'}).on('click', () => {
                 const firstChild = scene.getChildAt(0);
-                if (firstChild) scene.getChildAt(scene.getChildIndex(firstChild)).color = getRandomHexColor();
+                if (firstChild) scene.getChildAt(scene.getChildIndex(firstChild)).material.baseColorFactor = getRandomPBRColor();
             });
 
             addOrderButton(pane, 'setChildIndex(child0, 4)', () => {
