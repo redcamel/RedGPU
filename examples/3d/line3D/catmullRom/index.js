@@ -192,27 +192,27 @@ const renderTestPane = (redGPUContext) => {
                 });
             });
             const debugFolder = pane.addFolder({title: "Debug Options"});
-            debugFolder.addBinding(debugOptions, "showDebugPoints", {label: "Show Debug Points"})
+            debugFolder.addBinding(debugOptions, "showDebugPoints")
                 .on("change", (ev) => {
                     updateDebugVisible()
                 });
 
             const parameterFolder = pane.addFolder({title: "Line Parameters"});
-            parameterFolder.addBinding(debugOptions, "tension", {min: 0.0, max: 3, step: 0.1, label: "Tension"})
+            parameterFolder.addBinding(debugOptions, "tension", {min: 0.0, max: 3, step: 0.1})
                 .on("change", (ev) => {
                     lineObjects.forEach((line3D) => {
                         line3D.tension = ev.value;
                     });
                 });
 
-            parameterFolder.addBinding(debugOptions, "tolerance", {min: 0.0, max: 1, step: 0.001, label: "Tolerance"})
+            parameterFolder.addBinding(debugOptions, "tolerance", {min: 0.0, max: 1, step: 0.001})
                 .on("change", (ev) => {
                     lineObjects.forEach((line3D) => {
                         line3D.tolerance = ev.value;
                     });
                 });
 
-            parameterFolder.addBinding(debugOptions, "distance", {min: 0.0, max: 1, step: 0.001, label: "Distance"})
+            parameterFolder.addBinding(debugOptions, "distance", {min: 0.0, max: 1, step: 0.001})
                 .on("change", (ev) => {
                     lineObjects.forEach((line3D) => {
                         line3D.distance = ev.value;

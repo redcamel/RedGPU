@@ -133,7 +133,7 @@ const renderTestPane = (redGPUContext, view) => {
                 });
             });
 
-            pane.addFolder({title: "Debug Options"}).addBinding(debugOptions, "showDebugPoints", {label: "Show Debug Points"})
+            pane.addFolder({title: "Debug Options"}).addBinding(debugOptions, "showDebugPoints")
                 .on("change", (ev) => {
                     updateDebugVisible()
                 });

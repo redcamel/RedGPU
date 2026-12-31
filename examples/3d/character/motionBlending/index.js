@@ -133,7 +133,7 @@ const renderTestPane = (redGPUContext, targetView) => {
             const f = pane.addFolder({title: 'AnimGraph Motion Blending'});
 
             f.addBinding(config, 'fadeDuration', {
-                min: 0.1, max: 3.0, step: 0.1, label: 'Fade Duration (s)'
+                min: 0.1, max: 3.0, step: 0.1
             }).on('change', (ev) => {
                 if (stateMachine) {
                     stateMachine.transitions.forEach(t => {
@@ -143,8 +143,7 @@ const renderTestPane = (redGPUContext, targetView) => {
             });
 
             const currentStateBinding = f.addBinding(config, 'currentState', {
-                readonly: true,
-                label: 'Current State'
+                readonly: true
             });
 
             let transitionTimer = null;

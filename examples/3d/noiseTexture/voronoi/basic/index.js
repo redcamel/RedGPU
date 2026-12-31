@@ -252,8 +252,7 @@ RedGPU.init(
                 f_voronoi.addBinding(targetNoiseTexture, 'cellIdColorIntensity', {
                     min: 0.1,
                     max: 2.0,
-                    step: 0.01,
-                    label: 'Color Intensity'
+                    step: 0.01
                 });
 
                 // [KO] 유틸리티 및 퀵 액션 설정
