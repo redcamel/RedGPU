@@ -2080,7 +2080,7 @@ export namespace ColorLibrary {
      * 
      *     switch (tintBlendMode) {
      *         case 0u: { // NORMAL
-     *             tintedColor = mix(baseColor.rgb, tint.rgb, tint.a);
+     *             tintedColor = tint.rgb;
      *         }
      *         case 1u: { // MULTIPLY
      *             tintedColor = baseColor.rgb * tint.rgb;
@@ -2180,8 +2180,8 @@ export namespace ColorLibrary {
      *             tintedColor = baseColor.rgb;
      *         }
      *     }
-     * 
-     *     return vec4<f32>(tintedColor, baseColor.a * tint.a);
+     *
+     *     return vec4<f32>(mix(baseColor.rgb, tintedColor, saturate(tint.a)), baseColor.a);
      * }
      * ```
      */
