@@ -24,11 +24,15 @@ RedGPU.init(
         controller.tilt = -22;
 
         const scene = new RedGPU.Display.Scene();
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr', 22000);
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
+        view.skybox.blur = 0.7;
         view.grid = true;
         redGPUContext.addView(view);
 
-        scene.lightManager.addDirectionalLight(new RedGPU.Light.DirectionalLight());
+        scene.lightManager.addDirectionalLight(new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000));
 
         // [KO] 3D 음원 생성 및 공전 구체에 부착
         // [EN] Create Sound3D and attach it to the orbiting emitter mesh
@@ -73,7 +77,8 @@ RedGPU.init(
 const createEmitterMesh = (redGPUContext, scene) => {
     const material = new RedGPU.Material.PBRMaterial(redGPUContext);
     material.baseColorFactor = COLOR_IDLE;
-    material.roughnessFactor = 0.25;
+    material.metallicFactor = 0.85;
+    material.roughnessFactor = 0.16;
 
     const mesh = new RedGPU.Display.Mesh(
         redGPUContext,

@@ -56,15 +56,15 @@ document.body.appendChild(canvas);
 RedGPU.init(
     canvas,
     (redGPUContext) => {
-        redGPUContext.backgroundColor.setColorByHEX('#8ecae6');
-
         const camera = new RedGPU.Camera.PerspectiveCamera();
         const scene = new RedGPU.Display.Scene();
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/field.hdr', 32000);
         const view = new RedGPU.Display.View3D(redGPUContext, scene, camera);
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
         redGPUContext.addView(view);
 
-        const sunLight = new RedGPU.Light.DirectionalLight('#fff7e6', 1.5);
-        sunLight.direction = [-0.6, -1.0, -0.4];
+        const sunLight = new RedGPU.Light.DirectionalLight([-0.6, -1.0, -0.4], '#fff7e6', 90000);
         scene.lightManager.addDirectionalLight(sunLight);
 
         createForestScene(redGPUContext, scene);
@@ -211,10 +211,18 @@ const createBirdSounds = (redGPUContext, scene) => {
         const treeTopY = TREE_LOCAL_TOP_Y * preset.treeScale;
         const birdY = treeTopY + 0.35;
 
+        const markerMat = new RedGPU.Material.PBRMaterial(redGPUContext);
+        const r = parseInt(preset.color.slice(1, 3), 16) / 255;
+        const g = parseInt(preset.color.slice(3, 5), 16) / 255;
+        const b = parseInt(preset.color.slice(5, 7), 16) / 255;
+        markerMat.baseColorFactor = [r, g, b, 1.0];
+        markerMat.metallicFactor = 0.78;
+        markerMat.roughnessFactor = 0.18;
+
         const marker = new RedGPU.Display.Mesh(
             redGPUContext,
             birdGeo,
-            new RedGPU.Material.ColorMaterial(redGPUContext, preset.color)
+            markerMat
         );
         marker.setPosition(x, birdY, z);
         scene.addChild(marker);
@@ -243,7 +251,10 @@ const createBirdSounds = (redGPUContext, scene) => {
         const label = new RedGPU.Display.TextField3D(redGPUContext);
         label.text = preset.name;
         label.color = preset.color;
-        label.worldSize = 0.5;
+        label.background = 'rgba(15, 23, 42, 0.82)';
+        label.padding = 10;
+        label.borderRadius = 8;
+        label.worldSize = 0.55;
         label.useBillboard = true;
         label.setPosition(x, treeTopY + 1.15, z);
         scene.addChild(label);
