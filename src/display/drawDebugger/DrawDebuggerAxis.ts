@@ -1,9 +1,14 @@
 import RedGPUContext from "../../context/RedGPUContext";
 import DebuggerColorMaterial from "./core/debuggerColorMaterial/DebuggerColorMaterial";
-import Box from "../../primitive/Box";
 import Cylinder from "../../primitive/Cylinder";
 import Sphere from "../../primitive/Sphere";
 import Mesh from "../mesh/Mesh";
+
+const AXIS_SHAFT_RADIUS = 0.032;
+const AXIS_SHAFT_LENGTH = 4.55;
+const AXIS_TIP_RADIUS = 0.12;
+const AXIS_TIP_LENGTH = 0.45;
+const AXIS_ORIGIN_RADIUS = 0.12;
 
 /**
  * [KO] 3D 공간의 X(빨강), Y(초록), Z(파랑) 3축 방향과 원점 위치를 시각화하는 디버거 클래스입니다.
@@ -35,41 +40,43 @@ class DrawDebuggerAxis extends Mesh {
      */
     constructor(redGPUContext: RedGPUContext) {
         super(redGPUContext, null, null);
-        const centerMesh = new Mesh(redGPUContext, new Sphere(redGPUContext, 0.5), new DebuggerColorMaterial(redGPUContext));
-        this.addChild(centerMesh);
-        const geometry = new Box(redGPUContext);
-        this.addChild(this.#createAxis(geometry, '#ff0000', [5, 0.1, 0.1], [2.5, 0, 0]));
-        this.addChild(this.#createConeLikeTip(redGPUContext, '#ff0000', [0.5, 1.25], [5.5, 0, 0], [0, 0, 90]));
-        this.addChild(this.#createAxis(geometry, '#00ff00', [0.1, 5, 0.1], [0, 2.5, 0]));
-        this.addChild(this.#createConeLikeTip(redGPUContext, '#00ff00', [0.5, 1.25], [0, 5.5, 0], [180, 0, 0]));
-        this.addChild(this.#createAxis(geometry, '#0000ff', [0.1, 0.1, 5], [0, 0, 2.5]));
-        this.addChild(this.#createConeLikeTip(redGPUContext, '#0000ff', [0.5, 1.25], [0, 0, 5.5], [-90, 0, 0]));
-    }
-
-    #createAxis(geometry: Box, color: string, scale: [number, number, number], position: [number, number, number]): Mesh {
-        const {redGPUContext} = this;
-        const axis = new Mesh(redGPUContext, geometry, new DebuggerColorMaterial(redGPUContext, color));
-        axis.setScale(...scale);
-        axis.setPosition(...position);
-        return axis;
-    }
-
-    #createConeLikeTip(
-        redGPUContext: RedGPUContext,
-        color: string,
-        scale: [number, number],
-        position: [number, number, number],
-        rotation: [number, number, number]
-    ): Mesh {
-        const coneTip = new Mesh(
+        const centerMesh = new Mesh(
             redGPUContext,
-            new Cylinder(redGPUContext, scale[0], 0.001, scale[1], 32, 1),
-            new DebuggerColorMaterial(redGPUContext, color)
+            new Sphere(redGPUContext, AXIS_ORIGIN_RADIUS, 16, 12),
+            new DebuggerColorMaterial(redGPUContext, '#e2e8f0')
         );
-        coneTip.setScale(scale[0], scale[1], scale[0]);
-        coneTip.setPosition(...position);
-        coneTip.setRotation(...rotation);
-        return coneTip;
+        this.addChild(centerMesh);
+
+        const shaftGeo = new Cylinder(redGPUContext, AXIS_SHAFT_RADIUS, AXIS_SHAFT_RADIUS, AXIS_SHAFT_LENGTH, 16, 1);
+        const tipGeo = new Cylinder(redGPUContext, 0.001, AXIS_TIP_RADIUS, AXIS_TIP_LENGTH, 20, 1);
+        const shaftMid = AXIS_SHAFT_LENGTH * 0.5;
+        const tipMid = AXIS_SHAFT_LENGTH + AXIS_TIP_LENGTH * 0.5;
+
+        this.#addAxis(shaftGeo, tipGeo, '#ef4444', [shaftMid, 0, 0], [tipMid, 0, 0], [0, 0, -90]);
+        this.#addAxis(shaftGeo, tipGeo, '#22c55e', [0, shaftMid, 0], [0, tipMid, 0], [0, 0, 0]);
+        this.#addAxis(shaftGeo, tipGeo, '#3b82f6', [0, 0, shaftMid], [0, 0, tipMid], [90, 0, 0]);
+    }
+
+    #addAxis(
+        shaftGeo: Cylinder,
+        tipGeo: Cylinder,
+        color: string,
+        shaftPos: [number, number, number],
+        tipPos: [number, number, number],
+        rotation: [number, number, number]
+    ): void {
+        const {redGPUContext} = this;
+        const material = new DebuggerColorMaterial(redGPUContext, color);
+
+        const shaft = new Mesh(redGPUContext, shaftGeo, material);
+        shaft.setPosition(...shaftPos);
+        shaft.setRotation(...rotation);
+        this.addChild(shaft);
+
+        const tip = new Mesh(redGPUContext, tipGeo, material);
+        tip.setPosition(...tipPos);
+        tip.setRotation(...rotation);
+        this.addChild(tip);
     }
 }
 
