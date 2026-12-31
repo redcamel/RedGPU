@@ -21,6 +21,10 @@ RedGPU.init(
 
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 1.0;
         view.grid = true;
         redGPUContext.addView(view);
 
@@ -49,7 +53,7 @@ RedGPU.init(
 );
 
 const createSampleSprite3D = (redGPUContext, scene, eventState) => {
-    const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/UV_Grid_Sm.jpg');
+    const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/2d/crystal_badge.webp');
     const eventTypes = Object.values(RedGPU.Picking.PICKING_EVENT_TYPE);
     const radius = 3;
     const labelRadius = 4.25;

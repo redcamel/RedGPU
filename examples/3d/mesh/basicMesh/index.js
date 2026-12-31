@@ -20,17 +20,24 @@ RedGPU.init(
 
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 1.0;
         view.axis = true;
         view.grid = true;
         redGPUContext.addView(view);
 
+        const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
+        scene.lightManager.addDirectionalLight(directionalLight);
+
         // [KO] 지오메트리 + 재질 조합으로 Mesh 생성 후 씬에 추가
         // [EN] Create a Mesh from geometry + material and add it to the scene
         const geometry = new RedGPU.Primitive.Box(redGPUContext, 2, 2, 2);
-        const material = new RedGPU.Material.BitmapMaterial(
-            redGPUContext,
-            new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/UV_Grid_Sm.jpg')
-        );
+        const material = new RedGPU.Material.PBRMaterial(redGPUContext);
+        material.baseColorFactor = [0.16, 0.34, 0.62, 1.0];
+        material.metallicFactor = 0.3;
+        material.roughnessFactor = 0.25;
         const mesh = new RedGPU.Display.Mesh(redGPUContext, geometry, material);
         scene.addChild(mesh);
 
@@ -49,15 +56,19 @@ const renderTestPane = (redGPUContext, mesh) => {
     // [KO] 재질은 런타임에 교체 가능 (미리 생성한 인스턴스를 재사용)
     // [EN] Materials can be swapped at runtime (reuse pre-created instances)
     const materials = {
-        Bitmap: mesh.material,
-        Color: new RedGPU.Material.ColorMaterial(redGPUContext),
+        PBR: mesh.material,
+        Bitmap: new RedGPU.Material.BitmapMaterial(
+            redGPUContext,
+            new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/texture/crate.png')
+        ),
+        Color: new RedGPU.Material.ColorMaterial(redGPUContext, '#e07a5f'),
     };
-    const config = {material: 'Bitmap'};
+    const config = {material: 'PBR'};
 
     new RedGPUExampleHelper(redGPUContext, {
         gui: (pane) => {
             pane.addBinding(config, 'material', {
-                options: {Bitmap: 'Bitmap', Color: 'Color'}
+                options: {PBR: 'PBR', Bitmap: 'Bitmap', Color: 'Color'}
             }).on('change', (evt) => {
                 mesh.material = materials[evt.value];
             });

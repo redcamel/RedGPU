@@ -32,11 +32,10 @@ RedGPU.init(
         view.ibl = ibl;
         view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
 
-        const material = new RedGPU.Material.PhongMaterial(redGPUContext);
-        material.diffuseTexture = new RedGPU.Resource.BitmapTexture(
-            redGPUContext,
-            '../../../assets/UV_Grid_Sm.jpg'
-        );
+        const material = new RedGPU.Material.PBRMaterial(redGPUContext);
+        material.baseColorFactor = [0.85, 0.72, 0.45, 1.0];
+        material.metallicFactor = 0.85;
+        material.roughnessFactor = 0.22;
 
         // [KO] 대량 Sphere 인스턴스 렌더링을 위한 InstancingMesh 생성 및 초기화
         // [EN] Create and initialize InstancingMesh for massive Sphere instance rendering

@@ -21,6 +21,10 @@ RedGPU.init(
 
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 1.0;
         view.grid = true;
         redGPUContext.addView(view);
 
@@ -28,7 +32,7 @@ RedGPU.init(
         // [EN] Create materials and Sprite3D instances
         const materialGrid = new RedGPU.Material.BitmapMaterial(
             redGPUContext,
-            new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/UV_Grid_Sm.jpg')
+            new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/2d/planet.webp')
         );
         const materialH = new RedGPU.Material.BitmapMaterial(
             redGPUContext,

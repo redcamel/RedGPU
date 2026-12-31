@@ -50,10 +50,10 @@ interface ATextField {
      */
     background: string;
     /**
-     * [KO] 내부 여백 크기 (픽셀 단위)
-     * [EN] Padding size (in pixels)
+     * [KO] 내부 여백 크기 (숫자 시 픽셀 단위, CSS 단축 문자열 예: `'6px 16px'` 지원)
+     * [EN] Padding size (in pixels when number, or CSS shorthand string e.g. `'6px 16px'`)
      */
-    padding: number;
+    padding: number | string;
     /**
      * [KO] 자간 크기 (픽셀 단위)
      * [EN] Letter spacing (in pixels)

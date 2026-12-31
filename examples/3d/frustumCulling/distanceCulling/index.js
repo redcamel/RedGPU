@@ -22,6 +22,10 @@ RedGPU.init(
 
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 1.0;
         view.grid = true;
 
         // [KO] 거리 기반 컬링 활성화 및 임계 거리 설정
@@ -29,6 +33,9 @@ RedGPU.init(
         view.useDistanceCulling = true;
         view.distanceCulling = 60;
         redGPUContext.addView(view);
+
+        const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
+        scene.lightManager.addDirectionalLight(directionalLight);
 
         // [KO] 거리별 색상 구분이 적용된 테스트 메시 군집 생성
         // [EN] Create a grid of test meshes with distance-based color coding
@@ -47,13 +54,17 @@ RedGPU.init(
 
 const createTestMeshes = (redGPUContext, scene) => {
     const geometry = new RedGPU.Primitive.Box(redGPUContext, 2, 2, 2);
-    const materialDefault = new RedGPU.Material.BitmapMaterial(
-        redGPUContext,
-        new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/UV_Grid_Sm.jpg')
-    );
-    const materialNear = new RedGPU.Material.ColorMaterial(redGPUContext, '#ff3333');
-    const materialMid = new RedGPU.Material.ColorMaterial(redGPUContext, '#33ff33');
-    const materialFar = new RedGPU.Material.ColorMaterial(redGPUContext, '#3366ff');
+    const createZoneMaterial = (baseColorFactor, metallicFactor = 0.15, roughnessFactor = 0.3) => {
+        const mat = new RedGPU.Material.PBRMaterial(redGPUContext);
+        mat.baseColorFactor = baseColorFactor;
+        mat.metallicFactor = metallicFactor;
+        mat.roughnessFactor = roughnessFactor;
+        return mat;
+    };
+    const materialDefault = createZoneMaterial([0.14, 0.17, 0.22, 1.0], 0.2, 0.45);
+    const materialNear = createZoneMaterial([0.78, 0.22, 0.14, 1.0]);
+    const materialMid = createZoneMaterial([0.20, 0.56, 0.38, 1.0]);
+    const materialFar = createZoneMaterial([0.14, 0.36, 0.68, 1.0]);
 
     const meshes = [];
     const gridSize = 15;

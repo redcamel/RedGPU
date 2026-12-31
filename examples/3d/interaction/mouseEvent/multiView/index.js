@@ -16,7 +16,10 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const scene = new RedGPU.Display.Scene();
-        scene.lightManager.addDirectionalLight(new RedGPU.Light.DirectionalLight());
+        scene.lightManager.addDirectionalLight(new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000));
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        const skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        skybox.blur = 1.0;
 
         // [KO] 4분할 Multi-View 구성: 좌상단/우하단 Perspective, 우상단(Top)/좌하단(Front) Orthographic
         // [EN] 4-way Multi-View setup: TL/BR Perspective, TR (Top) / BL (Front) Orthographic
@@ -26,6 +29,8 @@ RedGPU.init(
         perspectiveControllerTL.pan = 30;
 
         const viewTL = new RedGPU.Display.View3D(redGPUContext, scene, perspectiveControllerTL, 'Perspective (TL)');
+        viewTL.ibl = ibl;
+        viewTL.skybox = skybox;
         viewTL.setPosition(0, 0);
         viewTL.setSize('50%', '50%');
         viewTL.grid = true;
@@ -36,6 +41,8 @@ RedGPU.init(
         orthoTopCamera.lookAt(0, 0, 0);
 
         const viewTR = new RedGPU.Display.View3D(redGPUContext, scene, orthoTopCamera, 'Orthographic Top (TR)');
+        viewTR.ibl = ibl;
+        viewTR.skybox = skybox;
         viewTR.setPosition('50%', 0);
         viewTR.setSize('50%', '50%');
         viewTR.grid = true;
@@ -46,6 +53,8 @@ RedGPU.init(
         orthoFrontCamera.lookAt(0, 0, 0);
 
         const viewBL = new RedGPU.Display.View3D(redGPUContext, scene, orthoFrontCamera, 'Orthographic Front (BL)');
+        viewBL.ibl = ibl;
+        viewBL.skybox = skybox;
         viewBL.setPosition(0, '50%');
         viewBL.setSize('50%', '50%');
         viewBL.grid = true;
@@ -57,6 +66,8 @@ RedGPU.init(
         perspectiveControllerBR.pan = -45;
 
         const viewBR = new RedGPU.Display.View3D(redGPUContext, scene, perspectiveControllerBR, 'Perspective (BR)');
+        viewBR.ibl = ibl;
+        viewBR.skybox = skybox;
         viewBR.setPosition('50%', '50%');
         viewBR.setSize('50%', '50%');
         viewBR.grid = true;
@@ -92,10 +103,10 @@ RedGPU.init(
         const marker = new RedGPU.Display.Mesh(
             redGPUContext,
             new RedGPU.Primitive.Sphere(redGPUContext, 0.2),
-            new RedGPU.Material.ColorMaterial(redGPUContext, '#ff3355')
+            new RedGPU.Material.ColorMaterial(redGPUContext, '#f59e0b')
         );
 
-        const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/UV_Grid_Sm.jpg');
+        const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/phongMaterial/test_diffuseMap.jpg');
         const primitives = [
             {
                 name: 'TorusKnot',
@@ -144,7 +155,7 @@ RedGPU.init(
             };
 
             mesh.addListener(RedGPU.Picking.PICKING_EVENT_TYPE.OVER, (e) => {
-                e.target.material.color.setColorByHEX(selected ? '#ffd700' : '#00ff88');
+                e.target.material.color.setColorByHEX(selected ? '#f59e0b' : '#38bdf8');
                 if (!scene.children.includes(marker)) scene.addChild(marker);
                 updateHitMarker(e);
             });
@@ -153,12 +164,12 @@ RedGPU.init(
             });
             mesh.addListener(RedGPU.Picking.PICKING_EVENT_TYPE.CLICK, (e) => {
                 selected = !selected;
-                e.target.material.color.setColorByHEX(selected ? '#ffd700' : '#00ff88');
+                e.target.material.color.setColorByHEX(selected ? '#f59e0b' : '#38bdf8');
                 eventState.type = e.type;
                 eventState.target = e.target.name;
             });
             mesh.addListener(RedGPU.Picking.PICKING_EVENT_TYPE.OUT, (e) => {
-                e.target.material.color.setColorByHEX(selected ? '#ffaa00' : '#ffffff');
+                e.target.material.color.setColorByHEX(selected ? '#d97706' : '#ffffff');
                 if (scene.children.includes(marker)) scene.removeChild(marker);
                 eventState.type = e.type;
             });

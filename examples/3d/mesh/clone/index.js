@@ -23,17 +23,29 @@ RedGPU.init(
 
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 1.0;
         view.axis = true;
         view.grid = true;
         redGPUContext.addView(view);
 
-        const directionalLight = new RedGPU.Light.DirectionalLight();
+        const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
         scene.lightManager.addDirectionalLight(directionalLight);
 
-        const uvTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/UV_Grid_Sm.jpg');
-        const sharedMeshMaterial = new RedGPU.Material.PhongMaterial(redGPUContext);
-        sharedMeshMaterial.diffuseTexture = uvTexture;
-        const childMaterial = new RedGPU.Material.ColorMaterial(redGPUContext, '#ff5c5c');
+        const crateTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/texture/crate.png');
+        const sharedMeshMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+        sharedMeshMaterial.baseColorTexture = crateTexture;
+        sharedMeshMaterial.roughnessFactor = 0.48;
+        sharedMeshMaterial.metallicFactor = 0.1;
+
+        const childMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+        childMaterial.baseColorFactor = [0.76, 0.22, 0.13, 1.0];
+        childMaterial.roughnessFactor = 0.25;
+        childMaterial.metallicFactor = 0.2;
+
+        const spriteTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/2d/compass_card.webp');
 
         // [KO] 앞줄(z = -3): 3D 표시 객체 6종 원본 생성
         // [EN] Front row (z = -3): Create 6 original 3D display objects
@@ -74,7 +86,7 @@ RedGPU.init(
 
         const originSprite3D = new RedGPU.Display.Sprite3D(
             redGPUContext,
-            new RedGPU.Material.BitmapMaterial(redGPUContext, uvTexture)
+            new RedGPU.Material.BitmapMaterial(redGPUContext, spriteTexture)
         );
         originSprite3D.setPosition(columnX[2], 1.2, -3);
         originSprite3D.worldSize = 1.8;

@@ -21,22 +21,37 @@ RedGPU.init(
 
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 1.0;
         view.grid = true;
         redGPUContext.addView(view);
 
+        const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
+        scene.lightManager.addDirectionalLight(directionalLight);
+
+        const parentMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+        parentMaterial.baseColorFactor = [0.14, 0.28, 0.48, 1.0];
+        parentMaterial.metallicFactor = 0.4;
+        parentMaterial.roughnessFactor = 0.25;
         const parentMesh = new RedGPU.Display.Mesh(
             redGPUContext,
             new RedGPU.Primitive.Box(redGPUContext, 3, 3, 3),
-            new RedGPU.Material.BitmapMaterial(redGPUContext, new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/UV_Grid_Sm.jpg'))
+            parentMaterial
         );
         scene.addChild(parentMesh);
 
         // [KO] 자식 메시를 부모에 추가 - 자식의 위치는 부모의 로컬 좌표계 기준이며 부모의 변환을 상속
         // [EN] Add child mesh to parent - child position is in parent's local space and inherits parent transforms
+        const childMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+        childMaterial.baseColorFactor = [0.85, 0.46, 0.24, 1.0];
+        childMaterial.metallicFactor = 0.2;
+        childMaterial.roughnessFactor = 0.28;
         const childMesh = new RedGPU.Display.Mesh(
             redGPUContext,
             new RedGPU.Primitive.Box(redGPUContext, 1, 1, 1),
-            new RedGPU.Material.ColorMaterial(redGPUContext, '#ff0000')
+            childMaterial
         );
         childMesh.setPosition(3, 3, 0);
         parentMesh.addChild(childMesh);

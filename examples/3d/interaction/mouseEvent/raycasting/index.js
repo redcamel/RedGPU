@@ -21,10 +21,14 @@ RedGPU.init(
 
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 1.0;
         view.grid = true;
         redGPUContext.addView(view);
 
-        scene.lightManager.addDirectionalLight(new RedGPU.Light.DirectionalLight());
+        scene.lightManager.addDirectionalLight(new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000));
 
         const eventState = {
             type: 'None',
@@ -41,10 +45,10 @@ RedGPU.init(
         const marker = new RedGPU.Display.Mesh(
             redGPUContext,
             new RedGPU.Primitive.Sphere(redGPUContext, 0.15),
-            new RedGPU.Material.ColorMaterial(redGPUContext, '#ff0000')
+            new RedGPU.Material.ColorMaterial(redGPUContext, '#f59e0b')
         );
 
-        const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/UV_Grid_Sm.jpg');
+        const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/phongMaterial/test_diffuseMap.jpg');
         const primitives = [
             {
                 name: 'TorusKnot',
@@ -70,7 +74,7 @@ RedGPU.init(
             // [KO] 정밀 레이캐스팅 이벤트(OVER, MOVE, OUT) 등록
             // [EN] Register precision raycasting events (OVER, MOVE, OUT)
             mesh.addListener(RedGPU.Picking.PICKING_EVENT_TYPE.OVER, (e) => {
-                e.target.material.color.setColorByHEX('#00ff00');
+                e.target.material.color.setColorByHEX('#38bdf8');
                 scene.addChild(marker);
             });
             mesh.addListener(RedGPU.Picking.PICKING_EVENT_TYPE.MOVE, (e) => {

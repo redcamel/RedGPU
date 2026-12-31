@@ -81,7 +81,7 @@ const createSampleObjects = (redGPUContext, scene) => {
     const box = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.Box(redGPUContext, 2, 2, 2),
-        new RedGPU.Material.ColorMaterial(redGPUContext, '#ff0000')
+        new RedGPU.Material.ColorMaterial(redGPUContext, '#e07a5f')
     );
     box.setPosition(-6, 1, -2.8);
     scene.addChild(box);
@@ -89,7 +89,7 @@ const createSampleObjects = (redGPUContext, scene) => {
     const sphere = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.Sphere(redGPUContext),
-        new RedGPU.Material.PhongMaterial(redGPUContext, '#ff0000')
+        new RedGPU.Material.PhongMaterial(redGPUContext, '#3d5a80')
     );
     sphere.setPosition(-3, 1, -2.8);
     scene.addChild(sphere);
@@ -98,7 +98,7 @@ const createSampleObjects = (redGPUContext, scene) => {
         redGPUContext,
         new RedGPU.Material.BitmapMaterial(
             redGPUContext,
-            new RedGPU.Resource.BitmapTexture(redGPUContext, '../../assets/UV_Grid_Sm.jpg')
+            new RedGPU.Resource.BitmapTexture(redGPUContext, '../../assets/2d/crystal_badge.webp')
         )
     );
     sprite3D.setPosition(0, 1, -2.8);
@@ -115,7 +115,7 @@ const createSampleObjects = (redGPUContext, scene) => {
 
     const textField3D = new RedGPU.Display.TextField3D(redGPUContext);
     textField3D.text = textField3D.name.split(' ').join('<br/>');
-    textField3D.color = 'red';
+    textField3D.color = '#f8fafc';
     textField3D.setPosition(6, 1.5, -2.8);
     scene.addChild(textField3D);
 };

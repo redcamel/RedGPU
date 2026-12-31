@@ -32,11 +32,10 @@ RedGPU.init(
         view.ibl = ibl;
         view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
 
-        const material = new RedGPU.Material.PhongMaterial(redGPUContext);
-        material.diffuseTexture = new RedGPU.Resource.BitmapTexture(
-            redGPUContext,
-            '../../../assets/UV_Grid_Sm.jpg'
-        );
+        const material = new RedGPU.Material.PBRMaterial(redGPUContext);
+        material.baseColorFactor = [0.78, 0.82, 0.88, 1.0];
+        material.metallicFactor = 0.85;
+        material.roughnessFactor = 0.22;
 
         const {instancingMesh, initializeInstances} = createInstancedLODTest(redGPUContext, scene, material);
 

@@ -21,20 +21,35 @@ RedGPU.init(
 
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 1.0;
         view.grid = true;
         redGPUContext.addView(view);
 
+        const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
+        scene.lightManager.addDirectionalLight(directionalLight);
+
+        const parentMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+        parentMaterial.baseColorTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/texture/crate.png');
+        parentMaterial.roughnessFactor = 0.5;
+        parentMaterial.metallicFactor = 0.1;
         const parentMesh = new RedGPU.Display.Mesh(
             redGPUContext,
             new RedGPU.Primitive.Box(redGPUContext, 3, 3, 3),
-            new RedGPU.Material.BitmapMaterial(redGPUContext, new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/UV_Grid_Sm.jpg'))
+            parentMaterial
         );
         scene.addChild(parentMesh);
 
+        const childMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+        childMaterial.baseColorFactor = [0.76, 0.22, 0.13, 1.0];
+        childMaterial.metallicFactor = 0.2;
+        childMaterial.roughnessFactor = 0.28;
         const childMesh = new RedGPU.Display.Mesh(
             redGPUContext,
             new RedGPU.Primitive.Box(redGPUContext, 1, 1, 1),
-            new RedGPU.Material.ColorMaterial(redGPUContext, '#ff0000')
+            childMaterial
         );
         childMesh.setPosition(3, 3, 0);
         parentMesh.addChild(childMesh);
@@ -79,7 +94,7 @@ const createPivotMarker = (redGPUContext, targetMesh) => {
     const marker = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.Sphere(redGPUContext, 0.1, 8, 8),
-        new RedGPU.Material.ColorMaterial(redGPUContext, '#00ff00')
+        new RedGPU.Material.ColorMaterial(redGPUContext, '#38bdf8')
     );
     marker.depthStencilState.depthCompare = RedGPU.GPU_COMPARE_FUNCTION.ALWAYS;
     targetMesh.addChild(marker);

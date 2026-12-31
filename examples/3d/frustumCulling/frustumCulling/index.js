@@ -22,8 +22,15 @@ RedGPU.init(
 
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 1.0;
         view.grid = true;
         redGPUContext.addView(view);
+
+        const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
+        scene.lightManager.addDirectionalLight(directionalLight);
 
         // [KO] 그리드 격자(-50 ~ +50)에 맞춘 테스트 메시 군집 생성
         // [EN] Create a grid-aligned mesh array (-50 to +50) for frustum culling verification
@@ -42,11 +49,15 @@ RedGPU.init(
 
 const createTestMeshes = (redGPUContext, scene) => {
     const geometry = new RedGPU.Primitive.Box(redGPUContext, 1, 1, 1);
-    const materialDefault = new RedGPU.Material.BitmapMaterial(
-        redGPUContext,
-        new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/UV_Grid_Sm.jpg')
-    );
-    const materialCenter = new RedGPU.Material.ColorMaterial(redGPUContext, '#ff0000');
+    const materialDefault = new RedGPU.Material.PBRMaterial(redGPUContext);
+    materialDefault.baseColorFactor = [0.45, 0.52, 0.62, 1.0];
+    materialDefault.metallicFactor = 0.5;
+    materialDefault.roughnessFactor = 0.3;
+
+    const materialCenter = new RedGPU.Material.PBRMaterial(redGPUContext);
+    materialCenter.baseColorFactor = [0.82, 0.20, 0.12, 1.0];
+    materialCenter.metallicFactor = 0.2;
+    materialCenter.roughnessFactor = 0.25;
 
     const meshes = [];
     const gridCount = 15;

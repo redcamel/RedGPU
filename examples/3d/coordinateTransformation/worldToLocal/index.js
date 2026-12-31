@@ -25,6 +25,10 @@ RedGPU.init(
         // [EN] Configure Scene and View
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 1.0;
         view.grid = true;
         redGPUContext.addView(view);
 
@@ -67,18 +71,20 @@ const renderTestPane = (redGPUContext) => {
 };
 
 function createTestMeshes(redGPUContext, scene) {
-    const textureMaterial = new RedGPU.Material.PhongMaterial(redGPUContext);
-    textureMaterial.diffuseTexture = new RedGPU.Resource.BitmapTexture(
-        redGPUContext,
-        '../../../assets/UV_Grid_Sm.jpg'
-    );
+    const createSphereMat = (baseColorFactor) => {
+        const mat = new RedGPU.Material.PBRMaterial(redGPUContext);
+        mat.baseColorFactor = baseColorFactor;
+        mat.metallicFactor = 0.25;
+        mat.roughnessFactor = 0.28;
+        return mat;
+    };
 
     // [KO] 🔴 부모 메시
     // [EN] 🔴 Parent Mesh
     const parentMesh = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.Sphere(redGPUContext),
-        textureMaterial
+        createSphereMat([0.78, 0.22, 0.14, 1.0])
     );
     scene.addChild(parentMesh);
 
@@ -87,7 +93,7 @@ function createTestMeshes(redGPUContext, scene) {
     const localToWorldMesh = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.Sphere(redGPUContext),
-        textureMaterial
+        createSphereMat([0.20, 0.56, 0.38, 1.0])
     );
     localToWorldMesh.setScale(0.5);
     localToWorldMesh.setPosition(-6, 2, 2);
@@ -98,7 +104,7 @@ function createTestMeshes(redGPUContext, scene) {
     const worldToLocalMesh = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.Sphere(redGPUContext),
-        textureMaterial
+        createSphereMat([0.14, 0.36, 0.68, 1.0])
     );
     worldToLocalMesh.setPosition(6, -2, -2);
     worldToLocalMesh.setScale(0.5);
