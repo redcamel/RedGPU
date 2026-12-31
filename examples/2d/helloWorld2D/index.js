@@ -28,13 +28,13 @@ RedGPU.init(
 
         // 3. [KO] 텍스처 및 재질 생성
         // [EN] Create texture and material
-        const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../assets/UV_Grid_Sm.jpg');
+        const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../assets/logo/logo-512.webp');
         const material = new RedGPU.Material.BitmapMaterial(redGPUContext, texture);
 
         // 4. [KO] Sprite2D 생성 및 설정
         // [EN] Create and configure Sprite2D
         const sprite2D = new RedGPU.Display.Sprite2D(redGPUContext, material);
-        sprite2D.setSize(100, 100);
+        sprite2D.setSize(128, 128);
 
         // 5. [KO] 초기 위치 설정 (화면 중앙)
         // [KO] view.screenRectObject를 통해 현재 뷰의 CSS 픽셀 크기를 가져옵니다.
@@ -59,7 +59,8 @@ RedGPU.init(
         // [EN] Start renderer and define loop
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
-            sprite2D.rotation += 1;
+            const scale = 1 + Math.sin(time * 0.003) * 0.15;
+            sprite2D.setScale(scale, scale);
         });
 
         // 8. [KO] 테스트 GUI 구성

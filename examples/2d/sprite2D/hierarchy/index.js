@@ -57,7 +57,7 @@ RedGPU.init(
 );
 
 const createParentSprite2D = (redGPUContext, scene) => {
-    const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/UV_Grid_Sm.jpg');
+    const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/2d/planet.webp');
     const material = new RedGPU.Material.BitmapMaterial(redGPUContext, texture);
     const sprite2D = new RedGPU.Display.Sprite2D(redGPUContext, material);
     const size = redGPUContext.detector.isMobile ? 100 : 200;
@@ -68,7 +68,8 @@ const createParentSprite2D = (redGPUContext, scene) => {
 };
 
 const createChildSprite2D = (redGPUContext, parent) => {
-    const material = new RedGPU.Material.ColorMaterial(redGPUContext, '#ff0000');
+    const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/2d/moon.webp');
+    const material = new RedGPU.Material.BitmapMaterial(redGPUContext, texture);
     const sprite2D = new RedGPU.Display.Sprite2D(redGPUContext, material);
     const size = 100
     sprite2D.setSize(size, size);

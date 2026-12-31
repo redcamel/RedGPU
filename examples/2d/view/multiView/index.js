@@ -29,12 +29,12 @@ RedGPU.init(
         view2.setSize('50%', '100%');
         view2.x = '50%';
         scene2.useBackgroundColor = true;
-        scene2.backgroundColor.setColorByHEX('#471010');
+        scene2.backgroundColor.setColorByHEX('#1e293b');
         redGPUContext.addView(view2);
 
         // 3. [KO] 공유 텍스처 및 재질 생성
         // [EN] Create shared texture and material
-        const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/UV_Grid_Sm.jpg');
+        const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/2d/compass_card.webp');
         const material = new RedGPU.Material.BitmapMaterial(redGPUContext, texture);
 
         // 4. [KO] 첫 번째 Scene에 Sprite2D 추가 및 위치 설정

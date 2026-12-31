@@ -65,7 +65,7 @@ RedGPU.init(
 );
 
 const createParentSprite2D = (redGPUContext, scene) => {
-    const material = new RedGPU.Material.BitmapMaterial(redGPUContext, new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/UV_Grid_Sm.jpg'));
+    const material = new RedGPU.Material.BitmapMaterial(redGPUContext, new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/2d/crystal_badge.webp'));
     const sprite2D = new RedGPU.Display.Sprite2D(redGPUContext, material);
     sprite2D.setSize(100, 100);
     scene.addChild(sprite2D);
@@ -80,7 +80,7 @@ const createParentSprite2D = (redGPUContext, scene) => {
 };
 
 const createChildSprite2D = (redGPUContext, parent) => {
-    const material = new RedGPU.Material.ColorMaterial(redGPUContext, '#ff0000');
+    const material = new RedGPU.Material.ColorMaterial(redGPUContext, '#e07a5f');
     const sprite2D = new RedGPU.Display.Sprite2D(redGPUContext, material);
     sprite2D.setSize(75);
     sprite2D.x = 150;

@@ -21,9 +21,9 @@ RedGPU.init(
 
 		// [KO] 제어할 Sprite2D 생성
 		// [EN] Create a Sprite2D to control
-		const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/UV_Grid_Sm.jpg');
+        const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/2d/spaceship.webp');
 		const sprite = new RedGPU.Display.Sprite2D(redGPUContext, new RedGPU.Material.BitmapMaterial(redGPUContext, texture));
-		sprite.setSize(100, 100);
+        sprite.setSize(128, 128);
 		scene.addChild(sprite);
 
 		// [KO] 화면 중앙 배치 및 리사이즈 대응

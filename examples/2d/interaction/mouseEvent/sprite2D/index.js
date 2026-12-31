@@ -60,7 +60,7 @@ RedGPU.init(
 );
 
 const createSampleSprite2D = (redGPUContext, scene, infoBox) => {
-	const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/UV_Grid_Sm.jpg');
+    const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/2d/crystal_badge.webp');
 
 	// [KO] 모든 픽킹 이벤트 타입별로 Sprite2D 생성
 	// [EN] Create Sprite2D for each picking event type

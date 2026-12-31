@@ -55,7 +55,7 @@ RedGPU.init(
 );
 
 const createParentSprite2D = (redGPUContext, scene) => {
-    const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/UV_Grid_Sm.jpg');
+    const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/texture/crate.png');
     const material = new RedGPU.Material.BitmapMaterial(redGPUContext, texture);
     const sprite2D = new RedGPU.Display.Sprite2D(redGPUContext, material);
     sprite2D.setSize(100, 100);
@@ -63,21 +63,21 @@ const createParentSprite2D = (redGPUContext, scene) => {
     sprite2D.y = redGPUContext.screenRectObject.height / 2;
     scene.addChild(sprite2D);
 
-    const pivotPoint = new RedGPU.Display.Sprite2D(redGPUContext, new RedGPU.Material.ColorMaterial(redGPUContext, '#0000ff'));
+    const pivotPoint = new RedGPU.Display.Sprite2D(redGPUContext, new RedGPU.Material.ColorMaterial(redGPUContext, '#38bdf8'));
     pivotPoint.setSize(10, 10);
     sprite2D.addChild(pivotPoint);
     return sprite2D;
 };
 
 const createChildSprite2D = (redGPUContext, parent) => {
-    const material = new RedGPU.Material.ColorMaterial(redGPUContext, '#ff0000');
+    const material = new RedGPU.Material.ColorMaterial(redGPUContext, '#e07a5f');
     const sprite2D = new RedGPU.Display.Sprite2D(redGPUContext, material);
     sprite2D.setSize(50, 50);
     sprite2D.x = 100;
     sprite2D.y = 100;
     parent.addChild(sprite2D);
 
-    const pivotPoint = new RedGPU.Display.Sprite2D(redGPUContext, new RedGPU.Material.ColorMaterial(redGPUContext, '#0000ff'));
+    const pivotPoint = new RedGPU.Display.Sprite2D(redGPUContext, new RedGPU.Material.ColorMaterial(redGPUContext, '#38bdf8'));
     pivotPoint.setSize(10, 10);
     sprite2D.addChild(pivotPoint);
     return sprite2D;

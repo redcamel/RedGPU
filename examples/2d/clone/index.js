@@ -19,8 +19,8 @@ RedGPU.init(
         const view = new RedGPU.Display.View2D(redGPUContext, scene);
         redGPUContext.addView(view);
 
-        const uvTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../assets/UV_Grid_Sm.jpg');
-        const sharedSpriteMaterial = new RedGPU.Material.BitmapMaterial(redGPUContext, uvTexture);
+        const cardTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../assets/2d/compass_card.webp');
+        const sharedSpriteMaterial = new RedGPU.Material.BitmapMaterial(redGPUContext, cardTexture);
 
         // [KO] 상단 행: 2D 표시 객체 5종 원본 생성
         // [EN] Top row: Create 5 original 2D display objects

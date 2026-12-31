@@ -26,7 +26,7 @@ RedGPU.init(
 
         // 3. [KO] 텍스처 및 재질 생성
         // [EN] Create texture and material
-        const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/UV_Grid_Sm.jpg');
+        const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/logo/logo-512.webp');
         const material = new RedGPU.Material.BitmapMaterial(redGPUContext, texture);
 
         // 4. [KO] Sprite2D 생성 및 설정
