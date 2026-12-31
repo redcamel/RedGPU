@@ -30,7 +30,23 @@ RedGPU.init(
 		// [EN] 3D view setup: Enable grid (for verifying meter units)
 		const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
 		view.grid = true;
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 1.0;
 		redGPUContext.addView(view);
+
+        const hexToLinear = (hex) => {
+            const c = parseInt(hex.slice(1), 16);
+            return [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255].map((v) => Math.pow(v, 2.2));
+        };
+        const createPBRMaterial = (hex = '#d4d4d8', metallic = 0.2, roughness = 0.32) => {
+            const mat = new RedGPU.Material.PBRMaterial(redGPUContext);
+            mat.baseColorFactor = [...hexToLinear(hex), 1.0];
+            mat.metallicFactor = metallic;
+            mat.roughnessFactor = roughness;
+            return mat;
+        };
 
 		// [KO] 물리 엔진 초기화: 기본 중력(-9.81) 사용
 		// [EN] Initialize physics engine: Using default gravity (-9.81)
@@ -40,14 +56,15 @@ RedGPU.init(
 
 		const RAPIER = physicsEngine.RAPIER;
 
-		const directionalLight = new RedGPU.Light.DirectionalLight();
+        scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#c8dff8', '#1e2433', 18000);
+        const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -0.8], '#fff7eb', 80000);
 		scene.lightManager.addDirectionalLight(directionalLight);
 
 		// [KO] 바닥 메시 생성
 		const floorMesh = new RedGPU.Display.Mesh(
 			redGPUContext,
 			new RedGPU.Primitive.Ground(redGPUContext, 60, 60),
-			new RedGPU.Material.PhongMaterial(redGPUContext, '#666666')
+            createPBRMaterial('#232730', 0.05, 0.85)
 		);
 		floorMesh.y = -0.1;
 		scene.addChild(floorMesh);
@@ -57,7 +74,7 @@ RedGPU.init(
 		const laneMesh = new RedGPU.Display.Mesh(
 			redGPUContext,
 			new RedGPU.Primitive.Ground(redGPUContext, 1.05, 22),
-			new RedGPU.Material.PhongMaterial(redGPUContext, '#9c7853')
+            createPBRMaterial('#9c7853')
 		);
         // [KO] 파울 라인부터 핀 뒤쪽 공간까지 커버하도록 레인 배치
         // [EN] Position the lane to cover from the foul line to behind the pins
@@ -76,7 +93,7 @@ RedGPU.init(
 		// [KO] 실제 핀 규격 (지름 12.1cm, 높이 38.1cm)
 		// [EN] Real pin specs (Diameter 12.1cm, Height 38.1cm)
 		const pinGeo = new RedGPU.Primitive.Cylinder(redGPUContext, 0.06, 0.06, 0.38);
-		const pinMat = new RedGPU.Material.PhongMaterial(redGPUContext, '#d8d8d8');
+        const pinMat = createPBRMaterial('#d8d8d8');
 
 		const spawnPins = () => {
 			const rows = 4;
@@ -137,7 +154,7 @@ RedGPU.init(
 			const ballMesh = new RedGPU.Display.Mesh(
 				redGPUContext,
                 new RedGPU.Primitive.Sphere(redGPUContext, 0.109),
-				new RedGPU.Material.PhongMaterial(redGPUContext, '#cc4444')
+                createPBRMaterial('#cc4444')
 			);
 			ballMesh.x = aim * 0.3;
 			ballMesh.y = 0.109;

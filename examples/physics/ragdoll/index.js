@@ -25,21 +25,38 @@ RedGPU.init(
 		const scene = new RedGPU.Display.Scene();
 		const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
 		view.grid = true; // [KO] 1m 단위 격자 활성화 [EN] Enable 1m grid
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 1.0;
 		redGPUContext.addView(view);
+
+        const hexToLinear = (hex) => {
+            const c = parseInt(hex.slice(1), 16);
+            return [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255].map((v) => Math.pow(v, 2.2));
+        };
+        const createPBRMaterial = (hex = '#d4d4d8', metallic = 0.2, roughness = 0.32) => {
+            const mat = new RedGPU.Material.PBRMaterial(redGPUContext);
+            mat.baseColorFactor = [...hexToLinear(hex), 1.0];
+            mat.metallicFactor = metallic;
+            mat.roughnessFactor = roughness;
+            return mat;
+        };
 
 		// [KO] 물리 엔진(Rapier) 초기화
 		const physicsEngine = new RapierPhysics();
 		await physicsEngine.init();
 		scene.physicsEngine = physicsEngine;
 
-		scene.lightManager.addDirectionalLight(new RedGPU.Light.DirectionalLight());
+        scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#c8dff8', '#1e2433', 18000);
+        scene.lightManager.addDirectionalLight(new RedGPU.Light.DirectionalLight([-1, -1.5, -0.8], '#fff7eb', 80000));
 
 		// [KO] 1. 바닥 생성 (시인성을 위해 밝은 회색 적용)
 		// [EN] 1. Create ground (Applied light gray for visibility)
 		const ground = new RedGPU.Display.Mesh(
 			redGPUContext,
 			new RedGPU.Primitive.Box(redGPUContext),
-            new RedGPU.Material.PhongMaterial(redGPUContext, '#666666')
+            createPBRMaterial('#232730', 0.05, 0.85)
 		);
 		ground.scaleX = ground.scaleZ = 40;
 		ground.scaleY = 1;
@@ -52,15 +69,11 @@ RedGPU.init(
 
 		const activeRagdolls = [];
 
-        const getRandomColor = () => {
-            const r = Math.floor(Math.random() * 255).toString(16).padStart(2, '0');
-            const g = Math.floor(Math.random() * 255).toString(16).padStart(2, '0');
-            const b = Math.floor(Math.random() * 255).toString(16).padStart(2, '0');
-            return `#${r}${g}${b}`;
-        };
+        const studioPalette = ['#e07a5f', '#3d5a80', '#81b29a', '#f2cc8f', '#98c1d9', '#b56576'];
+        const getRandomColor = () => studioPalette[Math.floor(Math.random() * studioPalette.length)];
 
 		const createLimb = (geometry, x, y, z, sx, sy, sz, color) => {
-            const mesh = new RedGPU.Display.Mesh(redGPUContext, geometry, new RedGPU.Material.PhongMaterial(redGPUContext, color));
+            const mesh = new RedGPU.Display.Mesh(redGPUContext, geometry, createPBRMaterial(color));
 			mesh.x = x; mesh.y = y; mesh.z = z;
 			mesh.scaleX = sx; mesh.scaleY = sy; mesh.scaleZ = sz;
 			scene.addChild(mesh);

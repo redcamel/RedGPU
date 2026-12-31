@@ -28,7 +28,23 @@ RedGPU.init(
 		// [EN] Create and configure 3D view
 		const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
 		view.grid = true;
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 1.0;
 		redGPUContext.addView(view);
+
+        const hexToLinear = (hex) => {
+            const c = parseInt(hex.slice(1), 16);
+            return [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255].map((v) => Math.pow(v, 2.2));
+        };
+        const createPBRMaterial = (hex = '#d4d4d8', metallic = 0.2, roughness = 0.32) => {
+            const mat = new RedGPU.Material.PBRMaterial(redGPUContext);
+            mat.baseColorFactor = [...hexToLinear(hex), 1.0];
+            mat.metallicFactor = metallic;
+            mat.roughnessFactor = roughness;
+            return mat;
+        };
 
 		// [KO] 물리 엔진(Rapier) 초기화 및 설정
 		// [EN] Initialize and configure physics engine (Rapier)
@@ -38,7 +54,8 @@ RedGPU.init(
 
 		const RAPIER = physicsEngine.RAPIER;
 
-		const directionalLight = new RedGPU.Light.DirectionalLight();
+        scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#c8dff8', '#1e2433', 18000);
+        const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -0.8], '#fff7eb', 80000);
 		scene.lightManager.addDirectionalLight(directionalLight);
 
 		// [KO] 바닥 생성 (10m x 10m) 및 정적 물리 바디 적용
@@ -46,7 +63,7 @@ RedGPU.init(
 		const groundMesh = new RedGPU.Display.Mesh(
 			redGPUContext,
 			new RedGPU.Primitive.Ground(redGPUContext, 10, 10),
-            new RedGPU.Material.PhongMaterial(redGPUContext, '#666666')
+            createPBRMaterial('#232730', 0.05, 0.85)
 		);
 		scene.addChild(groundMesh);
 		physicsEngine.createBody(groundMesh, {
@@ -57,18 +74,14 @@ RedGPU.init(
 
 		const activeObjects = [];
 
-        const getRandomColor = () => {
-            const r = Math.floor(Math.random() * 255).toString(16).padStart(2, '0');
-            const g = Math.floor(Math.random() * 255).toString(16).padStart(2, '0');
-            const b = Math.floor(Math.random() * 255).toString(16).padStart(2, '0');
-            return `#${r}${g}${b}`;
-        };
+        const studioPalette = ['#e07a5f', '#3d5a80', '#81b29a', '#f2cc8f', '#98c1d9', '#b56576'];
+        const getRandomColor = () => studioPalette[Math.floor(Math.random() * studioPalette.length)];
 
 		const createBall = (x, y, z) => {
 			const mesh = new RedGPU.Display.Mesh(
 				redGPUContext,
 				new RedGPU.Primitive.Sphere(redGPUContext, 0.5),
-                new RedGPU.Material.PhongMaterial(redGPUContext, '#d4d4d8')
+                createPBRMaterial('#d4d4d8')
 			);
 			mesh.x = x;
 			mesh.y = y;
@@ -106,8 +119,8 @@ RedGPU.init(
 			const body1 = physicsEngine.getBodyByColliderHandle(h1);
 			const body2 = physicsEngine.getBodyByColliderHandle(h2);
 
-            if (body1?.mesh) body1.mesh.material.color.setColorByHEX(getRandomColor());
-            if (body2?.mesh) body2.mesh.material.color.setColorByHEX(getRandomColor());
+            if (body1?.mesh) body1.mesh.material.baseColorFactor = [...hexToLinear(getRandomColor()), 1.0];
+            if (body2?.mesh) body2.mesh.material.baseColorFactor = [...hexToLinear(getRandomColor()), 1.0];
 		};
 
 		const renderer = new RedGPU.Renderer();

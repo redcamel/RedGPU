@@ -30,7 +30,23 @@ RedGPU.init(
 		const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
 		view.axis = true;
 		view.grid = true;
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 1.0;
 		redGPUContext.addView(view);
+
+        const hexToLinear = (hex) => {
+            const c = parseInt(hex.slice(1), 16);
+            return [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255].map((v) => Math.pow(v, 2.2));
+        };
+        const createPBRMaterial = (hex = '#d4d4d8', metallic = 0.2, roughness = 0.32) => {
+            const mat = new RedGPU.Material.PBRMaterial(redGPUContext);
+            mat.baseColorFactor = [...hexToLinear(hex), 1.0];
+            mat.metallicFactor = metallic;
+            mat.roughnessFactor = roughness;
+            return mat;
+        };
 
 		// [KO] 물리 엔진(Rapier) 초기화
 		// [EN] Initialize physics engine (Rapier)
@@ -40,16 +56,17 @@ RedGPU.init(
 
 		// [KO] 조명 설정
 		// [EN] Lighting setup
-		const directionalLight = new RedGPU.Light.DirectionalLight();
+        scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#c8dff8', '#1e2433', 18000);
+        const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -0.8], '#fff7eb', 80000);
 		scene.lightManager.addDirectionalLight(directionalLight);
 
 		// [KO] 정적 환경 구축 (50m 바닥 및 경사로)
 		// [EN] Build static environment (50m floor and ramp)
-        const createStaticBox = (x, y, z, w, h, d, color = '#666666', rx = 0, rz = 0) => {
+        const createStaticBox = (x, y, z, w, h, d, color = '#232730', rx = 0, rz = 0) => {
 			const mesh = new RedGPU.Display.Mesh(
 				redGPUContext,
 				new RedGPU.Primitive.Box(redGPUContext),
-                new RedGPU.Material.PhongMaterial(redGPUContext, color)
+                createPBRMaterial(color)
 			);
 			mesh.x = x;
 			mesh.y = y;
@@ -67,7 +84,7 @@ RedGPU.init(
 			});
 		};
 
-        createStaticBox(0, -0.5, 0, 50, 1, 50, '#666666');
+        createStaticBox(0, -0.5, 0, 50, 1, 50, '#232730');
         createStaticBox(-12, 6, 0, 20, 1, 25, '#7a7a7a', 0, -25);
 
 		const activeObjects = [];
@@ -95,7 +112,7 @@ RedGPU.init(
 			const boxMesh = new RedGPU.Display.Mesh(
 				redGPUContext,
 				geometry,
-                new RedGPU.Material.PhongMaterial(redGPUContext, color)
+                createPBRMaterial(color)
 			);
 			boxMesh.x = x;
 			boxMesh.y = y;

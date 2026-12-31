@@ -28,7 +28,23 @@ RedGPU.init(
 		// [EN] 3D view setup: Enable grid to gauge 1 unit = 1 meter scale
 		const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
 		view.grid = true;
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 1.0;
 		redGPUContext.addView(view);
+
+        const hexToLinear = (hex) => {
+            const c = parseInt(hex.slice(1), 16);
+            return [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255].map((v) => Math.pow(v, 2.2));
+        };
+        const createPBRMaterial = (hex = '#d4d4d8', metallic = 0.2, roughness = 0.32) => {
+            const mat = new RedGPU.Material.PBRMaterial(redGPUContext);
+            mat.baseColorFactor = [...hexToLinear(hex), 1.0];
+            mat.metallicFactor = metallic;
+            mat.roughnessFactor = roughness;
+            return mat;
+        };
 
 		// [KO] 물리 엔진(Rapier) 초기화 및 설정
 		// [EN] Initialize and configure physics engine (Rapier)
@@ -38,7 +54,8 @@ RedGPU.init(
 
 		// [KO] 조명 설정
 		// [EN] Lighting setup
-		scene.lightManager.addDirectionalLight(new RedGPU.Light.DirectionalLight());
+        scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#c8dff8', '#1e2433', 18000);
+        scene.lightManager.addDirectionalLight(new RedGPU.Light.DirectionalLight([-1, -1.5, -0.8], '#fff7eb', 80000));
 
 		const waterLevel = 0;
 		const waterDepth = 10;
@@ -46,7 +63,7 @@ RedGPU.init(
 		const waterVolume = new RedGPU.Display.Mesh(
 			redGPUContext,
 			new RedGPU.Primitive.Box(redGPUContext),
-            new RedGPU.Material.PhongMaterial(redGPUContext, '#2a88cc')
+            createPBRMaterial('#2a88cc')
 		);
 		waterVolume.scaleX = waterVolume.scaleZ = 40;
 		waterVolume.scaleY = waterDepth;
@@ -58,7 +75,7 @@ RedGPU.init(
 		const floor = new RedGPU.Display.Mesh(
 			redGPUContext,
 			new RedGPU.Primitive.Box(redGPUContext),
-            new RedGPU.Material.PhongMaterial(redGPUContext, '#666666')
+            createPBRMaterial('#232730', 0.05, 0.85)
 		);
 		floor.scaleX = floor.scaleZ = 40;
 		floor.scaleY = 1;
@@ -80,8 +97,8 @@ RedGPU.init(
 			
 			const mesh = new RedGPU.Display.Mesh(
 				redGPUContext, 
-				isBall ? new RedGPU.Primitive.Sphere(redGPUContext, size / 2) : new RedGPU.Primitive.Box(redGPUContext), 
-				new RedGPU.Material.PhongMaterial(redGPUContext)
+				isBall ? new RedGPU.Primitive.Sphere(redGPUContext, size / 2) : new RedGPU.Primitive.Box(redGPUContext),
+                createPBRMaterial()
 			);
 			if (!isBall) {
 				mesh.scaleX = mesh.scaleY = mesh.scaleZ = size;
@@ -94,11 +111,12 @@ RedGPU.init(
 			// [KO] 밀도 시각화: 빨간색에 가까울수록 밀도가 높고 무거운 물체입니다.
 			// [EN] Density visualization: Colors closer to red represent denser and heavier objects.
 			const colorFactor = (density - 0.8) / 4.2;
-			mesh.material.color.setColorByRGB(
-                Math.floor(60 + colorFactor * 150),
-                Math.floor(60 + (1 - colorFactor) * 140),
-                Math.floor(60 + (1 - colorFactor) * 140)
-			);
+            mesh.material.baseColorFactor = [
+                Math.pow((60 + colorFactor * 150) / 255, 2.2),
+                Math.pow((60 + (1 - colorFactor) * 140) / 255, 2.2),
+                Math.pow((60 + (1 - colorFactor) * 140) / 255, 2.2),
+                1.0
+            ];
 			scene.addChild(mesh);
 
 			// [KO] 기하학적 형상에 따른 부피 계산

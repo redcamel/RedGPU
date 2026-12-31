@@ -28,7 +28,23 @@ RedGPU.init(
 		// [EN] Create and configure 3D view
 		const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
 		view.grid = true;
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 1.0;
 		redGPUContext.addView(view);
+
+        const hexToLinear = (hex) => {
+            const c = parseInt(hex.slice(1), 16);
+            return [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255].map((v) => Math.pow(v, 2.2));
+        };
+        const createPBRMaterial = (hex = '#d4d4d8', metallic = 0.2, roughness = 0.32) => {
+            const mat = new RedGPU.Material.PBRMaterial(redGPUContext);
+            mat.baseColorFactor = [...hexToLinear(hex), 1.0];
+            mat.metallicFactor = metallic;
+            mat.roughnessFactor = roughness;
+            return mat;
+        };
 
 		// [KO] 물리 엔진(Rapier) 초기화: 기본 중력(-9.81) 사용
 		// [EN] Initialize physics engine (Rapier): Using default gravity (-9.81)
@@ -40,7 +56,8 @@ RedGPU.init(
 
 		// [KO] 조명 설정
 		// [EN] Lighting setup
-		const directionalLight = new RedGPU.Light.DirectionalLight();
+        scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#c8dff8', '#1e2433', 18000);
+        const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -0.8], '#fff7eb', 80000);
 		scene.lightManager.addDirectionalLight(directionalLight);
 
 		// [KO] 바닥 생성
@@ -48,7 +65,7 @@ RedGPU.init(
 		const groundMesh = new RedGPU.Display.Mesh(
 			redGPUContext,
 			new RedGPU.Primitive.Ground(redGPUContext, 20, 20),
-			new RedGPU.Material.PhongMaterial(redGPUContext, '#666666')
+            createPBRMaterial('#232730', 0.05, 0.85)
 		);
 		scene.addChild(groundMesh);
 		physicsEngine.createBody(groundMesh, {
@@ -66,7 +83,7 @@ RedGPU.init(
 			const dumbbellGroup = new RedGPU.Display.Mesh(
 				redGPUContext,
 				new RedGPU.Primitive.Cylinder(redGPUContext, 0.05, 0.05, 1.0),
-				new RedGPU.Material.PhongMaterial(redGPUContext, '#999999')
+                createPBRMaterial('#999999', 0.75, 0.24)
 			);
 			dumbbellGroup.x = x;
 			dumbbellGroup.y = y;
@@ -82,7 +99,7 @@ RedGPU.init(
 			// [KO] 2. 자식 메시(추) 생성: 반지름 0.25 (현실적인 원판 크기)
 			// [EN] 2. Create child meshes (Weights): radius 0.25 (realistic plate size)
 			const weightGeo = new RedGPU.Primitive.Sphere(redGPUContext, 0.25);
-			const weightMat = new RedGPU.Material.PhongMaterial(redGPUContext, '#cc4444');
+            const weightMat = createPBRMaterial('#cc4444');
 
 			const leftWeight = new RedGPU.Display.Mesh(
 				redGPUContext,

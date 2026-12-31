@@ -27,7 +27,23 @@ RedGPU.init(
 		// [EN] 3D view setup: Enable grid to help perceive physical scale (1 unit = 1 meter)
 		const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
 		view.grid = true;
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 1.0;
 		redGPUContext.addView(view);
+
+        const hexToLinear = (hex) => {
+            const c = parseInt(hex.slice(1), 16);
+            return [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255].map((v) => Math.pow(v, 2.2));
+        };
+        const createPBRMaterial = (hex = '#d4d4d8', metallic = 0.2, roughness = 0.32) => {
+            const mat = new RedGPU.Material.PBRMaterial(redGPUContext);
+            mat.baseColorFactor = [...hexToLinear(hex), 1.0];
+            mat.metallicFactor = metallic;
+            mat.roughnessFactor = roughness;
+            return mat;
+        };
 
 		// [KO] 물리 엔진(Rapier) 초기화
 		const physicsEngine = new RapierPhysics();
@@ -36,14 +52,15 @@ RedGPU.init(
 
 		// [KO] 조명 설정: 입체감을 강조하기 위해 방향광 추가
 		// [EN] Lighting setup: Add directional light to emphasize depth and dimensionality
-		scene.lightManager.addDirectionalLight(new RedGPU.Light.DirectionalLight());
+        scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#c8dff8', '#1e2433', 18000);
+        scene.lightManager.addDirectionalLight(new RedGPU.Light.DirectionalLight([-1, -1.5, -0.8], '#fff7eb', 80000));
 
 		// [KO] 1. 대형 바닥 생성: 구체들이 넓게 퍼질 수 있도록 100m x 100m 스케일 적용
 		// [EN] 1. Create a large ground: Apply 100m x 100m scale so spheres can spread out widely
 		const ground = new RedGPU.Display.Mesh(
 			redGPUContext,
 			new RedGPU.Primitive.Box(redGPUContext),
-            new RedGPU.Material.PhongMaterial(redGPUContext, '#666666')
+            createPBRMaterial('#232730', 0.05, 0.85)
 		);
 		ground.scaleX = ground.scaleZ = 100;
 		ground.scaleY = 1;
@@ -59,12 +76,8 @@ RedGPU.init(
 		// [EN] Shared base sphere geometry with 1m radius for resource efficiency
 		const baseBallGeo = new RedGPU.Primitive.Sphere(redGPUContext, 1);
 
-        const getRandomColor = () => {
-            const r = Math.floor(Math.random() * 255).toString(16).padStart(2, '0');
-            const g = Math.floor(Math.random() * 255).toString(16).padStart(2, '0');
-            const b = Math.floor(Math.random() * 255).toString(16).padStart(2, '0');
-            return `#${r}${g}${b}`;
-        };
+        const studioPalette = ['#e07a5f', '#3d5a80', '#81b29a', '#f2cc8f', '#98c1d9', '#b56576'];
+        const getRandomColor = () => studioPalette[Math.floor(Math.random() * studioPalette.length)];
 
 		const createBall = () => {
 			// [KO] 반지름 결정 (0.1m ~ 0.6m)
@@ -76,7 +89,7 @@ RedGPU.init(
             const mesh = new RedGPU.Display.Mesh(
                 redGPUContext,
                 baseBallGeo,
-                new RedGPU.Material.PhongMaterial(redGPUContext, getRandomColor())
+                createPBRMaterial(getRandomColor())
             );
 			mesh.x = (Math.random() * 20) - 10;
 			mesh.y = 20 + (Math.random() * 10);

@@ -29,7 +29,23 @@ RedGPU.init(
 		const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
 		view.axis = false;
 		view.grid = false;
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 1.0;
 		redGPUContext.addView(view);
+
+        const hexToLinear = (hex) => {
+            const c = parseInt(hex.slice(1), 16);
+            return [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255].map((v) => Math.pow(v, 2.2));
+        };
+        const createPBRMaterial = (hex = '#d4d4d8', metallic = 0.2, roughness = 0.32) => {
+            const mat = new RedGPU.Material.PBRMaterial(redGPUContext);
+            mat.baseColorFactor = [...hexToLinear(hex), 1.0];
+            mat.metallicFactor = metallic;
+            mat.roughnessFactor = roughness;
+            return mat;
+        };
 
 		// [KO] 물리 엔진(Rapier) 초기화
 		// [EN] Initialize physics engine (Rapier)
@@ -41,14 +57,15 @@ RedGPU.init(
 
 		// [KO] 조명 설정
 		// [EN] Lighting setup
-		const directionalLight = new RedGPU.Light.DirectionalLight();
+        scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#c8dff8', '#1e2433', 18000);
+        const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -0.8], '#fff7eb', 80000);
 		scene.lightManager.addDirectionalLight(directionalLight);
 
-        const createStaticBox = (x, y, z, w, h, d, color = '#666666') => {
+        const createStaticBox = (x, y, z, w, h, d, color = '#232730') => {
 			const mesh = new RedGPU.Display.Mesh(
 				redGPUContext,
 				new RedGPU.Primitive.Box(redGPUContext),
-                new RedGPU.Material.PhongMaterial(redGPUContext, color)
+                createPBRMaterial(color)
 			);
 			mesh.x = x;
 			mesh.y = y;
@@ -73,7 +90,7 @@ RedGPU.init(
 		// [KO] 핀(Pins) 배치: 현실적인 간격(1.2m)으로 조정
 		// [EN] Pin placement: Adjusted to realistic spacing (1.2m)
 		const pinGeo = new RedGPU.Primitive.Cylinder(redGPUContext, 0.1, 0.1, 1);
-        const pinMat = new RedGPU.Material.PhongMaterial(redGPUContext, '#888888');
+        const pinMat = createPBRMaterial('#888888', 0.75, 0.24);
 
 		for (let row = 0; row < 12; row++) {
 			const y = 6 - row * 1.25;
@@ -102,18 +119,14 @@ RedGPU.init(
 		const activeBalls = [];
 		const ballGeo = new RedGPU.Primitive.Sphere(redGPUContext, 0.25);
 
-        const getRandomColor = () => {
-            const r = Math.floor(Math.random() * 255).toString(16).padStart(2, '0');
-            const g = Math.floor(Math.random() * 255).toString(16).padStart(2, '0');
-            const b = Math.floor(Math.random() * 255).toString(16).padStart(2, '0');
-            return `#${r}${g}${b}`;
-        };
+        const studioPalette = ['#e07a5f', '#3d5a80', '#81b29a', '#f2cc8f', '#98c1d9', '#b56576'];
+        const getRandomColor = () => studioPalette[Math.floor(Math.random() * studioPalette.length)];
 
 		const createBall = () => {
 			const ballMesh = new RedGPU.Display.Mesh(
 				redGPUContext,
 				ballGeo,
-                new RedGPU.Material.PhongMaterial(redGPUContext, getRandomColor())
+                createPBRMaterial(getRandomColor())
 			);
 			ballMesh.x = (Math.random() * 0.2) - 0.1;
 			ballMesh.y = 9;

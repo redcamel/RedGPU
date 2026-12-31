@@ -29,7 +29,23 @@ RedGPU.init(
 		// [EN] Create and configure 3D view (Grid enabled)
 		const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
 		view.grid = true;
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 1.0;
 		redGPUContext.addView(view);
+
+        const hexToLinear = (hex) => {
+            const c = parseInt(hex.slice(1), 16);
+            return [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255].map((v) => Math.pow(v, 2.2));
+        };
+        const createPBRMaterial = (hex = '#d4d4d8', metallic = 0.2, roughness = 0.32) => {
+            const mat = new RedGPU.Material.PBRMaterial(redGPUContext);
+            mat.baseColorFactor = [...hexToLinear(hex), 1.0];
+            mat.metallicFactor = metallic;
+            mat.roughnessFactor = roughness;
+            return mat;
+        };
 
 		// [KO] 물리 엔진(Rapier) 초기화 및 설정
 		// [EN] Initialize and configure physics engine (Rapier)
@@ -39,7 +55,8 @@ RedGPU.init(
 
 		const RAPIER = physicsEngine.RAPIER;
 
-		const directionalLight = new RedGPU.Light.DirectionalLight();
+        scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#c8dff8', '#1e2433', 18000);
+        const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -0.8], '#fff7eb', 80000);
 		scene.lightManager.addDirectionalLight(directionalLight);
 
 		// [KO] 1. 바닥 생성 (시인성을 위해 #666666 색상 적용)
@@ -47,7 +64,7 @@ RedGPU.init(
 		const ground = new RedGPU.Display.Mesh(
 			redGPUContext,
 			new RedGPU.Primitive.Box(redGPUContext),
-            new RedGPU.Material.PhongMaterial(redGPUContext, '#666666')
+            createPBRMaterial('#232730', 0.05, 0.85)
 		);
 		ground.scaleX = 60;
 		ground.scaleY = 1;
@@ -67,7 +84,7 @@ RedGPU.init(
 		const anchorMesh = new RedGPU.Display.Mesh(
 			redGPUContext,
 			new RedGPU.Primitive.Box(redGPUContext),
-            new RedGPU.Material.PhongMaterial(redGPUContext, '#cc4444')
+            createPBRMaterial('#cc4444')
 		);
 		anchorMesh.y = 15;
 		scene.addChild(anchorMesh);
@@ -90,7 +107,7 @@ RedGPU.init(
 
 		const initChain = () => {
 			const linkGeo = new RedGPU.Primitive.Sphere(redGPUContext, 0.4);
-            const linkMat = new RedGPU.Material.PhongMaterial(redGPUContext, '#888888');
+            const linkMat = createPBRMaterial('#888888', 0.75, 0.24);
 
 			let prevBody = anchorBody;
 			const numLinks = 8;
@@ -128,7 +145,7 @@ RedGPU.init(
 			const bigBallMesh = new RedGPU.Display.Mesh(
 				redGPUContext,
 				new RedGPU.Primitive.Sphere(redGPUContext, 1.5),
-                new RedGPU.Material.PhongMaterial(redGPUContext, '#4466cc')
+                createPBRMaterial('#4466cc')
 			);
 			bigBallMesh.y = 15 - (numLinks + 1) * spacing - 0.5;
 			scene.addChild(bigBallMesh);
