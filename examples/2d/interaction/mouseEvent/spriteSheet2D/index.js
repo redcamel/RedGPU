@@ -3,7 +3,7 @@ import RedGPUExampleHelper from "@redgpu/example-helper";
 import {
 	createEventInfoBox,
 	updateEventInfo
-} from "../../../../3d/interaction/mouseEvent/eventInfoBox.js?t=1796020228458";
+} from "../../../../3d/interaction/mouseEvent/eventInfoBox.js?t=1798688084280";
 
 /**
  * [KO] SpriteSheet2D 마우스 이벤트 예제

@@ -2,38 +2,38 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta content="width=device-width, initial-scale=1.0" name="viewport">
-    <meta content="#0a0a0b" name="theme-color">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0a0b">
     <title>Motion Blending | RedGPU Examples</title>
-    <meta content="Controls smooth Idle/Walk/Run crossfade blending via AnimStateMachine." name="description">
-    <meta content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, gltf, animation, motionBlending, Motion Blending"
-          name="keywords">
-    <link href="https://redcamel.github.io/RedGPU/examples/gltf/animation/motionBlending/" rel="canonical">
-    <link href="../../../assets/logo/favicon.ico" rel="icon" type="image/x-icon">
-    <link href="../../../assets/logo/favicon-32x32.png" rel="icon" sizes="32x32" type="image/png">
-    <link href="../../../assets/logo/favicon-16x16.png" rel="icon" sizes="16x16" type="image/png">
-    <link href="../../../assets/logo/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180">
+    <meta name="description" content="Controls smooth Idle/Walk/Run crossfade blending via AnimStateMachine.">
+    <meta name="keywords"
+          content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, character, motionBlending, Motion Blending">
+    <link rel="canonical" href="https://redcamel.github.io/RedGPU/examples/3d/character/motionBlending/">
+    <link rel="icon" type="image/x-icon" href="../../../assets/logo/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../../assets/logo/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../../assets/logo/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="../../../assets/logo/apple-touch-icon.png">
 
     <!-- Open Graph / Facebook -->
-    <meta content="website" property="og:type">
-    <meta content="RedGPU" property="og:site_name">
-    <meta content="https://redcamel.github.io/RedGPU/examples/gltf/animation/motionBlending/" property="og:url">
-    <meta content="Motion Blending | RedGPU Examples" property="og:title">
-    <meta content="Controls smooth Idle/Walk/Run crossfade blending via AnimStateMachine." property="og:description">
-    <meta content="https://redcamel.github.io/RedGPU/examples/gltf/animation/motionBlending/thumb.webp"
-          property="og:image">
-    <meta content="600" property="og:image:width">
-    <meta content="450" property="og:image:height">
-    <meta content="Motion Blending | RedGPU Examples" property="og:image:alt">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="RedGPU">
+    <meta property="og:url" content="https://redcamel.github.io/RedGPU/examples/3d/character/motionBlending/">
+    <meta property="og:title" content="Motion Blending | RedGPU Examples">
+    <meta property="og:description" content="Controls smooth Idle/Walk/Run crossfade blending via AnimStateMachine.">
+    <meta property="og:image"
+          content="https://redcamel.github.io/RedGPU/examples/3d/character/motionBlending/thumb.webp">
+    <meta property="og:image:width" content="600">
+    <meta property="og:image:height" content="450">
+    <meta property="og:image:alt" content="Motion Blending | RedGPU Examples">
 
     <!-- Twitter -->
-    <meta content="summary_large_image" name="twitter:card">
-    <meta content="https://redcamel.github.io/RedGPU/examples/gltf/animation/motionBlending/" name="twitter:url">
-    <meta content="Motion Blending | RedGPU Examples" name="twitter:title">
-    <meta content="Controls smooth Idle/Walk/Run crossfade blending via AnimStateMachine." name="twitter:description">
-    <meta content="https://redcamel.github.io/RedGPU/examples/gltf/animation/motionBlending/thumb.webp"
-          name="twitter:image">
-    <meta content="Motion Blending | RedGPU Examples" name="twitter:image:alt">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://redcamel.github.io/RedGPU/examples/3d/character/motionBlending/">
+    <meta name="twitter:title" content="Motion Blending | RedGPU Examples">
+    <meta name="twitter:description" content="Controls smooth Idle/Walk/Run crossfade blending via AnimStateMachine.">
+    <meta name="twitter:image"
+          content="https://redcamel.github.io/RedGPU/examples/3d/character/motionBlending/thumb.webp">
+    <meta name="twitter:image:alt" content="Motion Blending | RedGPU Examples">
 
     <!-- Structured Data -->
     <script type="application/ld+json">{
@@ -45,8 +45,8 @@
                 "applicationCategory": "DeveloperApplication",
                 "operatingSystem": "Web",
                 "description": "Controls smooth Idle/Walk/Run crossfade blending via AnimStateMachine.",
-                "url": "https://redcamel.github.io/RedGPU/examples/gltf/animation/motionBlending/",
-                "screenshot": "https://redcamel.github.io/RedGPU/examples/gltf/animation/motionBlending/thumb.webp",
+                "url": "https://redcamel.github.io/RedGPU/examples/3d/character/motionBlending/",
+                "screenshot": "https://redcamel.github.io/RedGPU/examples/3d/character/motionBlending/thumb.webp",
                 "isPartOf": {
                     "@type": "CollectionPage",
                     "name": "RedGPU Examples",
@@ -75,20 +75,26 @@
                     {
                         "@type": "ListItem",
                         "position": 3,
-                        "name": "GLTF",
-                        "item": "https://redcamel.github.io/RedGPU/examples/?tab=GLTF"
+                        "name": "3D",
+                        "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D"
                     },
                     {
                         "@type": "ListItem",
                         "position": 4,
-                        "name": "Animation",
-                        "item": "https://redcamel.github.io/RedGPU/examples/?tab=GLTF&q=Animation"
+                        "name": "Character",
+                        "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D&q=Character"
                     },
                     {
                         "@type": "ListItem",
                         "position": 5,
+                        "name": "Character Controller",
+                        "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D&q=Character%20Controller"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 6,
                         "name": "Motion Blending",
-                        "item": "https://redcamel.github.io/RedGPU/examples/gltf/animation/motionBlending/"
+                        "item": "https://redcamel.github.io/RedGPU/examples/3d/character/motionBlending/"
                     }
                 ]
             }
@@ -96,34 +102,36 @@
     }</script>
 
     <!-- Module Preload -->
-    <link href="../../../../dist/index.js?t=1796020228458" rel="modulepreload">
-    <link href="../../../exampleHelper/dist/index.js?t=1796020228458" rel="modulepreload">
+    <link rel="modulepreload" href="../../../../dist/index.js?t=1798688084280">
+    <link rel="modulepreload" href="../../../exampleHelper/dist/index.js?t=1798688084280">
 
     <!-- Assets -->
-    <link href="../../../assets/css/example.css?t=1796020228458" rel="stylesheet">
+    <link rel="stylesheet" href="../../../assets/css/example.css?t=1798688084280">
     <script type="importmap">
         {
             "imports": {
-                "redgpu": "../../../../dist/index.js",
-                "@redgpu/example-helper": "../../../exampleHelper/dist/index.js"
+                "redgpu": "../../../../dist/index.js?t=1798688084280",
+                "@redgpu/example-helper": "../../../exampleHelper/dist/index.js?t=1798688084280"
             }
         }
     </script>
-    <script src="index.js?t=1796020228458" type="module"></script>
+    <script src="index.js?t=1798688084280" type="module"></script>
 </head>
 <body>
-<main class="seo-static-content" id="seo-static-content">
+<main id="seo-static-content" class="seo-static-content">
     <article>
-        <p>GLTF Animation Motion Blending</p>
+        <p>3D Character Character Controller</p>
         <h1>Motion Blending | RedGPU Examples</h1>
         <p>Controls smooth Idle/Walk/Run crossfade blending via AnimStateMachine.</p>
         <p lang="ko">AnimStateMachine으로 Idle·Walk·Run 크로스페이드를 제어합니다.</p>
-        <img alt="Motion Blending — RedGPU Example" height="450" loading="eager" src="thumb.webp" width="600">
+        <img src="thumb.webp" alt="Motion Blending — RedGPU Example" width="600" height="450" loading="eager">
         <nav aria-label="Example Navigation">
             <ul>
                 <li><a href="/RedGPU/examples/">All RedGPU Examples</a></li>
                 <li><a href="/RedGPU/manual/en/">RedGPU Manual</a></li>
-                <li><a href="/RedGPU/examples/gltf/animation/keyboardCharacterControl/">Keyboard Character Control</a>
+                <li><a href="/RedGPU/examples/3d/character/keyboardCharacterControl/">Keyboard Character Control</a>
+                </li>
+                <li><a href="/RedGPU/examples/3d/character/bvhCharacterController/">Character Capsule Collider (BVH)</a>
                 </li>
             </ul>
         </nav>

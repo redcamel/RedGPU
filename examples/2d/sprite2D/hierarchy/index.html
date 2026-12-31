@@ -3,34 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta content="#0a0a0b" name="theme-color">
-    <title>Hierarchy Sprite2D | RedGPU Examples</title>
+    <meta name="theme-color" content="#0a0a0b">
+    <title>Parent-Child Hierarchy | RedGPU Examples</title>
     <meta name="description" content="An example constructing a hierarchy of Sprite2D in 2D space.">
-    <meta name="keywords" content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, sprite2D, hierarchy, Hierarchy Sprite2D">
+    <meta name="keywords"
+          content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, sprite2D, hierarchy, Parent-Child Hierarchy">
     <link rel="canonical" href="https://redcamel.github.io/RedGPU/examples/2d/sprite2D/hierarchy/">
-    <link href="../../../assets/logo/favicon.ico" rel="icon" type="image/x-icon">
-    <link href="../../../assets/logo/favicon-32x32.png" rel="icon" sizes="32x32" type="image/png">
-    <link href="../../../assets/logo/favicon-16x16.png" rel="icon" sizes="16x16" type="image/png">
-    <link href="../../../assets/logo/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180">
+    <link rel="icon" type="image/x-icon" href="../../../assets/logo/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../../assets/logo/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../../assets/logo/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="../../../assets/logo/apple-touch-icon.png">
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
-    <meta content="RedGPU" property="og:site_name">
+    <meta property="og:site_name" content="RedGPU">
     <meta property="og:url" content="https://redcamel.github.io/RedGPU/examples/2d/sprite2D/hierarchy/">
-    <meta content="Hierarchy Sprite2D | RedGPU Examples" property="og:title">
+    <meta property="og:title" content="Parent-Child Hierarchy | RedGPU Examples">
     <meta property="og:description" content="An example constructing a hierarchy of Sprite2D in 2D space.">
     <meta property="og:image" content="https://redcamel.github.io/RedGPU/examples/2d/sprite2D/hierarchy/thumb.webp">
-    <meta content="600" property="og:image:width">
-    <meta content="450" property="og:image:height">
-    <meta content="Hierarchy Sprite2D | RedGPU Examples" property="og:image:alt">
+    <meta property="og:image:width" content="600">
+    <meta property="og:image:height" content="450">
+    <meta property="og:image:alt" content="Parent-Child Hierarchy | RedGPU Examples">
 
     <!-- Twitter -->
-    <meta content="summary_large_image" name="twitter:card">
-    <meta content="https://redcamel.github.io/RedGPU/examples/2d/sprite2D/hierarchy/" name="twitter:url">
-    <meta content="Hierarchy Sprite2D | RedGPU Examples" name="twitter:title">
-    <meta content="An example constructing a hierarchy of Sprite2D in 2D space." name="twitter:description">
-    <meta content="https://redcamel.github.io/RedGPU/examples/2d/sprite2D/hierarchy/thumb.webp" name="twitter:image">
-    <meta content="Hierarchy Sprite2D | RedGPU Examples" name="twitter:image:alt">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://redcamel.github.io/RedGPU/examples/2d/sprite2D/hierarchy/">
+    <meta name="twitter:title" content="Parent-Child Hierarchy | RedGPU Examples">
+    <meta name="twitter:description" content="An example constructing a hierarchy of Sprite2D in 2D space.">
+    <meta name="twitter:image" content="https://redcamel.github.io/RedGPU/examples/2d/sprite2D/hierarchy/thumb.webp">
+    <meta name="twitter:image:alt" content="Parent-Child Hierarchy | RedGPU Examples">
 
     <!-- Structured Data -->
     <script type="application/ld+json">{
@@ -38,7 +39,7 @@
   "@graph": [
     {
       "@type": "SoftwareApplication",
-      "name": "Hierarchy Sprite2D",
+        "name": "Parent-Child Hierarchy",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Web",
       "description": "An example constructing a hierarchy of Sprite2D in 2D space.",
@@ -90,7 +91,7 @@
         {
           "@type": "ListItem",
           "position": 6,
-          "name": "Hierarchy Sprite2D",
+            "name": "Parent-Child Hierarchy",
           "item": "https://redcamel.github.io/RedGPU/examples/2d/sprite2D/hierarchy/"
         }
       ]
@@ -99,35 +100,35 @@
 }</script>
 
     <!-- Module Preload -->
-    <link href="../../../../dist/index.js?t=1796020228458" rel="modulepreload">
-    <link href="../../../exampleHelper/dist/index.js?t=1796020228458" rel="modulepreload">
+    <link rel="modulepreload" href="../../../../dist/index.js?t=1798688084280">
+    <link rel="modulepreload" href="../../../exampleHelper/dist/index.js?t=1798688084280">
 
     <!-- Assets -->
-    <link href="../../../assets/css/example.css?t=1796020228458" rel="stylesheet">
+    <link rel="stylesheet" href="../../../assets/css/example.css?t=1798688084280">
     <script type="importmap">
         {
             "imports": {
-                "redgpu": "../../../../dist/index.js",
-                "@redgpu/example-helper": "../../../exampleHelper/dist/index.js"
+                "redgpu": "../../../../dist/index.js?t=1798688084280",
+                "@redgpu/example-helper": "../../../exampleHelper/dist/index.js?t=1798688084280"
             }
         }
     </script>
-    <script src="index.js?t=1796020228458" type="module"></script>
+    <script src="index.js?t=1798688084280" type="module"></script>
 </head>
 <body>
 <main id="seo-static-content" class="seo-static-content">
     <article>
         <p>2D Display Objects Sprite2D</p>
-        <h1>Hierarchy Sprite2D | RedGPU Examples</h1>
+        <h1>Parent-Child Hierarchy | RedGPU Examples</h1>
         <p>An example constructing a hierarchy of Sprite2D in 2D space.</p>
         <p lang="ko">2D 공간에서 Sprite2D의 계층 구조를 구성하는 예제입니다.</p>
-        <img alt="Hierarchy Sprite2D — RedGPU Example" height="450" loading="eager" src="thumb.webp" width="600">
+        <img src="thumb.webp" alt="Parent-Child Hierarchy — RedGPU Example" width="600" height="450" loading="eager">
         <nav aria-label="Example Navigation">
             <ul>
                 <li><a href="/RedGPU/examples/">All RedGPU Examples</a></li>
                 <li><a href="/RedGPU/manual/en/">RedGPU Manual</a></li>
-                    <li><a href="/RedGPU/examples/2d/sprite2D/basic/">Basic Sprite2D</a></li>
-                    <li><a href="/RedGPU/examples/2d/sprite2D/pivot/">Pivot Sprite2D</a></li>
+                <li><a href="/RedGPU/examples/2d/sprite2D/basic/">Sprite2D Transform &amp; Texture</a></li>
+                <li><a href="/RedGPU/examples/2d/sprite2D/pivot/">Custom Pivot Point</a></li>
                     <li><a href="/RedGPU/examples/2d/sprite2D/childMethod/">Child Methods</a></li>
             </ul>
         </nav>

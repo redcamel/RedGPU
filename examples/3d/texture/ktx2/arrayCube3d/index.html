@@ -3,35 +3,36 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta content="#0a0a0b" name="theme-color">
-    <title>Array / Cube / 3D (3D / Array / Cubemap) | RedGPU Examples</title>
+    <meta name="theme-color" content="#0a0a0b">
+    <title>Array · Cubemap · 3D Volume | RedGPU Examples</title>
     <meta name="description" content="Tests KTX2 3D volume textures, texture arrays, cubemaps, and skyboxes.">
-    <meta name="keywords" content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, texture, ktx2, arrayCube3d, Array / Cube / 3D (3D / Array / Cubemap)">
+    <meta name="keywords"
+          content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, texture, ktx2, arrayCube3d, Array · Cubemap · 3D Volume">
     <link rel="canonical" href="https://redcamel.github.io/RedGPU/examples/3d/texture/ktx2/arrayCube3d/">
-    <link href="../../../../assets/logo/favicon.ico" rel="icon" type="image/x-icon">
-    <link href="../../../../assets/logo/favicon-32x32.png" rel="icon" sizes="32x32" type="image/png">
-    <link href="../../../../assets/logo/favicon-16x16.png" rel="icon" sizes="16x16" type="image/png">
-    <link href="../../../../assets/logo/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180">
+    <link rel="icon" type="image/x-icon" href="../../../../assets/logo/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../../../assets/logo/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../../../assets/logo/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="../../../../assets/logo/apple-touch-icon.png">
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
-    <meta content="RedGPU" property="og:site_name">
+    <meta property="og:site_name" content="RedGPU">
     <meta property="og:url" content="https://redcamel.github.io/RedGPU/examples/3d/texture/ktx2/arrayCube3d/">
-    <meta content="Array / Cube / 3D (3D / Array / Cubemap) | RedGPU Examples" property="og:title">
+    <meta property="og:title" content="Array · Cubemap · 3D Volume | RedGPU Examples">
     <meta property="og:description" content="Tests KTX2 3D volume textures, texture arrays, cubemaps, and skyboxes.">
     <meta property="og:image" content="https://redcamel.github.io/RedGPU/examples/3d/texture/ktx2/arrayCube3d/thumb.webp">
-    <meta content="600" property="og:image:width">
-    <meta content="450" property="og:image:height">
-    <meta content="Array / Cube / 3D (3D / Array / Cubemap) | RedGPU Examples" property="og:image:alt">
+    <meta property="og:image:width" content="600">
+    <meta property="og:image:height" content="450">
+    <meta property="og:image:alt" content="Array · Cubemap · 3D Volume | RedGPU Examples">
 
     <!-- Twitter -->
-    <meta content="summary_large_image" name="twitter:card">
-    <meta content="https://redcamel.github.io/RedGPU/examples/3d/texture/ktx2/arrayCube3d/" name="twitter:url">
-    <meta content="Array / Cube / 3D (3D / Array / Cubemap) | RedGPU Examples" name="twitter:title">
-    <meta content="Tests KTX2 3D volume textures, texture arrays, cubemaps, and skyboxes." name="twitter:description">
-    <meta content="https://redcamel.github.io/RedGPU/examples/3d/texture/ktx2/arrayCube3d/thumb.webp"
-          name="twitter:image">
-    <meta content="Array / Cube / 3D (3D / Array / Cubemap) | RedGPU Examples" name="twitter:image:alt">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://redcamel.github.io/RedGPU/examples/3d/texture/ktx2/arrayCube3d/">
+    <meta name="twitter:title" content="Array · Cubemap · 3D Volume | RedGPU Examples">
+    <meta name="twitter:description" content="Tests KTX2 3D volume textures, texture arrays, cubemaps, and skyboxes.">
+    <meta name="twitter:image"
+          content="https://redcamel.github.io/RedGPU/examples/3d/texture/ktx2/arrayCube3d/thumb.webp">
+    <meta name="twitter:image:alt" content="Array · Cubemap · 3D Volume | RedGPU Examples">
 
     <!-- Structured Data -->
     <script type="application/ld+json">{
@@ -39,7 +40,7 @@
   "@graph": [
     {
       "@type": "SoftwareApplication",
-      "name": "Array / Cube / 3D (3D / Array / Cubemap)",
+        "name": "Array · Cubemap · 3D Volume",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Web",
       "description": "Tests KTX2 3D volume textures, texture arrays, cubemaps, and skyboxes.",
@@ -79,8 +80,8 @@
         {
           "@type": "ListItem",
           "position": 4,
-            "name": "Material & Texture",
-            "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D&q=Material%20%26%20Texture"
+            "name": "Texture & Sampler",
+            "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D&q=Texture%20%26%20Sampler"
         },
         {
           "@type": "ListItem",
@@ -91,7 +92,7 @@
         {
           "@type": "ListItem",
           "position": 6,
-          "name": "Array / Cube / 3D (3D / Array / Cubemap)",
+            "name": "Array · Cubemap · 3D Volume",
           "item": "https://redcamel.github.io/RedGPU/examples/3d/texture/ktx2/arrayCube3d/"
         }
       ]
@@ -100,35 +101,35 @@
 }</script>
 
     <!-- Module Preload -->
-    <link href="../../../../../dist/index.js?t=1796020228458" rel="modulepreload">
-    <link href="../../../../exampleHelper/dist/index.js?t=1796020228458" rel="modulepreload">
+    <link rel="modulepreload" href="../../../../../dist/index.js?t=1798688084280">
+    <link rel="modulepreload" href="../../../../exampleHelper/dist/index.js?t=1798688084280">
 
     <!-- Assets -->
-    <link href="../../../../assets/css/example.css?t=1796020228458" rel="stylesheet">
+    <link rel="stylesheet" href="../../../../assets/css/example.css?t=1798688084280">
     <script type="importmap">
         {
             "imports": {
-                "redgpu": "../../../../../dist/index.js",
-                "@redgpu/example-helper": "../../../../exampleHelper/dist/index.js"
+                "redgpu": "../../../../../dist/index.js?t=1798688084280",
+                "@redgpu/example-helper": "../../../../exampleHelper/dist/index.js?t=1798688084280"
             }
         }
     </script>
-    <script src="index.js?t=1796020228458" type="module"></script>
+    <script src="index.js?t=1798688084280" type="module"></script>
 </head>
 <body>
 <main id="seo-static-content" class="seo-static-content">
     <article>
-        <p>3D Material &amp; Texture KTX2 Texture</p>
-        <h1>Array / Cube / 3D (3D / Array / Cubemap) | RedGPU Examples</h1>
+        <p>3D Texture &amp; Sampler KTX2 Texture</p>
+        <h1>Array · Cubemap · 3D Volume | RedGPU Examples</h1>
         <p>Tests KTX2 3D volume textures, texture arrays, cubemaps, and skyboxes.</p>
         <p lang="ko">3D 볼륨, 텍스처 배열, 큐브맵 및 스카이박스 KTX2 텍스처를 테스트합니다.</p>
-        <img alt="Array / Cube / 3D (3D / Array / Cubemap) — RedGPU Example" height="450" loading="eager" src="thumb.webp"
-             width="600">
+        <img src="thumb.webp" alt="Array · Cubemap · 3D Volume — RedGPU Example" width="600" height="450"
+             loading="eager">
         <nav aria-label="Example Navigation">
             <ul>
                 <li><a href="/RedGPU/examples/">All RedGPU Examples</a></li>
                 <li><a href="/RedGPU/manual/en/">RedGPU Manual</a></li>
-                    <li><a href="/RedGPU/examples/3d/texture/ktx2/basic/">Basic (Three.js 18 Standard)</a></li>
+                <li><a href="/RedGPU/examples/3d/texture/ktx2/basic/">Standard KTX2 Formats</a></li>
                     <li><a href="/RedGPU/examples/3d/texture/ktx2/legacy/">Legacy (1st Gen Reference)</a></li>
                     <li><a href="/RedGPU/examples/3d/texture/ktx2/transcode/">Transcode (Basis Universal ETC1S / UASTC)</a></li>
                     <li><a href="/RedGPU/examples/3d/texture/ktx2/astc/">ASTC (Mobile / Apple Silicon Only)</a></li>

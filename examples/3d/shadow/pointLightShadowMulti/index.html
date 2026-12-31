@@ -2,18 +2,142 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta content="width=device-width, initial-scale=1.0" name="viewport">
-    <link href="../../../assets/css/example.css" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0a0b">
+    <title>Multi PointLight Shadows (10) | RedGPU Examples</title>
+    <meta name="description"
+          content="Demonstrates up to 10 simultaneous omnidirectional PointLight shadows (60 tiles) with camera-distance prioritization in a single 2D Shadow Atlas.">
+    <meta name="keywords"
+          content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, shadow, pointLightShadowMulti, Multi PointLight Shadows (10)">
+    <link rel="canonical" href="https://redcamel.github.io/RedGPU/examples/3d/shadow/pointLightShadowMulti/">
+    <link rel="icon" type="image/x-icon" href="../../../assets/logo/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../../assets/logo/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../../assets/logo/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="../../../assets/logo/apple-touch-icon.png">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="RedGPU">
+    <meta property="og:url" content="https://redcamel.github.io/RedGPU/examples/3d/shadow/pointLightShadowMulti/">
+    <meta property="og:title" content="Multi PointLight Shadows (10) | RedGPU Examples">
+    <meta property="og:description"
+          content="Demonstrates up to 10 simultaneous omnidirectional PointLight shadows (60 tiles) with camera-distance prioritization in a single 2D Shadow Atlas.">
+    <meta property="og:image" content="https://redcamel.github.io/RedGPU/examples/assets/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Multi PointLight Shadows (10) | RedGPU Examples">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://redcamel.github.io/RedGPU/examples/3d/shadow/pointLightShadowMulti/">
+    <meta name="twitter:title" content="Multi PointLight Shadows (10) | RedGPU Examples">
+    <meta name="twitter:description"
+          content="Demonstrates up to 10 simultaneous omnidirectional PointLight shadows (60 tiles) with camera-distance prioritization in a single 2D Shadow Atlas.">
+    <meta name="twitter:image" content="https://redcamel.github.io/RedGPU/examples/assets/og-image.png">
+    <meta name="twitter:image:alt" content="Multi PointLight Shadows (10) | RedGPU Examples">
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">{
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "SoftwareApplication",
+                "name": "Multi PointLight Shadows (10)",
+                "applicationCategory": "DeveloperApplication",
+                "operatingSystem": "Web",
+                "description": "Demonstrates up to 10 simultaneous omnidirectional PointLight shadows (60 tiles) with camera-distance prioritization in a single 2D Shadow Atlas.",
+                "url": "https://redcamel.github.io/RedGPU/examples/3d/shadow/pointLightShadowMulti/",
+                "screenshot": "https://redcamel.github.io/RedGPU/examples/assets/og-image.png",
+                "isPartOf": {
+                    "@type": "CollectionPage",
+                    "name": "RedGPU Examples",
+                    "url": "https://redcamel.github.io/RedGPU/examples/"
+                },
+                "author": {
+                    "@type": "Person",
+                    "name": "redcamel"
+                }
+            },
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": 1,
+                        "name": "RedGPU",
+                        "item": "https://redcamel.github.io/RedGPU/"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 2,
+                        "name": "Examples",
+                        "item": "https://redcamel.github.io/RedGPU/examples/"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 3,
+                        "name": "3D",
+                        "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 4,
+                        "name": "Lighting",
+                        "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D&q=Lighting"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 5,
+                        "name": "Shadow",
+                        "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D&q=Shadow"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 6,
+                        "name": "Multi PointLight Shadows (10)",
+                        "item": "https://redcamel.github.io/RedGPU/examples/3d/shadow/pointLightShadowMulti/"
+                    }
+                ]
+            }
+        ]
+    }</script>
+
+    <!-- Module Preload -->
+    <link rel="modulepreload" href="../../../../dist/index.js?t=1798688084280">
+    <link rel="modulepreload" href="../../../exampleHelper/dist/index.js?t=1798688084280">
+
+    <!-- Assets -->
+    <link rel="stylesheet" href="../../../assets/css/example.css?t=1798688084280">
     <script type="importmap">
         {
             "imports": {
-                "redgpu": "../../../../dist/index.js",
-                "@redgpu/example-helper": "../../../exampleHelper/dist/index.js"
+                "redgpu": "../../../../dist/index.js?t=1798688084280",
+                "@redgpu/example-helper": "../../../exampleHelper/dist/index.js?t=1798688084280"
             }
         }
     </script>
-    <script src="index.js" type="module"></script>
+    <script src="index.js?t=1798688084280" type="module"></script>
 </head>
 <body>
+<main id="seo-static-content" class="seo-static-content">
+    <article>
+        <p>3D Lighting Shadow</p>
+        <h1>Multi PointLight Shadows (10) | RedGPU Examples</h1>
+        <p>Demonstrates up to 10 simultaneous omnidirectional PointLight shadows (60 tiles) with camera-distance
+            prioritization in a single 2D Shadow Atlas.</p>
+        <p lang="ko">단일 2D Shadow Atlas에 최대 10개(60타일)의 PointLight 전방위 그림자를 동시 패킹하고 거리순 우선순위를 시연하는 대량 그림자 예제입니다.</p>
+        <nav aria-label="Example Navigation">
+            <ul>
+                <li><a href="/RedGPU/examples/">All RedGPU Examples</a></li>
+                <li><a href="/RedGPU/manual/en/">RedGPU Manual</a></li>
+                <li><a href="/RedGPU/examples/3d/shadow/directionalShadow/">DirectionalLight Shadow</a></li>
+                <li><a href="/RedGPU/examples/3d/shadow/spotLightShadow/">SpotLight Shadow</a></li>
+                <li><a href="/RedGPU/examples/3d/shadow/spotLightShadowMulti/">Multi SpotLight Shadows (64)</a></li>
+                <li><a href="/RedGPU/examples/3d/shadow/pointLightShadow/">PointLight Shadow</a></li>
+                <li><a href="/RedGPU/examples/3d/shadow/gltfDirectionalShadow/">glTF DirectionalLight Shadow</a></li>
+            </ul>
+        </nav>
+    </article>
+</main>
 </body>
 </html>

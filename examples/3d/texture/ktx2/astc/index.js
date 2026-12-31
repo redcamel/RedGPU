@@ -1,6 +1,6 @@
 import * as RedGPU from 'redgpu';
 import RedGPUExampleHelper from '@redgpu/example-helper';
-import {createKTX2TestTile} from '../createKTX2TestTile.js?t=1796020228458';
+import {createKTX2TestTile} from '../createKTX2TestTile.js?t=1798688084280';
 
 /**
  * [KO] KTX2 ASTC 예제

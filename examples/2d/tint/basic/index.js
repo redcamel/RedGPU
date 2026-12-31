@@ -2,11 +2,11 @@ import * as RedGPU from "redgpu";
 import RedGPUExampleHelper from "@redgpu/example-helper";
 
 /**
- * [KO] Tint Basic 예제
- * [EN] Tint Basic example
+ * [KO] Tint Basic 예제 (2D)
+ * [EN] Tint Basic example (2D)
  *
- * [KO] Sprite2D에 틴트를 적용하는 기본적인 방법을 보여줍니다.
- * [EN] Demonstrates the basic method of applying tint to a Sprite2D.
+ * [KO] 2D 객체의 원본(Original)과 틴트(Tint) 프리뷰, 그리고 23종 `TINT_BLEND_MODE` 합성 결과를 실시간으로 비교합니다.
+ * [EN] Compares the original 2D sprite, interactive tint preview, and all 23 `TINT_BLEND_MODE` results in real time.
  */
 
 const canvas = document.createElement('canvas');
@@ -15,134 +15,159 @@ document.body.appendChild(canvas);
 RedGPU.init(
     canvas,
     (redGPUContext) => {
-        // 1. [KO] Scene 생성
-        // [EN] Create Scene
         const scene = new RedGPU.Display.Scene();
-
-        // 2. [KO] 2D View 생성 및 등록
-        // [EN] Create and register 2D View
         const view = new RedGPU.Display.View2D(redGPUContext, scene);
+        view.toneMappingManager.mode = RedGPU.ToneMapping.TONE_MAPPING_MODE.LINEAR;
         redGPUContext.addView(view);
 
-        // 3. [KO] 텍스처 및 재질 생성
-        // [EN] Create texture and material
-        const texture_blendTest_base = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/UV_Grid_Sm.jpg');
-        const material_base = new RedGPU.Material.BitmapMaterial(redGPUContext, texture_blendTest_base);
+        const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/UV_Grid_Sm.jpg');
 
-        // 4. [KO] 부모 Sprite2D 생성 및 틴트 적용
-        // [EN] Create parent Sprite2D and apply tint
-        const base = new RedGPU.Display.Sprite2D(redGPUContext, material_base);
-        base.setSize(200, 200);
-        base.material.useTint = true;
-        base.material.tint.setColorByRGBA(255, 128, 0, 1);
-        scene.addChild(base);
+        // [KO] 상단 원본(Original)과 인터랙티브 프리뷰(Preview) 생성
+        // [EN] Create top original and interactive preview sprites
+        const originalSprite = createLabeledSprite(redGPUContext, texture, 148, 'Original', 92, 13);
+        scene.addChild(originalSprite);
 
-        // 5. [KO] 자식 Sprite2D 생성
-        // [EN] Create child Sprite2D
-        const material_subChild = new RedGPU.Material.BitmapMaterial(redGPUContext, texture_blendTest_base);
-        const subChild = new RedGPU.Display.Sprite2D(redGPUContext, material_subChild);
-        subChild.setSize(100, 100);
-        subChild.setPosition(150, 150);
-        base.addChild(subChild);
+        const previewSprite = createLabeledSprite(redGPUContext, texture, 148, 'Preview (MULTIPLY)', 92, 13);
+        previewSprite.material.useTint = true;
+        previewSprite.material.tintBlendMode = RedGPU.Material.TINT_BLEND_MODE.MULTIPLY;
+        previewSprite.material.tint.setColorByRGBA(255, 128, 0, 0.75);
+        const previewTitle = previewSprite.children[0];
+        scene.addChild(previewSprite);
 
-        // 6. [KO] 리사이즈 이벤트 처리
-        // [EN] Handle resize event
+        // [KO] 하단 23종 TINT_BLEND_MODE 전체 비교 그리드 생성
+        // [EN] Create bottom comparison grid for all 23 TINT_BLEND_MODE values
+        const {gridGroup, gridMaterials} = createTintModeGrid(redGPUContext, scene, texture);
+        const tintMaterials = [previewSprite.material, ...gridMaterials];
+
+        const updateLayout = (width, height) => {
+            const centerX = Math.floor(width / 2);
+            const topY = Math.max(108, Math.min(148, Math.floor(height * 0.19)));
+            const pairGap = Math.min(115, Math.max(88, Math.floor(width * 0.12)));
+
+            originalSprite.setPosition(centerX - pairGap, topY);
+            previewSprite.setPosition(centerX + pairGap, topY);
+
+            const spacingX = 112;
+            const spacingY = 112;
+            const maxCols = Math.min(6, Math.max(2, Math.floor((width - 40) / spacingX)));
+            const count = gridGroup.children.length;
+            const numRows = Math.ceil(count / maxCols);
+            const gridHeight = (numRows - 1) * spacingY;
+            const gridStartY = Math.max(
+                topY + 158,
+                Math.floor(topY + 126 + (height - (topY + 126) - gridHeight) / 2)
+            );
+
+            gridGroup.setPosition(centerX, gridStartY, 0);
+
+            for (let i = 0; i < count; i++) {
+                const item = gridGroup.children[i];
+                const row = Math.floor(i / maxCols);
+                const col = i % maxCols;
+                const itemsInRow = Math.min(count - row * maxCols, maxCols);
+                const startX = -((itemsInRow - 1) * spacingX) / 2;
+
+                item.x = Math.floor(startX + col * spacingX);
+                item.y = Math.floor(row * spacingY);
+                item.z = 0;
+            }
+        };
+
         redGPUContext.onResize = (resizeEvent) => {
             const {width, height} = resizeEvent.screenRectObject;
-            base.x = width / 2;
-            base.y = height / 2;
+            updateLayout(width, height);
         };
-        redGPUContext.onResize({
-            target: redGPUContext,
-            screenRectObject: redGPUContext.screenRectObject,
-            pixelRectObject: redGPUContext.pixelRectObject
+        updateLayout(redGPUContext.screenRectObject.width, redGPUContext.screenRectObject.height);
+
+        const renderer = new RedGPU.Renderer();
+        renderer.start(redGPUContext, (time) => {
         });
 
-        // 7. [KO] 렌더러 시작
-        // [EN] Start renderer
-        const renderer = new RedGPU.Renderer();
-        renderer.start(redGPUContext);
-
-        // 8. [KO] 테스트 GUI 구성
-        // [EN] Configure test GUI
-        renderTestPane(redGPUContext, base);
+        renderTestPane(redGPUContext, previewSprite, previewTitle, tintMaterials);
     },
     (failReason) => {
-        // [KO] 초기화 실패 시 처리
-        // [EN] Handle initialization failure
         console.error('Initialization failed:', failReason);
+        const errorMessage = document.createElement('div');
+        errorMessage.textContent = failReason;
+        document.body.appendChild(errorMessage);
     }
 );
 
-const renderTestPane = (redGPUContext, sprite) => {
+function createLabeledSprite(redGPUContext, texture, size, labelText, labelOffsetY, fontSize) {
+    const material = new RedGPU.Material.BitmapMaterial(redGPUContext, texture);
+    const sprite = new RedGPU.Display.Sprite2D(redGPUContext, material);
+    sprite.setSize(size, size);
+
+    const title = new RedGPU.Display.TextField2D(redGPUContext);
+    title.text = labelText;
+    title.fontSize = fontSize;
+    title.setPosition(0, labelOffsetY);
+    sprite.addChild(title);
+
+    return sprite;
+}
+
+function createTintModeGrid(redGPUContext, scene, texture) {
+    const gridGroup = new RedGPU.Display.Group3D();
+    scene.addChild(gridGroup);
+
+    const gridMaterials = [];
+
+    Object.entries(RedGPU.Material.TINT_BLEND_MODE).forEach(([key, value]) => {
+        const tileSprite = createLabeledSprite(redGPUContext, texture, 86, key, 56, 11);
+        tileSprite.material.useTint = true;
+        tileSprite.material.tintBlendMode = value;
+        tileSprite.material.tint.setColorByRGBA(255, 128, 0, 0.75);
+        gridGroup.addChild(tileSprite);
+        gridMaterials.push(tileSprite.material);
+    });
+
+    return {gridGroup, gridMaterials};
+}
+
+const renderTestPane = (redGPUContext, previewSprite, previewTitle, tintMaterials) => {
     new RedGPUExampleHelper(redGPUContext, {
         gui: (pane) => {
-            const folder = pane.addFolder({title: 'Material Tint Test'});
-            const targetTint = sprite.material.tint;
-            const tintSettings = {
-                tintR: targetTint.r,
-                tintG: targetTint.g,
-                tintB: targetTint.b,
-                tintA: targetTint.a,
-                tint: {r: targetTint.r, g: targetTint.g, b: targetTint.b, a: targetTint.a},
-                useTint: sprite.material.useTint,
-                tintBlendMode: RedGPU.Material.TINT_BLEND_MODE[sprite.material.tintBlendMode],
+            const folder = pane.addFolder({title: 'Material Tint', expanded: true});
+            const previewMaterial = previewSprite.material;
+            const tintConfig = {
+                useTint: previewMaterial.useTint,
+                tintBlendMode: RedGPU.Material.TINT_BLEND_MODE[previewMaterial.tintBlendMode],
+                tint: {
+                    r: previewMaterial.tint.r,
+                    g: previewMaterial.tint.g,
+                    b: previewMaterial.tint.b,
+                    a: previewMaterial.tint.a
+                }
             };
 
-            const refresh = () => {
-                tintSettings.tintR = targetTint.r;
-                tintSettings.tintG = targetTint.g;
-                tintSettings.tintB = targetTint.b;
-                tintSettings.tintA = targetTint.a;
-                tintSettings.tint.r = targetTint.r;
-                tintSettings.tint.g = targetTint.g;
-                tintSettings.tint.b = targetTint.b;
-                tintSettings.tint.a = targetTint.a;
-                pane.refresh();
-            };
-
-            folder.addBinding(tintSettings, 'useTint').on('change', (ev) => {
-                sprite.material.useTint = ev.value;
+            folder.addBinding(tintConfig, 'useTint').on('change', (ev) => {
+                tintMaterials.forEach((material) => {
+                    material.useTint = ev.value;
+                });
             });
 
-            folder.addBinding(tintSettings, 'tintBlendMode', {
-                options: RedGPU.Material.TINT_BLEND_MODE,
+            folder.addBinding(tintConfig, 'tintBlendMode', {
+                options: RedGPU.Material.TINT_BLEND_MODE
             }).on('change', (ev) => {
-                sprite.material.tintBlendMode = ev.value;
-                refresh();
+                previewMaterial.tintBlendMode = ev.value;
+                previewTitle.text = `Preview (${previewMaterial.tintBlendMode})`;
             });
 
-            folder.addBinding(tintSettings, 'tintR', {min: 0, max: 255, step: 1}).on('change', (ev) => {
-                sprite.material.tint.r = ev.value;
-                refresh();
-            });
-            folder.addBinding(tintSettings, 'tintG', {min: 0, max: 255, step: 1}).on('change', (ev) => {
-                sprite.material.tint.g = ev.value;
-                refresh();
-            });
-            folder.addBinding(tintSettings, 'tintB', {min: 0, max: 255, step: 1}).on('change', (ev) => {
-                sprite.material.tint.b = ev.value;
-                refresh();
-            });
-            folder.addBinding(tintSettings, 'tintA', {
-                min: 0,
-                max: 1,
-                step: 0.01
-            }).on('change', (ev) => {
-                sprite.material.tint.a = ev.value;
-                refresh();
-            });
-            folder.addBinding(tintSettings, 'tint', {
+            folder.addBlade({view: 'separator'});
+
+            folder.addBinding(tintConfig, 'tint', {
                 picker: 'inline',
                 view: 'color',
-                expanded: true,
+                expanded: true
             }).on('change', (ev) => {
                 const r = Math.floor(ev.value.r);
                 const g = Math.floor(ev.value.g);
                 const b = Math.floor(ev.value.b);
                 const a = ev.value.a;
-                sprite.material.tint.setColorByRGBA(r, g, b, a);
-                refresh();
+                tintMaterials.forEach((material) => {
+                    material.tint.setColorByRGBA(r, g, b, a);
+                });
             });
         }
     });

@@ -3,34 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta content="#0a0a0b" name="theme-color">
-    <title>Basic Physics | RedGPU Examples</title>
+    <meta name="theme-color" content="#0a0a0b">
+    <title>RigidBody &amp; Gravity | RedGPU Examples</title>
     <meta name="description" content="Basic physics simulation example using the Rapier physics engine.">
-    <meta name="keywords" content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, physics, basic, Basic Physics">
+    <meta name="keywords"
+          content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, physics, basic, RigidBody &amp; Gravity">
     <link rel="canonical" href="https://redcamel.github.io/RedGPU/examples/physics/basic/">
-    <link href="../../assets/logo/favicon.ico" rel="icon" type="image/x-icon">
-    <link href="../../assets/logo/favicon-32x32.png" rel="icon" sizes="32x32" type="image/png">
-    <link href="../../assets/logo/favicon-16x16.png" rel="icon" sizes="16x16" type="image/png">
-    <link href="../../assets/logo/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180">
+    <link rel="icon" type="image/x-icon" href="../../assets/logo/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../assets/logo/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../assets/logo/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="../../assets/logo/apple-touch-icon.png">
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
-    <meta content="RedGPU" property="og:site_name">
+    <meta property="og:site_name" content="RedGPU">
     <meta property="og:url" content="https://redcamel.github.io/RedGPU/examples/physics/basic/">
-    <meta content="Basic Physics | RedGPU Examples" property="og:title">
+    <meta property="og:title" content="RigidBody &amp; Gravity | RedGPU Examples">
     <meta property="og:description" content="Basic physics simulation example using the Rapier physics engine.">
     <meta property="og:image" content="https://redcamel.github.io/RedGPU/examples/physics/basic/thumb.webp">
-    <meta content="600" property="og:image:width">
-    <meta content="450" property="og:image:height">
-    <meta content="Basic Physics | RedGPU Examples" property="og:image:alt">
+    <meta property="og:image:width" content="600">
+    <meta property="og:image:height" content="450">
+    <meta property="og:image:alt" content="RigidBody &amp; Gravity | RedGPU Examples">
 
     <!-- Twitter -->
-    <meta content="summary_large_image" name="twitter:card">
-    <meta content="https://redcamel.github.io/RedGPU/examples/physics/basic/" name="twitter:url">
-    <meta content="Basic Physics | RedGPU Examples" name="twitter:title">
-    <meta content="Basic physics simulation example using the Rapier physics engine." name="twitter:description">
-    <meta content="https://redcamel.github.io/RedGPU/examples/physics/basic/thumb.webp" name="twitter:image">
-    <meta content="Basic Physics | RedGPU Examples" name="twitter:image:alt">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://redcamel.github.io/RedGPU/examples/physics/basic/">
+    <meta name="twitter:title" content="RigidBody &amp; Gravity | RedGPU Examples">
+    <meta name="twitter:description" content="Basic physics simulation example using the Rapier physics engine.">
+    <meta name="twitter:image" content="https://redcamel.github.io/RedGPU/examples/physics/basic/thumb.webp">
+    <meta name="twitter:image:alt" content="RigidBody &amp; Gravity | RedGPU Examples">
 
     <!-- Structured Data -->
     <script type="application/ld+json">{
@@ -38,7 +39,7 @@
   "@graph": [
     {
       "@type": "SoftwareApplication",
-      "name": "Basic Physics",
+        "name": "RigidBody & Gravity",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Web",
       "description": "Basic physics simulation example using the Rapier physics engine.",
@@ -84,7 +85,7 @@
         {
           "@type": "ListItem",
           "position": 5,
-          "name": "Basic Physics",
+            "name": "RigidBody & Gravity",
           "item": "https://redcamel.github.io/RedGPU/examples/physics/basic/"
         }
       ]
@@ -93,30 +94,30 @@
 }</script>
 
     <!-- Module Preload -->
-    <link href="../../../dist/index.js?t=1796020228458" rel="modulepreload">
-    <link href="../../exampleHelper/dist/index.js?t=1796020228458" rel="modulepreload">
+    <link rel="modulepreload" href="../../../dist/index.js?t=1798688084280">
+    <link rel="modulepreload" href="../../exampleHelper/dist/index.js?t=1798688084280">
 
     <!-- Assets -->
-    <link href="../../assets/css/example.css?t=1796020228458" rel="stylesheet">
+    <link rel="stylesheet" href="../../assets/css/example.css?t=1798688084280">
     <script type="importmap">
         {
             "imports": {
-                "redgpu": "../../../dist/index.js",
-                "@redgpu/example-helper": "../../exampleHelper/dist/index.js",
-                "redgpu/physics/rapier": "../../../dist/plugins/physics/rapier/index.js"
+                "redgpu": "../../../dist/index.js?t=1798688084280",
+                "@redgpu/example-helper": "../../exampleHelper/dist/index.js?t=1798688084280",
+                "redgpu/physics/rapier": "../../../dist/plugins/physics/rapier/index.js?t=1798688084280"
             }
         }
     </script>
-    <script src="index.js?t=1796020228458" type="module"></script>
+    <script src="index.js?t=1798688084280" type="module"></script>
 </head>
 <body>
 <main id="seo-static-content" class="seo-static-content">
     <article>
         <p>Physics Fundamentals</p>
-        <h1>Basic Physics | RedGPU Examples</h1>
+        <h1>RigidBody &amp; Gravity | RedGPU Examples</h1>
         <p>Basic physics simulation example using the Rapier physics engine.</p>
         <p lang="ko">Rapier 물리 엔진을 사용한 기본적인 물리 시뮬레이션 예제입니다.</p>
-        <img alt="Basic Physics — RedGPU Example" height="450" loading="eager" src="thumb.webp" width="600">
+        <img src="thumb.webp" alt="RigidBody &amp; Gravity — RedGPU Example" width="600" height="450" loading="eager">
         <nav aria-label="Example Navigation">
             <ul>
                 <li><a href="/RedGPU/examples/">All RedGPU Examples</a></li>
@@ -125,7 +126,7 @@
                     <li><a href="/RedGPU/examples/physics/kinematic/">Kinematic Interaction</a></li>
                     <li><a href="/RedGPU/examples/physics/meshCollider/">Mesh Collider</a></li>
                     <li><a href="/RedGPU/examples/physics/heightField/">HeightField</a></li>
-                    <li><a href="/RedGPU/examples/physics/gltfPhysics/">GLTF Physics</a></li>
+                <li><a href="/RedGPU/examples/physics/gltfPhysics/">glTF Mesh Auto-Collider</a></li>
             </ul>
         </nav>
     </article>

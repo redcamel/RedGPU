@@ -3,36 +3,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta content="#0a0a0b" name="theme-color">
+    <meta name="theme-color" content="#0a0a0b">
     <title>Lens Distortion | RedGPU Examples</title>
-    <meta name="description" content="Example of Lens Distortion effect.">
+    <meta name="description"
+          content="Simulates barrel and pincushion optical lens distortion with real-time curvature controls.">
     <meta name="keywords" content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, postEffect, builtIn, lens, lensDistortion, Lens Distortion">
     <link rel="canonical" href="https://redcamel.github.io/RedGPU/examples/postEffect/builtIn/lens/lensDistortion/">
-    <link href="../../../../assets/logo/favicon.ico" rel="icon" type="image/x-icon">
-    <link href="../../../../assets/logo/favicon-32x32.png" rel="icon" sizes="32x32" type="image/png">
-    <link href="../../../../assets/logo/favicon-16x16.png" rel="icon" sizes="16x16" type="image/png">
-    <link href="../../../../assets/logo/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180">
+    <link rel="icon" type="image/x-icon" href="../../../../assets/logo/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../../../assets/logo/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../../../assets/logo/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="../../../../assets/logo/apple-touch-icon.png">
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
-    <meta content="RedGPU" property="og:site_name">
+    <meta property="og:site_name" content="RedGPU">
     <meta property="og:url" content="https://redcamel.github.io/RedGPU/examples/postEffect/builtIn/lens/lensDistortion/">
-    <meta content="Lens Distortion | RedGPU Examples" property="og:title">
-    <meta property="og:description" content="Example of Lens Distortion effect.">
+    <meta property="og:title" content="Lens Distortion | RedGPU Examples">
+    <meta property="og:description"
+          content="Simulates barrel and pincushion optical lens distortion with real-time curvature controls.">
     <meta property="og:image" content="https://redcamel.github.io/RedGPU/examples/postEffect/builtIn/lens/lensDistortion/thumb.webp">
-    <meta content="600" property="og:image:width">
-    <meta content="450" property="og:image:height">
-    <meta content="Lens Distortion | RedGPU Examples" property="og:image:alt">
+    <meta property="og:image:width" content="600">
+    <meta property="og:image:height" content="450">
+    <meta property="og:image:alt" content="Lens Distortion | RedGPU Examples">
 
     <!-- Twitter -->
-    <meta content="summary_large_image" name="twitter:card">
-    <meta content="https://redcamel.github.io/RedGPU/examples/postEffect/builtIn/lens/lensDistortion/"
-          name="twitter:url">
-    <meta content="Lens Distortion | RedGPU Examples" name="twitter:title">
-    <meta content="Example of Lens Distortion effect." name="twitter:description">
-    <meta content="https://redcamel.github.io/RedGPU/examples/postEffect/builtIn/lens/lensDistortion/thumb.webp"
-          name="twitter:image">
-    <meta content="Lens Distortion | RedGPU Examples" name="twitter:image:alt">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url"
+          content="https://redcamel.github.io/RedGPU/examples/postEffect/builtIn/lens/lensDistortion/">
+    <meta name="twitter:title" content="Lens Distortion | RedGPU Examples">
+    <meta name="twitter:description"
+          content="Simulates barrel and pincushion optical lens distortion with real-time curvature controls.">
+    <meta name="twitter:image"
+          content="https://redcamel.github.io/RedGPU/examples/postEffect/builtIn/lens/lensDistortion/thumb.webp">
+    <meta name="twitter:image:alt" content="Lens Distortion | RedGPU Examples">
 
     <!-- Structured Data -->
     <script type="application/ld+json">{
@@ -43,7 +46,7 @@
       "name": "Lens Distortion",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Web",
-      "description": "Example of Lens Distortion effect.",
+        "description": "Simulates barrel and pincushion optical lens distortion with real-time curvature controls.",
       "url": "https://redcamel.github.io/RedGPU/examples/postEffect/builtIn/lens/lensDistortion/",
       "screenshot": "https://redcamel.github.io/RedGPU/examples/postEffect/builtIn/lens/lensDistortion/thumb.webp",
       "isPartOf": {
@@ -101,39 +104,39 @@
 }</script>
 
     <!-- Module Preload -->
-    <link href="../../../../../dist/index.js?t=1796020228458" rel="modulepreload">
-    <link href="../../../../exampleHelper/dist/index.js?t=1796020228458" rel="modulepreload">
+    <link rel="modulepreload" href="../../../../../dist/index.js?t=1798688084280">
+    <link rel="modulepreload" href="../../../../exampleHelper/dist/index.js?t=1798688084280">
 
     <!-- Assets -->
-    <link href="../../../../assets/css/example.css?t=1796020228458" rel="stylesheet">
+    <link rel="stylesheet" href="../../../../assets/css/example.css?t=1798688084280">
     <script type="importmap">
         {
             "imports": {
-                "redgpu": "../../../../../dist/index.js",
-                "@redgpu/example-helper": "../../../../exampleHelper/dist/index.js"
+                "redgpu": "../../../../../dist/index.js?t=1798688084280",
+                "@redgpu/example-helper": "../../../../exampleHelper/dist/index.js?t=1798688084280"
             }
         }
     </script>
-    <script src="index.js?t=1796020228458" type="module"></script>
+    <script src="index.js?t=1798688084280" type="module"></script>
 </head>
 <body>
 <main id="seo-static-content" class="seo-static-content">
     <article>
         <p>PostEffect BuiltInEffect Camera &amp; Lens</p>
         <h1>Lens Distortion | RedGPU Examples</h1>
-        <p>Example of Lens Distortion effect.</p>
-        <p lang="ko">렌즈 왜곡 효과 예제입니다.</p>
-        <img alt="Lens Distortion — RedGPU Example" height="450" loading="eager" src="thumb.webp" width="600">
+        <p>Simulates barrel and pincushion optical lens distortion with real-time curvature controls.</p>
+        <p lang="ko">배럴(Barrel) 및 핀쿠션(Pincushion) 왜곡 계수로 광각·어안 카메라 렌즈 왜곡을 실시간 조절합니다.</p>
+        <img src="thumb.webp" alt="Lens Distortion — RedGPU Example" width="600" height="450" loading="eager">
         <nav aria-label="Example Navigation">
             <ul>
                 <li><a href="/RedGPU/examples/">All RedGPU Examples</a></li>
                 <li><a href="/RedGPU/manual/en/">RedGPU Manual</a></li>
+                <li><a href="/RedGPU/examples/postEffect/toneMapping/">Tone Mapping (4-Mode Compare)</a></li>
                     <li><a href="/RedGPU/examples/postEffect/builtIn/lens/autoExposure/">Auto Exposure</a></li>
                     <li><a href="/RedGPU/examples/postEffect/builtIn/lens/dof/">Depth of Field</a></li>
                     <li><a href="/RedGPU/examples/postEffect/builtIn/lens/dofAutoFocus/">Depth of Field (Auto Focus)</a></li>
                     <li><a href="/RedGPU/examples/postEffect/builtIn/lens/bloom/">Bloom</a></li>
                     <li><a href="/RedGPU/examples/postEffect/builtIn/lens/lensFlareSkyAtmosphere/">Lens Flare (SkyAtmosphere)</a></li>
-                    <li><a href="/RedGPU/examples/postEffect/builtIn/lens/lensFlareSkyBox/">Lens Flare (SkyBox)</a></li>
             </ul>
         </nav>
     </article>

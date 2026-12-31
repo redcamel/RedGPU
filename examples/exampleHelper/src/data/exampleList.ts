@@ -2716,6 +2716,14 @@ export const ExampleList: ExampleListType = [
                         name: 'Camera & Lens',
                         list: [
                             {
+                                name: 'Tone Mapping (4-Mode Compare)',
+                                path: 'postEffect/toneMapping',
+                                description: {
+                                    ko: `동일한 HDR PBR 씬을 2×2 멀티뷰로 분할해 4종 톤 매핑(KHRONOS_PBR_NEUTRAL, ACES_FILMIC_HILL, ACES_FILMIC_NARKOWICZ, LINEAR)을 실시간 비교합니다.`,
+                                    en: `Compares all 4 tone mapping modes (KHRONOS_PBR_NEUTRAL, ACES_FILMIC_HILL, ACES_FILMIC_NARKOWICZ, LINEAR) side by side in a 2×2 multi-view HDR PBR scene.`
+                                }
+                            },
+                            {
                                 name: 'Auto Exposure',
                                 path: 'postEffect/builtIn/lens/autoExposure',
                                 description: {

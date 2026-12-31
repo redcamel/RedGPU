@@ -2,18 +2,141 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta content="width=device-width, initial-scale=1.0" name="viewport">
-    <link href="../../../assets/css/example.css" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0a0b">
+    <title>SpotLight Shadow | RedGPU Examples</title>
+    <meta name="description"
+          content="Demonstrates real-time cone shadows from multiple SpotLights using a single 2D Shadow Atlas.">
+    <meta name="keywords"
+          content="RedGPU, WebGPU, Graphics, 3D, 2D, JavaScript, TypeScript, Computer Graphics, shadow, spotLightShadow, SpotLight Shadow">
+    <link rel="canonical" href="https://redcamel.github.io/RedGPU/examples/3d/shadow/spotLightShadow/">
+    <link rel="icon" type="image/x-icon" href="../../../assets/logo/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../../assets/logo/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../../assets/logo/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="../../../assets/logo/apple-touch-icon.png">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="RedGPU">
+    <meta property="og:url" content="https://redcamel.github.io/RedGPU/examples/3d/shadow/spotLightShadow/">
+    <meta property="og:title" content="SpotLight Shadow | RedGPU Examples">
+    <meta property="og:description"
+          content="Demonstrates real-time cone shadows from multiple SpotLights using a single 2D Shadow Atlas.">
+    <meta property="og:image" content="https://redcamel.github.io/RedGPU/examples/assets/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="SpotLight Shadow | RedGPU Examples">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://redcamel.github.io/RedGPU/examples/3d/shadow/spotLightShadow/">
+    <meta name="twitter:title" content="SpotLight Shadow | RedGPU Examples">
+    <meta name="twitter:description"
+          content="Demonstrates real-time cone shadows from multiple SpotLights using a single 2D Shadow Atlas.">
+    <meta name="twitter:image" content="https://redcamel.github.io/RedGPU/examples/assets/og-image.png">
+    <meta name="twitter:image:alt" content="SpotLight Shadow | RedGPU Examples">
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">{
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "SoftwareApplication",
+                "name": "SpotLight Shadow",
+                "applicationCategory": "DeveloperApplication",
+                "operatingSystem": "Web",
+                "description": "Demonstrates real-time cone shadows from multiple SpotLights using a single 2D Shadow Atlas.",
+                "url": "https://redcamel.github.io/RedGPU/examples/3d/shadow/spotLightShadow/",
+                "screenshot": "https://redcamel.github.io/RedGPU/examples/assets/og-image.png",
+                "isPartOf": {
+                    "@type": "CollectionPage",
+                    "name": "RedGPU Examples",
+                    "url": "https://redcamel.github.io/RedGPU/examples/"
+                },
+                "author": {
+                    "@type": "Person",
+                    "name": "redcamel"
+                }
+            },
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": 1,
+                        "name": "RedGPU",
+                        "item": "https://redcamel.github.io/RedGPU/"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 2,
+                        "name": "Examples",
+                        "item": "https://redcamel.github.io/RedGPU/examples/"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 3,
+                        "name": "3D",
+                        "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 4,
+                        "name": "Lighting",
+                        "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D&q=Lighting"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 5,
+                        "name": "Shadow",
+                        "item": "https://redcamel.github.io/RedGPU/examples/?tab=3D&q=Shadow"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 6,
+                        "name": "SpotLight Shadow",
+                        "item": "https://redcamel.github.io/RedGPU/examples/3d/shadow/spotLightShadow/"
+                    }
+                ]
+            }
+        ]
+    }</script>
+
+    <!-- Module Preload -->
+    <link rel="modulepreload" href="../../../../dist/index.js?t=1798688084280">
+    <link rel="modulepreload" href="../../../exampleHelper/dist/index.js?t=1798688084280">
+
+    <!-- Assets -->
+    <link rel="stylesheet" href="../../../assets/css/example.css?t=1798688084280">
     <script type="importmap">
         {
             "imports": {
-                "redgpu": "../../../../dist/index.js",
-                "@redgpu/example-helper": "../../../exampleHelper/dist/index.js"
+                "redgpu": "../../../../dist/index.js?t=1798688084280",
+                "@redgpu/example-helper": "../../../exampleHelper/dist/index.js?t=1798688084280"
             }
         }
     </script>
-    <script src="index.js" type="module"></script>
+    <script src="index.js?t=1798688084280" type="module"></script>
 </head>
 <body>
+<main id="seo-static-content" class="seo-static-content">
+    <article>
+        <p>3D Lighting Shadow</p>
+        <h1>SpotLight Shadow | RedGPU Examples</h1>
+        <p>Demonstrates real-time cone shadows from multiple SpotLights using a single 2D Shadow Atlas.</p>
+        <p lang="ko">단일 2D Shadow Atlas 기반의 다중 SpotLight 실시간 원뿔 그림자 예제입니다.</p>
+        <nav aria-label="Example Navigation">
+            <ul>
+                <li><a href="/RedGPU/examples/">All RedGPU Examples</a></li>
+                <li><a href="/RedGPU/manual/en/">RedGPU Manual</a></li>
+                <li><a href="/RedGPU/examples/3d/shadow/directionalShadow/">DirectionalLight Shadow</a></li>
+                <li><a href="/RedGPU/examples/3d/shadow/spotLightShadowMulti/">Multi SpotLight Shadows (64)</a></li>
+                <li><a href="/RedGPU/examples/3d/shadow/pointLightShadow/">PointLight Shadow</a></li>
+                <li><a href="/RedGPU/examples/3d/shadow/pointLightShadowMulti/">Multi PointLight Shadows (10)</a></li>
+                <li><a href="/RedGPU/examples/3d/shadow/gltfDirectionalShadow/">glTF DirectionalLight Shadow</a></li>
+            </ul>
+        </nav>
+    </article>
+</main>
 </body>
 </html>
