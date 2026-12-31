@@ -16,8 +16,10 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
-        controller.distance = 22;
-        controller.tilt = -28;
+        controller.distance = 17.5;
+        controller.tilt = -42;
+        controller.pan = 36;
+        controller.centerY = 1.2;
         controller.speedDistance = 0.5;
 
         const scene = new RedGPU.Display.Scene();

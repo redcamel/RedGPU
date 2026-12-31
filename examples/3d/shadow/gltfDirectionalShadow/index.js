@@ -23,15 +23,16 @@ RedGPU.init(
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
         const ibl = new RedGPU.Resource.IBL(
             redGPUContext,
-            '../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr'
+            '../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr',
+            22000
         );
         view.ibl = ibl;
-        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
         redGPUContext.addView(view);
 
         // [KO] 그림자를 생성할 방향성 조명을 추가합니다.
         // [EN] Add a directional light that will generate shadows.
-        const directionalLight = new RedGPU.Light.DirectionalLight();
+        const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff2e0', 110000);
         scene.lightManager.addDirectionalLight(directionalLight);
 
         // [KO] 바닥 및 GLTF 모델 로드
@@ -80,10 +81,15 @@ const loadGLTF = (redGPUContext, scene, url, xPosition, yPosition, scale = 1) =>
 };
 
 const addGround = (redGPUContext, scene) => {
+    const groundMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+    groundMaterial.baseColorFactor = [0.76, 0.75, 0.73, 1.0];
+    groundMaterial.metallicFactor = 0.05;
+    groundMaterial.roughnessFactor = 0.72;
+
     const ground = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.Ground(redGPUContext),
-        new RedGPU.Material.PhongMaterial(redGPUContext, '#ff0000')
+        groundMaterial
     );
     ground.setScale(200);
     ground.receiveShadow = true;

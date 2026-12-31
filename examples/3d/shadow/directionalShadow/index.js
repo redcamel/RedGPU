@@ -23,15 +23,16 @@ RedGPU.init(
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
         const ibl = new RedGPU.Resource.IBL(
             redGPUContext,
-            '../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr'
+            '../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr',
+            22000
         );
         view.ibl = ibl;
-        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
         redGPUContext.addView(view);
 
         // [KO] 그림자를 생성할 방향성 조명을 추가합니다.
         // [EN] Add a directional light that will generate shadows.
-        const directionalLight = new RedGPU.Light.DirectionalLight();
+        const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff2e0', 110000);
         scene.lightManager.addDirectionalLight(directionalLight);
 
         addRandomMeshes(redGPUContext, scene);
@@ -67,28 +68,53 @@ const addRandomMeshes = (redGPUContext, scene) => {
         new RedGPU.Primitive.TorusKnot(redGPUContext, 0.5, 0.2, 128, 64, 2, 3)
     ];
 
-    // [KO] 바닥 메시 생성 (그림자 수신)
-    // [EN] Create ground mesh (receives shadows)
+    // [KO] PBR 바닥 메시 생성 (그림자 수신)
+    // [EN] Create PBR ground mesh (receives shadows)
+    const groundMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+    groundMaterial.baseColorFactor = [0.76, 0.75, 0.73, 1.0];
+    groundMaterial.metallicFactor = 0.05;
+    groundMaterial.roughnessFactor = 0.72;
+
     const ground = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.Ground(redGPUContext),
-        new RedGPU.Material.PhongMaterial(redGPUContext, '#ff0000')
+        groundMaterial
     );
     ground.setScale(200);
     ground.receiveShadow = true;
     scene.addChild(ground);
 
+    // [KO] 재사용 가능한 PBR 머티리얼 팔레트 생성
+    // [EN] Create reusable PBR material palette
+    const palette = [
+        {color: [0.92, 0.74, 0.36, 1.0], metallic: 0.92, roughness: 0.16},
+        {color: [0.85, 0.87, 0.90, 1.0], metallic: 0.94, roughness: 0.14},
+        {color: [0.86, 0.42, 0.32, 1.0], metallic: 0.82, roughness: 0.22},
+        {color: [0.18, 0.62, 0.86, 1.0], metallic: 0.78, roughness: 0.20},
+        {color: [0.16, 0.72, 0.56, 1.0], metallic: 0.72, roughness: 0.24},
+        {color: [0.58, 0.36, 0.84, 1.0], metallic: 0.75, roughness: 0.22},
+        {color: [0.95, 0.56, 0.20, 1.0], metallic: 0.25, roughness: 0.35},
+        {color: [0.24, 0.28, 0.36, 1.0], metallic: 0.88, roughness: 0.26},
+    ];
+    const materials = palette.map(({color, metallic, roughness}) => {
+        const mat = new RedGPU.Material.PBRMaterial(redGPUContext);
+        mat.baseColorFactor = color;
+        mat.metallicFactor = metallic;
+        mat.roughnessFactor = roughness;
+        return mat;
+    });
+
     // [KO] 500개의 무작위 메시 생성
     // [EN] Create 500 random meshes
     for (let i = 0; i < 500; i++) {
         const geometry = geometries[Math.floor(Math.random() * geometries.length)];
-        const material = new RedGPU.Material.PhongMaterial(redGPUContext, getRandomHexValue());
+        const material = materials[i % materials.length];
 
         const mesh = new RedGPU.Display.Mesh(redGPUContext, geometry, material);
         mesh.setScale(Math.max(Math.random() * 1.5, 0.5));
         mesh.setPosition(
             Math.random() * 150 - 75,
-            Math.random() * 3 - 1.5,
+            Math.random() * 3 + 1.5,
             Math.random() * 150 - 75
         );
         mesh.rotationX = Math.random() * 360;
@@ -96,14 +122,10 @@ const addRandomMeshes = (redGPUContext, scene) => {
         mesh.rotationZ = Math.random() * 360;
 
         mesh.castShadow = true;
+        mesh.receiveShadow = true;
 
         scene.addChild(mesh);
     }
-};
-
-const getRandomHexValue = () => {
-    const randomColor = Math.floor(Math.random() * 0xffffff);
-    return `#${randomColor.toString(16).padStart(6, "0")}`;
 };
 
 const renderTestPane = (redGPUContext, scene) => {
