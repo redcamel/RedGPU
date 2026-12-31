@@ -30,9 +30,8 @@ RedGPU.init(
         loadGLTF(view, 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/DiffuseTransmissionTest/glTF-Binary/DiffuseTransmissionTest.glb');
 
         const renderer = new RedGPU.Renderer();
-        const render = () => {
-        };
-        renderer.start(redGPUContext, render);
+        renderer.start(redGPUContext, (time) => {
+        });
 
         renderTestPane(redGPUContext, view);
     },

@@ -35,10 +35,9 @@ RedGPU.init(
         );
 
         const renderer = new RedGPU.Renderer();
-        const render = () => {
+        renderer.start(redGPUContext, (time) => {
 
-        };
-        renderer.start(redGPUContext, render);
+        });
         renderTestPane(redGPUContext, view);
     },
     (failReason) => {

@@ -44,9 +44,8 @@ RedGPU.init(
             }
         }
         const renderer = new RedGPU.Renderer();
-        const render = () => {
-        };
-        renderer.start(redGPUContext, render);
+        renderer.start(redGPUContext, (time) => {
+        });
 
         renderTestPane(redGPUContext, view);
     },
@@ -79,7 +78,6 @@ const renderTestPane = (redGPUContext, targetView) => {
 
             pane.addBinding(targetView.scene.children, 'length', {
                 readonly: true,
-                label: `Count CesiumMan`,
                 interval: 500
             });
         }

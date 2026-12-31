@@ -34,7 +34,6 @@ RedGPU.init(
         });
 
         renderTestPane(redGPUContext, view);
-        console.log(redGPUContext)
     },
     (failReason) => {
         console.error("Initialization failed:", failReason);
