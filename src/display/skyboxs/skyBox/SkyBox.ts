@@ -56,6 +56,9 @@ class SkyBox extends RedGPUObject {
     #singleBundleArray: GPURenderBundle[] = []
 
     #dirtyPipeline: boolean = true
+    #pipelineStandard: GPURenderPipeline | null = null
+    #pipelinePrefilter: GPURenderPipeline | null = null
+    #prevUseIBLPrefilter: boolean = false
     #geometry: Primitive | null
     #material: SkyBoxMaterial | null
     #texture: CubeTexture | DirectCubeTexture | null
@@ -112,6 +115,18 @@ class SkyBox extends RedGPUObject {
         this.#primitiveState.cullMode = GPU_CULL_MODE.FRONT
         this.#depthStencilState = new DepthStencilState()
         this.#depthStencilState.depthWriteEnabled = false
+    }
+
+    /**
+     * [KO] 스카이박스 인스턴스가 파기되었는지 여부를 반환합니다.
+     * [EN] Returns whether the SkyBox instance has been destroyed.
+     *
+     * @returns
+     * [KO] 파기 여부
+     * [EN] Whether the instance is destroyed
+     */
+    get destroyed(): boolean {
+        return this.#texture === null;
     }
 
     /**
@@ -277,11 +292,26 @@ class SkyBox extends RedGPUObject {
             }
         }
 
-        if (this.#dirtyPipeline || material.dirtyPipeline || this.#prevSystemUniform_Vertex_UniformBindGroup !== view.systemUniform_Vertex_UniformBindGroup) {
+        const useIBLPrefilter =
+            view.ibl?.prefilterTexture?.gpuTexture != null &&
+            (this.#texture === view.ibl.environmentTexture || this.#texture === view.ibl.prefilterTexture);
+
+        const needsPipelineRebuild = this.#dirtyPipeline || material.dirtyPipeline;
+        if (needsPipelineRebuild) {
+            this.#pipelineStandard = null;
+            this.#pipelinePrefilter = null;
+        }
+
+        if (
+            needsPipelineRebuild ||
+            this.#prevUseIBLPrefilter !== useIBLPrefilter ||
+            this.#prevSystemUniform_Vertex_UniformBindGroup !== view.systemUniform_Vertex_UniformBindGroup
+        ) {
             const gpuRenderInfo = this.gpuRenderInfo;
             if (!gpuRenderInfo) return;
-            gpuRenderInfo.pipeline = this.#updatePipeline()
-            this.#dirtyPipeline = false
+            gpuRenderInfo.pipeline = this.#getOrCreatePipeline(useIBLPrefilter);
+            this.#dirtyPipeline = false;
+            this.#prevUseIBLPrefilter = useIBLPrefilter;
             renderViewStateData.renderResults.numDirtyPipelines++
             this.#prevSystemUniform_Vertex_UniformBindGroup = view.systemUniform_Vertex_UniformBindGroup
             {
@@ -338,6 +368,8 @@ class SkyBox extends RedGPUObject {
             this.#geometry = null;
         }
         this.#renderBundle = null;
+        this.#pipelineStandard = null;
+        this.#pipelinePrefilter = null;
         this.#singleBundleArray.length = 0;
         this.#texture = null;
         this.#transitionTexture = null;
@@ -379,11 +411,23 @@ class SkyBox extends RedGPUObject {
         const vertexUniformBindGroup: GPUBindGroup = redGPUContext.gpuDevice.createBindGroup(vertexBindGroupDescriptor)
         this.gpuRenderInfo = new VertexGPURenderInfo(
             null, shaderInfo.shaderSourceVariant, shaderInfo.conditionalBlocks, UNIFORM_STRUCT,
-            vertex_BindGroupLayout, vertexUniformBuffer, vertexUniformBindGroup, this.#updatePipeline(),
+            vertex_BindGroupLayout, vertexUniformBuffer, vertexUniformBindGroup, this.#getOrCreatePipeline(false),
         )
     }
 
-    #updatePipeline(): GPURenderPipeline | null {
+    #getOrCreatePipeline(useIBLPrefilter: boolean): GPURenderPipeline | null {
+        const cached = useIBLPrefilter ? this.#pipelinePrefilter : this.#pipelineStandard;
+        if (cached) return cached;
+        const created = this.#updatePipeline(useIBLPrefilter);
+        if (useIBLPrefilter) {
+            this.#pipelinePrefilter = created;
+        } else {
+            this.#pipelineStandard = created;
+        }
+        return created;
+    }
+
+    #updatePipeline(useIBLPrefilter: boolean): GPURenderPipeline | null {
         const geometry = this.#geometry;
         const material = this.#material;
         if (!geometry || !material) {
@@ -414,11 +458,20 @@ class SkyBox extends RedGPUObject {
         const pipelineLayout: GPUPipelineLayout = resourceManager.createGPUPipelineLayout(
             'SKYBOX_PIPELINE_LAYOUT', {bindGroupLayouts}
         );
+        const baseFragmentState = materialRenderInfo.fragmentState;
+        const fragmentState: GPUFragmentState | undefined = baseFragmentState
+            ? {
+                ...baseFragmentState,
+                constants: {
+                    USE_IBL_PREFILTER: useIBLPrefilter ? 1 : 0
+                }
+            }
+            : undefined;
         const pipelineDescriptor: GPURenderPipelineDescriptor = {
             label: PIPELINE_DESCRIPTOR_LABEL,
             layout: pipelineLayout,
             vertex: vertexState,
-            fragment: materialRenderInfo.fragmentState ?? undefined,
+            fragment: fragmentState,
             primitive: this.#primitiveState.state,
             depthStencil: this.#depthStencilState.state,
             multisample: {count: antialiasingManager.useMSAA ? 4 : 1},
