@@ -114,7 +114,6 @@ function createInteractivePreview(redGPUContext, scene, baseTexture, shapeTextur
 
     const previewTitle = new RedGPU.Display.TextField2D(redGPUContext);
     previewTitle.text = `Preview (${previewShape.blendMode})`;
-    previewTitle.fontFamily = 'SUIT Variable';
     previewTitle.fontSize = 13;
     previewTitle.setPosition(0, 96);
     previewBase.addChild(previewTitle);
@@ -135,14 +134,12 @@ function createSourceView(redGPUContext, scene, baseTexture, shapeTexture) {
 
     const baseTitle = new RedGPU.Display.TextField2D(redGPUContext);
     baseTitle.text = 'Base Origin';
-    baseTitle.fontFamily = 'SUIT Variable';
     baseTitle.fontSize = 12;
     baseTitle.setPosition(0, 72);
     baseOrigin.addChild(baseTitle);
 
     const shapeTitle = new RedGPU.Display.TextField2D(redGPUContext);
     shapeTitle.text = 'Shape Origin';
-    shapeTitle.fontFamily = 'SUIT Variable';
     shapeTitle.fontSize = 12;
     shapeTitle.setPosition(0, 72);
     shapeOrigin.addChild(shapeTitle);

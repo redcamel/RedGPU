@@ -16,20 +16,21 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
-        controller.distance = 16;
+        controller.distance = 12.6;
         controller.tilt = 0;
 
         const scene = new RedGPU.Display.Scene();
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/pisa.hdr', 3500);
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
+        view.skybox.blur = 0.85;
         redGPUContext.addView(view);
 
-        const meshes = createAddressModeGrid(redGPUContext, scene);
+        createAddressModeGrid(redGPUContext, scene);
 
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
-            meshes.forEach((mesh) => {
-                mesh.rotationY += 0.1;
-            });
         });
 
         renderTestPane(redGPUContext);
@@ -39,6 +40,21 @@ RedGPU.init(
     }
 );
 
+const createCellLabel = (redGPUContext, modeU, modeV) => {
+    const label = new RedGPU.Display.TextField3D(redGPUContext);
+    label.text =
+        `<span style="display:inline-block;text-shadow:0 2px 10px rgba(0,0,0,0.25);color:#fff;">` +
+        `${modeU}<br/>${modeV}` +
+        `</span>`;
+    label.fontSize = 48;
+    label.letterSpacing = 0.4;
+    label.lineHeight = 1.32;
+    label.padding = '6px 18px';
+    label.worldSize = 0.60;
+    label.useBillboard = true;
+    return label;
+};
+
 const createAddressModeGrid = (redGPUContext, scene) => {
     const addressModes = [
         RedGPU.GPU_ADDRESS_MODE.CLAMP_TO_EDGE,
@@ -46,17 +62,18 @@ const createAddressModeGrid = (redGPUContext, scene) => {
         RedGPU.GPU_ADDRESS_MODE.MIRRORED_REPEAT
     ];
 
-    const geometry = new RedGPU.Primitive.Box(redGPUContext, 2, 2, 2, 1, 1, 1, 2);
-    const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/texture/crate.png');
+    const tileSize = 2.95;
+    const spacingX = 3.50;
+    const spacingY = 3.85;
+    const offsetY = 0.20;
 
-    const spacingX = 4.5;
-    const spacingY = 4.2;
-    const meshes = [];
+    const geometry = new RedGPU.Primitive.Plane(redGPUContext, tileSize, tileSize);
+    const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/texture/crate.png');
 
     addressModes.forEach((modeV, rowIndex) => {
         addressModes.forEach((modeU, colIndex) => {
             const x = (colIndex - 1) * spacingX;
-            const y = (1 - rowIndex) * spacingY + 0.5;
+            const y = (1 - rowIndex) * spacingY + offsetY;
 
             // [KO] 샘플러의 addressModeU, addressModeV 조합 설정
             // [EN] Set addressModeU and addressModeV combination on the sampler
@@ -67,20 +84,14 @@ const createAddressModeGrid = (redGPUContext, scene) => {
 
             const mesh = new RedGPU.Display.Mesh(redGPUContext, geometry, material);
             mesh.setPosition(x, y, 0);
+            mesh.primitiveState.cullMode = RedGPU.GPU_CULL_MODE.NONE;
             scene.addChild(mesh);
-            meshes.push(mesh);
 
-            const label = new RedGPU.Display.TextField3D(redGPUContext);
-            label.text = `U: ${modeU}<br/>V: ${modeV}`;
-            label.color = '#ffffff';
-            label.worldSize = 0.85;
-            label.useBillboard = true;
-            label.setPosition(x, y - 1.8, 0);
+            const label = createCellLabel(redGPUContext, modeU, modeV);
+            label.setPosition(x, y - tileSize * 0.5 - 0.42, 0.05);
             scene.addChild(label);
         });
     });
-
-    return meshes;
 };
 
 const renderTestPane = (redGPUContext) => {

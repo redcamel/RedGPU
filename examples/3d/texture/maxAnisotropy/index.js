@@ -5,8 +5,8 @@ import RedGPUExampleHelper from "@redgpu/example-helper";
  * [KO] Max Anisotropy 예제
  * [EN] Max Anisotropy example
  *
- * [KO] 이방성 필터링(Anisotropic Filtering)을 통해 예각으로 멀어지는 바닥 텍스처의 선명도를 비교 시연합니다.
- * [EN] Compares and demonstrates how Anisotropic Filtering maintains floor texture clarity at oblique viewing angles into the distance.
+ * [KO] 단일 OrbitController를 공유하는 3×1 멀티뷰로 maxAnisotropy(1, 4, 16)의 원거리 예각 선명도를 동일 시점에서 1:1 비교합니다.
+ * [EN] Compares maxAnisotropy (1, 4, 16) clarity at oblique viewing angles side-by-side in a 3×1 multi-view sharing a single OrbitController.
  */
 
 const canvas = document.createElement('canvas');
@@ -16,84 +16,97 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
-        controller.distance = 14;
+        controller.distance = 6;
         controller.tilt = -8;
-        controller.speedDistance = 0.3;
+        controller.centerY = 0.2;
+        controller.speedDistance = 0.25;
 
-        const scene = new RedGPU.Display.Scene();
-        const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        redGPUContext.addView(view);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/pisa.hdr', 3500);
+        const skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
+        skybox.blur = 0.85;
 
-        const {texture, lanes} = createComparisonLanes(redGPUContext, scene);
+        const anisotropyValues = [1, 4, 16];
+        const sharedTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/maxAnisotropy/maxAnisotropy.jpg');
+        const floorGeometry = new RedGPU.Primitive.Plane(redGPUContext, 1200, 1200);
+        const cols = anisotropyValues.length;
+
+        anisotropyValues.forEach((value, index) => {
+            const scene = new RedGPU.Display.Scene();
+
+            // [KO] 각 뷰별 maxAnisotropy 설정 (1, 4, 16)
+            // [EN] Configure maxAnisotropy per view (1, 4, 16)
+            const material = new RedGPU.Material.BitmapMaterial(redGPUContext, sharedTexture);
+            material.textureScale = [300, 300];
+            material.diffuseTextureSampler.addressModeU = RedGPU.GPU_ADDRESS_MODE.REPEAT;
+            material.diffuseTextureSampler.addressModeV = RedGPU.GPU_ADDRESS_MODE.REPEAT;
+            material.diffuseTextureSampler.maxAnisotropy = value;
+
+            const floor = new RedGPU.Display.Mesh(redGPUContext, floorGeometry, material);
+            floor.rotationX = -90;
+            floor.y = -0.6;
+            floor.primitiveState.cullMode = RedGPU.GPU_CULL_MODE.NONE;
+            scene.addChild(floor);
+
+            const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+            view.ibl = ibl;
+            view.skybox = skybox;
+            view.setSize(`${100 / cols}%`, '100%');
+            view.setPosition(`${(index * 100) / cols}%`, '0%');
+            redGPUContext.addView(view);
+        });
+
+        createMultiViewOverlay(anisotropyValues);
 
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
         });
 
-        renderTestPane(redGPUContext, texture, lanes);
+        renderTestPane(redGPUContext);
     },
     (failReason) => {
         console.error('Initialization failed:', failReason);
     }
 );
 
-const createComparisonLanes = (redGPUContext, scene) => {
-    const anisotropyValues = [1, 4, 16];
-    const laneWidth = 8;
-    const laneLength = 2000;
-    const gap = 0.8;
-    const totalWidth = (laneWidth + gap) * anisotropyValues.length - gap;
-
-    const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/maxAnisotropy/maxAnisotropy.jpg');
-    const geometry = new RedGPU.Primitive.Ground(redGPUContext, laneWidth, laneLength, 1, 100);
-    const lanes = [];
+const createMultiViewOverlay = (anisotropyValues) => {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = `
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: repeat(${anisotropyValues.length}, 1fr);
+        pointer-events: none;
+        z-index: 10;
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    `;
 
     anisotropyValues.forEach((value, index) => {
-        const x = (index * (laneWidth + gap)) - (totalWidth / 2) + (laneWidth / 2);
+        const cell = document.createElement('div');
+        cell.style.cssText = `
+            position: relative;
+            ${index < anisotropyValues.length - 1 ? 'border-right: 1px solid rgba(255, 255, 255, 0.18);' : ''}
+            box-sizing: border-box;
+        `;
 
-        // [KO] 각 차선별 샘플러 주소 모드 및 maxAnisotropy 설정
-        // [EN] Configure sampler address mode and maxAnisotropy for each lane
-        const material = new RedGPU.Material.BitmapMaterial(redGPUContext, texture);
-        material.textureScale = [1, laneLength / laneWidth];
-        material.diffuseTextureSampler.addressModeU = RedGPU.GPU_ADDRESS_MODE.REPEAT;
-        material.diffuseTextureSampler.addressModeV = RedGPU.GPU_ADDRESS_MODE.REPEAT;
-        material.diffuseTextureSampler.maxAnisotropy = value;
-
-        const mesh = new RedGPU.Display.Mesh(redGPUContext, geometry, material);
-        mesh.setPosition(x, 0, -laneLength / 2 + 12);
-        scene.addChild(mesh);
-
-        const label = new RedGPU.Display.TextField3D(redGPUContext);
-        label.text = `maxAnisotropy: ${value}`;
-        label.fontSize = 28;
-        label.worldSize = 0.9;
-        label.setPosition(x, 1.2, 0);
-        label.useBillboard = true;
-        scene.addChild(label);
-
-        lanes.push({sampler: material.diffuseTextureSampler, label});
+        const label = document.createElement('div');
+        label.style.cssText = `
+            position: absolute;
+            top: 84px;
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            font-size: 14px;
+            letter-spacing: 0.2px;
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+        `;
+        label.innerHTML = `<span style="color:rgba(255,255,255,0.58);font-weight:500;">maxAnisotropy</span> <span style="color:#ffffff;font-weight:700;margin-left:4px;">${value}x</span>`;
+        cell.appendChild(label);
+        overlay.appendChild(cell);
     });
 
-    return {texture, lanes};
+    document.body.appendChild(overlay);
 };
 
-const renderTestPane = (redGPUContext, texture, lanes) => {
-    new RedGPUExampleHelper(redGPUContext, {
-        gui: (pane) => {
-            const textureFolder = pane.addFolder({title: 'Texture', expanded: true});
-            textureFolder.addBinding(texture, 'useMipmap');
-
-            const laneTitles = ['Left Lane', 'Center Lane', 'Right Lane'];
-            lanes.forEach(({sampler, label}, index) => {
-                const folder = pane.addFolder({title: laneTitles[index], expanded: true});
-                folder.addBinding(sampler, 'maxAnisotropy', {
-                    min: 1,
-                    max: 16,
-                    step: 1
-                }).on('change', (evt) => {
-                    label.text = `maxAnisotropy: ${evt.value}`;
-                });
-            });
-        }
-    });
+const renderTestPane = (redGPUContext) => {
+    new RedGPUExampleHelper(redGPUContext);
 };
