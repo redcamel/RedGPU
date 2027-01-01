@@ -16,6 +16,10 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
+        controller.centerY = 1.8;
+        controller.distance = 17.5;
+        controller.pan = 24;
+        controller.tilt = -28;
         controller.speedDistance = 0.3;
 
         const scene = new RedGPU.Display.Scene();
@@ -24,82 +28,124 @@ RedGPU.init(
         scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#c8dff8', '#1e2433', 18000);
 
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/pisa.hdr', 38000);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/field.hdr');
         view.ibl = ibl;
-        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
-        view.skybox.blur = 1.0;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 0.88;
         view.grid = true;
         redGPUContext.addView(view);
 
-        const meshes = createSampleMeshes(redGPUContext, scene, 100);
+        const meshes = createPointerGrid(redGPUContext, scene);
 
         const targetMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
         targetMaterial.baseColorFactor = [0.96, 0.26, 0.26, 1.0];
-        targetMaterial.metallicFactor = 0.7;
-        targetMaterial.roughnessFactor = 0.2;
+        targetMaterial.metallicFactor = 0.78;
+        targetMaterial.roughnessFactor = 0.18;
 
         const targetObject = new RedGPU.Display.Mesh(
             redGPUContext,
-            new RedGPU.Primitive.Sphere(redGPUContext, 0.45, 24, 24),
+            new RedGPU.Primitive.Sphere(redGPUContext, 0.72, 28, 28),
             targetMaterial
         );
+        targetObject.setPosition(0, 4, 0);
+
+        const targetLabel = new RedGPU.Display.TextField3D(redGPUContext);
+        targetLabel.useBillboard = true;
+        targetLabel.text = 'Target';
+        targetLabel.color = '#e2e8f0';
+        targetLabel.background = 'transparent';
+        targetLabel.fontSize = 26;
+        targetLabel.worldSize = 0.42;
+        targetLabel.y = 1.15;
+        targetObject.addChild(targetLabel);
         scene.addChild(targetObject);
+
+        const state = {autoMove: true};
+        let elapsed = 0;
+        let lastTime = 0;
 
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
-            const targetX = Math.sin(time / 1000) * 8;
-            const targetY = Math.cos(time / 1000) * 8;
-            const targetZ = Math.sin(time / 1000) * 8;
-            targetObject.setPosition(targetX, targetY, targetZ);
+            const deltaTime = lastTime ? Math.min((time - lastTime) * 0.001, 0.05) : 0;
+            lastTime = time;
 
-            // [KO] 모든 메시가 타겟 좌표를 바라보도록 회전
-            // [EN] Rotate every mesh to face the target position
+            if (state.autoMove) {
+                elapsed += deltaTime;
+                targetObject.setPosition(
+                    Math.sin(elapsed) * 6.5,
+                    3.6 + Math.sin(elapsed * 1.5) * 1.8,
+                    Math.cos(elapsed) * 6.5
+                );
+            }
+
+            // [KO] 모든 포인터 메시가 타겟 좌표를 바라보도록 회전
+            // [EN] Rotate every pointer mesh to face the target position
+            const tx = targetObject.x;
+            const ty = targetObject.y;
+            const tz = targetObject.z;
             for (let i = 0, len = meshes.length; i < len; i++) {
-                meshes[i].lookAt(targetX, targetY, targetZ);
+                meshes[i].lookAt(tx, ty, tz);
             }
         });
 
-        renderTestPane(redGPUContext);
+        renderTestPane(redGPUContext, targetObject, state);
     },
     (failReason) => {
         console.error('Initialization failed:', failReason);
     }
 );
 
-const createSampleMeshes = (redGPUContext, scene, count) => {
-    const geometry = new RedGPU.Primitive.Box(redGPUContext, 1, 1, 2);
-    const bodyMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
-    bodyMaterial.baseColorTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/texture/crate.png');
-    bodyMaterial.metallicFactor = 0.08;
-    bodyMaterial.roughnessFactor = 0.55;
+const createPointerGrid = (redGPUContext, scene) => {
+    const bodyGeometry = new RedGPU.Primitive.Box(redGPUContext, 0.72, 0.5, 1.25);
+    const noseGeometry = new RedGPU.Primitive.Cylinder(redGPUContext, 0.03, 0.36, 0.85, 16);
 
-    const frontMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
-    frontMaterial.baseColorFactor = [0.18, 0.88, 0.52, 1.0];
-    frontMaterial.metallicFactor = 0.55;
-    frontMaterial.roughnessFactor = 0.25;
+    const bodyMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+    bodyMaterial.baseColorFactor = [0.22, 0.50, 0.86, 1.0];
+    bodyMaterial.metallicFactor = 0.6;
+    bodyMaterial.roughnessFactor = 0.24;
+
+    const noseMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+    noseMaterial.baseColorFactor = [0.20, 0.86, 0.54, 1.0];
+    noseMaterial.metallicFactor = 0.65;
+    noseMaterial.roughnessFactor = 0.22;
 
     const meshes = [];
-    for (let i = 0; i < count; i++) {
-        const mesh = new RedGPU.Display.Mesh(redGPUContext, geometry, bodyMaterial);
-        mesh.setPosition(
-            Math.random() * 30 - 15,
-            Math.random() * 30 - 15,
-            Math.random() * 30 - 15
-        );
+    const spacing = 3.2;
 
-        // [KO] 메시의 앞방향(-Z)을 표시하는 보조 메시
-        // [EN] Indicator mesh marking the mesh's forward direction (-Z)
-        const frontIndicator = new RedGPU.Display.Mesh(redGPUContext, geometry, frontMaterial);
-        frontIndicator.setScale(0.2, 0.2, 0.5);
-        frontIndicator.setPosition(0, 0, -1.1);
-        mesh.addChild(frontIndicator);
+    for (let gx = -2; gx <= 2; gx++) {
+        for (let gz = -2; gz <= 2; gz++) {
+            const mesh = new RedGPU.Display.Mesh(redGPUContext, bodyGeometry, bodyMaterial);
+            mesh.setPosition(gx * spacing, 1.0, gz * spacing);
 
-        scene.addChild(mesh);
-        meshes.push(mesh);
+            // [KO] 메시의 앞방향(-Z)을 가리키는 전방 노즈 콘
+            // [EN] Forward nose cone pointing along the mesh's -Z forward axis
+            const nose = new RedGPU.Display.Mesh(redGPUContext, noseGeometry, noseMaterial);
+            nose.rotationX = -90;
+            nose.z = -1.05;
+            mesh.addChild(nose);
+
+            scene.addChild(mesh);
+            meshes.push(mesh);
+        }
     }
     return meshes;
 };
 
-const renderTestPane = (redGPUContext) => {
-    new RedGPUExampleHelper(redGPUContext);
+const renderTestPane = (redGPUContext, targetObject, state) => {
+    new RedGPUExampleHelper(redGPUContext, {
+        gui: (pane) => {
+            pane.addBinding(state, 'autoMove');
+
+            const targetFolder = pane.addFolder({title: 'Target Position', expanded: true});
+            targetFolder.addBinding(targetObject, 'x', {min: -10, max: 10, step: 0.1});
+            targetFolder.addBinding(targetObject, 'y', {min: 0.5, max: 10, step: 0.1});
+            targetFolder.addBinding(targetObject, 'z', {min: -10, max: 10, step: 0.1});
+
+            pane.addButton({title: 'Reset'}).on('click', () => {
+                state.autoMove = true;
+                targetObject.setPosition(0, 4, 0);
+                pane.refresh();
+            });
+        }
+    });
 };
