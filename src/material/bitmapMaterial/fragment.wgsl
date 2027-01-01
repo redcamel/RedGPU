@@ -36,8 +36,18 @@ fn main(inputData: InputData) -> OutputFragment {
   finalColor = textureSample(diffuseTexture, diffuseTextureSampler, inputData.uv);
   #redgpu_endIf
 
-  let alpha2D = select(finalColor.a, 1.0, systemUniforms.isView3D == 1u);
-  finalColor.a = finalColor.a * globalFragmentData.opacity * inputData.combinedOpacity;
+  let baseOpacity: f32 = globalFragmentData.opacity * inputData.combinedOpacity;
+  let u_cutOff: f32 = globalFragmentData.cutOff;
+  var alpha2D = select(finalColor.a, 1.0, systemUniforms.isView3D == 1u);
+  finalColor.a = finalColor.a * baseOpacity;
+
+  if (u_cutOff > 0.0) {
+      if (finalColor.a < u_cutOff) {
+          discard;
+      }
+      finalColor.a = baseOpacity;
+      alpha2D = 1.0;
+  }
 
   #redgpu_if useTint
     finalColor = getTintBlendMode(finalColor, globalFragmentData.tintBlendMode, globalFragmentData.tint);

@@ -4,6 +4,7 @@ import fragmentModuleSource from './fragment.wgsl';
 import AUVTransformBaseMaterial from "../core/AUVTransformBaseMaterial";
 import defineSampler from "../../defineProperty/funcs/texture/defineSampler";
 import defineTexture, {Texture2DSource} from "../../defineProperty/funcs/texture/defineTexture";
+import definePositiveNumber from "../../defineProperty/funcs/number/definePositiveNumber";
 
 /**
  * [KO] BitmapMaterial의 동적 텍스처 및 샘플러 속성 인터페이스입니다.
@@ -21,6 +22,11 @@ interface BitmapMaterial {
      * [EN] Diffuse texture sampler
      */
     diffuseTextureSampler: Sampler;
+    /**
+     * [KO] 알파 컷아웃 임계값 (`0.0 ~ 1.0`, 기본값: `0`). `0`보다 크면 최종 알파가 `cutOff` 미만인 프래그먼트를 폐기(`discard`)하고 생존 픽셀의 알파를 불투명도로 복원합니다.
+     * [EN] Alpha cutout threshold (`0.0` to `1.0`, default: `0`). When greater than `0`, fragments with final alpha below `cutOff` are discarded and surviving pixels restore base opacity.
+     */
+    cutOff: number;
 }
 
 /**
@@ -85,6 +91,9 @@ defineSampler(BitmapMaterial, [
 ])
 defineTexture(BitmapMaterial, [
     {key: 'diffuseTexture'}
+])
+definePositiveNumber(BitmapMaterial, [
+    {key: 'cutOff', value: 0, min: 0, max: 1}
 ])
 Object.defineProperty(BitmapMaterial.prototype, 'isBuiltInMaterial', {
     value: true,
