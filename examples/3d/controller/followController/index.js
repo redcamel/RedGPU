@@ -18,38 +18,66 @@ container.appendChild(canvas);
 RedGPU.init(
     canvas,
     (redGPUContext) => {
-        const boxGeometry = new RedGPU.Primitive.Box(redGPUContext);
-
+        // [KO] 진행 방향(-Z)이 명확한 비행체 타겟 및 자식 편대 드론 구성
+        // [EN] Build a directional craft target (-Z forward) and a child wingman drone
         const targetMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
         targetMaterial.baseColorFactor = [0.94, 0.28, 0.28, 1.0];
-        targetMaterial.metallicFactor = 0.7;
+        targetMaterial.metallicFactor = 0.78;
         targetMaterial.roughnessFactor = 0.22;
+
+        const wingMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+        wingMaterial.baseColorFactor = [0.88, 0.90, 0.94, 1.0];
+        wingMaterial.metallicFactor = 0.7;
+        wingMaterial.roughnessFactor = 0.25;
 
         const targetMesh = new RedGPU.Display.Mesh(
             redGPUContext,
-            boxGeometry,
+            new RedGPU.Primitive.Box(redGPUContext, 1.1, 0.5, 2.0),
             targetMaterial
         );
 
+        const noseMesh = new RedGPU.Display.Mesh(
+            redGPUContext,
+            new RedGPU.Primitive.Cylinder(redGPUContext, 0.04, 0.42, 0.85, 16),
+            wingMaterial
+        );
+        noseMesh.z = -1.4;
+        noseMesh.rotationX = -90;
+        targetMesh.addChild(noseMesh);
+
+        const wingMesh = new RedGPU.Display.Mesh(
+            redGPUContext,
+            new RedGPU.Primitive.Box(redGPUContext, 3.0, 0.12, 0.65),
+            wingMaterial
+        );
+        wingMesh.z = 0.1;
+        targetMesh.addChild(wingMesh);
+
         const targetMaterial2 = new RedGPU.Material.PBRMaterial(redGPUContext);
         targetMaterial2.baseColorFactor = [0.22, 0.86, 0.48, 1.0];
-        targetMaterial2.metallicFactor = 0.7;
+        targetMaterial2.metallicFactor = 0.78;
         targetMaterial2.roughnessFactor = 0.22;
 
         const targetMesh2 = new RedGPU.Display.Mesh(
             redGPUContext,
-            boxGeometry,
+            new RedGPU.Primitive.Box(redGPUContext, 0.9, 0.4, 1.4),
             targetMaterial2
         );
-        targetMesh2.z = -2;
-        targetMesh2.setScale(0.5);
+        targetMesh2.z = -3.2;
+        targetMesh2.y = 0.5;
         targetMesh.addChild(targetMesh2);
 
         const controller = new RedGPU.Camera.FollowController(redGPUContext, targetMesh);
+        controller.distance = 10;
+        controller.height = 3.5;
+
         const controller2 = new RedGPU.Camera.FollowController(redGPUContext, targetMesh2);
+        controller2.distance = 7;
+        controller2.height = 2.5;
 
         const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
         const skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        skybox.blur = 0.88;
 
         const scene = new RedGPU.Display.Scene();
         const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
@@ -86,18 +114,25 @@ RedGPU.init(
             }
         };
         updateLayout();
-        window.addEventListener('resize', updateLayout);
+        redGPUContext.onResize = updateLayout;
 
         createSampleMeshes(redGPUContext, scene);
 
+        const orbitRadius = 20;
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
-            const elapsed = time * 0.001;
-            const radius = 20;
-            targetMesh.x = Math.sin(elapsed * 0.5) * radius;
-            targetMesh.z = Math.cos(elapsed * 0.5) * radius;
-            targetMesh.y = Math.sin(elapsed * 0.5) * 5;
-            targetMesh.lookAt(0, 0, 0);
+            const angle = time * 0.0005;
+            const nextAngle = angle + 0.08;
+
+            const x = Math.sin(angle) * orbitRadius;
+            const z = Math.cos(angle) * orbitRadius;
+            const y = 6 + Math.sin(angle * 2) * 3;
+            targetMesh.setPosition(x, y, z);
+
+            const nextX = Math.sin(nextAngle) * orbitRadius;
+            const nextZ = Math.cos(nextAngle) * orbitRadius;
+            const nextY = 6 + Math.sin(nextAngle * 2) * 3;
+            targetMesh.lookAt(nextX, nextY, nextZ);
         });
 
         renderTestPane(redGPUContext, controller, container);
@@ -107,35 +142,75 @@ RedGPU.init(
     }
 );
 
-const createSampleMeshes = (redGPUContext, scene, count = 100) => {
-    const geometry = new RedGPU.Primitive.Sphere(redGPUContext, 3);
+const createSampleMeshes = (redGPUContext, scene) => {
+    // [KO] 원형 비행 궤도를 따라 12개의 게이트 링 및 중앙 랜드마크 배치
+    // [EN] Place 12 gate rings along the circular flight path and a central landmark
     const palette = [
         [0.92, 0.34, 0.34, 1.0],
         [0.96, 0.62, 0.24, 1.0],
-        [0.92, 0.78, 0.32, 1.0],
-        [0.28, 0.78, 0.56, 1.0],
         [0.24, 0.66, 0.94, 1.0],
-        [0.54, 0.44, 0.94, 1.0],
-        [0.88, 0.42, 0.74, 1.0],
-        [0.86, 0.88, 0.92, 1.0]
+        [0.28, 0.78, 0.56, 1.0],
+        [0.54, 0.44, 0.94, 1.0]
     ];
-    const materialPool = Array.from({length: 20}, (_, i) => {
+
+    const gateMaterials = palette.map((color) => {
         const material = new RedGPU.Material.PBRMaterial(redGPUContext);
-        material.baseColorFactor = palette[i % palette.length];
-        material.metallicFactor = i % 3 === 0 ? 0.85 : i % 3 === 1 ? 0.35 : 0.1;
-        material.roughnessFactor = i % 3 === 0 ? 0.2 : i % 3 === 1 ? 0.4 : 0.6;
+        material.baseColorFactor = color;
+        material.metallicFactor = 0.8;
+        material.roughnessFactor = 0.22;
         return material;
     });
 
-    for (let i = 0; i < count; i++) {
-        const material = materialPool[Math.floor(Math.random() * materialPool.length)];
-        const mesh = new RedGPU.Display.Mesh(redGPUContext, geometry, material);
-        mesh.setPosition(
-            Math.random() * 100 - 50,
-            Math.random() * 100 - 50,
-            Math.random() * 100 - 50
+    const pylonMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+    pylonMaterial.baseColorFactor = [0.24, 0.28, 0.36, 1.0];
+    pylonMaterial.metallicFactor = 0.55;
+    pylonMaterial.roughnessFactor = 0.38;
+
+    const corePylon = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Cylinder(redGPUContext, 1.6, 2.4, 8, 24),
+        pylonMaterial
+    );
+    corePylon.y = 4;
+    scene.addChild(corePylon);
+
+    const coreSphere = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Sphere(redGPUContext, 2.2, 32, 32),
+        gateMaterials[2]
+    );
+    coreSphere.y = 10;
+    scene.addChild(coreSphere);
+
+    const gateGeometry = new RedGPU.Primitive.Torus(redGPUContext, 4.2, 0.28, 18, 42);
+    const pylonGeometry = new RedGPU.Primitive.Box(redGPUContext, 0.8, 1, 0.8);
+    const gateCount = 12;
+    const orbitRadius = 20;
+
+    for (let i = 0; i < gateCount; i++) {
+        const angle = (i / gateCount) * Math.PI * 2;
+        const x = Math.sin(angle) * orbitRadius;
+        const z = Math.cos(angle) * orbitRadius;
+        const y = 6 + Math.sin(angle * 2) * 3;
+
+        const gateHolder = new RedGPU.Display.Mesh(redGPUContext);
+        gateHolder.setPosition(x, y, z);
+        gateHolder.lookAt(
+            Math.sin(angle + 0.1) * orbitRadius,
+            y,
+            Math.cos(angle + 0.1) * orbitRadius
         );
-        scene.addChild(mesh);
+
+        const gate = new RedGPU.Display.Mesh(redGPUContext, gateGeometry, gateMaterials[i % gateMaterials.length]);
+        gate.rotationX = 90;
+        gateHolder.addChild(gate);
+        scene.addChild(gateHolder);
+
+        const pylonHeight = Math.max(0.5, y - 4.2);
+        const pylon = new RedGPU.Display.Mesh(redGPUContext, pylonGeometry, pylonMaterial);
+        pylon.scaleY = pylonHeight;
+        pylon.setPosition(x, pylonHeight * 0.5, z);
+        scene.addChild(pylon);
     }
 };
 
@@ -161,7 +236,7 @@ const renderTestPane = (redGPUContext, controller, container) => {
             rotationFolder.addBinding(controller, 'tiltInterpolation', {min: 0.01, max: 0.3, step: 0.01});
             rotationFolder.addBinding(controller, 'followTargetRotation');
 
-            const offsetFolder = pane.addFolder({title: 'Target Offset', expanded: true});
+            const offsetFolder = pane.addFolder({title: 'Target Offset', expanded: false});
             offsetFolder.addBinding(controller, 'targetOffsetX', {min: -5, max: 5, step: 0.1});
             offsetFolder.addBinding(controller, 'targetOffsetY', {min: -5, max: 5, step: 0.1});
             offsetFolder.addBinding(controller, 'targetOffsetZ', {min: -5, max: 5, step: 0.1});
@@ -181,10 +256,10 @@ const renderTestPane = (redGPUContext, controller, container) => {
             });
 
             presetFolder.addButton({title: 'Behind View'}).on('click', () => {
-                controller.distance = 15;
-                controller.height = 5;
+                controller.distance = 10;
+                controller.height = 3.5;
                 controller.pan = 0;
-                controller.tilt = 20;
+                controller.tilt = 15;
                 controller.setTargetOffset(0, 0, 0);
                 pane.refresh();
             });

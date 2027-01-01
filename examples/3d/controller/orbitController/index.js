@@ -16,10 +16,13 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
+        controller.distance = 18;
+        controller.tilt = -28;
         controller.maxDistance = 50;
 
         const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
         const skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        skybox.blur = 0.88;
 
         const scene = new RedGPU.Display.Scene();
         const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
@@ -47,26 +50,41 @@ RedGPU.init(
 );
 
 const createSampleMeshes = (redGPUContext, scene) => {
-    // [KO] 원점의 중심 구체 및 주변을 둘러싼 참조용 박스 배치
-    // [EN] Place a central sphere at the origin and surrounding reference boxes
+    // [KO] 원점 중심 랜드마크 및 주변 12방위 참조 블록 배치
+    // [EN] Place central landmark at origin and 12 surrounding directional reference blocks
+    const pedestalMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+    pedestalMaterial.baseColorFactor = [0.22, 0.25, 0.32, 1.0];
+    pedestalMaterial.metallicFactor = 0.6;
+    pedestalMaterial.roughnessFactor = 0.35;
+
+    const pedestalMesh = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Cylinder(redGPUContext, 2.2, 2.6, 0.5, 32),
+        pedestalMaterial
+    );
+    pedestalMesh.y = 0.25;
+    scene.addChild(pedestalMesh);
+
     const centerMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
     centerMaterial.baseColorFactor = [0.92, 0.34, 0.34, 1.0];
-    centerMaterial.metallicFactor = 0.8;
-    centerMaterial.roughnessFactor = 0.2;
+    centerMaterial.metallicFactor = 0.85;
+    centerMaterial.roughnessFactor = 0.18;
 
     const centerMesh = new RedGPU.Display.Mesh(
         redGPUContext,
-        new RedGPU.Primitive.Sphere(redGPUContext, 1.2, 32, 32),
+        new RedGPU.Primitive.Sphere(redGPUContext, 1.35, 32, 32),
         centerMaterial
     );
+    centerMesh.y = 1.85;
     scene.addChild(centerMesh);
 
-    const boxGeometry = new RedGPU.Primitive.Box(redGPUContext, 1.5, 1.5, 1.5);
+    const boxGeometry = new RedGPU.Primitive.Box(redGPUContext, 1.4, 1, 1.4);
     const ringCount = 12;
-    const ringRadius = 8;
+    const ringRadius = 7.5;
 
     for (let i = 0; i < ringCount; i++) {
         const angle = (i / ringCount) * Math.PI * 2;
+        const height = 1.2 + (i % 4) * 0.65;
         const material = new RedGPU.Material.PBRMaterial(redGPUContext);
         material.baseColorFactor = [
             0.5 + 0.42 * Math.cos(angle),
@@ -78,12 +96,13 @@ const createSampleMeshes = (redGPUContext, scene) => {
         material.roughnessFactor = 0.25;
 
         const mesh = new RedGPU.Display.Mesh(redGPUContext, boxGeometry, material);
+        mesh.scaleY = height;
         mesh.setPosition(
             Math.cos(angle) * ringRadius,
-            0.75,
+            height * 0.5,
             Math.sin(angle) * ringRadius
         );
-        mesh.lookAt(0, 0.75, 0);
+        mesh.lookAt(0, height * 0.5, 0);
         scene.addChild(mesh);
     }
 };
@@ -192,6 +211,16 @@ const renderTestPane = (redGPUContext, controller) => {
                 redGPUContext.addView(view1);
                 view1.camera = controller;
                 testModeHandlers[ev.value]();
+            });
+
+            pane.addButton({title: 'Reset'}).on('click', () => {
+                controller.centerX = 0;
+                controller.centerY = 0;
+                controller.centerZ = 0;
+                controller.distance = 18;
+                controller.pan = 0;
+                controller.tilt = -28;
+                pane.refresh();
             });
         }
     });

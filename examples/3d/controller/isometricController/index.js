@@ -18,6 +18,8 @@ RedGPU.init(
         const controller = new RedGPU.Camera.IsometricController(redGPUContext);
 
         const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        const skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        skybox.blur = 0.9;
 
         const scene = new RedGPU.Display.Scene();
         const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
@@ -28,6 +30,7 @@ RedGPU.init(
         view.axis = true;
         view.grid = true;
         view.ibl = ibl;
+        view.skybox = skybox;
         redGPUContext.addView(view);
 
         createSampleMeshes(redGPUContext, scene);
@@ -43,34 +46,15 @@ RedGPU.init(
     }
 );
 
-const createSampleMeshes = (redGPUContext, scene, count = 1000) => {
-    const geometry = new RedGPU.Primitive.Box(redGPUContext, 1, 1, 1);
+const createSampleMeshes = (redGPUContext, scene) => {
+    // [KO] 직교 투영 시점이 돋보이는 아이소메트릭 시티 블록 디오라마 구성
+    // [EN] Build a structured isometric city-block diorama to highlight orthographic projection
+    const boxGeometry = new RedGPU.Primitive.Box(redGPUContext, 1, 1, 1);
 
-    const targetMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
-    targetMaterial.baseColorFactor = [0.94, 0.28, 0.28, 1.0];
-    targetMaterial.metallicFactor = 0.7;
-    targetMaterial.roughnessFactor = 0.22;
-
-    const targetMesh = new RedGPU.Display.Mesh(
-        redGPUContext,
-        geometry,
-        targetMaterial
-    );
-    targetMesh.x = 1;
-    scene.addChild(targetMesh);
-
-    const targetMaterial2 = new RedGPU.Material.PBRMaterial(redGPUContext);
-    targetMaterial2.baseColorFactor = [0.22, 0.86, 0.48, 1.0];
-    targetMaterial2.metallicFactor = 0.7;
-    targetMaterial2.roughnessFactor = 0.22;
-
-    const targetMesh2 = new RedGPU.Display.Mesh(
-        redGPUContext,
-        geometry,
-        targetMaterial2
-    );
-    targetMesh2.x = -1;
-    scene.addChild(targetMesh2);
+    const plazaMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+    plazaMaterial.baseColorFactor = [0.22, 0.26, 0.34, 1.0];
+    plazaMaterial.metallicFactor = 0.25;
+    plazaMaterial.roughnessFactor = 0.65;
 
     const palette = [
         [0.92, 0.34, 0.34, 1.0],
@@ -79,39 +63,65 @@ const createSampleMeshes = (redGPUContext, scene, count = 1000) => {
         [0.28, 0.78, 0.56, 1.0],
         [0.24, 0.66, 0.94, 1.0],
         [0.54, 0.44, 0.94, 1.0],
-        [0.88, 0.42, 0.74, 1.0],
         [0.86, 0.88, 0.92, 1.0]
     ];
-    const materialPool = Array.from({length: 20}, (_, i) => {
+
+    const buildingMaterials = palette.map((color, i) => {
         const material = new RedGPU.Material.PBRMaterial(redGPUContext);
-        material.baseColorFactor = palette[i % palette.length];
-        material.metallicFactor = i % 3 === 0 ? 0.85 : i % 3 === 1 ? 0.35 : 0.1;
-        material.roughnessFactor = i % 3 === 0 ? 0.2 : i % 3 === 1 ? 0.4 : 0.6;
+        material.baseColorFactor = color;
+        material.metallicFactor = i % 2 === 0 ? 0.65 : 0.25;
+        material.roughnessFactor = i % 2 === 0 ? 0.25 : 0.45;
         return material;
     });
 
-    const step = 2;
-    const range = 300;
-    const positions = [];
-    for (let x = -range / 2; x < range / 2; x += step) {
-        for (let z = -range / 2; z < range / 2; z += step) {
-            positions.push({x, z});
+    // 중앙 플라자 베이스 플레이트
+    const basePlate = new RedGPU.Display.Mesh(redGPUContext, boxGeometry, plazaMaterial);
+    basePlate.setScale(19, 0.2, 19);
+    basePlate.setPosition(0, 0.1, 0);
+    scene.addChild(basePlate);
+
+    // 원점 기준 레드/에메랄드 마커
+    const redMarker = new RedGPU.Display.Mesh(redGPUContext, boxGeometry, buildingMaterials[0]);
+    redMarker.setScale(1.1, 1.1, 1.1);
+    redMarker.setPosition(1, 0.75, 0);
+    scene.addChild(redMarker);
+
+    const greenMarker = new RedGPU.Display.Mesh(redGPUContext, boxGeometry, buildingMaterials[3]);
+    greenMarker.setScale(1.1, 1.1, 1.1);
+    greenMarker.setPosition(-1, 0.75, 0);
+    scene.addChild(greenMarker);
+
+    // 4개 사분면 아이소메트릭 건축 블록 배치
+    const heights = [
+        [3.4, 2.0, 1.4],
+        [2.2, 4.8, 2.6],
+        [1.6, 2.8, 1.8]
+    ];
+
+    const quadrants = [
+        [1, 1],
+        [-1, 1],
+        [1, -1],
+        [-1, -1]
+    ];
+
+    quadrants.forEach(([sx, sz], qIndex) => {
+        for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < 3; c++) {
+                const height = heights[r][c] + ((qIndex + r + c) % 3) * 0.45;
+                const width = (r === 1 && c === 1) ? 1.65 : 1.35;
+                const material = buildingMaterials[(qIndex * 2 + r + c) % buildingMaterials.length];
+                const mesh = new RedGPU.Display.Mesh(redGPUContext, boxGeometry, material);
+                mesh.setScale(width, height, width);
+                mesh.setPosition(
+                    sx * (3.2 + c * 2.2),
+                    0.2 + height * 0.5,
+                    sz * (3.2 + r * 2.2)
+                );
+                scene.addChild(mesh);
+            }
         }
-    }
-
-    for (let i = positions.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [positions[i], positions[j]] = [positions[j], positions[i]];
-    }
-
-    const limit = Math.min(count, positions.length);
-    for (let i = 0; i < limit; i++) {
-        const pos = positions[i];
-        const material = materialPool[Math.floor(Math.random() * materialPool.length)];
-        const mesh = new RedGPU.Display.Mesh(redGPUContext, geometry, material);
-        mesh.setPosition(pos.x, 0.5, pos.z);
-        scene.addChild(mesh);
-    }
+    });
 };
 
 const renderTestPane = (redGPUContext, controller) => {
@@ -123,6 +133,7 @@ const renderTestPane = (redGPUContext, controller) => {
             view2.axis = true;
             view2.grid = true;
             view2.ibl = view1.ibl;
+            view2.skybox = view1.skybox;
 
             const setSingleViewLayout = (view) => {
                 view.setSize('100%', '100%');
@@ -185,13 +196,13 @@ const renderTestPane = (redGPUContext, controller) => {
             viewFolder.addBinding(controller, 'viewHeight', {min: 1, max: 100, step: 1});
             viewFolder.addBinding(controller, 'viewHeightInterpolation', {min: 0.001, max: 0.3, step: 0.001});
 
-            const targetFolder = pane.addFolder({title: 'Target Position', expanded: true});
+            const targetFolder = pane.addFolder({title: 'Target Position', expanded: false});
             targetFolder.addBinding(controller, 'targetX', {readonly: true});
             targetFolder.addBinding(controller, 'targetY', {readonly: true});
             targetFolder.addBinding(controller, 'targetZ', {readonly: true});
 
             const keyBindings = controller.keyNameMapper;
-            const keyBindingsFolder = pane.addFolder({title: 'Key Bindings', expanded: true});
+            const keyBindingsFolder = pane.addFolder({title: 'Key Bindings', expanded: false});
             for (const key in keyBindings) {
                 keyBindingsFolder.addBinding(keyBindings, key).on('change', (ev) => {
                     controller[`set${key.charAt(0).toUpperCase()}${key.slice(1)}Key`](ev.value);
@@ -231,6 +242,14 @@ const renderTestPane = (redGPUContext, controller) => {
                 redGPUContext.addView(view1);
                 view1.camera = controller;
                 testModeHandlers[ev.value]();
+            });
+
+            pane.addButton({title: 'Reset'}).on('click', () => {
+                controller.zoom = 1;
+                controller.viewHeight = 15;
+                controller.moveSpeed = 20;
+                controller.mouseMoveSpeed = 1;
+                pane.refresh();
             });
         }
     });

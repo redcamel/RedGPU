@@ -16,12 +16,14 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.FreeController(redGPUContext);
-        controller.y = 10;
-        controller.z = 10;
-        controller.tilt = -45;
+        controller.x = 0;
+        controller.y = 6;
+        controller.z = 24;
+        controller.tilt = -10;
 
         const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
         const skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        skybox.blur = 0.88;
 
         const scene = new RedGPU.Display.Scene();
         const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
@@ -48,35 +50,80 @@ RedGPU.init(
     }
 );
 
-const createSampleMeshes = (redGPUContext, scene, count = 500) => {
-    const geometry = new RedGPU.Primitive.Sphere(redGPUContext, 2);
+const createSampleMeshes = (redGPUContext, scene) => {
+    // [KO] 자유 비행 깊이감 확인용 3D 게이트웨이 및 건축 기둥 코스 구성
+    // [EN] Build a 3D gateway and architectural pillar course for free-flight depth perception
     const palette = [
         [0.92, 0.34, 0.34, 1.0],
         [0.96, 0.62, 0.24, 1.0],
-        [0.92, 0.78, 0.32, 1.0],
-        [0.28, 0.78, 0.56, 1.0],
         [0.24, 0.66, 0.94, 1.0],
-        [0.54, 0.44, 0.94, 1.0],
-        [0.88, 0.42, 0.74, 1.0],
-        [0.86, 0.88, 0.92, 1.0]
+        [0.28, 0.78, 0.56, 1.0],
+        [0.54, 0.44, 0.94, 1.0]
     ];
-    const materialPool = Array.from({length: 20}, (_, i) => {
+
+    const pillarGeometry = new RedGPU.Primitive.Box(redGPUContext, 1.4, 1, 1.4);
+    const gateGeometry = new RedGPU.Primitive.Torus(redGPUContext, 3.2, 0.26, 20, 48);
+    const beaconGeometry = new RedGPU.Primitive.Sphere(redGPUContext, 0.75, 24, 24);
+
+    const pillarMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+    pillarMaterial.baseColorFactor = [0.24, 0.28, 0.36, 1.0];
+    pillarMaterial.metallicFactor = 0.55;
+    pillarMaterial.roughnessFactor = 0.38;
+
+    const gateMaterials = palette.map((color) => {
         const material = new RedGPU.Material.PBRMaterial(redGPUContext);
-        material.baseColorFactor = palette[i % palette.length];
-        material.metallicFactor = i % 3 === 0 ? 0.85 : i % 3 === 1 ? 0.35 : 0.1;
-        material.roughnessFactor = i % 3 === 0 ? 0.2 : i % 3 === 1 ? 0.4 : 0.6;
+        material.baseColorFactor = color;
+        material.metallicFactor = 0.8;
+        material.roughnessFactor = 0.22;
         return material;
     });
 
-    for (let i = 0; i < count; i++) {
-        const material = materialPool[Math.floor(Math.random() * materialPool.length)];
-        const mesh = new RedGPU.Display.Mesh(redGPUContext, geometry, material);
-        mesh.setPosition(
-            Math.random() * 200 - 100,
-            Math.random() * 200 - 100,
-            Math.random() * 200 - 100
-        );
-        scene.addChild(mesh);
+    // 중앙 랜드마크 타워
+    const coreTower = new RedGPU.Display.Mesh(redGPUContext, pillarGeometry, pillarMaterial);
+    coreTower.setScale(2.2, 7, 2.2);
+    coreTower.setPosition(0, 3.5, -36);
+    scene.addChild(coreTower);
+
+    const coreBeacon = new RedGPU.Display.Mesh(redGPUContext, new RedGPU.Primitive.Sphere(redGPUContext, 1.8, 32, 32), gateMaterials[0]);
+    coreBeacon.setPosition(0, 9.5, -36);
+    scene.addChild(coreBeacon);
+
+    // 전방/후방 비행 게이트웨이 (고도 변화 포함)
+    const gateCoords = [
+        [0, 5.5, 10],
+        [0, 7.0, 0],
+        [0, 5.0, -10],
+        [0, 8.5, -20],
+        [14, 6.0, -12],
+        [-14, 6.0, -12],
+        [14, 9.0, 4],
+        [-14, 9.0, 4]
+    ];
+
+    gateCoords.forEach(([x, y, z], index) => {
+        const gate = new RedGPU.Display.Mesh(redGPUContext, gateGeometry, gateMaterials[index % gateMaterials.length]);
+        gate.setPosition(x, y, z);
+        gate.rotationX = 90;
+        if (x !== 0) gate.rotationY = 90;
+        scene.addChild(gate);
+    });
+
+    // 양측 코리더 건축 기둥 및 상단 비콘
+    for (let i = 0; i < 8; i++) {
+        const z = 14 - i * 7;
+        const height = 4 + (i % 3) * 2.5;
+        const accentMaterial = gateMaterials[i % gateMaterials.length];
+
+        [-8.5, 8.5].forEach((x) => {
+            const pillar = new RedGPU.Display.Mesh(redGPUContext, pillarGeometry, pillarMaterial);
+            pillar.scaleY = height;
+            pillar.setPosition(x, height * 0.5, z);
+            scene.addChild(pillar);
+
+            const beacon = new RedGPU.Display.Mesh(redGPUContext, beaconGeometry, accentMaterial);
+            beacon.setPosition(x, height + 1.1, z);
+            scene.addChild(beacon);
+        });
     }
 };
 
@@ -153,7 +200,7 @@ const renderTestPane = (redGPUContext, controller) => {
             rotationFolder.addBinding(controller, 'mouseSensitivity', {min: 0.01, max: 1.0, step: 0.01});
 
             const keyBindings = controller.keyNameMapper;
-            const keyBindingsFolder = pane.addFolder({title: 'Key Bindings', expanded: true});
+            const keyBindingsFolder = pane.addFolder({title: 'Key Bindings', expanded: false});
             for (const key in keyBindings) {
                 keyBindingsFolder.addBinding(keyBindings, key).on('change', (ev) => {
                     controller[`set${key.charAt(0).toUpperCase()}${key.slice(1)}Key`](ev.value);
@@ -193,6 +240,15 @@ const renderTestPane = (redGPUContext, controller) => {
                 redGPUContext.addView(view1);
                 view1.camera = controller;
                 testModeHandlers[ev.value]();
+            });
+
+            pane.addButton({title: 'Reset'}).on('click', () => {
+                controller.x = 0;
+                controller.y = 6;
+                controller.z = 24;
+                controller.pan = 0;
+                controller.tilt = -10;
+                pane.refresh();
             });
         }
     });
