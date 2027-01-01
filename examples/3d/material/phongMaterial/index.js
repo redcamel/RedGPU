@@ -167,7 +167,7 @@ const renderTestPane = (redGPUContext, material, textures) => {
             pane.addBinding(material, 'opacity', {min: 0, max: 1, step: 0.01});
 
             const propertiesFolder = pane.addFolder({title: 'Properties', expanded: true});
-            propertiesFolder.addBinding(material, 'cutOff', {min: 0, max: 1, step: 0.01});
+            propertiesFolder.addBinding(material, 'cutOff', {min: 0, max: 0.99, step: 0.01});
             propertiesFolder.addBinding(material, 'aoStrength', {min: 0, max: 5, step: 0.01});
             propertiesFolder.addBinding(material, 'emissiveStrength', {min: 0, max: 3, step: 0.01});
             propertiesFolder.addBinding(material, 'specularStrength', {min: 0, max: 20, step: 0.01});
