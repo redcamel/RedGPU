@@ -16,37 +16,39 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
-        controller.distance = 27;
+        controller.centerX = -0.6;
+        controller.centerY = 1.5;
+        controller.distance = 24;
         controller.tilt = -24;
-        controller.pan = 8;
+        controller.pan = 0;
         controller.speedDistance = 0.5;
 
         const scene = new RedGPU.Display.Scene();
-        const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/pisa.hdr', 38000);
-        view.ibl = ibl;
-        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
-        view.skybox.blur = 1.0;
-        redGPUContext.addView(view);
-
         const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
         scene.lightManager.addDirectionalLight(directionalLight);
+        scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#c8dff8', '#1e2433', 18000);
 
-        const crateTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/texture/crate.png');
+        const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/field.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 0.88;
+        redGPUContext.addView(view);
+
         const sharedMeshMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
-        sharedMeshMaterial.baseColorTexture = crateTexture;
-        sharedMeshMaterial.roughnessFactor = 0.48;
-        sharedMeshMaterial.metallicFactor = 0.1;
+        sharedMeshMaterial.baseColorFactor = [0.22, 0.52, 0.88, 1.0];
+        sharedMeshMaterial.roughnessFactor = 0.24;
+        sharedMeshMaterial.metallicFactor = 0.6;
 
         const childMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
-        childMaterial.baseColorFactor = [0.76, 0.22, 0.13, 1.0];
-        childMaterial.roughnessFactor = 0.25;
-        childMaterial.metallicFactor = 0.2;
+        childMaterial.baseColorFactor = [0.94, 0.38, 0.26, 1.0];
+        childMaterial.roughnessFactor = 0.22;
+        childMaterial.metallicFactor = 0.65;
 
         const spriteTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/2d/compass_card.webp');
 
-        // [KO] 앞줄(z = -3): 3D 표시 객체 6종 원본 생성
-        // [EN] Front row (z = -3): Create 6 original 3D display objects
+        // [KO] 뒷줄(z = -3): 3D 표시 객체 6종 원본 생성
+        // [EN] Back row (z = -3): Create 6 original 3D display objects
         const columnX = [-9.5, -5.7, -1.9, 1.9, 5.7, 9.5];
 
         const originMesh = new RedGPU.Display.Mesh(
@@ -57,7 +59,7 @@ RedGPU.init(
         originMesh.setPosition(columnX[0], 1, -3);
         const childSphere = new RedGPU.Display.Mesh(
             redGPUContext,
-            new RedGPU.Primitive.Sphere(redGPUContext, 0.55),
+            new RedGPU.Primitive.Sphere(redGPUContext, 0.55, 24, 24),
             childMaterial
         );
         childSphere.setPosition(0, 1.5, 0);
@@ -118,26 +120,21 @@ RedGPU.init(
         originLine3D.addPoint(1.0, 1.8, 0, '#4dabf7');
         scene.addChild(originLine3D);
 
-        const originLabels = [
-            {x: columnX[0], text: 'Mesh<br/>Shared Geo/Mat'},
-            {x: columnX[1], text: 'Group3D<br/>Recursive'},
-            {x: columnX[2], text: 'Sprite3D<br/>Billboard'},
-            {x: columnX[3], text: 'SpriteSheet3D<br/>Shared Sheet'},
-            {x: columnX[4], text: 'TextField3D<br/>Own Texture'},
-            {x: columnX[5], text: 'Line3D<br/>Deep Points'},
-        ];
-        originLabels.forEach(({x, text}) => {
+        const addHeaderLabel = (text, x, y, z, color = '#e2e8f0', worldSize = 0.55) => {
             const label = new RedGPU.Display.TextField3D(redGPUContext, text);
-            label.setPosition(x, 4.4, 0);
-            label.fontSize = 12;
-            label.color = '#ffffff';
-            label.background = 'rgba(15, 18, 28, 0.85)';
-            label.border = '1px solid rgba(255, 255, 255, 0.22)';
-            label.padding = 6;
-            label.borderRadius = 6;
-            label.usePixelSize = true;
+            label.useBillboard = true;
+            label.setPosition(x, y, z);
+            label.fontSize = 30;
+            label.worldSize = worldSize;
+            label.color = color;
+            label.background = 'transparent';
             scene.addChild(label);
-        });
+        };
+
+        const columnLabels = ['Mesh', 'Group3D', 'Sprite3D', 'SpriteSheet3D', 'TextField3D', 'Line3D'];
+        columnLabels.forEach((text, i) => addHeaderLabel(text, columnX[i], 4.2, -3));
+        addHeaderLabel('Origin', -13.2, 1.0, -3, '#93c5fd', 0.55);
+        addHeaderLabel('Clone', -13.2, 1.0, 3, '#86efac', 0.55);
 
         const origins = [
             originMesh,
@@ -149,8 +146,8 @@ RedGPU.init(
         ];
         const clones = [];
 
-        // [KO] 뒷줄(z = 3): clone(recursive) 호출로 6종 일괄 복제
-        // [EN] Back row (z = 3): Clone all 6 objects via clone(recursive)
+        // [KO] 앞줄(z = 3): clone(recursive) 호출로 6종 일괄 복제
+        // [EN] Front row (z = 3): Clone all 6 objects via clone(recursive)
         const clearClones = () => {
             while (clones.length) {
                 const item = clones.pop();
@@ -160,24 +157,29 @@ RedGPU.init(
 
         const cloneAll = (recursive) => {
             clearClones();
-            origins.forEach((origin) => {
-                const cloned = origin.clone(recursive);
+            for (let i = 0, len = origins.length; i < len; i++) {
+                const cloned = origins[i].clone(recursive);
                 cloned.z = 3;
                 scene.addChild(cloned);
                 clones.push(cloned);
-            });
+            }
         };
 
         cloneAll(true);
 
+        let lastTime = 0;
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
-            originGroup.rotationY += 0.6;
-            clones.forEach((item) => {
+            const deltaTime = lastTime ? Math.min((time - lastTime) * 0.001, 0.05) : 0;
+            lastTime = time;
+            const step = 36 * deltaTime;
+            originGroup.rotationY = (originGroup.rotationY + step) % 360;
+            for (let i = 0, len = clones.length; i < len; i++) {
+                const item = clones[i];
                 if (item instanceof RedGPU.Display.Group3D) {
-                    item.rotationY -= 0.6;
+                    item.rotationY = (item.rotationY - step + 360) % 360;
                 }
-            });
+            }
         });
 
         renderTestPane(redGPUContext, originMesh, originSprite3D, sharedMeshMaterial, cloneAll, clearClones);
@@ -201,12 +203,24 @@ const renderTestPane = (redGPUContext, originMesh, originSprite3D, sharedMeshMat
             meshFolder.addBinding(originMesh, 'opacity', {min: 0.1, max: 1, step: 0.05});
             meshFolder.addBinding(originMesh, 'visible');
 
-            const spriteFolder = pane.addFolder({title: 'Origin Sprite3D (Isolated)', expanded: true});
+            const spriteFolder = pane.addFolder({title: 'Origin Sprite3D (Isolated)', expanded: false});
             spriteFolder.addBinding(originSprite3D, 'useBillboard');
             spriteFolder.addBinding(originSprite3D, 'worldSize', {min: 0.5, max: 3, step: 0.1});
 
             const materialFolder = pane.addFolder({title: 'Shared Material (Synced)', expanded: true});
             materialFolder.addBinding(sharedMeshMaterial, 'opacity', {min: 0.1, max: 1, step: 0.05});
+
+            pane.addButton({title: 'Reset'}).on('click', () => {
+                originMesh.rotationY = 0;
+                originMesh.scaleX = 1;
+                originMesh.opacity = 1;
+                originMesh.visible = true;
+                originSprite3D.useBillboard = true;
+                originSprite3D.worldSize = 1.8;
+                sharedMeshMaterial.opacity = 1;
+                cloneAll(true);
+                pane.refresh();
+            });
         }
     });
 };

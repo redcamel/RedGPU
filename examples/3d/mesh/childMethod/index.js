@@ -43,7 +43,6 @@ RedGPU.init(
         view.ibl = ibl;
         view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
         view.skybox.blur = 0.88;
-        view.grid = true;
         redGPUContext.addView(view);
 
         populateInitialChildren(redGPUContext, scene);
