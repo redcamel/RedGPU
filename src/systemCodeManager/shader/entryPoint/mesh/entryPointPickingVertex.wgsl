@@ -23,6 +23,8 @@ fn entryPointPickingVertex(inputData: InputData) -> VertexOutput {
         (clipPos.xy - systemUniforms.pickingOffset * clipPos.w) * systemUniforms.resolution,
         clipPos.zw
     );
+    let gu_uvTransform = globalVertexData.uvTransform;
+    output.uv = inputData.uv * gu_uvTransform.zw + gu_uvTransform.xy;
     output.pickingId = unpack4x8unorm(globalVertexData.pickingId);
     return output;
 }

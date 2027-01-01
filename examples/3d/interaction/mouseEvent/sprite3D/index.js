@@ -2,12 +2,21 @@ import * as RedGPU from "redgpu";
 import RedGPUExampleHelper from "@redgpu/example-helper";
 
 /**
- * [KO] Sprite3D Mouse Event 예제
- * [EN] Sprite3D Mouse Event example
+ * [KO] Sprite3D Mouse Event (Alpha vs Opaque) 비교 예제
+ * [EN] Sprite3D Mouse Event (Alpha vs Opaque) Comparison example
  *
- * [KO] Sprite3D 객체에서 발생하는 마우스 피킹 이벤트(MOVE, DOWN, UP, OVER, OUT, CLICK) 처리 방법을 시연합니다.
- * [EN] Demonstrates how to handle mouse picking events (MOVE, DOWN, UP, OVER, OUT, CLICK) on Sprite3D objects.
+ * [KO] 알파 투명 영역이 있는 Sprite3D(crystal_badge.webp)와 불투명 사각 Sprite3D(crate.png)에서 6종 마우스 피킹 이벤트(MOVE, DOWN, UP, OVER, OUT, CLICK) 반응을 비교 시연합니다.
+ * [EN] Compares 6 mouse picking events (MOVE, DOWN, UP, OVER, OUT, CLICK) between alpha-cutout Sprite3D (crystal_badge.webp) and opaque rectangular Sprite3D (crate.png).
  */
+
+const EVENT_ACCENTS = {
+    move: [56, 217, 255],
+    down: [255, 59, 141],
+    up: [255, 179, 71],
+    over: [52, 211, 153],
+    out: [251, 113, 133],
+    click: [168, 85, 247],
+};
 
 const canvas = document.createElement('canvas');
 document.body.appendChild(canvas);
@@ -16,17 +25,22 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
-        controller.distance = 10;
-        controller.tilt = -15;
+        controller.distance = 12.6;
+        controller.tilt = -6;
+        controller.pan = 0;
+        controller.centerX = -0.55;
+        controller.centerY = 0.15;
+        controller.speedDistance = 0.2;
 
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../../assets/hdr/pisa.hdr', 4000);
         view.ibl = ibl;
-        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
-        view.skybox.blur = 1.0;
-        view.grid = true;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, 2200);
+        view.skybox.blur = 0.85;
         redGPUContext.addView(view);
+
+        const hitMarker = createHitMarker(redGPUContext, scene);
 
         const eventState = {
             type: 'None',
@@ -39,10 +53,27 @@ RedGPU.init(
             uv: '0.000, 0.000'
         };
 
-        const sprites = createSampleSprite3D(redGPUContext, scene, eventState);
+        const {
+            sprites,
+            items,
+            pulses,
+            scaleWeights
+        } = createComparisonGrid(redGPUContext, scene, eventState, hitMarker);
 
         const renderer = new RedGPU.Renderer();
-        renderer.start(redGPUContext, (time) => {
+        renderer.start(redGPUContext, () => {
+            for (let i = 0; i < items.length; i++) {
+                const p = pulses[i];
+                if (p > 0.001) {
+                    const nextP = p * 0.88;
+                    pulses[i] = nextP < 0.002 ? 0 : nextP;
+                    const item = items[i];
+                    const scale = 1.0 + pulses[i] * scaleWeights[i];
+                    item.sprite.setScale(scale, scale, scale);
+                    const acc = item.accent;
+                    item.material.tint.setColorByRGBA(acc[0], acc[1], acc[2], pulses[i] * 0.72);
+                }
+            }
         });
 
         renderTestPane(redGPUContext, sprites, eventState);
@@ -52,54 +83,113 @@ RedGPU.init(
     }
 );
 
-const createSampleSprite3D = (redGPUContext, scene, eventState) => {
-    const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/2d/crystal_badge.webp');
+const createHitMarker = (redGPUContext, scene) => {
+    const markerMat = new RedGPU.Material.PBRMaterial(redGPUContext);
+    markerMat.baseColorFactor = [1.0, 1.0, 1.0, 1.0];
+    markerMat.emissiveFactor = [0.6, 0.95, 1.0];
+    markerMat.roughnessFactor = 0.2;
+
+    const marker = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Sphere(redGPUContext, 0.09, 16, 16, 16),
+        markerMat
+    );
+    marker.setPosition(0, -100, 0);
+    scene.addChild(marker);
+    return marker;
+};
+
+const createMinimalLabel = (redGPUContext, prefix, title, worldSize) => {
+    const label = new RedGPU.Display.TextField3D(redGPUContext);
+    label.text =
+        `<span style="display:inline-block;text-shadow:0 2px 10px rgba(0,0,0,0.75);">` +
+        `<span style="color:rgba(255,255,255,0.58);font-weight:500;">${prefix}</span> ` +
+        `<span style="color:#ffffff;font-weight:700;">${title}</span>` +
+        `</span>`;
+    label.fontSize = 42;
+    label.lineHeight = 1.2;
+    label.padding = '4px 10px';
+    label.worldSize = worldSize;
+    label.useBillboard = true;
+    return label;
+};
+
+const createComparisonGrid = (redGPUContext, scene, eventState, hitMarker) => {
+    const alphaTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/2d/crystal_badge.webp');
+    const opaqueTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/texture/crate.png');
     const eventTypes = Object.values(RedGPU.Picking.PICKING_EVENT_TYPE);
-    const radius = 3;
-    const labelRadius = 4.25;
+
+    const rowDefs = [
+        {key: 'Alpha', prefix: 'Alpha', title: 'Cutout', texture: alphaTexture, y: 1.08, worldSize: 1.38},
+        {key: 'Opaque', prefix: 'Opaque', title: 'Rect', texture: opaqueTexture, y: -1.08, worldSize: 1.22},
+    ];
+
+    const totalCount = rowDefs.length * eventTypes.length;
     const sprites = [];
+    const items = [];
+    const pulses = new Float32Array(totalCount);
+    const scaleWeights = new Float32Array(totalCount);
 
-    // [KO] 모든 피킹 이벤트 타입별로 Sprite3D 생성 및 리스너 등록
-    // [EN] Create a Sprite3D and register a listener for each picking event type
-    eventTypes.forEach((eventName, index) => {
-        const angle = (index / eventTypes.length) * Math.PI * 2;
-        const material = new RedGPU.Material.BitmapMaterial(redGPUContext, texture);
-        material.useTint = true;
+    const spacingX = 1.85;
+    const startX = -((eventTypes.length - 1) * spacingX) / 2;
+    const rowLabelX = startX - 2.05;
 
-        const sprite3D = new RedGPU.Display.Sprite3D(redGPUContext, material);
-        sprite3D.name = `Sprite3D_${eventName}`;
-        sprite3D.worldSize = 1.0;
-        sprite3D.pixelSize = 64;
-        sprite3D.x = Math.cos(angle) * radius;
-        sprite3D.y = Math.sin(angle) * radius;
-        scene.addChild(sprite3D);
-
-        sprite3D.addListener(eventName, (e) => {
-            material.tint.setColorByRGB(
-                Math.floor(Math.random() * 256),
-                Math.floor(Math.random() * 256),
-                Math.floor(Math.random() * 256)
-            );
-            eventState.type = e.type;
-            eventState.target = e.target.name;
-            eventState.pickingId = e.pickingId;
-            eventState.mouseX = Math.round(e.mouseX);
-            eventState.mouseY = Math.round(e.mouseY);
-            eventState.distance = Number(e.distance.toFixed(3));
-            eventState.point = `${e.point[0].toFixed(2)}, ${e.point[1].toFixed(2)}, ${e.point[2].toFixed(2)}`;
-            eventState.uv = `${e.uv[0].toFixed(3)}, ${e.uv[1].toFixed(3)}`;
-        });
-
-        const label = new RedGPU.Display.TextField3D(redGPUContext, eventName);
-        label.x = Math.cos(angle) * labelRadius;
-        label.y = Math.sin(angle) * labelRadius;
-        label.worldSize = 0.5;
-        scene.addChild(label);
-
-        sprites.push(sprite3D);
+    // [KO] 상단 열 헤더 라벨 (on move ~ on click)
+    // [EN] Top column header labels (on move ~ on click)
+    eventTypes.forEach((eventName, col) => {
+        const header = createMinimalLabel(redGPUContext, 'on', eventName, 0.34);
+        header.setPosition(startX + col * spacingX, 2.22, 0);
+        scene.addChild(header);
     });
 
-    return sprites;
+    // [KO] 2행(Alpha vs Opaque) x 6열(피킹 이벤트) 비교 그리드 생성
+    // [EN] Build 2-row (Alpha vs Opaque) x 6-column (picking events) comparison grid
+    let itemIndex = 0;
+    rowDefs.forEach(({key, prefix, title, texture, y, worldSize}) => {
+        const rowLabel = createMinimalLabel(redGPUContext, prefix, title, 0.38);
+        rowLabel.setPosition(rowLabelX, y, 0);
+        scene.addChild(rowLabel);
+
+        eventTypes.forEach((eventName, col) => {
+            const idx = itemIndex++;
+            const x = startX + col * spacingX;
+            const accent = EVENT_ACCENTS[eventName] || [120, 180, 255];
+
+            const isPressEvent = eventName === 'click' || eventName === 'down' || eventName === 'up';
+            const pulseStrength = isPressEvent ? 1.0 : (eventName === 'move' ? 0.35 : 0.55);
+            scaleWeights[idx] = isPressEvent ? 0.16 : 0.0;
+
+            const material = new RedGPU.Material.BitmapMaterial(redGPUContext, texture);
+            material.useTint = true;
+            material.tint.setColorByRGBA(accent[0], accent[1], accent[2], 0);
+
+            const sprite3D = new RedGPU.Display.Sprite3D(redGPUContext, material);
+            sprite3D.name = `Sprite3D_${key}_${eventName}`;
+            sprite3D.worldSize = worldSize;
+            sprite3D.pixelSize = 84;
+            sprite3D.setPosition(x, y, 0);
+            scene.addChild(sprite3D);
+
+            sprites.push(sprite3D);
+            items.push({sprite: sprite3D, material, accent});
+
+            sprite3D.addListener(eventName, (e) => {
+                pulses[idx] = pulseStrength;
+                hitMarker.setPosition(e.point[0], e.point[1], e.point[2] + 0.08);
+
+                eventState.type = e.type;
+                eventState.target = e.target.name;
+                eventState.pickingId = e.pickingId;
+                eventState.mouseX = Math.round(e.mouseX);
+                eventState.mouseY = Math.round(e.mouseY);
+                eventState.distance = Number(e.distance.toFixed(3));
+                eventState.point = `${e.point[0].toFixed(2)}, ${e.point[1].toFixed(2)}, ${e.point[2].toFixed(2)}`;
+                eventState.uv = `${e.uv[0].toFixed(3)}, ${e.uv[1].toFixed(3)}`;
+            });
+        });
+    });
+
+    return {sprites, items, pulses, scaleWeights};
 };
 
 const renderTestPane = (redGPUContext, sprites, eventState) => {

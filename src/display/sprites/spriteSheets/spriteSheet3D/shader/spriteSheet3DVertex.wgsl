@@ -1,7 +1,6 @@
 #redgpu_include SYSTEM_UNIFORM;
 #redgpu_include math.billboard.getBillboardMatrix;
 #redgpu_include math.billboard.getBillboardResult;
-#redgpu_include entryPoint.billboard.entryPointPickingVertex;
 #redgpu_include entryPoint.empty.entryPointShadowVertex;
 
 /**
@@ -90,5 +89,39 @@ fn main(inputData: InputData) -> VertexOutput {
     output.combinedOpacity = globalVertexData.combinedOpacity;
     output.globalFragmentSlotIndex = globalVertexData.globalFragmentSlotIndex;
 
+    return output;
+}
+
+/**
+ * [KO] 스프라이트 시트 3D 피킹 버텍스 셰이더 엔트리 포인트입니다 (현재 애니메이션 프레임 UV 전달).
+ * [EN] Picking vertex shader entry point for SpriteSheet 3D (passes current animation frame UV).
+ */
+@vertex
+fn entryPointPickingVertex(inputData: InputData) -> VertexOutput {
+    var output: VertexOutput;
+    let globalVertexData = globalVertexSSBO[inputData.globalVertexSlotIndex];
+    let billboardResult = getBillboardResult(
+        inputData.position,
+        inputData.vertexNormal,
+        globalVertexData.matrixList.modelMatrix,
+        systemUniforms.camera.viewMatrix,
+        systemUniforms.projection.noneJitterProjectionMatrix,
+        systemUniforms.resolution,
+        vertexUniforms.useBillboard,
+        vertexUniforms.usePixelSize,
+        vertexUniforms.pixelSize,
+        vertexUniforms.renderRatioX,
+        vertexUniforms.renderRatioY
+    );
+
+    output.position = vec4<f32>(
+        (billboardResult.position.xy - systemUniforms.pickingOffset * billboardResult.position.w) * systemUniforms.resolution,
+        billboardResult.position.zw
+    );
+    output.uv = vec2<f32>(
+        inputData.uv.x / vertexUniforms.segmentW + ((vertexUniforms.currentIndex % vertexUniforms.segmentW) / vertexUniforms.segmentW),
+        inputData.uv.y / vertexUniforms.segmentH + (floor(vertexUniforms.currentIndex / vertexUniforms.segmentW) / vertexUniforms.segmentH)
+    );
+    output.pickingId = unpack4x8unorm(globalVertexData.pickingId);
     return output;
 }

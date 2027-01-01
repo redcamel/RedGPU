@@ -114,10 +114,13 @@ fn entryPointPickingVertex(inputData: InputData) -> VertexOutput {
         clipPos.zw
     );
 
-    // [KO] 피킹 ID 할당
-    // [EN] Assign picking ID
+    // [KO] 스프라이트 시트 프레임 UV 계산 및 피킹 ID 할당
+    // [EN] Calculate sprite sheet frame UV and assign picking ID
+    output.uv = vec2<f32>(
+        inputData.uv.x * (1.0 / vertexUniforms.segmentW) + ((vertexUniforms.currentIndex % vertexUniforms.segmentW) / vertexUniforms.segmentW),
+        inputData.uv.y * (1.0 / vertexUniforms.segmentH) + (floor(vertexUniforms.currentIndex / vertexUniforms.segmentW) / vertexUniforms.segmentH)
+    );
     output.pickingId = unpack4x8unorm(globalVertexData.pickingId);
-
 
     return output;
 }

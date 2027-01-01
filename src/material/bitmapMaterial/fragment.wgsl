@@ -1,7 +1,6 @@
 #redgpu_include SYSTEM_UNIFORM
 #redgpu_include color.getTintBlendMode
 #redgpu_include color.getW3CBlendMode
-#redgpu_include entryPoint.mesh.entryPointPickingFragment
 #redgpu_include systemStruct.OutputFragment
 #redgpu_include math.getMotionVector
 
@@ -60,4 +59,15 @@ fn main(inputData: InputData) -> OutputFragment {
   output.color = vec4<f32>(finalColor.rgb , finalColor.a);
   output.gBufferMotionVector = getMotionVector(inputData.currentClipPos, inputData.prevClipPos);
   return output;
+};
+
+@fragment
+fn entryPointPickingFragment(inputData: InputData) -> @location(0) vec4<f32> {
+  #redgpu_if diffuseTexture
+  let texAlpha = textureSample(diffuseTexture, diffuseTextureSampler, inputData.uv).a;
+  if (texAlpha <= 0.01) {
+      discard;
+  }
+  #redgpu_endIf
+  return inputData.pickingId;
 };

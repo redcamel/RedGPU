@@ -64,6 +64,7 @@ fn entryPointPickingVertex(inputData: InputData) -> VertexOutput {
         (output.position.xy - systemUniforms.pickingOffset * output.position.w) * u_resolution,
         output.position.zw
     );
+    output.uv = inputData.uv;
     output.pickingId = unpack4x8unorm(globalVertexData.pickingId);
     return output;
 }
