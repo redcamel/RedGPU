@@ -5,8 +5,8 @@ import RedGPUExampleHelper from "@redgpu/example-helper";
  * [KO] Point Light & glTF 상호작용 예제
  * [EN] Point Light & glTF Interaction example
  *
- * [KO] 현대적인 감쇄(Attenuation) 수식이 적용된 Point Light가 glTF PBR 모델과 어떻게 상호작용하는지 시연합니다.
- * [EN] Demonstrates how Point Light with modern attenuation formula interacts with a glTF PBR model.
+ * [KO] 실내 환경(cowboy_town_saloon_2k.hdr)에서 PointLight의 거리 감쇄가 glTF PBR 모델(DamagedHelmet)과 상호작용하는 모습을 시연합니다.
+ * [EN] Demonstrates how PointLight distance attenuation interacts with glTF PBR models (DamagedHelmet) in an indoor HDR environment.
  */
 
 const canvas = document.createElement('canvas');
@@ -16,49 +16,38 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
-        controller.distance = 12;
-        controller.tilt = -25;
-        controller.speedDistance = 0.1;
+        controller.distance = 11.5;
+        controller.tilt = -26;
+        controller.pan = 0;
+        controller.centerY = 0;
+        controller.speedDistance = 0.2;
 
         const scene = new RedGPU.Display.Scene();
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/2k/cowboy_town_saloon_2k.hdr', 40);
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        view.grid = true;
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, 20);
         redGPUContext.addView(view);
 
-        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr', 10000);
-        view.ibl = ibl;
-        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
-
-        // [KO] 포인트 라이트 생성 및 glTF 모델(3x3 그리드) 배치
-        // [EN] Create PointLight and arrange glTF models (3x3 grid)
         const light = createPointLight(scene);
+        const floor = createStudioFloor(redGPUContext, scene);
+        loadHelmetGrid(redGPUContext, scene);
 
-        const modelUrl = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/DamagedHelmet/glTF-Binary/DamagedHelmet.glb';
-        const gridSize = 3;
-        const spacing = 3;
-
-        for (let row = 0; row < gridSize; row++) {
-            for (let col = 0; col < gridSize; col++) {
-                new RedGPU.GLTFLoader(
-                    redGPUContext,
-                    modelUrl,
-                    (result) => {
-                        const mesh = result.resultMesh;
-                        const x = col * spacing - ((gridSize - 1) * spacing) / 2;
-                        const z = row * spacing - ((gridSize - 1) * spacing) / 2;
-                        mesh.setPosition(x, 0, z);
-                        scene.addChild(mesh);
-                    },
-                    RedGPUExampleHelper.loadingProgressInfoHandler
-                );
-            }
-        }
+        const state = {
+            animate: true,
+        };
 
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
+            if (state.animate) {
+                const sec = time * 0.0008;
+                light.x = Math.sin(sec) * 3.4;
+                light.z = Math.cos(sec * 0.85) * 3.2;
+                light.y = 2.4 + Math.sin(sec * 1.4) * 0.6;
+            }
         });
 
-        renderTestPane(redGPUContext, view, light);
+        renderTestPane(redGPUContext, light, ibl, floor, state);
     },
     (failReason) => {
         console.error('Initialization failed:', failReason);
@@ -66,55 +55,88 @@ RedGPU.init(
 );
 
 const createPointLight = (scene) => {
-    const light = new RedGPU.Light.PointLight('#ff00ff', 1500000);
-    light.setPosition(0, 3.5, 0);
+    const light = new RedGPU.Light.PointLight('#ff2e93', 60000);
+    light.setPosition(0, 2.6, 0);
     light.radius = 10;
     light.enableDebugger = true;
     scene.lightManager.addPointLight(light);
     return light;
 };
 
-const renderTestPane = (redGPUContext, view, light) => {
+const createStudioFloor = (redGPUContext, scene) => {
+    const floorMat = new RedGPU.Material.PBRMaterial(redGPUContext);
+    floorMat.baseColorFactor = [0.06, 0.07, 0.09, 1.0];
+    floorMat.roughnessFactor = 0.94;
+    floorMat.metallicFactor = 0.0;
+
+    const floor = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Plane(redGPUContext, 120, 120),
+        floorMat
+    );
+    floor.rotationX = -90;
+    floor.y = -1.05;
+    scene.addChild(floor);
+    return floor;
+};
+
+const loadHelmetGrid = (redGPUContext, scene) => {
+    const modelUrl = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/DamagedHelmet/glTF-Binary/DamagedHelmet.glb';
+    const gridSize = 3;
+    const spacing = 2.8;
+
+    // [KO] glTF 모델을 1회 로드 후 clone()으로 3x3 그리드 배치
+    // [EN] Load glTF model once and clone into a 3x3 grid
+    new RedGPU.GLTFLoader(
+        redGPUContext,
+        modelUrl,
+        (result) => {
+            const baseMesh = result.resultMesh;
+            for (let row = 0; row < gridSize; row++) {
+                for (let col = 0; col < gridSize; col++) {
+                    const mesh = row === 0 && col === 0 ? baseMesh : baseMesh.clone();
+                    const x = col * spacing - ((gridSize - 1) * spacing) / 2;
+                    const z = row * spacing - ((gridSize - 1) * spacing) / 2;
+                    mesh.setPosition(x, 0, z);
+                    scene.addChild(mesh);
+                }
+            }
+        },
+        RedGPUExampleHelper.loadingProgressInfoHandler
+    );
+};
+
+const renderTestPane = (redGPUContext, light, ibl, floor, state) => {
     new RedGPUExampleHelper(redGPUContext, {
         gui: (pane) => {
             const config = {
-                showSkybox: true,
                 color: {r: light.color.r, g: light.color.g, b: light.color.b}
             };
 
-            const lightingFolder = pane.addFolder({title: 'Environment Settings', expanded: true});
-            lightingFolder.addBinding(config, 'showSkybox').on('change', (ev) => {
-                if (ev.value) {
-                    if (!view.skybox && view.ibl) {
-                        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, view.ibl.environmentTexture);
-                    }
-                } else {
-                    view.skybox = null;
-                }
-            });
-
-            if (view.ibl) {
-                lightingFolder.addBinding(view.ibl, 'luminance', {
-                    min: 0,
-                    max: 30000,
-                    step: 1
-                });
-            }
-
             const lightFolder = pane.addFolder({title: 'PointLight Control', expanded: true});
+            lightFolder.addBinding(state, 'animate');
             lightFolder.addBinding(config, 'color', {picker: 'inline', view: 'color'}).on('change', (ev) => {
                 const {r, g, b} = ev.value;
                 light.color.setColorByRGB(Math.floor(r), Math.floor(g), Math.floor(b));
             });
-
-            lightFolder.addBinding(light, 'lumen', {min: 0, max: 5000000, step: 10000});
-            lightFolder.addBinding(light, 'radius', {min: 0, max: 100, step: 1});
+            lightFolder.addBinding(light, 'lumen', {min: 0, max: 250000, step: 1000});
+            lightFolder.addBinding(light, 'radius', {min: 2, max: 40, step: 0.5});
             lightFolder.addBinding(light, 'enableDebugger');
 
-            const transformFolder = lightFolder.addFolder({title: 'Transform', expanded: true});
-            transformFolder.addBinding(light, 'x', {min: -20, max: 20, step: 0.1});
-            transformFolder.addBinding(light, 'y', {min: -5, max: 30, step: 0.1});
-            transformFolder.addBinding(light, 'z', {min: -20, max: 20, step: 0.1});
+            const stopAnim = () => {
+                state.animate = false;
+                pane.refresh();
+            };
+            const transformFolder = lightFolder.addFolder({title: 'Transform', expanded: false});
+            transformFolder.addBinding(light, 'x', {min: -10, max: 10, step: 0.1}).on('change', stopAnim);
+            transformFolder.addBinding(light, 'y', {min: 0, max: 15, step: 0.1}).on('change', stopAnim);
+            transformFolder.addBinding(light, 'z', {min: -10, max: 10, step: 0.1}).on('change', stopAnim);
+
+            const floorFolder = pane.addFolder({title: 'Floor', expanded: true});
+            floorFolder.addBinding(floor, 'visible');
+
+            const iblFolder = pane.addFolder({title: 'IBL', expanded: true});
+            iblFolder.addBinding(ibl, 'luminance', {min: 0, max: 1000, step: 10});
         }
     });
 };
