@@ -9,8 +9,17 @@ import RedGPUExampleHelper from "@redgpu/example-helper";
  * [EN] Demonstrates container child management APIs (addChild, addChildAt, getChildAt, getChildIndex, setChildIndex, swapChildren, swapChildrenAt, removeChildAt, removeAllChildren).
  */
 
-const LAYOUT_RADIUS = 5;
-const LAYOUT_EASING = 0.1;
+const LAYOUT_RADIUS = 4.6;
+const CHILD_Y = 0.85;
+
+const INITIAL_PALETTE = [
+    [0.92, 0.34, 0.34, 1.0],
+    [0.96, 0.62, 0.24, 1.0],
+    [0.92, 0.78, 0.32, 1.0],
+    [0.28, 0.78, 0.56, 1.0],
+    [0.24, 0.66, 0.94, 1.0],
+    [0.64, 0.48, 0.94, 1.0]
+];
 
 const canvas = document.createElement('canvas');
 document.body.appendChild(canvas);
@@ -19,6 +28,9 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
+        controller.centerY = 0.85;
+        controller.distance = 13.5;
+        controller.tilt = -30;
         controller.speedDistance = 0.3;
 
         const scene = new RedGPU.Display.Scene();
@@ -27,27 +39,22 @@ RedGPU.init(
         scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#c8dff8', '#1e2433', 18000);
 
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/pisa.hdr', 38000);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/field.hdr');
         view.ibl = ibl;
-        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
-        view.skybox.blur = 1.0;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 0.88;
+        view.grid = true;
         redGPUContext.addView(view);
 
-        const initialPalette = [
-            [0.92, 0.34, 0.34, 1.0],
-            [0.96, 0.62, 0.24, 1.0],
-            [0.92, 0.78, 0.32, 1.0],
-            [0.28, 0.78, 0.56, 1.0],
-            [0.24, 0.66, 0.94, 1.0],
-            [0.64, 0.48, 0.94, 1.0]
-        ];
-        for (let i = 0; i < 6; i++) {
-            scene.addChild(createChild(redGPUContext, initialPalette[i]));
-        }
-        relabelChildren(scene);
+        populateInitialChildren(redGPUContext, scene);
 
+        let lastTime = 0;
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
+            const deltaTime = lastTime ? Math.min((time - lastTime) * 0.001, 0.05) : 0;
+            lastTime = time;
+            const ease = deltaTime > 0 ? 1 - Math.pow(0.002, deltaTime) : 1;
+
             // [KO] 자식 인덱스 순서대로 원형 배치 - 인덱스가 바뀌면 위치가 부드럽게 이동
             // [EN] Arrange children in a circle by index - positions ease when indices change
             const children = scene.children;
@@ -56,9 +63,9 @@ RedGPU.init(
                 const child = children[i];
                 const angle = (i / numChildren) * Math.PI * 2;
                 child.setPosition(
-                    child.x + (Math.cos(angle) * LAYOUT_RADIUS - child.x) * LAYOUT_EASING,
-                    child.y - child.y * LAYOUT_EASING,
-                    child.z + (Math.sin(angle) * LAYOUT_RADIUS - child.z) * LAYOUT_EASING
+                    child.x + (Math.cos(angle) * LAYOUT_RADIUS - child.x) * ease,
+                    child.y + (CHILD_Y - child.y) * ease,
+                    child.z + (Math.sin(angle) * LAYOUT_RADIUS - child.z) * ease
                 );
             }
         });
@@ -89,18 +96,30 @@ const createChild = (redGPUContext, baseColorFactor = getRandomPBRColor()) => {
     material.roughnessFactor = 0.25;
 
     const mesh = new RedGPU.Display.Mesh(redGPUContext, sharedSphereGeometry, material);
+    mesh.y = CHILD_Y;
 
     const label = new RedGPU.Display.TextField3D(redGPUContext);
     label.useBillboard = true;
     label.fontSize = 26;
+    label.worldSize = 0.42;
     label.color = '#e2e8f0';
-    label.background = 'rgba(15, 18, 28, 0.78)';
-    label.padding = '6px 14px';
-    label.borderRadius = '10px';
-    label.y = 1.6;
+    label.background = 'transparent';
+    label.y = 1.35;
     mesh.addChild(label);
 
     return mesh;
+};
+
+const populateInitialChildren = (redGPUContext, scene) => {
+    scene.removeAllChildren();
+    const count = INITIAL_PALETTE.length;
+    for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2;
+        const child = createChild(redGPUContext, INITIAL_PALETTE[i]);
+        child.setPosition(Math.cos(angle) * LAYOUT_RADIUS, CHILD_Y, Math.sin(angle) * LAYOUT_RADIUS);
+        scene.addChild(child);
+    }
+    relabelChildren(scene);
 };
 
 const relabelChildren = (scene) => {
@@ -123,38 +142,47 @@ const renderTestPane = (redGPUContext, scene) => {
 
     new RedGPUExampleHelper(redGPUContext, {
         gui: (pane) => {
-            addOrderButton(pane, 'addChild', () => {
+            const addFolder = pane.addFolder({title: 'Add', expanded: true});
+            addOrderButton(addFolder, 'addChild', () => {
                 scene.addChild(createChild(redGPUContext));
             });
-            addOrderButton(pane, 'addChildAt(child, 2)', () => {
+            addOrderButton(addFolder, 'addChildAt(child, 2)', () => {
                 scene.addChildAt(createChild(redGPUContext, [0.95, 0.24, 0.24, 1.0]), 2);
             });
 
-            pane.addButton({title: 'getChildAt(1)'}).on('click', () => {
+            const queryFolder = pane.addFolder({title: 'Query', expanded: true});
+            queryFolder.addButton({title: 'getChildAt(1)'}).on('click', () => {
                 const child = scene.getChildAt(1);
                 if (child) child.material.baseColorFactor = getRandomPBRColor();
             });
-            pane.addButton({title: 'getChildIndex(child0)'}).on('click', () => {
+            queryFolder.addButton({title: 'getChildIndex(child0)'}).on('click', () => {
                 const firstChild = scene.getChildAt(0);
                 if (firstChild) scene.getChildAt(scene.getChildIndex(firstChild)).material.baseColorFactor = getRandomPBRColor();
             });
 
-            addOrderButton(pane, 'setChildIndex(child0, 4)', () => {
+            const orderFolder = pane.addFolder({title: 'Order', expanded: true});
+            addOrderButton(orderFolder, 'setChildIndex(child0, 4)', () => {
                 const firstChild = scene.getChildAt(0);
                 if (firstChild && scene.numChildren > 4) scene.setChildIndex(firstChild, 4);
             });
-            addOrderButton(pane, 'swapChildrenAt(0, 1)', () => {
+            addOrderButton(orderFolder, 'swapChildrenAt(0, 1)', () => {
                 scene.swapChildrenAt(0, 1);
             });
-            addOrderButton(pane, 'swapChildren(first, last)', () => {
+            addOrderButton(orderFolder, 'swapChildren(first, last)', () => {
                 const numChildren = scene.numChildren;
                 if (numChildren > 1) scene.swapChildren(scene.getChildAt(0), scene.getChildAt(numChildren - 1));
             });
-            addOrderButton(pane, 'removeChildAt(1)', () => {
+
+            const removeFolder = pane.addFolder({title: 'Remove', expanded: true});
+            addOrderButton(removeFolder, 'removeChildAt(1)', () => {
                 scene.removeChildAt(1);
             });
-            addOrderButton(pane, 'removeAllChildren()', () => {
+            addOrderButton(removeFolder, 'removeAllChildren()', () => {
                 scene.removeAllChildren();
+            });
+
+            pane.addButton({title: 'Reset'}).on('click', () => {
+                populateInitialChildren(redGPUContext, scene);
             });
         }
     });
