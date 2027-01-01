@@ -16,8 +16,8 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
-        controller.distance = 10;
-        controller.tilt = -18;
+        controller.distance = 10.5;
+        controller.tilt = -20;
         controller.speedDistance = 0.3;
 
         const scene = new RedGPU.Display.Scene();
@@ -25,7 +25,7 @@ RedGPU.init(
         const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
         view.ibl = ibl;
         view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
-        view.skybox.blur = 1.0;
+        view.skybox.blur = 0.85;
         redGPUContext.addView(view);
 
         const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
@@ -65,17 +65,17 @@ const createPrimitive = (redGPUContext, scene) => {
     // [EN] Create Box geometry (width, height, depth, widthSegments, heightSegments, depthSegments)
     const geometry = new RedGPU.Primitive.Box(redGPUContext, 2, 2, 2, 2, 2, 2);
 
-    // [KO] 하나의 지오메트리를 공유하며 토폴로지(LINE_LIST / TRIANGLE_LIST / POINT_LIST)별로 비교 배치
-    // [EN] Share one geometry and compare across topologies (LINE_LIST / TRIANGLE_LIST / POINT_LIST)
-    const GAP = 3.5;
+    // [KO] 하나의 지오메트리를 공유하며 토폴로지(LINE_LIST / TRIANGLE_LIST / POINT_LIST) 및 재질별로 비교 배치
+    // [EN] Share one geometry and compare across topologies (LINE_LIST / TRIANGLE_LIST / POINT_LIST) and materials
+    const GAP = 3.2;
     const items = [
         {
             material: new RedGPU.Material.ColorMaterial(redGPUContext, '#38bdf8'),
             topology: RedGPU.GPU_PRIMITIVE_TOPOLOGY.LINE_LIST,
             text: 'Line List'
         },
-        {material: createPBRMaterial([0.85, 0.72, 0.45, 1.0], 0.85, 0.2), text: 'Triangle List'},
-        {material: createUVMaterial(), text: 'Triangle List'},
+        {material: createPBRMaterial([0.85, 0.72, 0.45, 1.0], 0.85, 0.2), text: 'PBR'},
+        {material: createUVMaterial(), text: 'UV Grid'},
         {
             material: new RedGPU.Material.ColorMaterial(redGPUContext, '#ffffff'),
             topology: RedGPU.GPU_PRIMITIVE_TOPOLOGY.POINT_LIST,
@@ -91,14 +91,12 @@ const createPrimitive = (redGPUContext, scene) => {
         scene.addChild(mesh);
 
         const label = new RedGPU.Display.TextField3D(redGPUContext);
-        label.setPosition(x, 2.0, 0);
+        label.setPosition(x, 1.75, 0);
         label.text = text;
-        label.color = '#cbd5e1';
-        label.background = 'rgba(20, 24, 34, 0.85)';
-        label.padding = '6px 16px';
-        label.borderRadius = 8;
-        label.fontSize = 24;
-        label.worldSize = 0.38;
+        label.color = '#e2e8f0';
+        label.background = 'transparent';
+        label.fontSize = 26;
+        label.worldSize = 0.34;
         scene.addChild(label);
 
         return mesh;

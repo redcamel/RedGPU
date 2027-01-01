@@ -16,7 +16,9 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
-        controller.distance = 20;
+        controller.distance = 19;
+        controller.tilt = -16;
+        controller.centerX = -0.8;
         controller.speedDistance = 0.3;
 
         const scene = new RedGPU.Display.Scene();
@@ -24,7 +26,7 @@ RedGPU.init(
         const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
         view.ibl = ibl;
         view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
-        view.skybox.blur = 1.0;
+        view.skybox.blur = 0.85;
         redGPUContext.addView(view);
 
         const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
@@ -58,11 +60,11 @@ const createPrimitives = (redGPUContext, scene) => {
     const wireframeMaterial = new RedGPU.Material.ColorMaterial(redGPUContext, '#38bdf8');
     const pointMaterial = new RedGPU.Material.ColorMaterial(redGPUContext, '#ffffff');
 
-    const gap = 3.5;
-    const wireframeY = 5.25;
-    const pbrY = 1.75;
-    const uvY = -1.75;
-    const pointY = -5.25;
+    const gap = 2.9;
+    const wireframeY = 4.65;
+    const pbrY = 1.55;
+    const uvY = -1.55;
+    const pointY = -4.65;
 
     // [KO] RedGPU 기본 제공 프리미티브 지오메트리 목록 정의
     // [EN] Define the list of built-in primitive geometries in RedGPU
@@ -87,7 +89,7 @@ const createPrimitives = (redGPUContext, scene) => {
 
     // [KO] 토폴로지(TRIANGLE_LIST, LINE_LIST, POINT_LIST)별로 프리미티브 행 생성 및 배치
     // [EN] Create and arrange rows of primitives for each topology (TRIANGLE_LIST, LINE_LIST, POINT_LIST)
-    const createRow = (rowMaterial, yPos, topology = null) => {
+    const createRow = (rowMaterial, yPos, rowLabel, topology = null) => {
         primitives.forEach((primitive, index) => {
             const geometry = new primitive.constructor(...primitive.args);
             const mesh = new RedGPU.Display.Mesh(redGPUContext, geometry, rowMaterial);
@@ -99,34 +101,30 @@ const createPrimitives = (redGPUContext, scene) => {
 
             if (yPos === wireframeY) {
                 const primitiveName = new RedGPU.Display.TextField3D(redGPUContext);
-                primitiveName.setPosition(xPos, wireframeY + 2.2, 0);
+                primitiveName.setPosition(xPos, wireframeY + 1.9, 0);
                 primitiveName.text = primitive.name;
-                primitiveName.color = '#cbd5e1';
-                primitiveName.background = 'rgba(20, 24, 34, 0.85)';
-                primitiveName.padding = '8px 22px';
-                primitiveName.borderRadius = 10;
+                primitiveName.color = '#e2e8f0';
+                primitiveName.background = 'transparent';
                 primitiveName.fontSize = 36;
-                primitiveName.worldSize = 0.55;
+                primitiveName.worldSize = 0.82;
                 scene.addChild(primitiveName);
             }
         });
 
         const topologyName = new RedGPU.Display.TextField3D(redGPUContext);
-        topologyName.setPosition(-gap * primitives.length / 2 - 2.5, yPos, 0);
-        topologyName.text = topology || RedGPU.GPU_PRIMITIVE_TOPOLOGY.TRIANGLE_LIST;
-        topologyName.color = '#cbd5e1';
-        topologyName.background = 'rgba(20, 24, 34, 0.85)';
-        topologyName.padding = '8px 22px';
-        topologyName.borderRadius = 10;
+        topologyName.setPosition(-gap * primitives.length / 2 - 2.2, yPos, 0);
+        topologyName.text = rowLabel;
+        topologyName.color = '#e2e8f0';
+        topologyName.background = 'transparent';
         topologyName.fontSize = 36;
-        topologyName.worldSize = 0.65;
+        topologyName.worldSize = 0.92;
         scene.addChild(topologyName);
     };
 
-    createRow(wireframeMaterial, wireframeY, RedGPU.GPU_PRIMITIVE_TOPOLOGY.LINE_LIST);
-    createRow(pbrMaterial, pbrY);
-    createRow(uvMaterial, uvY);
-    createRow(pointMaterial, pointY, RedGPU.GPU_PRIMITIVE_TOPOLOGY.POINT_LIST);
+    createRow(wireframeMaterial, wireframeY, 'Line List', RedGPU.GPU_PRIMITIVE_TOPOLOGY.LINE_LIST);
+    createRow(pbrMaterial, pbrY, 'PBR');
+    createRow(uvMaterial, uvY, 'UV Grid');
+    createRow(pointMaterial, pointY, 'Point List', RedGPU.GPU_PRIMITIVE_TOPOLOGY.POINT_LIST);
 };
 
 const renderTestPane = (redGPUContext) => {
