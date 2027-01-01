@@ -110,7 +110,7 @@ const BASE_STYLES = {
     padding: 0,
     background: 'transparent',
     color: '#fff',
-    fontFamily: 'Arial',
+    fontFamily: 'Arial, sans-serif',
     fontSize: 24,
     fontWeight: 'normal',
     fontStyle: 'normal',
