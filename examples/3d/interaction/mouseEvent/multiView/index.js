@@ -15,25 +15,31 @@ document.body.appendChild(canvas);
 RedGPU.init(
     canvas,
     (redGPUContext) => {
+        redGPUContext.backgroundColor.setColorByHEX('#18131d');
+
         const scene = new RedGPU.Display.Scene();
-        scene.lightManager.addDirectionalLight(new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000));
-        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
-        const skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
-        skybox.blur = 1.0;
+        const dirLight = new RedGPU.Light.DirectionalLight();
+        dirLight.lux = 32000;
+        dirLight.elevation = 48;
+        dirLight.azimuth = 35;
+        scene.lightManager.addDirectionalLight(dirLight);
+
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../../assets/hdr/the_sky_is_on_fire_1k.hdr', 24000);
+        const skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, 3600);
+        skybox.blur = 0.92;
 
         // [KO] 4분할 Multi-View 구성: 좌상단/우하단 Perspective, 우상단(Top)/좌하단(Front) Orthographic
         // [EN] 4-way Multi-View setup: TL/BR Perspective, TR (Top) / BL (Front) Orthographic
         const perspectiveControllerTL = new RedGPU.Camera.OrbitController(redGPUContext);
-        perspectiveControllerTL.distance = 16;
-        perspectiveControllerTL.tilt = -25;
-        perspectiveControllerTL.pan = 30;
+        perspectiveControllerTL.distance = 14.5;
+        perspectiveControllerTL.tilt = -24;
+        perspectiveControllerTL.pan = 28;
 
         const viewTL = new RedGPU.Display.View3D(redGPUContext, scene, perspectiveControllerTL, 'Perspective (TL)');
         viewTL.ibl = ibl;
         viewTL.skybox = skybox;
         viewTL.setPosition(0, 0);
         viewTL.setSize('50%', '50%');
-        viewTL.grid = true;
         redGPUContext.addView(viewTL);
 
         const orthoTopCamera = new RedGPU.Camera.OrthographicCamera();
@@ -42,10 +48,8 @@ RedGPU.init(
 
         const viewTR = new RedGPU.Display.View3D(redGPUContext, scene, orthoTopCamera, 'Orthographic Top (TR)');
         viewTR.ibl = ibl;
-        viewTR.skybox = skybox;
         viewTR.setPosition('50%', 0);
         viewTR.setSize('50%', '50%');
-        viewTR.grid = true;
         redGPUContext.addView(viewTR);
 
         const orthoFrontCamera = new RedGPU.Camera.OrthographicCamera();
@@ -54,28 +58,25 @@ RedGPU.init(
 
         const viewBL = new RedGPU.Display.View3D(redGPUContext, scene, orthoFrontCamera, 'Orthographic Front (BL)');
         viewBL.ibl = ibl;
-        viewBL.skybox = skybox;
         viewBL.setPosition(0, '50%');
         viewBL.setSize('50%', '50%');
-        viewBL.grid = true;
         redGPUContext.addView(viewBL);
 
         const perspectiveControllerBR = new RedGPU.Camera.OrbitController(redGPUContext);
-        perspectiveControllerBR.distance = 16;
+        perspectiveControllerBR.distance = 14.5;
         perspectiveControllerBR.tilt = -20;
-        perspectiveControllerBR.pan = -45;
+        perspectiveControllerBR.pan = -42;
 
         const viewBR = new RedGPU.Display.View3D(redGPUContext, scene, perspectiveControllerBR, 'Perspective (BR)');
         viewBR.ibl = ibl;
         viewBR.skybox = skybox;
         viewBR.setPosition('50%', '50%');
         viewBR.setSize('50%', '50%');
-        viewBR.grid = true;
         redGPUContext.addView(viewBR);
 
         const updateOrthoBounds = (camera, screenRectObject) => {
             const aspect = screenRectObject.height > 0 ? screenRectObject.width / screenRectObject.height : 1;
-            const halfH = 8;
+            const halfH = 7.2;
             const halfW = halfH * aspect;
             camera.left = -halfW;
             camera.right = halfW;
@@ -98,39 +99,69 @@ RedGPU.init(
             uv: '0.000, 0.000'
         };
 
-        // [KO] Raycaster3D 교차 지점(e.point)을 4개 뷰 모두에서 시각화할 마커 구체 생성
-        // [EN] Create a marker sphere visualizing the Raycaster3D hit point (e.point) across all 4 views
+        // [KO] Raycaster3D 교차 지점(e.point)을 4개 뷰 모두에서 시각화할 발광 마커 구체 생성
+        // [EN] Create an emissive marker sphere visualizing the Raycaster3D hit point (e.point) across all 4 views
+        const markerMat = new RedGPU.Material.PBRMaterial(redGPUContext);
+        markerMat.baseColorFactor = [0.22, 0.85, 1.0, 1.0];
+        markerMat.emissiveFactor = [0.35, 0.92, 1.0];
+        markerMat.roughnessFactor = 0.2;
+
         const marker = new RedGPU.Display.Mesh(
             redGPUContext,
-            new RedGPU.Primitive.Sphere(redGPUContext, 0.2),
-            new RedGPU.Material.ColorMaterial(redGPUContext, '#f59e0b')
+            new RedGPU.Primitive.Sphere(redGPUContext, 0.18, 18, 18, 18),
+            markerMat
         );
+        marker.setScale(0, 0, 0);
+        scene.addChild(marker);
 
-        const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/phongMaterial/test_diffuseMap.jpg');
+        const uvTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/UV_Grid_Sm.jpg');
         const primitives = [
             {
                 name: 'TorusKnot',
-                geom: new RedGPU.Primitive.TorusKnot(redGPUContext, 1.6, 0.45, 96, 24, 2, 3),
-                pos: [-5, 0, 0]
+                geom: new RedGPU.Primitive.TorusKnot(redGPUContext, 1.55, 0.45, 96, 24, 2, 3),
+                pos: [-5.2, 0, 0.8],
+                metallic: 0.15,
+                roughness: 0.28
             },
-            {name: 'Box', geom: new RedGPU.Primitive.Box(redGPUContext, 2.5, 2.5, 2.5), pos: [0, 0, 0]},
-            {name: 'Sphere', geom: new RedGPU.Primitive.Sphere(redGPUContext, 1.6, 32, 32), pos: [5, 0, 0]},
             {
                 name: 'Cylinder',
-                geom: new RedGPU.Primitive.Cylinder(redGPUContext, 1.2, 1.2, 3.2, 32),
-                pos: [-3, 0, -4.5]
+                geom: new RedGPU.Primitive.Cylinder(redGPUContext, 1.2, 1.2, 3.0, 32),
+                pos: [-2.6, 0, -2.2],
+                metallic: 0.1,
+                roughness: 0.42
+            },
+            {
+                name: 'Box',
+                geom: new RedGPU.Primitive.Box(redGPUContext, 2.4, 2.4, 2.4),
+                pos: [0, 0, 0.6],
+                metallic: 0.05,
+                roughness: 0.35
             },
             {
                 name: 'Torus',
-                geom: new RedGPU.Primitive.Torus(redGPUContext, 1.6, 0.45, 32, 32),
-                pos: [3, 0, -4.5],
-                rotX: 90
+                geom: new RedGPU.Primitive.Torus(redGPUContext, 1.5, 0.42, 32, 36),
+                pos: [2.6, 0, -2.2],
+                rotX: 90,
+                metallic: 0.2,
+                roughness: 0.25
+            },
+            {
+                name: 'Sphere',
+                geom: new RedGPU.Primitive.Sphere(redGPUContext, 1.55, 32, 32, 32),
+                pos: [5.2, 0, 0.8],
+                metallic: 0.15,
+                roughness: 0.28
             }
         ];
 
         primitives.forEach((p) => {
-            const material = new RedGPU.Material.PhongMaterial(redGPUContext);
-            material.diffuseTexture = texture;
+            const material = new RedGPU.Material.PBRMaterial(redGPUContext);
+            material.baseColorTexture = uvTexture;
+            material.metallicFactor = p.metallic;
+            material.roughnessFactor = p.roughness;
+            material.useTint = true;
+            material.tintBlendMode = RedGPU.Material.TINT_BLEND_MODE.SCREEN;
+            material.tint.setColorByRGBA(56, 217, 255, 0);
 
             const mesh = new RedGPU.Display.Mesh(redGPUContext, p.geom, material);
             mesh.name = p.name;
@@ -140,6 +171,16 @@ RedGPU.init(
 
             let selected = false;
 
+            const applyTint = (hovered) => {
+                if (selected) {
+                    material.tint.setColorByRGBA(245, 158, 11, hovered ? 0.52 : 0.38);
+                } else if (hovered) {
+                    material.tint.setColorByRGBA(56, 217, 255, 0.28);
+                } else {
+                    material.tint.setColorByRGBA(56, 217, 255, 0);
+                }
+            };
+
             // [KO] Multi-View 피킹 검증용 마우스 이벤트(OVER, MOVE, OUT, CLICK) 등록
             // [EN] Register mouse events (OVER, MOVE, OUT, CLICK) to verify Multi-View picking
             const updateHitMarker = (e) => {
@@ -147,6 +188,7 @@ RedGPU.init(
                 eventState.target = e.target.name;
                 if (e.faceIndex !== -1) {
                     marker.setPosition(e.point[0], e.point[1], e.point[2]);
+                    marker.setScale(1, 1, 1);
                     eventState.distance = Number(e.distance.toFixed(3));
                     eventState.point = `${e.point[0].toFixed(2)}, ${e.point[1].toFixed(2)}, ${e.point[2].toFixed(2)}`;
                     eventState.localPoint = `${e.localPoint[0].toFixed(2)}, ${e.localPoint[1].toFixed(2)}, ${e.localPoint[2].toFixed(2)}`;
@@ -155,8 +197,7 @@ RedGPU.init(
             };
 
             mesh.addListener(RedGPU.Picking.PICKING_EVENT_TYPE.OVER, (e) => {
-                e.target.material.color.setColorByHEX(selected ? '#f59e0b' : '#38bdf8');
-                if (!scene.children.includes(marker)) scene.addChild(marker);
+                applyTint(true);
                 updateHitMarker(e);
             });
             mesh.addListener(RedGPU.Picking.PICKING_EVENT_TYPE.MOVE, (e) => {
@@ -164,13 +205,12 @@ RedGPU.init(
             });
             mesh.addListener(RedGPU.Picking.PICKING_EVENT_TYPE.CLICK, (e) => {
                 selected = !selected;
-                e.target.material.color.setColorByHEX(selected ? '#f59e0b' : '#38bdf8');
-                eventState.type = e.type;
-                eventState.target = e.target.name;
+                applyTint(true);
+                updateHitMarker(e);
             });
             mesh.addListener(RedGPU.Picking.PICKING_EVENT_TYPE.OUT, (e) => {
-                e.target.material.color.setColorByHEX(selected ? '#d97706' : '#ffffff');
-                if (scene.children.includes(marker)) scene.removeChild(marker);
+                applyTint(false);
+                marker.setScale(0, 0, 0);
                 eventState.type = e.type;
             });
         });
@@ -178,7 +218,7 @@ RedGPU.init(
         createViewportOverlay();
 
         const renderer = new RedGPU.Renderer();
-        renderer.start(redGPUContext, (time) => {
+        renderer.start(redGPUContext, () => {
         });
 
         renderTestPane(redGPUContext, eventState);
