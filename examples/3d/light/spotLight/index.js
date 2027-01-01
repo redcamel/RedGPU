@@ -5,8 +5,8 @@ import RedGPUExampleHelper from "@redgpu/example-helper";
  * [KO] SpotLight 예제 (Lighting Studio)
  * [EN] SpotLight Example (Lighting Studio)
  *
- * [KO] 촘촘하게 배치된 구체 그리드를 통해 SpotLight의 원뿔 형태 빛과 감쇄 효과를 시연합니다.
- * [EN] Demonstrates the cone of light and attenuation effect of SpotLight through a dense grid of spheres.
+ * [KO] 금속·비금속 구체 그리드 위를 훑는 SpotLight의 원뿔(innerCutoff/outerCutoff)과 거리 감쇄 효과를 시연합니다.
+ * [EN] Demonstrates SpotLight cone falloff (innerCutoff/outerCutoff) and distance attenuation sweeping over a metallic/dielectric sphere grid.
  */
 
 const canvas = document.createElement('canvas');
@@ -16,26 +16,43 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
-        controller.distance = 50;
-        controller.tilt = -35;
+        controller.distance = 44;
+        controller.tilt = -34;
+        controller.pan = 0;
+        controller.centerY = 0;
         controller.speedDistance = 0.5;
 
         const scene = new RedGPU.Display.Scene();
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/pisa.hdr', 30);
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        view.grid = true;
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, 15);
+        view.skybox.blur = 0.85;
         redGPUContext.addView(view);
 
-        // [KO] 스포트라이트 및 스튜디오 구체 그리드 구성
-        // [EN] Configure SpotLight and studio sphere grid
+        // [KO] 스포트라이트 및 나이트 스튜디오 구체 그리드 구성
+        // [EN] Configure SpotLight and night studio sphere grid
         const light = createSpotLight(scene);
-        createStudioEnvironment(redGPUContext, scene);
+        const floor = createStudioEnvironment(redGPUContext, scene);
         createMaterialGrid(redGPUContext, scene);
+
+        const state = {
+            animate: true,
+        };
 
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
+            if (state.animate) {
+                const sec = time * 0.00075;
+                light.lookAt(
+                    Math.sin(sec) * 16,
+                    0,
+                    Math.cos(sec * 0.8) * 14
+                );
+            }
         });
 
-        renderTestPane(redGPUContext, light);
+        renderTestPane(redGPUContext, light, ibl, floor, state);
     },
     (failReason) => {
         console.error('Initialization failed:', failReason);
@@ -43,12 +60,12 @@ RedGPU.init(
 );
 
 const createSpotLight = (scene) => {
-    const light = new RedGPU.Light.SpotLight('#ffffff', 400000);
-    light.setPosition(0, 20, 0);
+    const light = new RedGPU.Light.SpotLight('#ffb347', 600000);
+    light.setPosition(0, 11, 0);
     light.lookAt(0, 0, 0);
-    light.radius = 35;
-    light.innerCutoff = 15;
-    light.outerCutoff = 45;
+    light.radius = 28;
+    light.innerCutoff = 14;
+    light.outerCutoff = 28;
     light.enableDebugger = true;
     scene.lightManager.addSpotLight(light);
     return light;
@@ -56,28 +73,36 @@ const createSpotLight = (scene) => {
 
 const createStudioEnvironment = (redGPUContext, scene) => {
     const studioMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
-    studioMaterial.baseColorFactor = [0.35, 0.35, 0.38, 1.0];
-    studioMaterial.roughnessFactor = 0.6;
-    const floor = new RedGPU.Display.Mesh(redGPUContext, new RedGPU.Primitive.Plane(redGPUContext, 200, 200), studioMaterial);
+    studioMaterial.baseColorFactor = [0.06, 0.07, 0.09, 1.0];
+    studioMaterial.roughnessFactor = 0.94;
+    studioMaterial.metallicFactor = 0.0;
+
+    const floor = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Plane(redGPUContext, 600, 600),
+        studioMaterial
+    );
     floor.rotationX = -90;
-    floor.y = -2;
+    floor.y = -1.2;
     scene.addChild(floor);
+    return floor;
 };
 
 const createMaterialGrid = (redGPUContext, scene) => {
-    const geometry = new RedGPU.Primitive.Sphere(redGPUContext, 1.2, 16, 16, 16);
+    const geometry = new RedGPU.Primitive.Sphere(redGPUContext, 1.2, 24, 24);
+
     const matNonMetal = new RedGPU.Material.PBRMaterial(redGPUContext);
-    matNonMetal.baseColorFactor = [0.85, 0.22, 0.22, 1.0];
+    matNonMetal.baseColorFactor = [0.18, 0.34, 0.56, 1.0];
     matNonMetal.metallicFactor = 0.0;
-    matNonMetal.roughnessFactor = 0.45;
+    matNonMetal.roughnessFactor = 0.48;
 
     const matMetal = new RedGPU.Material.PBRMaterial(redGPUContext);
-    matMetal.baseColorFactor = [0.85, 0.87, 0.90, 1.0];
-    matMetal.metallicFactor = 0.0;
-    matMetal.roughnessFactor = 0.15;
+    matMetal.baseColorFactor = [0.86, 0.89, 0.94, 1.0];
+    matMetal.metallicFactor = 0.88;
+    matMetal.roughnessFactor = 0.16;
 
-    const size = 20;
-    const spacing = 4.5;
+    const size = 17;
+    const spacing = 4.4;
     for (let x = 0; x < size; x++) {
         for (let z = 0; z < size; z++) {
             const isMetal = (x + z) % 2 === 0;
@@ -89,7 +114,7 @@ const createMaterialGrid = (redGPUContext, scene) => {
     }
 };
 
-const renderTestPane = (redGPUContext, light) => {
+const renderTestPane = (redGPUContext, light, ibl, floor, state) => {
     new RedGPUExampleHelper(redGPUContext, {
         gui: (pane) => {
             const config = {
@@ -97,34 +122,44 @@ const renderTestPane = (redGPUContext, light) => {
             };
 
             const folder = pane.addFolder({title: 'SpotLight Control', expanded: true});
-
+            folder.addBinding(state, 'animate');
             folder.addBinding(config, 'color', {picker: 'inline', view: 'color'}).on('change', (ev) => {
                 const {r, g, b} = ev.value;
                 light.color.setColorByRGB(Math.floor(r), Math.floor(g), Math.floor(b));
             });
-            folder.addBinding(light, 'lumen', {min: 0, max: 1000000, step: 1000});
-            folder.addBinding(light, 'radius', {min: 0, max: 200, step: 1});
+            folder.addBinding(light, 'lumen', {min: 0, max: 1500000, step: 5000});
+            folder.addBinding(light, 'radius', {min: 5, max: 120, step: 1});
             folder.addBinding(light, 'enableDebugger');
 
             const coneFolder = folder.addFolder({title: 'Cone Settings', expanded: true});
-            coneFolder.addBinding(light, 'innerCutoff', {min: 0, max: 90, step: 0.1}).on('change', () => {
+            coneFolder.addBinding(light, 'innerCutoff', {min: 0, max: 90, step: 0.5}).on('change', () => {
                 if (light.innerCutoff > light.outerCutoff) light.outerCutoff = light.innerCutoff;
                 pane.refresh();
             });
-            coneFolder.addBinding(light, 'outerCutoff', {min: 0, max: 90, step: 0.1}).on('change', () => {
+            coneFolder.addBinding(light, 'outerCutoff', {min: 0, max: 90, step: 0.5}).on('change', () => {
                 if (light.outerCutoff < light.innerCutoff) light.innerCutoff = light.outerCutoff;
                 pane.refresh();
             });
 
-            const transformFolder = folder.addFolder({title: 'Transform', expanded: true});
-            transformFolder.addBinding(light, 'x', {min: -100, max: 100, step: 0.1}).on('change', () => pane.refresh());
-            transformFolder.addBinding(light, 'y', {min: -20, max: 60, step: 0.1}).on('change', () => pane.refresh());
-            transformFolder.addBinding(light, 'z', {min: -100, max: 100, step: 0.1}).on('change', () => pane.refresh());
+            const transformFolder = folder.addFolder({title: 'Transform', expanded: false});
+            const stopAnim = () => {
+                state.animate = false;
+                pane.refresh();
+            };
+            transformFolder.addBinding(light, 'x', {min: -60, max: 60, step: 0.5}).on('change', stopAnim);
+            transformFolder.addBinding(light, 'y', {min: 2, max: 50, step: 0.5}).on('change', stopAnim);
+            transformFolder.addBinding(light, 'z', {min: -60, max: 60, step: 0.5}).on('change', stopAnim);
 
             const dirFolder = folder.addFolder({title: 'Direction Vector', expanded: false});
-            dirFolder.addBinding(light, 'directionX', {min: -1, max: 1, step: 0.01}).on('change', () => pane.refresh());
-            dirFolder.addBinding(light, 'directionY', {min: -1, max: 1, step: 0.01}).on('change', () => pane.refresh());
-            dirFolder.addBinding(light, 'directionZ', {min: -1, max: 1, step: 0.01}).on('change', () => pane.refresh());
+            dirFolder.addBinding(light, 'directionX', {min: -1, max: 1, step: 0.01}).on('change', stopAnim);
+            dirFolder.addBinding(light, 'directionY', {min: -1, max: 1, step: 0.01}).on('change', stopAnim);
+            dirFolder.addBinding(light, 'directionZ', {min: -1, max: 1, step: 0.01}).on('change', stopAnim);
+
+            const floorFolder = pane.addFolder({title: 'Floor', expanded: true});
+            floorFolder.addBinding(floor, 'visible');
+
+            const iblFolder = pane.addFolder({title: 'IBL', expanded: true});
+            iblFolder.addBinding(ibl, 'luminance', {min: 0, max: 600, step: 10});
         }
     });
 };
