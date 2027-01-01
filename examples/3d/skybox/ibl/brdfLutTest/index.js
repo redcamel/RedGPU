@@ -16,7 +16,13 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
+            controller.distance = 7;
+            controller.tilt = 0;
+
         const scene = new RedGPU.Display.Scene();
+            scene.useBackgroundColor = true;
+            scene.backgroundColor.setColorByHEX('#161922');
+
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
         redGPUContext.addView(view);
 
