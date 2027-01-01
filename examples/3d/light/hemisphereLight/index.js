@@ -23,12 +23,12 @@ RedGPU.init(
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
         redGPUContext.addView(view);
 
-        const hemisphereLight = new RedGPU.Light.HemisphereLight('#b9d9f5', '#7c634a', 20000);
+        const hemisphereLight = new RedGPU.Light.HemisphereLight('#5bb8ff', '#d97736', 38000);
         scene.lightManager.hemisphereLight = hemisphereLight;
 
-        const ambientLight = new RedGPU.Light.AmbientLight('#b9d9f5', 20000);
+        const ambientLight = new RedGPU.Light.AmbientLight('#5bb8ff', 38000);
 
-        const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.6, -0.9], '#fff6e5', 80000);
+        const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.6, -0.9], '#fff6e5', 35000);
         scene.lightManager.addDirectionalLight(directionalLight);
 
         createShowcaseScene(redGPUContext, scene);
@@ -70,13 +70,13 @@ const createShowcaseScene = (redGPUContext, scene) => {
     const sphereGeo = new RedGPU.Primitive.Sphere(redGPUContext, 1.3, 32, 32);
 
     const leftPhongSphere = new RedGPU.Display.Mesh(redGPUContext, sphereGeo, phongMat);
-    leftPhongSphere.setPosition(-3.8, 1.5, 0);
+    leftPhongSphere.setPosition(-3.8, 1.28, 0);
     leftPhongSphere.castShadow = true;
     leftPhongSphere.receiveShadow = true;
     scene.addChild(leftPhongSphere);
 
     const rightPbrSphere = new RedGPU.Display.Mesh(redGPUContext, sphereGeo, pbrMat);
-    rightPbrSphere.setPosition(3.8, 1.5, 0);
+    rightPbrSphere.setPosition(3.8, 1.28, 0);
     rightPbrSphere.castShadow = true;
     rightPbrSphere.receiveShadow = true;
     scene.addChild(rightPbrSphere);
