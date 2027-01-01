@@ -89,6 +89,41 @@ fn main(inputData: InputData) -> VertexOutput {
     output.combinedOpacity = globalVertexData.combinedOpacity;
     output.globalFragmentSlotIndex = globalVertexData.globalFragmentSlotIndex;
 
+    // [KO] TAA 재투영을 위한 현재/이전 프레임 클립 좌표(모션 벡터) 계산
+    // [EN] Compute current/previous frame clip positions for TAA motion vector reprojection
+    let su_projection = systemUniforms.projection;
+    let modelMatrix = globalVertexData.matrixList.modelMatrix;
+    let prevModelMatrix = globalVertexData.matrixList.prevModelMatrix;
+    if (vertexUniforms.useBillboard == 1u && vertexUniforms.usePixelSize == 1u) {
+        let scaleX = (vertexUniforms.pixelSize / systemUniforms.resolution.x) * 2.0 * vertexUniforms.renderRatioX;
+        let scaleY = (vertexUniforms.pixelSize / systemUniforms.resolution.y) * 2.0 * vertexUniforms.renderRatioY;
+        let clipCenter = su_projection.noneJitterProjectionMatrix * vec4<f32>(billboardResult.vertexPosition, 1.0);
+        let prevClipCenter = su_projection.prevNoneJitterProjectionViewMatrix * vec4<f32>(prevModelMatrix[3].xyz, 1.0);
+        output.currentClipPos = vec4<f32>(
+            clipCenter.xy + inputData.position.xy * vec2<f32>(scaleX, scaleY) * clipCenter.w,
+            clipCenter.zw
+        );
+        output.prevClipPos = vec4<f32>(
+            prevClipCenter.xy + inputData.position.xy * vec2<f32>(scaleX, scaleY) * prevClipCenter.w,
+            prevClipCenter.zw
+        );
+    } else if (vertexUniforms.useBillboard == 0u && vertexUniforms.usePixelSize == 0u) {
+        let ratioScaleMatrix = mat4x4<f32>(
+            vertexUniforms.renderRatioX, 0.0, 0.0, 0.0,
+            0.0, vertexUniforms.renderRatioY, 0.0, 0.0,
+            0.0, 0.0, 1.0, 0.0,
+            0.0, 0.0, 0.0, 1.0
+        );
+        let prevWorldPos = (prevModelMatrix * ratioScaleMatrix * vec4<f32>(inputData.position, 1.0)).xyz;
+        output.currentClipPos = su_projection.noneJitterProjectionMatrix * vec4<f32>(billboardResult.vertexPosition, 1.0);
+        output.prevClipPos = su_projection.prevNoneJitterProjectionViewMatrix * vec4<f32>(prevWorldPos, 1.0);
+    } else {
+        let currentWorldPos = (systemUniforms.camera.inverseViewMatrix * vec4<f32>(billboardResult.vertexPosition, 1.0)).xyz;
+        let prevWorldPos = currentWorldPos - (modelMatrix[3].xyz - prevModelMatrix[3].xyz);
+        output.currentClipPos = su_projection.noneJitterProjectionMatrix * vec4<f32>(billboardResult.vertexPosition, 1.0);
+        output.prevClipPos = su_projection.prevNoneJitterProjectionViewMatrix * vec4<f32>(prevWorldPos, 1.0);
+    }
+
     return output;
 }
 
