@@ -5,8 +5,8 @@ import RedGPUExampleHelper from "@redgpu/example-helper";
  * [KO] Scene 예제
  * [EN] Scene example
  *
- * [KO] Scene을 생성하고 배경 색상 등 기본 씬 속성을 설정하는 방법을 보여줍니다.
- * [EN] Demonstrates how to create a Scene and configure basic scene properties such as background color.
+ * [KO] Scene을 생성하여 3D 오브젝트를 추가하고 배경 색상·투명도(alpha) 옵션을 제어하는 방법을 보여줍니다.
+ * [EN] Demonstrates creating a Scene, adding a 3D object, and configuring background color and alpha options.
  */
 
 const canvas = document.createElement('canvas');
@@ -16,6 +16,8 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
+        controller.distance = 8;
+        controller.tilt = -25;
 
         // [KO] Scene 생성 및 커스텀 배경 색상·투명도(alpha) 설정
         // [EN] Create a Scene and configure custom background color and alpha
@@ -29,8 +31,22 @@ RedGPU.init(
         view.grid = true;
         redGPUContext.addView(view);
 
+        // [KO] Scene 컨테이너에 단순 ColorMaterial 도형 1개 추가
+        // [EN] Add a single simple ColorMaterial mesh to the Scene container
+        const geometry = new RedGPU.Primitive.Torus(redGPUContext, 0.95, 0.34, 24, 36);
+        const material = new RedGPU.Material.ColorMaterial(redGPUContext, '#fbbf24');
+        const mesh = new RedGPU.Display.Mesh(redGPUContext, geometry, material);
+        mesh.rotationX = 55;
+        scene.addChild(mesh);
+
+        let prevTime = 0;
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
+            const deltaSec = prevTime ? Math.min((time - prevTime) * 0.001, 0.1) : 0;
+            prevTime = time;
+            if (deltaSec > 0) {
+                mesh.rotationY += 24 * deltaSec;
+            }
         });
 
         renderTestPane(redGPUContext);
