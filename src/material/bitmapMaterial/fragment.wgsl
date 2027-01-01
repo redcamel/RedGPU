@@ -64,8 +64,9 @@ fn main(inputData: InputData) -> OutputFragment {
 @fragment
 fn entryPointPickingFragment(inputData: InputData) -> @location(0) vec4<f32> {
   #redgpu_if diffuseTexture
+  let pickingAlphaCutoff = globalFragmentSSBO_BuiltIn[inputData.globalFragmentSlotIndex].pickingAlphaCutoff;
   let texAlpha = textureSample(diffuseTexture, diffuseTextureSampler, inputData.uv).a;
-  if (texAlpha <= 0.01) {
+  if (pickingAlphaCutoff > 0.0 && texAlpha < pickingAlphaCutoff) {
       discard;
   }
   #redgpu_endIf

@@ -157,6 +157,7 @@ fn entryPointPickingVertex(inputData: InputData) -> VertexOutput {
         inputData.uv.x / vertexUniforms.segmentW + ((vertexUniforms.currentIndex % vertexUniforms.segmentW) / vertexUniforms.segmentW),
         inputData.uv.y / vertexUniforms.segmentH + (floor(vertexUniforms.currentIndex / vertexUniforms.segmentW) / vertexUniforms.segmentH)
     );
+    output.globalFragmentSlotIndex = globalVertexData.globalFragmentSlotIndex;
     output.pickingId = unpack4x8unorm(globalVertexData.pickingId);
     return output;
 }

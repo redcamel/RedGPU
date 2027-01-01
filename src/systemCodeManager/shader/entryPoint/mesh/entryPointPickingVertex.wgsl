@@ -25,6 +25,7 @@ fn entryPointPickingVertex(inputData: InputData) -> VertexOutput {
     );
     let gu_uvTransform = globalVertexData.uvTransform;
     output.uv = inputData.uv * gu_uvTransform.zw + gu_uvTransform.xy;
+    output.globalFragmentSlotIndex = globalVertexData.globalFragmentSlotIndex;
     output.pickingId = unpack4x8unorm(globalVertexData.pickingId);
     return output;
 }

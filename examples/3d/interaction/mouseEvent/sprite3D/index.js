@@ -25,11 +25,11 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
-        controller.distance = 12.6;
+        controller.distance = 11.8;
         controller.tilt = -6;
         controller.pan = 0;
-        controller.centerX = -0.55;
-        controller.centerY = 0.15;
+        controller.centerX = -0.35;
+        controller.centerY = 0.08;
         controller.speedDistance = 0.2;
 
         const scene = new RedGPU.Display.Scene();
@@ -114,14 +114,54 @@ const createMinimalLabel = (redGPUContext, prefix, title, worldSize) => {
     return label;
 };
 
+const createRowLabel = (redGPUContext, prefix, title, worldSize) => {
+    const label = new RedGPU.Display.TextField3D(redGPUContext);
+    label.text =
+        `<div style="min-width:290px;text-align:right;line-height:1.18;text-shadow:0 2px 10px rgba(0,0,0,0.75);">` +
+        `<div style="color:rgba(255,255,255,0.62);font-size:32px;font-weight:500;">${prefix}</div>` +
+        `<div style="color:#ffffff;font-size:46px;font-weight:700;">${title}</div>` +
+        `</div>`;
+    label.fontSize = 46;
+    label.lineHeight = 1.18;
+    label.padding = '4px 10px';
+    label.worldSize = worldSize;
+    label.useBillboard = true;
+    return label;
+};
+
 const createComparisonGrid = (redGPUContext, scene, eventState, hitMarker) => {
     const alphaTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/2d/crystal_badge.webp');
     const opaqueTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../../assets/texture/crate.png');
     const eventTypes = Object.values(RedGPU.Picking.PICKING_EVENT_TYPE);
 
     const rowDefs = [
-        {key: 'Alpha', prefix: 'Alpha', title: 'Cutout', texture: alphaTexture, y: 1.08, worldSize: 1.38},
-        {key: 'Opaque', prefix: 'Opaque', title: 'Rect', texture: opaqueTexture, y: -1.08, worldSize: 1.22},
+        {
+            key: 'Cutoff05',
+            prefix: 'pickingAlphaCutoff',
+            title: '0.5',
+            texture: alphaTexture,
+            y: 1.65,
+            worldSize: 1.32,
+            pickingAlphaCutoff: 0.5
+        },
+        {
+            key: 'Cutoff0',
+            prefix: 'pickingAlphaCutoff',
+            title: '0',
+            texture: alphaTexture,
+            y: 0.0,
+            worldSize: 1.32,
+            pickingAlphaCutoff: 0
+        },
+        {
+            key: 'Opaque',
+            prefix: 'Opaque',
+            title: 'Rect',
+            texture: opaqueTexture,
+            y: -1.65,
+            worldSize: 1.16,
+            pickingAlphaCutoff: 0
+        },
     ];
 
     const totalCount = rowDefs.length * eventTypes.length;
@@ -132,21 +172,21 @@ const createComparisonGrid = (redGPUContext, scene, eventState, hitMarker) => {
 
     const spacingX = 1.85;
     const startX = -((eventTypes.length - 1) * spacingX) / 2;
-    const rowLabelX = startX - 2.05;
+    const rowLabelX = startX - 2.45;
 
     // [KO] 상단 열 헤더 라벨 (on move ~ on click)
     // [EN] Top column header labels (on move ~ on click)
     eventTypes.forEach((eventName, col) => {
-        const header = createMinimalLabel(redGPUContext, 'on', eventName, 0.34);
-        header.setPosition(startX + col * spacingX, 2.22, 0);
+        const header = createMinimalLabel(redGPUContext, 'on', eventName, 0.36);
+        header.setPosition(startX + col * spacingX, 2.75, 0);
         scene.addChild(header);
     });
 
-    // [KO] 2행(Alpha vs Opaque) x 6열(피킹 이벤트) 비교 그리드 생성
-    // [EN] Build 2-row (Alpha vs Opaque) x 6-column (picking events) comparison grid
+    // [KO] 3행(pickingAlphaCutoff 0.5 / 0 / Opaque) x 6열(피킹 이벤트) 비교 그리드 생성
+    // [EN] Build 3-row (pickingAlphaCutoff 0.5 / 0 / Opaque) x 6-column (picking events) comparison grid
     let itemIndex = 0;
-    rowDefs.forEach(({key, prefix, title, texture, y, worldSize}) => {
-        const rowLabel = createMinimalLabel(redGPUContext, prefix, title, 0.38);
+    rowDefs.forEach(({key, prefix, title, texture, y, worldSize, pickingAlphaCutoff}) => {
+        const rowLabel = createRowLabel(redGPUContext, prefix, title, 0.72);
         rowLabel.setPosition(rowLabelX, y, 0);
         scene.addChild(rowLabel);
 
@@ -160,6 +200,7 @@ const createComparisonGrid = (redGPUContext, scene, eventState, hitMarker) => {
             scaleWeights[idx] = isPressEvent ? 0.16 : 0.0;
 
             const material = new RedGPU.Material.BitmapMaterial(redGPUContext, texture);
+            material.pickingAlphaCutoff = pickingAlphaCutoff;
             material.useTint = true;
             material.tint.setColorByRGBA(accent[0], accent[1], accent[2], 0);
 

@@ -1,6 +1,5 @@
 #redgpu_include SYSTEM_UNIFORM;
 #redgpu_include entryPoint.mesh.entryPointShadowVertex;
-#redgpu_include entryPoint.mesh.entryPointPickingVertex;
 #redgpu_include systemStruct.globalVertexStruct;
 
 @group(1) @binding(1) var displacementTextureSampler: sampler;
@@ -77,6 +76,32 @@ fn main(inputData: InputData) -> VertexOutput {
         pow(volumeScaleX * volumeScaleY * volumeScaleZ, 1.0 / 3.0)
     );
 
+    return output;
+}
+
+/**
+ * [KO] PBR 메시 피킹 처리를 위한 버텍스 셰이더 엔트리 포인트입니다 (`uv`, `uv1`, `globalFragmentSlotIndex` 전달).
+ * [EN] Vertex shader entry point for PBR mesh picking (passes `uv`, `uv1`, and `globalFragmentSlotIndex`).
+ */
+@vertex
+fn entryPointPickingVertex(inputData: InputData) -> VertexOutput {
+    var output: VertexOutput;
+    let globalVertexData = globalVertexSSBO[inputData.globalVertexSlotIndex];
+    let u_modelMatrix = globalVertexData.matrixList.modelMatrix;
+    let u_projectionMatrix = systemUniforms.projection.projectionMatrix;
+    let u_camera = systemUniforms.camera;
+    let position = u_modelMatrix * vec4<f32>(inputData.position, 1.0);
+    let relPos = position.xyz - u_camera.cameraPosition;
+    let viewPos = (u_camera.viewMatrix * vec4<f32>(relPos, 0.0)).xyz;
+    let clipPos = u_projectionMatrix * vec4<f32>(viewPos, 1.0);
+    output.position = vec4<f32>(
+        (clipPos.xy - systemUniforms.pickingOffset * clipPos.w) * systemUniforms.resolution,
+        clipPos.zw
+    );
+    output.uv = inputData.uv;
+    output.uv1 = inputData.uv1;
+    output.globalFragmentSlotIndex = globalVertexData.globalFragmentSlotIndex;
+    output.pickingId = unpack4x8unorm(globalVertexData.pickingId);
     return output;
 }
 

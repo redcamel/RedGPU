@@ -65,6 +65,7 @@ fn entryPointPickingVertex(inputData: InputData) -> VertexOutput {
         output.position.zw
     );
     output.uv = inputData.uv;
+    output.globalFragmentSlotIndex = globalVertexData.globalFragmentSlotIndex;
     output.pickingId = unpack4x8unorm(globalVertexData.pickingId);
     return output;
 }

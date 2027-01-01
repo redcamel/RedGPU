@@ -33,6 +33,11 @@ interface ABaseMaterial {
      */
     opacity: number;
     /**
+     * [KO] GPU 피킹 알파 컷아웃 임계값 (0.0 ~ 1.0, 기본값: 0). 0이면 알파 컷아웃을 비활성화하고 지오메트리 전체를 피킹합니다.
+     * [EN] Alpha cutout threshold for GPU picking (0.0 to 1.0, default: 0). Setting to 0 disables alpha cutout and picks the entire geometry.
+     */
+    pickingAlphaCutoff: number;
+    /**
      * [KO] 머티리얼의 틴트 컬러 (ColorRGBA)
      * [EN] Tint color of the material (ColorRGBA)
      */
@@ -635,7 +640,8 @@ Object.defineProperty(ABaseMaterial.prototype, 'isInstanceofMaterial', {
     writable: false
 });
 definePositiveNumber(ABaseMaterial, [
-    {key: 'opacity', value: 1, max: 1}
+    {key: 'opacity', value: 1, max: 1},
+    {key: 'pickingAlphaCutoff', value: 0, min: 0, max: 1}
 ])
 defineBoolean(ABaseMaterial, [
     {key: 'useTint', value: false}

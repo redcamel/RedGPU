@@ -3,7 +3,6 @@
 #redgpu_include shadow.getDirectionalShadowVisibilityFoliage;
 #redgpu_include shadow.getLocalShadowVisibility;
 #redgpu_include color.getTintBlendMode;
-#redgpu_include entryPoint.mesh.entryPointPickingFragment;
 #redgpu_include systemStruct.OutputFragment;
 #redgpu_include math.getMotionVector;
 #redgpu_include math.getIsFinite;
@@ -1419,4 +1418,31 @@ fn getDirectPbrLight(
         }
     #redgpu_endIf
     return result * dLight;
+}
+
+@fragment
+fn entryPointPickingFragment(inputData: InputData) -> @location(0) vec4<f32> {
+    #redgpu_if baseColorTexture
+    let uniforms = globalFragmentSSBO_PBR[inputData.globalFragmentSlotIndex];
+    let diffuseUV = getTextureTransformUV(
+        inputData.uv,
+        inputData.uv1,
+        uniforms.baseColorTexture_texCoord_index,
+        uniforms.use_baseColorTexture_KHR_texture_transform,
+        uniforms.baseColorTexture_KHR_texture_transform_offset,
+        uniforms.baseColorTexture_KHR_texture_transform_rotation,
+        uniforms.baseColorTexture_KHR_texture_transform_scale
+    );
+    let texAlpha = textureSample(baseColorTexture, baseColorTextureSampler, diffuseUV).a * uniforms.baseColorFactor.a;
+    let effectiveRenderCutOff = select(0.3333, uniforms.cutOff, uniforms.cutOff > 0.0);
+    let effectivePickingCutoff = select(
+        uniforms.pickingAlphaCutoff,
+        max(uniforms.pickingAlphaCutoff, effectiveRenderCutOff),
+        uniforms.useCutOff == 1u
+    );
+    if (uniforms.pickingAlphaCutoff > 0.0 && (uniforms.useCutOff == 1u || uniforms.alphaBlend != 0u) && texAlpha < effectivePickingCutoff) {
+        discard;
+    }
+    #redgpu_endIf
+    return inputData.pickingId;
 }

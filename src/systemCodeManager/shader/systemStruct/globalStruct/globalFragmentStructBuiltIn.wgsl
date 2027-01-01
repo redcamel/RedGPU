@@ -3,6 +3,7 @@ struct GlobalFragmentStructBuiltIn {
     opacity: f32,
     useTint:u32,
     tintBlendMode:u32,
+    pickingAlphaCutoff:f32,
     tint:vec4<f32>,
     // color
     color: vec3<f32>,

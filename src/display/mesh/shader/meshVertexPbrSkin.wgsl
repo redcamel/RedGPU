@@ -175,6 +175,9 @@ fn entryPointPickingVertex(inputData: InputDataSkin) -> VertexOutput {
         (clipPos.xy - systemUniforms.pickingOffset * clipPos.w) * systemUniforms.resolution,
         clipPos.zw
     );
+    output.uv = inputData.uv;
+    output.uv1 = inputData.uv1;
+    output.globalFragmentSlotIndex = globalVertexData.globalFragmentSlotIndex;
     output.pickingId = unpack4x8unorm(globalVertexData.pickingId);
 
     return output;

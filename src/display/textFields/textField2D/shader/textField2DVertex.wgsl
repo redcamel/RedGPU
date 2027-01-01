@@ -93,8 +93,9 @@ fn entryPointPickingVertex(inputData: InputData) -> VertexOutput {
         clipPos.zw
     );
 
-    // [KO] 피킹 ID 설정
-    // [EN] Set picking ID
+    // [KO] 피킹 ID 및 프래그먼트 슬롯 인덱스 설정
+    // [EN] Set picking ID and fragment slot index
+    output.globalFragmentSlotIndex = globalVertexData.globalFragmentSlotIndex;
     output.pickingId = unpack4x8unorm(globalVertexData.pickingId);
 
     return output;

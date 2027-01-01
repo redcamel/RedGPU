@@ -8,6 +8,7 @@ struct GlobalFragmentStructPBR {
     isFoliage: u32,
     opacity: f32,
     useTint: u32,
+    pickingAlphaCutoff: f32,
     tint: vec4<f32>,
     tintBlendMode: u32,
     baseColorFactor: vec4<f32>,

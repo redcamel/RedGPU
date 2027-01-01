@@ -5,7 +5,6 @@
 #redgpu_include math.tnb.getTBNFromVertexTangent
 #redgpu_include math.tnb.getNormalFromNormalMap
 #redgpu_include displacement.getDisplacementNormal;
-#redgpu_include entryPoint.mesh.entryPointPickingFragment;
 #redgpu_include systemStruct.OutputFragment;
 #redgpu_include math.getMotionVector;
 #redgpu_include lighting.getLightDistanceAttenuation;
@@ -376,4 +375,20 @@ fn calcPbrLight(lightColor: vec3<f32>, N: vec3<f32>, V: vec3<f32>, L: vec3<f32>,
     let kD = (vec3<f32>(1.0) - kS) * (1.0 - metallic);
 
     return (kD * diff + spec) * lightColor * NdotL;
+}
+
+@fragment
+fn entryPointPickingFragment(inputData: InputData) -> @location(0) vec4<f32> {
+    let pickingAlphaCutoff = globalFragmentSSBO_BuiltIn[inputData.globalFragmentSlotIndex].pickingAlphaCutoff;
+    var texAlpha: f32 = 1.0;
+    #redgpu_if alphaTexture
+    texAlpha = texAlpha * textureSample(alphaTexture, alphaTextureSampler, inputData.uv).r;
+    #redgpu_endIf
+    #redgpu_if diffuseTexture
+    texAlpha = texAlpha * textureSample(diffuseTexture, diffuseTextureSampler, inputData.uv).a;
+    #redgpu_endIf
+    if (pickingAlphaCutoff > 0.0 && texAlpha < pickingAlphaCutoff) {
+        discard;
+    }
+    return inputData.pickingId;
 }
