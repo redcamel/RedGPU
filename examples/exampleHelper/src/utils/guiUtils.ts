@@ -60,16 +60,38 @@ export const bindSizeDimensions = (
 
     keys.forEach((key) => {
         const unitKey = `${key}Unit`;
-        folder.addBinding(sizeData, key, {
+        const valueBinding = folder.addBinding(sizeData, key, {
             min: 0,
             max: sizeData[unitKey] === '%' ? 200 : 4096,
-            step: 0.01
+            step: 1
         }).on('change', () => updateDim(key));
 
-        folder.addBinding(sizeData, unitKey, {
+        const unitBinding = folder.addBinding(sizeData, unitKey, {
             ...(useExplicitUnitLabel ? {label: `${key} Unit`} : {}),
-            options: {'%': '%', 'px': 'px', 'number': 'number'}
-        }).on('change', () => updateDim(key));
+            options: {'%': '%', 'px': 'px', 'num': 'number'}
+        }).on('change', () => {
+            valueBinding.max = sizeData[unitKey] === '%' ? 200 : 4096;
+            updateDim(key);
+        });
+
+        // [KO] 단위 드롭다운(.tp-lstv)을 값 행(.tp-lblv_v) 우측으로 병합해 한 줄로 표시
+        // [EN] Merge the unit dropdown (.tp-lstv) into the value row (.tp-lblv_v) for a single-line layout
+        const valueContainer = valueBinding.element?.querySelector('.tp-lblv_v') as HTMLElement | null;
+        const unitControl = unitBinding.element?.querySelector('.tp-lstv') as HTMLElement | null;
+        if (valueContainer && unitControl) {
+            const sliderWrap = valueContainer.firstElementChild as HTMLElement | null;
+            valueContainer.style.display = 'flex';
+            valueContainer.style.alignItems = 'center';
+            valueContainer.style.gap = '4px';
+            if (sliderWrap) {
+                sliderWrap.style.flex = '1 1 auto';
+                sliderWrap.style.minWidth = '0';
+            }
+            unitControl.style.flex = '0 0 48px';
+            unitControl.style.width = '48px';
+            valueContainer.appendChild(unitControl);
+            unitBinding.element.style.display = 'none';
+        }
     });
 };
 
