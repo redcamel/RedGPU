@@ -155,6 +155,7 @@ fn main(inputData:InputData) -> OutputFragment {
     let u_specularStrength = globalFragmentData.specularStrength;
     let u_shininess = globalFragmentData.shininess;
     let u_opacity = globalFragmentData.opacity;
+    let u_cutOff = globalFragmentData.cutOff;
     let V = getViewDirection(input_vertexPosition, u_cameraPosition);
 
     // Vertex Normal
@@ -188,21 +189,26 @@ fn main(inputData:InputData) -> OutputFragment {
 
     let NdotV = max(dot(N, V), 1e-6);
 
-    // Alpha Map
-    var resultAlpha:f32 = u_opacity * inputData.combinedOpacity;
+    // Alpha Map & Base Color (Albedo)
+    let baseOpacity:f32 = u_opacity * inputData.combinedOpacity;
+    var resultAlpha:f32 = baseOpacity;
     #redgpu_if alphaTexture
         let alphaMapValue:f32 = textureSample(alphaTexture, alphaTextureSampler, inputData.uv).r;
-        resultAlpha = alphaMapValue * resultAlpha;
-        if(resultAlpha == 0.0){ discard ; }
+        resultAlpha = resultAlpha * alphaMapValue;
+        if (resultAlpha == 0.0) { discard; }
     #redgpu_endIf
 
-    // Base Color (Albedo)
     var baseColor:vec3<f32> = u_color;
     #redgpu_if diffuseTexture
         let diffuseSampleColor = textureSample(diffuseTexture,diffuseTextureSampler, inputData.uv);
         baseColor = diffuseSampleColor.rgb;
         resultAlpha = resultAlpha * diffuseSampleColor.a;
     #redgpu_endIf
+
+    if (u_cutOff > 0.0) {
+        if (resultAlpha < u_cutOff) { discard; }
+        resultAlpha = baseOpacity;
+    }
 
     // [KO] PBR 파라미터 매핑 [EN] Mapping PBR parameters
     let metallicParameter = globalFragmentData.metallic;

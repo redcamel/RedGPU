@@ -1,5 +1,6 @@
 import {describe, expect, it, vi} from 'vitest';
 import ABaseMaterial from '../../../src/material/core/ABaseMaterial';
+import PhongMaterial from '../../../src/material/phongMaterial/PhongMaterial';
 import WGSLParser from '../../../src/resources/wgslParser/WGSLParser';
 import globalFragmentStructBuiltInWgsl
     from '../../../src/systemCodeManager/shader/systemStruct/globalStruct/globalFragmentStructBuiltIn.wgsl';
@@ -80,6 +81,8 @@ describe('Phase 24-2: pickingAlphaCutoff', () => {
         expect(builtInMembers).toBeDefined();
         expect(builtInMembers?.pickingAlphaCutoff?.uniformOffset).toBe(12);
         expect(builtInMembers?.tint?.uniformOffset).toBe(16);
+        expect(builtInMembers?.cutOff?.uniformOffset).toBe(104);
+        expect(parsed.storage.globalFragmentSSBO_BuiltIn.type.format?.size).toBe(112);
 
         const pbrMembers = parsed.storage.globalFragmentSSBO_PBR.type.format?.members;
         expect(pbrMembers).toBeDefined();
@@ -121,5 +124,22 @@ describe('Phase 24-2: pickingAlphaCutoff', () => {
         expect(pbrFragmentWgsl).toContain('fn entryPointPickingFragment');
         expect(pbrFragmentWgsl).toContain('pickingAlphaCutoff');
         expect(pbrFragmentWgsl).toContain('effectivePickingCutoff');
+    });
+
+    it('defines cutOff on PhongMaterial prototype with default 0 and [0, 1] validation', () => {
+        const mockPhong = Object.create(PhongMaterial.prototype) as { cutOff: number };
+        Object.defineProperty(mockPhong, 'redGPUContext', {value: undefined});
+
+        expect(mockPhong.cutOff).toBe(0);
+        mockPhong.cutOff = 0.5;
+        expect(mockPhong.cutOff).toBe(0.5);
+        mockPhong.cutOff = 0.8;
+        expect(mockPhong.cutOff).toBe(0.8);
+
+        expect(() => {
+            mockPhong.cutOff = -0.1;
+        }).toThrow();
+
+        expect(phongFragmentWgsl).toContain('globalFragmentData.cutOff');
     });
 });

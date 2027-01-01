@@ -50,6 +50,11 @@ interface PhongMaterial {
      */
     alphaTexture: Texture2DSource | null
     /**
+     * [KO] 알파 맵 컷오프 임계값 (0.0 ~ 1.0, 기본값: 0). 0이면 0.0 픽셀만 폐기하며, 0보다 크면 해당 값 미만 픽셀을 폐기(Alpha Cutout)합니다.
+     * [EN] Alpha map cutoff threshold (0.0 to 1.0, default: 0). Setting to 0 discards only zero-alpha pixels; values above 0 enable alpha cutout.
+     */
+    cutOff: number;
+    /**
      * [KO] 알파 텍스처 샘플러
      * [EN] Alpha texture sampler
      */
@@ -243,7 +248,8 @@ defineTexture(PhongMaterial, [
 ])
 definePositiveNumber(PhongMaterial, [
     {key: 'metallic', value: 0, min: 0, max: 1},
-    {key: 'roughness', value: 0, min: 0, max: 1}
+    {key: 'roughness', value: 0, min: 0, max: 1},
+    {key: 'cutOff', value: 0, min: 0, max: 1}
 ])
 Object.defineProperty(PhongMaterial.prototype, 'isBuiltInMaterial', {
     value: true,

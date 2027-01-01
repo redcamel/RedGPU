@@ -22,5 +22,6 @@ struct GlobalFragmentStructBuiltIn {
     //
     metallic:f32,
     roughness:f32,
+    cutOff:f32,
     //
 };
