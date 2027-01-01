@@ -5,9 +5,18 @@ import RedGPUExampleHelper from "@redgpu/example-helper";
  * [KO] SpriteSheet3D Mouse Event 예제
  * [EN] SpriteSheet3D Mouse Event example
  *
- * [KO] SpriteSheet3D 객체에서 발생하는 마우스 피킹 이벤트(MOVE, DOWN, UP, OVER, OUT, CLICK) 처리 방법을 시연합니다.
- * [EN] Demonstrates how to handle mouse picking events (MOVE, DOWN, UP, OVER, OUT, CLICK) on SpriteSheet3D objects.
+ * [KO] 애니메이션되는 SpriteSheet3D의 현재 프레임 알파 컷아웃 영역에 대한 마우스 피킹 이벤트(MOVE, DOWN, UP, OVER, OUT, CLICK)와 3D 적중 좌표(point)·차등 피드백을 시연합니다.
+ * [EN] Demonstrates mouse picking events (MOVE, DOWN, UP, OVER, OUT, CLICK) on animated SpriteSheet3D current-frame alpha cutout regions with a live 3D hit-point marker and differentiated feedback.
  */
+
+const EVENT_ACCENTS = {
+    move: [56, 217, 255],
+    down: [255, 59, 141],
+    up: [255, 179, 71],
+    over: [52, 211, 153],
+    out: [251, 113, 133],
+    click: [168, 85, 247],
+};
 
 const canvas = document.createElement('canvas');
 document.body.appendChild(canvas);
@@ -16,13 +25,21 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
-        controller.distance = 10;
-        controller.tilt = -15;
+        controller.distance = 8.8;
+        controller.tilt = -10;
+        controller.pan = 0;
+        controller.centerY = 0.08;
+        controller.speedDistance = 0.2;
 
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        view.grid = true;
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../../assets/hdr/pisa.hdr', 4000);
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, 2200);
+        view.skybox.blur = 0.85;
         redGPUContext.addView(view);
+
+        const hitMarker = createHitMarker(redGPUContext, scene);
 
         const eventState = {
             type: 'None',
@@ -35,10 +52,27 @@ RedGPU.init(
             uv: '0.000, 0.000'
         };
 
-        const spriteSheets = createSampleSpriteSheet3D(redGPUContext, scene, eventState);
+        const {spriteSheets, items, pulses, scaleWeights} = createSampleSpriteSheet3D(
+            redGPUContext,
+            scene,
+            eventState,
+            hitMarker
+        );
 
         const renderer = new RedGPU.Renderer();
-        renderer.start(redGPUContext, (time) => {
+        renderer.start(redGPUContext, () => {
+            for (let i = 0; i < items.length; i++) {
+                const p = pulses[i];
+                if (p > 0.001) {
+                    const nextP = p * 0.88;
+                    pulses[i] = nextP < 0.002 ? 0 : nextP;
+                    const item = items[i];
+                    const scale = 1.0 + pulses[i] * scaleWeights[i];
+                    item.spriteSheet.setScale(scale, scale, scale);
+                    const acc = item.accent;
+                    item.spriteSheet.material.tint.setColorByRGBA(acc[0], acc[1], acc[2], pulses[i] * 0.72);
+                }
+            }
         });
 
         renderTestPane(redGPUContext, spriteSheets, eventState);
@@ -48,37 +82,68 @@ RedGPU.init(
     }
 );
 
-const createSampleSpriteSheet3D = (redGPUContext, scene, eventState) => {
+const createHitMarker = (redGPUContext, scene) => {
+    const markerMat = new RedGPU.Material.PBRMaterial(redGPUContext);
+    markerMat.baseColorFactor = [1.0, 1.0, 1.0, 1.0];
+    markerMat.emissiveFactor = [0.6, 0.95, 1.0];
+    markerMat.roughnessFactor = 0.2;
+
+    const marker = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Sphere(redGPUContext, 0.09, 16, 16, 16),
+        markerMat
+    );
+    marker.setPosition(0, -100, 0);
+    scene.addChild(marker);
+    return marker;
+};
+
+const createSampleSpriteSheet3D = (redGPUContext, scene, eventState, hitMarker) => {
     const spriteSheetInfo = new RedGPU.Display.SpriteSheetInfo(
         redGPUContext,
         '../../../../assets/spriteSheet/spriteSheet.png',
         5, 3, {frameRate: 24}
     );
     const eventTypes = Object.values(RedGPU.Picking.PICKING_EVENT_TYPE);
-    const radius = 3;
-    const labelRadius = 4.25;
     const spriteSheets = [];
+    const items = [];
+    const pulses = new Float32Array(eventTypes.length);
+    const scaleWeights = new Float32Array(eventTypes.length);
 
-    // [KO] 모든 피킹 이벤트 타입별로 SpriteSheet3D 생성 및 리스너 등록
-    // [EN] Create a SpriteSheet3D and register a listener for each picking event type
+    const cols = 3;
+    const spacingX = 2.85;
+    const spacingY = 2.65;
+
+    // [KO] 6종 피킹 이벤트별 SpriteSheet3D 생성 및 3x2 정면 스튜디오 배치
+    // [EN] Create SpriteSheet3D per picking event type in a clean 3x2 frontal studio grid
     eventTypes.forEach((eventName, index) => {
-        const angle = (index / eventTypes.length) * Math.PI * 2;
+        const col = index % cols;
+        const row = Math.floor(index / cols);
+        const x = (col - 1) * spacingX;
+        const y = (0.5 - row) * spacingY;
+        const accent = EVENT_ACCENTS[eventName] || [120, 180, 255];
+
+        const isPressEvent = eventName === 'click' || eventName === 'down' || eventName === 'up';
+        const pulseStrength = isPressEvent ? 1.0 : (eventName === 'move' ? 0.35 : 0.55);
+        scaleWeights[index] = isPressEvent ? 0.16 : 0.0;
+
         const spriteSheet = new RedGPU.Display.SpriteSheet3D(redGPUContext, spriteSheetInfo);
         spriteSheet.name = `SpriteSheet3D_${eventName}`;
         spriteSheet.primitiveState.cullMode = 'none';
-        spriteSheet.worldSize = 1.0;
-        spriteSheet.pixelSize = 64;
-        spriteSheet.x = Math.cos(angle) * radius;
-        spriteSheet.y = Math.sin(angle) * radius;
+        spriteSheet.worldSize = 1.85;
+        spriteSheet.pixelSize = 112;
+        spriteSheet.setPosition(x, y, 0);
         spriteSheet.material.useTint = true;
+        spriteSheet.material.tint.setColorByRGBA(accent[0], accent[1], accent[2], 0);
         scene.addChild(spriteSheet);
 
+        spriteSheets.push(spriteSheet);
+        items.push({spriteSheet, accent});
+
         spriteSheet.addListener(eventName, (e) => {
-            spriteSheet.material.tint.setColorByRGB(
-                Math.floor(Math.random() * 256),
-                Math.floor(Math.random() * 256),
-                Math.floor(Math.random() * 256)
-            );
+            pulses[index] = pulseStrength;
+            hitMarker.setPosition(e.point[0], e.point[1], e.point[2] + 0.08);
+
             eventState.type = e.type;
             eventState.target = e.target.name;
             eventState.pickingId = e.pickingId;
@@ -89,22 +154,29 @@ const createSampleSpriteSheet3D = (redGPUContext, scene, eventState) => {
             eventState.uv = `${e.uv[0].toFixed(3)}, ${e.uv[1].toFixed(3)}`;
         });
 
-        const label = new RedGPU.Display.TextField3D(redGPUContext, eventName);
-        label.x = Math.cos(angle) * labelRadius;
-        label.y = Math.sin(angle) * labelRadius;
-        label.worldSize = 0.5;
+        const label = new RedGPU.Display.TextField3D(redGPUContext);
+        label.text =
+            `<span style="display:inline-block;text-shadow:0 2px 10px rgba(0,0,0,0.75);">` +
+            `<span style="color:rgba(255,255,255,0.55);font-weight:500;">on</span> ` +
+            `<span style="color:#ffffff;font-weight:700;">${eventName}</span>` +
+            `</span>`;
+        label.fontSize = 44;
+        label.lineHeight = 1.2;
+        label.padding = '4px 12px';
+        label.worldSize = 0.36;
+        label.useBillboard = true;
+        label.setPosition(x, y + 1.15, 0);
         scene.addChild(label);
-
-        spriteSheets.push(spriteSheet);
     });
 
-    return spriteSheets;
+    return {spriteSheets, items, pulses, scaleWeights};
 };
 
 const renderTestPane = (redGPUContext, spriteSheets, eventState) => {
     new RedGPUExampleHelper(redGPUContext, {
         gui: (pane) => {
             const target = spriteSheets[0];
+            const playbackState = {playing: true};
             const updateAll = (key, value) => {
                 spriteSheets.forEach((spriteSheet) => {
                     spriteSheet[key] = value;
@@ -112,6 +184,15 @@ const renderTestPane = (redGPUContext, spriteSheets, eventState) => {
             };
 
             const spriteSheetFolder = pane.addFolder({title: 'SpriteSheet3D', expanded: true});
+            spriteSheetFolder.addBinding(playbackState, 'playing').on('change', (evt) => {
+                spriteSheets.forEach((spriteSheet) => {
+                    if (evt.value) spriteSheet.play();
+                    else spriteSheet.pause();
+                });
+            });
+            spriteSheetFolder.addBinding(target, 'frameRate', {min: 1, max: 60, step: 1}).on('change', (evt) => {
+                updateAll('frameRate', evt.value);
+            });
             spriteSheetFolder.addBinding(target, 'useBillboard').on('change', (evt) => {
                 updateAll('useBillboard', evt.value);
             });
