@@ -53,7 +53,7 @@ RedGPU.init(
             uv: '0.000, 0.000'
         };
 
-        const {textFields, items, pulses, scaleWeights, zWeights} = createSampleTextField3D(
+        const {textFields, items, pulses} = createSampleTextField3D(
             redGPUContext,
             scene,
             eventState,
@@ -68,11 +68,8 @@ RedGPU.init(
                     const nextP = p * 0.93;
                     pulses[i] = nextP < 0.002 ? 0 : nextP;
                     const item = items[i];
-                    const scale = 1.0 + pulses[i] * scaleWeights[i];
-                    item.textField.setScale(scale, scale, scale);
-                    item.textField.z = pulses[i] * zWeights[i];
                     const acc = item.rgb;
-                    item.textField.material.tint.setColorByRGBA(acc[0], acc[1], acc[2], pulses[i] * 0.92);
+                    item.textField.material.tint.setColorByRGBA(acc[0], acc[1], acc[2], pulses[i] * 0.9);
                 }
             }
         });
@@ -105,8 +102,6 @@ const createSampleTextField3D = (redGPUContext, scene, eventState, hitMarker) =>
     const textFields = [];
     const items = [];
     const pulses = new Float32Array(eventTypes.length);
-    const scaleWeights = new Float32Array(eventTypes.length);
-    const zWeights = new Float32Array(eventTypes.length);
 
     const cols = 3;
     const spacingX = 2.75;
@@ -121,10 +116,6 @@ const createSampleTextField3D = (redGPUContext, scene, eventState, hitMarker) =>
         const y = (0.5 - row) * spacingY;
         const style = EVENT_STYLES[eventName] || {rgb: [120, 180, 255], hex: '#78b4ff'};
         const [r, g, b] = style.rgb;
-
-        const isPressEvent = eventName === 'click' || eventName === 'down' || eventName === 'up';
-        scaleWeights[index] = isPressEvent ? 0.22 : 0.1;
-        zWeights[index] = isPressEvent ? 0.35 : 0.15;
 
         const textField = new RedGPU.Display.TextField3D(redGPUContext);
         textField.name = `TextField3D_${eventName}`;
@@ -141,6 +132,7 @@ const createSampleTextField3D = (redGPUContext, scene, eventState, hitMarker) =>
         textField.worldSize = 0.92;
         textField.setPosition(x, y, 0);
         textField.material.useTint = true;
+        textField.material.tintBlendMode = RedGPU.Material.TINT_BLEND_MODE.SCREEN;
         textField.material.tint.setColorByRGBA(r, g, b, 0);
         scene.addChild(textField);
 
@@ -163,7 +155,7 @@ const createSampleTextField3D = (redGPUContext, scene, eventState, hitMarker) =>
         });
     });
 
-    return {textFields, items, pulses, scaleWeights, zWeights};
+    return {textFields, items, pulses};
 };
 
 const renderTestPane = (redGPUContext, textFields, eventState) => {
