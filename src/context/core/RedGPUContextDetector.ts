@@ -51,8 +51,9 @@ class RedGPUContextDetector extends RedGPUObject {
         const ua = navigator.userAgent;
         this.#userAgent = ua;
 
-        this.#isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Windows Phone|Kindle|Silk|PlayBook/i.test(ua);
-        this.#isIOS = /iPhone|iPad|iPod/i.test(ua);
+        const isIPadOS = /Macintosh/i.test(ua) && navigator.maxTouchPoints > 0;
+        this.#isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Windows Phone|Kindle|Silk|PlayBook/i.test(ua) || isIPadOS;
+        this.#isIOS = /iPhone|iPad|iPod/i.test(ua) || isIPadOS;
         this.#isAndroid = /Android/i.test(ua);
         this.#isChromium = /Chrome|Chromium|Edg|Opr/i.test(ua) && !/Edge/i.test(ua);
         this.#isSafari = /Safari/i.test(ua) && !/Chrome|Chromium|Edg|Opr/i.test(ua);

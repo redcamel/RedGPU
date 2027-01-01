@@ -38,10 +38,10 @@ RedGPU.init(
         controller.centerY = 0.7;
 
         const scene = new RedGPU.Display.Scene();
-        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/pisa.hdr', 16000);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/pisa.hdr', 20000);
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
         view.ibl = ibl;
-        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, 5500);
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, 12000);
         view.skybox.blur = 0.82;
         redGPUContext.addView(view);
 
@@ -168,12 +168,12 @@ const createFloorTileDataUrl = () => {
     c.width = 128;
     c.height = 128;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#252a34';
+    ctx.fillStyle = '#5a6270';
     ctx.fillRect(0, 0, 128, 128);
-    ctx.fillStyle = '#2d3340';
+    ctx.fillStyle = '#737d8e';
     ctx.fillRect(0, 0, 64, 64);
     ctx.fillRect(64, 64, 64, 64);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
     ctx.lineWidth = 2;
     ctx.strokeRect(1, 1, 126, 126);
     return c.toDataURL('image/png');
@@ -183,14 +183,15 @@ const createStudioArena = (redGPUContext, scene) => {
     const floorTex = new RedGPU.Resource.BitmapTexture(redGPUContext, createFloorTileDataUrl());
     const floorMat = new RedGPU.Material.PBRMaterial(redGPUContext);
     floorMat.baseColorTexture = floorTex;
+    floorMat.baseColorFactor = [0.24, 0.27, 0.33, 1.0];
     floorMat.baseColorTextureSampler = new RedGPU.Resource.Sampler(redGPUContext, {
         addressModeU: RedGPU.GPU_ADDRESS_MODE.REPEAT,
         addressModeV: RedGPU.GPU_ADDRESS_MODE.REPEAT,
         maxAnisotropy: 16,
     });
     floorMat.textureScale = [60, 60];
-    floorMat.roughnessFactor = 0.65;
-    floorMat.metallicFactor = 0.12;
+    floorMat.roughnessFactor = 0.82;
+    floorMat.metallicFactor = 0.08;
 
     const floor = new RedGPU.Display.Mesh(
         redGPUContext,
