@@ -1,5 +1,6 @@
 import {describe, expect, it, vi} from 'vitest';
 import ABaseMaterial from '../../../src/material/core/ABaseMaterial';
+import BitmapMaterial from '../../../src/material/bitmapMaterial/BitmapMaterial';
 import PhongMaterial from '../../../src/material/phongMaterial/PhongMaterial';
 import WGSLParser from '../../../src/resources/wgslParser/WGSLParser';
 import globalFragmentStructBuiltInWgsl
@@ -126,20 +127,23 @@ describe('Phase 24-2: pickingAlphaCutoff', () => {
         expect(pbrFragmentWgsl).toContain('effectivePickingCutoff');
     });
 
-    it('defines cutOff on PhongMaterial prototype with default 0 and [0, 1] validation', () => {
-        const mockPhong = Object.create(PhongMaterial.prototype) as { cutOff: number };
-        Object.defineProperty(mockPhong, 'redGPUContext', {value: undefined});
+    it('defines cutOff on BitmapMaterial and PhongMaterial prototypes with default 0 and [0, 1] validation', () => {
+        for (const Proto of [BitmapMaterial.prototype, PhongMaterial.prototype]) {
+            const mockMat = Object.create(Proto) as { cutOff: number };
+            Object.defineProperty(mockMat, 'redGPUContext', {value: undefined});
 
-        expect(mockPhong.cutOff).toBe(0);
-        mockPhong.cutOff = 0.5;
-        expect(mockPhong.cutOff).toBe(0.5);
-        mockPhong.cutOff = 0.8;
-        expect(mockPhong.cutOff).toBe(0.8);
+            expect(mockMat.cutOff).toBe(0);
+            mockMat.cutOff = 0.5;
+            expect(mockMat.cutOff).toBe(0.5);
+            mockMat.cutOff = 0.8;
+            expect(mockMat.cutOff).toBe(0.8);
 
-        expect(() => {
-            mockPhong.cutOff = -0.1;
-        }).toThrow();
+            expect(() => {
+                mockMat.cutOff = -0.1;
+            }).toThrow();
+        }
 
+        expect(bitmapFragmentWgsl).toContain('globalFragmentData.cutOff');
         expect(phongFragmentWgsl).toContain('globalFragmentData.cutOff');
     });
 });
