@@ -48,6 +48,7 @@ RedGPU.init(
 
         const viewTR = new RedGPU.Display.View3D(redGPUContext, scene, orthoTopCamera, 'Orthographic Top (TR)');
         viewTR.ibl = ibl;
+        viewTR.skybox = skybox;
         viewTR.setPosition('50%', 0);
         viewTR.setSize('50%', '50%');
         redGPUContext.addView(viewTR);
@@ -58,6 +59,7 @@ RedGPU.init(
 
         const viewBL = new RedGPU.Display.View3D(redGPUContext, scene, orthoFrontCamera, 'Orthographic Front (BL)');
         viewBL.ibl = ibl;
+        viewBL.skybox = skybox;
         viewBL.setPosition(0, '50%');
         viewBL.setSize('50%', '50%');
         redGPUContext.addView(viewBL);
