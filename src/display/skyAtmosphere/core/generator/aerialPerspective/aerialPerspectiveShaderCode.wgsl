@@ -37,17 +37,20 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     var radiance = vec3<f32>(0.0);
     var transmittance = vec3<f32>(1.0);
 
-    let tEarth = getRaySphereIntersection(rayOrigin, viewDir, groundRadius);
-    let tMax = select(sliceDist, min(sliceDist, tEarth), groundRadius > 0.0 && tEarth > 0.0);
+    // [KO] 씬 지오메트리용 Aerial Perspective는 tEarth로 자르지 않고 sliceDist까지 적분합니다. (대기권 내부일 때만 상단 경계 tAtmo 상한 적용)
+    // [EN] Integrate Aerial Perspective up to sliceDist without tEarth truncation (cap at top of atmosphere only when inside the atmosphere).
+    var tMax = sliceDist;
+    if (viewHeight < params.atmosphereHeight) {
+        let tAtmo = getRaySphereIntersection(rayOrigin, viewDir, groundRadius + params.atmosphereHeight);
+        if (tAtmo > 0.0) {
+            tMax = min(tMax, tAtmo);
+        }
+    }
 
-    // [KO] 슬라이스 거리까지의 대기 산란과 전방 미 산란 광륜(Mie Glow)을 적분합니다.
-    // [EN] Integrate atmospheric scattering and forward Mie glow up to the slice distance.
+    // [KO] 슬라이스 거리까지의 대기 산란과 투과율을 적분합니다. (전방 Mie Glow는 포스트이펙트 프래그먼트에서 픽셀 단위로 1회 가산)
+    // [EN] Integrate atmospheric scattering and transmittance up to the slice distance (forward Mie glow is added once per pixel in the post-effect fragment shader).
     if (tMax > 0.0) {
-        integrateScatSegment(rayOrigin, viewDir, 0.0, tMax, AP_STEPS, params, transmittanceLUT, skyAtmosphereSampler, multiScatLUT, &radiance, &transmittance);
-
-        let viewSunCos = dot(viewDir, params.sunDirection);
-        let mieGlow = getMieGlowAmountUnit(viewSunCos, viewHeight, params, transmittanceLUT, skyAtmosphereSampler, transmittance);
-        radiance += mieGlow;
+        integrateScatSegment(rayOrigin, viewDir, 0.0, tMax, AP_STEPS, params, transmittanceLUT, skyAtmosphereSampler, multiScatLUT, &radiance, &transmittance, true);
     }
 
     let avgTrans = (transmittance.r + transmittance.g + transmittance.b) * (1.0 / 3.0);

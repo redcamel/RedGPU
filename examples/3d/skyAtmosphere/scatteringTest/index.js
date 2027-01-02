@@ -5,8 +5,8 @@ import RedGPUExampleHelper from "@redgpu/example-helper";
  * [KO] SkyAtmosphere 재질별 산란 시연
  * [EN] SkyAtmosphere Material Scattering example
  *
- * [KO] 물리 기반 대기 산란 시스템과 공중 투시(Aerial Perspective) 효과가 다양한 객체 타입 및 재질(Color, Phong, PBR, Sprite, Particle 등)에 어떻게 적용되는지 종합적으로 시연합니다.
- * [EN] Comprehensively demonstrates how the physics-based atmospheric scattering system and Aerial Perspective effects are applied to various object types and materials (Color, Phong, PBR, Sprite, Particle, etc.).
+ * [KO] 물리 기반 대기 산란 시스템과 공중 투시(Aerial Perspective) 효과가 다양한 객체 타입 및 재질(Instancing, glTF PBR, Phong, Color, Sprite3D, SpriteSheet3D, TextField3D, Line3D)에 거리에 따라 어떻게 동일하게 적용되는지 3/4 대각선 원근 그리드로 비교 시연합니다.
+ * [EN] Demonstrates how physics-based atmospheric scattering and Aerial Perspective uniformly blend 8 object/material types (Instancing, glTF PBR, Phong, Color, Sprite3D, SpriteSheet3D, TextField3D, Line3D) into the atmosphere across distance in a 3/4 diagonal perspective grid.
  */
 
 const canvas = document.createElement('canvas');
@@ -20,117 +20,200 @@ RedGPU.init(
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
 
         view.rawCamera.farClipping = 2000000;
-        controller.pan = 0;
-        controller.tilt = -10;
-        controller.distance = 3000;
-        controller.speedDistance = 100;
+        controller.pan = 20;
+        controller.tilt = -12;
+        controller.distance = 4200;
+        controller.centerX = -240;
+        controller.centerY = 160;
+        controller.centerZ = -1600;
+        controller.speedDistance = 120;
         controller.minDistance = 10;
         controller.maxDistance = 1000000;
 
         redGPUContext.addView(view);
 
-        // [KO] 조명, HDR IBL 및 SkyAtmosphere 설정
-        // [EN] Configure lighting, HDR IBL, and SkyAtmosphere
+        // [KO] 노을 시간대 지평선 태양 및 대기 산란 설정 (근경 선명도 vs 원경 노을 산란 대비 극대화)
+        // [EN] Configure sunset horizon sun and atmospheric scattering (clear contrast between near objects and sunset-scattered far objects)
         const sunLight = new RedGPU.Light.DirectionalLight();
-        sunLight.elevation = 2;
-        sunLight.azimuth = -90;
+        sunLight.elevation = 3.5;
+        sunLight.azimuth = -92;
         scene.lightManager.addDirectionalLight(sunLight);
 
-        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr');
-        view.ibl = ibl;
-
         const skyAtmosphere = new RedGPU.Display.SkyAtmosphere(redGPUContext);
+        skyAtmosphere.mieScatteringScale = 0.022;
+        skyAtmosphere.cloudCoverage = 0.5;
+        skyAtmosphere.cloudDensity = 0.55;
         view.skyAtmosphere = skyAtmosphere;
 
-        createAtmosphereTestEnvironment(redGPUContext, scene);
+        createAerialPerspectiveGrid(redGPUContext, scene);
 
+        const animState = {
+            autoSunCycle: false,
+            cycleSpeed: 4.0,
+        };
+
+        let lastTime = 0;
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
+            if (lastTime === 0) lastTime = time;
+            const deltaSec = Math.min((time - lastTime) * 0.001, 0.1);
+            lastTime = time;
+
+            if (animState.autoSunCycle) {
+                let nextEl = sunLight.elevation + deltaSec * animState.cycleSpeed;
+                if (nextEl > 65) nextEl = -2;
+                sunLight.elevation = nextEl;
+            }
         });
 
-        renderTestPane(view, skyAtmosphere, sunLight);
+        renderTestPane(view, skyAtmosphere, sunLight, animState);
     },
     (failReason) => {
         console.error('Initialization failed:', failReason);
     }
 );
 
-const createAtmosphereTestEnvironment = (redGPUContext, scene) => {
-    const sphereGeo = new RedGPU.Primitive.Sphere(redGPUContext, 10, 32, 32);
-    const sphereColorMat = new RedGPU.Material.ColorMaterial(redGPUContext, '#e07a5f');
-    const spherePhongMat = new RedGPU.Material.PhongMaterial(redGPUContext, '#3d5a80');
+const createColumnLabel = (redGPUContext, title, worldSize = 66) => {
+    const label = new RedGPU.Display.TextField3D(redGPUContext);
+    label.text =
+        `<span style="display:inline-block;text-shadow:0 2px 8px rgba(0,0,0,0.88);` +
+        `color:rgba(241,245,249,0.92);font-weight:600;">${title}</span>`;
+    label.fontSize = 32;
+    label.lineHeight = 1.2;
+    label.padding = '2px 8px';
+    label.worldSize = worldSize;
+    label.useBillboard = true;
+    return label;
+};
 
-    const GRID_X = 8;
-    const GRID_Z = 50;
-    const STEP_X = 500;
+const createAerialPerspectiveGrid = (redGPUContext, scene) => {
+    const GRID_Z = 40;
     const STEP_Z = 2000;
-    const FIXED_Y = 100;
+    const STEP_X = 460;
+
+    const sphereGeo = new RedGPU.Primitive.Sphere(redGPUContext, 10, 32, 32);
+    const towerGeo = new RedGPU.Primitive.Box(redGPUContext, 110, 420, 110);
+
+    const colorMat = new RedGPU.Material.ColorMaterial(redGPUContext, '#e07a5f');
+    const phongMat = new RedGPU.Material.PhongMaterial(redGPUContext, '#7ea8d6');
+    phongMat.specularStrength = 0.9;
+    phongMat.shininess = 64;
+
+    const towerMat = new RedGPU.Material.PBRMaterial(redGPUContext);
+    towerMat.baseColorFactor = [0.55, 0.58, 0.65, 1.0];
+    towerMat.metallicFactor = 0.25;
+    towerMat.roughnessFactor = 0.35;
 
     const spriteTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/logo/logo-512.webp');
     const spriteMat = new RedGPU.Material.BitmapMaterial(redGPUContext, spriteTexture);
     const spriteSheetInfo = new RedGPU.Display.SpriteSheetInfo(redGPUContext, '../../../assets/spriteSheet/spriteSheet.png', 5, 3);
 
-    const instanceMesh = new RedGPU.Display.InstancingMesh(redGPUContext, 250, 250, sphereGeo, spherePhongMat);
+    const COLUMNS = [
+        'InstancingMesh',
+        'glTF PBR',
+        'PhongMaterial',
+        'ColorMaterial',
+        'Sprite3D',
+        'SpriteSheet3D',
+        'TextField3D',
+        'Line3D',
+    ];
+    const halfSpan = ((COLUMNS.length - 1) * STEP_X) / 2;
+    const colX = (idx) => idx * STEP_X - halfSpan;
+
+    // [KO] 1. 각 열 선두(z = 0) 오브젝트 하단에 RedGPU 실제 타입명 라벨 배치
+    // [EN] 1. Place compact RedGPU class-name labels below each front-row (z = 0) object
+    COLUMNS.forEach((title, idx) => {
+        const label = createColumnLabel(redGPUContext, title, 64);
+        label.setPosition(colX(idx), -70, 220);
+        scene.addChild(label);
+    });
+
+    // [KO] 2. 동일 거리 비교용 가로 기준선(4km 간격) + 좌측 거리 마일스톤
+    // [EN] 2. Horizontal distance reference lines (every 4km) + left-side distance milestones
+    for (let j = 0; j < GRID_Z; j += 2) {
+        const posZ = -j * STEP_Z;
+        const bar = new RedGPU.Display.Line3D(redGPUContext, RedGPU.Display.LINE_TYPE.LINEAR, '#94a3b8');
+        bar.addPoint(-halfSpan - 220, 0, posZ);
+        bar.addPoint(halfSpan + 220, 0, posZ);
+        scene.addChild(bar);
+    }
+
+    // [KO] 3. InstancingMesh 모놀리스 타워 열 (0번 레인)
+    // [EN] 3. InstancingMesh monolith tower lane (column 0)
+    const instanceMesh = new RedGPU.Display.InstancingMesh(redGPUContext, GRID_Z, GRID_Z, towerGeo, towerMat);
     scene.addChild(instanceMesh);
+    for (let j = 0; j < GRID_Z; j++) {
+        const child = instanceMesh.instanceChildren[j];
+        child.setPosition(colX(0), 210, -j * STEP_Z);
+        child.setScale(1.0);
+    }
 
-    for (let i = 0; i < GRID_X; i++) {
-        const posX = (i - (GRID_X - 1) / 2) * STEP_X;
-
-        for (let j = 0; j < GRID_Z; j++) {
-            const posZ = -j * STEP_Z;
-
-            if (i === 0) {
-                const mesh = new RedGPU.Display.Mesh(redGPUContext, sphereGeo, sphereColorMat);
-                mesh.setPosition(posX, FIXED_Y, posZ);
-                mesh.setScale(10);
-                scene.addChild(mesh);
-            } else if (i === 1) {
-                const url = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/DamagedHelmet/glTF-Binary/DamagedHelmet.glb';
-                new RedGPU.GLTFLoader(redGPUContext, url, (result) => {
-                    const helmet = result.resultMesh;
-                    helmet.setPosition(posX, FIXED_Y, posZ);
-                    helmet.setScale(150);
-                    scene.addChild(helmet);
-                });
-            } else if (i === 2) {
-                const mesh = new RedGPU.Display.Mesh(redGPUContext, sphereGeo, spherePhongMat);
-                mesh.setPosition(posX, FIXED_Y, posZ);
-                mesh.setScale(10);
-                scene.addChild(mesh);
-            } else if (i === 3) {
-                for (let k = 0; k < 5; k++) {
-                    const child = instanceMesh.instanceChildren[j * 5 + k];
-                    child.setPosition(posX + (k - 2) * 100, 0, posZ);
-                    child.setScale(5);
-                }
-            } else if (i === 4) {
-                const textField = new RedGPU.Display.TextField3D(redGPUContext, `Distance: ${j * 2}km`);
-                textField.setPosition(posX, 300, posZ);
-                textField.worldSize = 100;
-                textField.color = '#fff';
-                scene.addChild(textField);
-            } else if (i === 5) {
-                const sprite = new RedGPU.Display.Sprite3D(redGPUContext, spriteMat);
-                sprite.setPosition(posX, FIXED_Y, posZ);
-                sprite.worldSize = 300;
-                scene.addChild(sprite);
-            } else if (i === 6) {
-                const spriteSheet = new RedGPU.Display.SpriteSheet3D(redGPUContext, spriteSheetInfo);
-                spriteSheet.setPosition(posX, FIXED_Y, posZ);
-                spriteSheet.worldSize = 300;
-                scene.addChild(spriteSheet);
-            } else if (i === 7) {
-                const line = new RedGPU.Display.Line3D(redGPUContext, RedGPU.Display.LINE_TYPE.LINEAR, '#38bdf8');
-                line.addPoint(0, -100, 0);
-                line.addPoint(0, 100, 0);
-                line.setPosition(posX, FIXED_Y, posZ);
-                scene.addChild(line);
+    // [KO] 4. glTF PBR (DamagedHelmet) 1회 로드 후 clone(true) 복제 (1번 레인)
+    // [EN] 4. Load glTF PBR (DamagedHelmet) once and clone(true) across depth (column 1)
+    const helmetUrl = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/DamagedHelmet/glTF-Binary/DamagedHelmet.glb';
+    new RedGPU.GLTFLoader(
+        redGPUContext,
+        helmetUrl,
+        (result) => {
+            const baseHelmet = result.resultMesh;
+            for (let j = 0; j < GRID_Z; j++) {
+                const helmet = j === 0 ? baseHelmet : baseHelmet.clone(true);
+                helmet.setPosition(colX(1), 150, -j * STEP_Z);
+                helmet.setScale(145);
+                helmet.rotationY = 24;
+                scene.addChild(helmet);
             }
-        }
+        },
+        (e) => RedGPUExampleHelper.loadingProgressInfoHandler(e)
+    );
+
+    // [KO] 5. 나머지 6개 레인 (Phong · Color · Sprite3D · SpriteSheet3D · TextField3D · Line3D)
+    // [EN] 5. Populate remaining 6 lanes across distance
+    for (let j = 0; j < GRID_Z; j++) {
+        const posZ = -j * STEP_Z;
+
+        // 2: PhongMaterial
+        const phongMesh = new RedGPU.Display.Mesh(redGPUContext, sphereGeo, phongMat);
+        phongMesh.setPosition(colX(2), 140, posZ);
+        phongMesh.setScale(12);
+        scene.addChild(phongMesh);
+
+        // 3: ColorMaterial
+        const colorMesh = new RedGPU.Display.Mesh(redGPUContext, sphereGeo, colorMat);
+        colorMesh.setPosition(colX(3), 140, posZ);
+        colorMesh.setScale(12);
+        scene.addChild(colorMesh);
+
+        // 4: Sprite3D
+        const sprite = new RedGPU.Display.Sprite3D(redGPUContext, spriteMat);
+        sprite.setPosition(colX(4), 150, posZ);
+        sprite.worldSize = 260;
+        scene.addChild(sprite);
+
+        // 5: SpriteSheet3D
+        const spriteSheet = new RedGPU.Display.SpriteSheet3D(redGPUContext, spriteSheetInfo);
+        spriteSheet.setPosition(colX(5), 150, posZ);
+        spriteSheet.worldSize = 260;
+        scene.addChild(spriteSheet);
+
+        // 6: TextField3D
+        const textField = new RedGPU.Display.TextField3D(redGPUContext, `${j * 2}km`);
+        textField.setPosition(colX(6), 150, posZ);
+        textField.worldSize = 115;
+        textField.color = '#f8fafc';
+        scene.addChild(textField);
+
+        // 7: Line3D
+        const line = new RedGPU.Display.Line3D(redGPUContext, RedGPU.Display.LINE_TYPE.LINEAR, '#38bdf8');
+        line.addPoint(0, 0, 0);
+        line.addPoint(0, 380, 0);
+        line.setPosition(colX(7), 0, posZ);
+        scene.addChild(line);
     }
 };
 
-const renderTestPane = (targetView, skyAtmosphere, sunLight) => {
+const renderTestPane = (targetView, skyAtmosphere, sunLight, animState) => {
     new RedGPUExampleHelper(targetView.redGPUContext, {
         gui: (pane) => {
             const state = {
@@ -172,8 +255,10 @@ const renderTestPane = (targetView, skyAtmosphere, sunLight) => {
             });
 
             const f_sun = pane.addFolder({title: 'Sun (DirectionalLight)', expanded: true});
-            f_sun.addBinding(sunLight, 'elevation', {min: -90, max: 90, step: 0.0001});
-            f_sun.addBinding(sunLight, 'azimuth', {min: -360, max: 360, step: 0.0001});
+            f_sun.addBinding(animState, 'autoSunCycle');
+            f_sun.addBinding(animState, 'cycleSpeed', {min: 0.5, max: 15, step: 0.5});
+            f_sun.addBinding(sunLight, 'elevation', {min: -90, max: 90, step: 0.01});
+            f_sun.addBinding(sunLight, 'azimuth', {min: -360, max: 360, step: 0.1});
             f_sun.addBinding(sunLight, 'lux', {min: 0, max: 200000, step: 100});
             f_sun.addBinding(sunLight, 'intensityMultiplier', {min: 0, max: 10, step: 0.1});
 

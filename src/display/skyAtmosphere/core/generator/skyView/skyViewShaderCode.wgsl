@@ -51,7 +51,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     // [KO] 지면 교차 여부에 따라 지표면 반사광을 포함한 산란 구간 또는 대기권 외곽까지의 산란 구간을 적분합니다.
     // [EN] Integrate scattering either up to the ground hit (with surface reflectance) or to the top of the atmosphere.
     if (groundRadius > 0.0 && tEarth > 0.0) {
-        integrateScatSegment(rayOrigin, viewDir, 0.0, tEarth, SKY_VIEW_STEPS / 2u, params, transmittanceLUT, skyAtmosphereSampler, multiScatLUT, &radiance, &transmittance);
+        integrateScatSegment(rayOrigin, viewDir, 0.0, tEarth, SKY_VIEW_STEPS / 2u, params, transmittanceLUT, skyAtmosphereSampler, multiScatLUT, &radiance, &transmittance, false);
 
         let hitPoint = rayOrigin + viewDir * tEarth;
         let up = hitPoint * inverseSqrt(dot(hitPoint, hitPoint));
@@ -66,7 +66,7 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     } else {
         let tMax = getRaySphereIntersection(rayOrigin, viewDir, groundRadius + atmosphereHeight);
         if (tMax > 0.0) {
-            integrateScatSegment(rayOrigin, viewDir, 0.0, tMax, SKY_VIEW_STEPS, params, transmittanceLUT, skyAtmosphereSampler, multiScatLUT, &radiance, &transmittance);
+            integrateScatSegment(rayOrigin, viewDir, 0.0, tMax, SKY_VIEW_STEPS, params, transmittanceLUT, skyAtmosphereSampler, multiScatLUT, &radiance, &transmittance, false);
         }
     }
 

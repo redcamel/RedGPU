@@ -276,7 +276,8 @@ fn integrateScatSegment(
     skyAtmosphereSampler: sampler,
     multiScatLUT: texture_2d<f32>,
     radiance: ptr<function, vec3<f32>>, 
-    transmittance: ptr<function, vec3<f32>>
+    transmittance: ptr<function, vec3<f32>>,
+    clampToGround: bool
 ) {
     if (tMax <= tMin) { return; }
     let r = params.groundRadius;
@@ -295,16 +296,21 @@ fn integrateScatSegment(
         let t = tMin + (f32(i) + 0.5) * stepSize;
         let p = origin + dir * t;
         let pSq = dot(p, p);
-        let invPLen = inverseSqrt(pSq);
+        let invPLen = inverseSqrt(max(pSq, 1e-6));
         let pLen = pSq * invPLen;
-        let viewHeight = pLen - r;
+        let up = p * invPLen;
+        var viewHeight = pLen - r;
+        var sampleP = p;
         
-        if (r > 0.0 && viewHeight < 0.0) { continue; }
+        if (r > 0.0 && viewHeight < 0.0) {
+            if (!clampToGround) { continue; }
+            viewHeight = 0.0;
+            sampleP = up * (r + 0.001);
+        }
 
         let d = getAtmosphereDensities(viewHeight, params);
 
-        if (getPlanetShadowMask(p, sunDir, r) > 0.0) {
-            let up = p * invPLen;
+        if (getPlanetShadowMask(sampleP, sunDir, r) > 0.0) {
             let cosSun = dot(up, sunDir);
             
             let sunTrans = getTransmittance(transmittanceLUT, skyAtmosphereSampler, viewHeight, cosSun, params.atmosphereHeight);
