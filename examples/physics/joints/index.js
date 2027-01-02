@@ -63,8 +63,9 @@ RedGPU.init(
 		const ground = new RedGPU.Display.Mesh(
 			redGPUContext,
 			new RedGPU.Primitive.Box(redGPUContext),
-            createPBRMaterial('#232730', 0.05, 0.85)
+			createPBRMaterial('#5c6474', 0.05, 0.85)
 		);
+		ground.receiveShadow = true;
 		ground.scaleX = 60;
 		ground.scaleY = 1;
 		ground.scaleZ = 60;
@@ -85,6 +86,8 @@ RedGPU.init(
 			new RedGPU.Primitive.Box(redGPUContext),
             createPBRMaterial('#cc4444')
 		);
+		anchorMesh.castShadow = true;
+		anchorMesh.receiveShadow = true;
 		anchorMesh.y = 15;
 		scene.addChild(anchorMesh);
 
@@ -118,6 +121,8 @@ RedGPU.init(
 					linkGeo,
 					linkMat
 				);
+				linkMesh.castShadow = true;
+				linkMesh.receiveShadow = true;
 				linkMesh.y = 15 - (i + 1) * spacing;
 				scene.addChild(linkMesh);
 
@@ -146,6 +151,8 @@ RedGPU.init(
 				new RedGPU.Primitive.Sphere(redGPUContext, 1.5),
                 createPBRMaterial('#4466cc')
 			);
+			bigBallMesh.castShadow = true;
+			bigBallMesh.receiveShadow = true;
 			bigBallMesh.y = 15 - (numLinks + 1) * spacing - 0.5;
 			scene.addChild(bigBallMesh);
 

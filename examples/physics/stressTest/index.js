@@ -59,8 +59,9 @@ RedGPU.init(
 		const ground = new RedGPU.Display.Mesh(
 			redGPUContext,
 			new RedGPU.Primitive.Box(redGPUContext),
-            createPBRMaterial('#232730', 0.05, 0.85)
+			createPBRMaterial('#5c6474', 0.05, 0.85)
 		);
+		ground.receiveShadow = true;
 		ground.scaleX = ground.scaleZ = 100;
 		ground.scaleY = 1;
 		ground.y = -0.5;
@@ -90,6 +91,8 @@ RedGPU.init(
                 baseBallGeo,
                 createPBRMaterial(getRandomColor())
             );
+			mesh.castShadow = true;
+			mesh.receiveShadow = true;
 			mesh.x = (Math.random() * 20) - 10;
 			mesh.y = 20 + (Math.random() * 10);
 			mesh.z = (Math.random() * 20) - 10;

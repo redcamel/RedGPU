@@ -63,8 +63,9 @@ RedGPU.init(
 		const ground = new RedGPU.Display.Mesh(
 			redGPUContext,
 			new RedGPU.Primitive.Box(redGPUContext),
-            createPBRMaterial('#232730', 0.05, 0.85)
+			createPBRMaterial('#5c6474', 0.05, 0.85)
 		);
+		ground.receiveShadow = true;
 		ground.y = -0.5;
 		ground.scaleX = 40;
 		ground.scaleY = 1;
@@ -80,6 +81,8 @@ RedGPU.init(
 			new RedGPU.Primitive.Box(redGPUContext),
             createPBRMaterial('#888888', 0.75, 0.24)
 		);
+		rail.castShadow = true;
+		rail.receiveShadow = true;
 		rail.x = -2.0;
 		rail.y = 5;
 		rail.z = 0;
@@ -97,6 +100,8 @@ RedGPU.init(
 			new RedGPU.Primitive.Box(redGPUContext),
             createPBRMaterial('#3898c8')
 		);
+		platform.castShadow = true;
+		platform.receiveShadow = true;
 		platform.x = 0;
 		platform.y = 1;
 		platform.z = 0;
@@ -137,6 +142,8 @@ RedGPU.init(
 				new RedGPU.Primitive.Box(redGPUContext),
                 createPBRMaterial(getRandomColor())
 			);
+			box.castShadow = true;
+			box.receiveShadow = true;
 			box.x = (Math.random() * 1.6) - 0.8;
 			box.y = 12;
 			box.z = (Math.random() * 1.6) - 0.8;

@@ -64,6 +64,7 @@ RedGPU.init(
 			new RedGPU.Primitive.Box(redGPUContext),
             createPBRMaterial('#2a88cc')
 		);
+		waterVolume.receiveShadow = true;
 		waterVolume.scaleX = waterVolume.scaleZ = 40;
 		waterVolume.scaleY = waterDepth;
 		waterVolume.y = -waterDepth / 2;
@@ -74,8 +75,9 @@ RedGPU.init(
 		const floor = new RedGPU.Display.Mesh(
 			redGPUContext,
 			new RedGPU.Primitive.Box(redGPUContext),
-            createPBRMaterial('#232730', 0.05, 0.85)
+			createPBRMaterial('#5c6474', 0.05, 0.85)
 		);
+		floor.receiveShadow = true;
 		floor.scaleX = floor.scaleZ = 40;
 		floor.scaleY = 1;
 		floor.y = -waterDepth - 0.5;
@@ -99,6 +101,8 @@ RedGPU.init(
 				isBall ? new RedGPU.Primitive.Sphere(redGPUContext, size / 2) : new RedGPU.Primitive.Box(redGPUContext),
                 createPBRMaterial()
 			);
+			mesh.castShadow = true;
+			mesh.receiveShadow = true;
 			if (!isBall) {
 				mesh.scaleX = mesh.scaleY = mesh.scaleZ = size;
 			}

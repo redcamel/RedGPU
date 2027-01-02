@@ -68,6 +68,8 @@ RedGPU.init(
 				sharedBoxGeometry,
 				material
 			);
+			mesh.castShadow = true;
+			mesh.receiveShadow = true;
 			mesh.x = x;
 			mesh.y = -0.3;
 			mesh.z = z;
@@ -114,6 +116,7 @@ RedGPU.init(
 			sharedBoxGeometry,
 			floorMaterial
 		);
+		floor.receiveShadow = true;
 		floor.y = -3;
 		floor.scaleX = 30;
 		floor.scaleY = 1;
@@ -152,6 +155,8 @@ RedGPU.init(
 				sharedBoxGeometry,
 				studioMaterials[colorIndex++ % studioMaterials.length]
 			);
+			mesh.castShadow = true;
+			mesh.receiveShadow = true;
 			mesh.scaleX = size;
 			mesh.scaleY = size;
 			mesh.scaleZ = size;

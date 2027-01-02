@@ -65,8 +65,9 @@ RedGPU.init(
 		const ground = new RedGPU.Display.Mesh(
 			redGPUContext,
 			new RedGPU.Primitive.Box(redGPUContext),
-            createPBRMaterial('#232730', 0.05, 0.85)
+			createPBRMaterial('#5c6474', 0.05, 0.85)
 		);
+		ground.receiveShadow = true;
 		ground.y = -0.5;
 		ground.scaleX = 40;
 		ground.scaleY = 1;
@@ -84,6 +85,8 @@ RedGPU.init(
 			new RedGPU.Primitive.Box(redGPUContext),
             createPBRMaterial('#888888', 0.75, 0.24)
 		);
+		pillar.castShadow = true;
+		pillar.receiveShadow = true;
 		pillar.y = 2.5;
 		pillar.scaleX = 0.4;
 		pillar.scaleY = 5;
@@ -104,6 +107,8 @@ RedGPU.init(
 			null,
 			null
 		);
+		propellerGroup.castShadow = true;
+		propellerGroup.receiveShadow = true;
 		propellerGroup.y = 4.5;
 		propellerGroup.z = 0.4;
 		scene.addChild(propellerGroup);
@@ -113,6 +118,8 @@ RedGPU.init(
 			new RedGPU.Primitive.Cylinder(redGPUContext, 0.3, 0.3, 0.4),
             createPBRMaterial('#d4d4d8')
 		);
+		hub.castShadow = true;
+		hub.receiveShadow = true;
 		hub.rotationX = 90;
 		propellerGroup.addChild(hub);
 
@@ -122,6 +129,8 @@ RedGPU.init(
 				new RedGPU.Primitive.Box(redGPUContext),
                 createPBRMaterial('#d4a538', 0.75, 0.24)
 			);
+			blade.castShadow = true;
+			blade.receiveShadow = true;
 			blade.scaleX = 4.0;
 			blade.scaleY = 0.3;
 			blade.scaleZ = 0.05;
@@ -165,6 +174,8 @@ RedGPU.init(
 				new RedGPU.Primitive.Sphere(redGPUContext, 0.25),
                 createPBRMaterial('#cccccc', 0.75, 0.24)
 			);
+			ball.castShadow = true;
+			ball.receiveShadow = true;
 			ball.x = (Math.random() * 4) - 2;
 			ball.y = 10;
 			ball.z = 0.4;

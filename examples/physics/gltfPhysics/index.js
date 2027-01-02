@@ -55,6 +55,7 @@ RedGPU.init(
 			new RedGPU.Primitive.Box(redGPUContext),
             groundMaterial
 		);
+		ground.receiveShadow = true;
 		ground.y = -0.5;
 		ground.scaleX = 50;
 		ground.scaleY = 1;
@@ -80,6 +81,10 @@ RedGPU.init(
 					model.x = ix * SPACING;
 					model.y = 2;
 					model.z = iz * SPACING;
+					model.children.forEach((child) => {
+						child.castShadow = true;
+						child.receiveShadow = true;
+					});
 					scene.addChild(model);
 					view.update();
 					physicsEngine.createBody(model, {
@@ -114,6 +119,8 @@ RedGPU.init(
 				ballGeo,
                 ballMaterials[Math.floor(Math.random() * ballMaterials.length)]
 			);
+			ball.castShadow = true;
+			ball.receiveShadow = true;
 			const gridIdxX = Math.floor(Math.random() * GRID_SIZE) - 1; 
 			const gridIdxZ = Math.floor(Math.random() * GRID_SIZE) - 1; 
 			ball.x = (gridIdxX * SPACING) + (Math.random() * 4 - 2);

@@ -55,8 +55,9 @@ RedGPU.init(
 		const ground = new RedGPU.Display.Mesh(
 			redGPUContext,
 			new RedGPU.Primitive.Box(redGPUContext),
-            createPBRMaterial('#232730', 0.05, 0.85)
+			createPBRMaterial('#5c6474', 0.05, 0.85)
 		);
+		ground.receiveShadow = true;
 		ground.scaleX = ground.scaleZ = 40;
 		ground.scaleY = 1;
 		ground.y = -0.5;
@@ -73,6 +74,8 @@ RedGPU.init(
 
 		const createLimb = (geometry, x, y, z, sx, sy, sz, color) => {
             const mesh = new RedGPU.Display.Mesh(redGPUContext, geometry, createPBRMaterial(color));
+			mesh.castShadow = true;
+			mesh.receiveShadow = true;
 			mesh.x = x; mesh.y = y; mesh.z = z;
 			mesh.scaleX = sx; mesh.scaleY = sy; mesh.scaleZ = sz;
 			scene.addChild(mesh);

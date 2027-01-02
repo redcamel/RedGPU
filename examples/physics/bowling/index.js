@@ -63,8 +63,9 @@ RedGPU.init(
 		const floorMesh = new RedGPU.Display.Mesh(
 			redGPUContext,
 			new RedGPU.Primitive.Ground(redGPUContext, 60, 60),
-            createPBRMaterial('#232730', 0.05, 0.85)
+			createPBRMaterial('#5c6474', 0.05, 0.85)
 		);
+		floorMesh.receiveShadow = true;
 		floorMesh.y = -0.1;
 		scene.addChild(floorMesh);
 
@@ -75,6 +76,7 @@ RedGPU.init(
 			new RedGPU.Primitive.Ground(redGPUContext, 1.05, 22),
             createPBRMaterial('#9c7853')
 		);
+		laneMesh.receiveShadow = true;
         // [KO] 파울 라인부터 핀 뒤쪽 공간까지 커버하도록 레인 배치
         // [EN] Position the lane to cover from the foul line to behind the pins
         laneMesh.z = -9;
@@ -114,6 +116,8 @@ RedGPU.init(
 						pinGeo,
 						pinMat
 					);
+					pinMesh.castShadow = true;
+					pinMesh.receiveShadow = true;
 					pinMesh.x = x;
 					pinMesh.y = 0.19;
 					pinMesh.z = z;
@@ -155,6 +159,8 @@ RedGPU.init(
                 new RedGPU.Primitive.Sphere(redGPUContext, 0.109),
                 createPBRMaterial('#cc4444')
 			);
+			ballMesh.castShadow = true;
+			ballMesh.receiveShadow = true;
 			ballMesh.x = aim * 0.3;
 			ballMesh.y = 0.109;
             ballMesh.z = 1;

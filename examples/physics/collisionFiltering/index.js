@@ -70,6 +70,8 @@ RedGPU.init(
 				new RedGPU.Primitive.Box(redGPUContext),
                 createPBRMaterial(color)
 			);
+			mesh.castShadow = true;
+			mesh.receiveShadow = true;
 			mesh.x = x;
 			mesh.y = -0.5;
 			mesh.scaleX = 10;
@@ -88,7 +90,7 @@ RedGPU.init(
 		};
 
         createFloor(-12, '#cc4444', GROUP_RED);
-        createFloor(0, '#232730', GROUP_BLACK);
+		createFloor(0, '#5c6474', GROUP_BLACK);
         createFloor(12, '#4466cc', GROUP_BLUE);
 
         // [KO] 2. 구슬 생성 시스템
@@ -126,6 +128,8 @@ RedGPU.init(
                 ballGeo,
                 createPBRMaterial(color)
             );
+			mesh.castShadow = true;
+			mesh.receiveShadow = true;
             mesh.y = 15;
             mesh.x = (Math.random() * 30) - 15;
             mesh.z = (Math.random() * 10) - 5;

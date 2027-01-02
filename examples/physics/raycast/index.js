@@ -56,8 +56,9 @@ RedGPU.init(
         const groundMesh = new RedGPU.Display.Mesh(
             redGPUContext,
             new RedGPU.Primitive.Ground(redGPUContext, 30, 30),
-            createPBRMaterial('#232730', 0.05, 0.85)
+			createPBRMaterial('#5c6474', 0.05, 0.85)
         );
+		groundMesh.receiveShadow = true;
 		scene.addChild(groundMesh);
 		physicsEngine.createBody(groundMesh, { type: RedGPU.Physics.PHYSICS_BODY_TYPE.STATIC, shape: RedGPU.Physics.PHYSICS_SHAPE.BOX });
 
@@ -71,6 +72,8 @@ RedGPU.init(
                 new RedGPU.Primitive.Box(redGPUContext),
                 createPBRMaterial('#cccccc', 0.75, 0.24)
             );
+			mesh.castShadow = true;
+			mesh.receiveShadow = true;
 			mesh.setPosition((Math.random() * 10) - 5, 2 + (i * 1.5), (Math.random() * 10) - 5);
 			scene.addChild(mesh);
 

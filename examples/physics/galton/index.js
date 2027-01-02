@@ -61,12 +61,14 @@ RedGPU.init(
         const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -0.8], '#fff7eb', 80000);
 		scene.lightManager.addDirectionalLight(directionalLight);
 
-        const createStaticBox = (x, y, z, w, h, d, color = '#232730') => {
+        const createStaticBox = (x, y, z, w, h, d, color = '#5c6474') => {
 			const mesh = new RedGPU.Display.Mesh(
 				redGPUContext,
 				new RedGPU.Primitive.Box(redGPUContext),
                 createPBRMaterial(color)
 			);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
 			mesh.x = x;
 			mesh.y = y;
 			mesh.z = z;
@@ -102,6 +104,8 @@ RedGPU.init(
 					pinGeo,
 					pinMat
 				);
+                pinMesh.castShadow = true;
+                pinMesh.receiveShadow = true;
 				pinMesh.x = startX + col * 1.25;
 				pinMesh.y = y;
 				pinMesh.z = 0.25;
@@ -128,6 +132,8 @@ RedGPU.init(
 				ballGeo,
                 createPBRMaterial(getRandomColor())
 			);
+            ballMesh.castShadow = true;
+            ballMesh.receiveShadow = true;
 			ballMesh.x = (Math.random() * 0.2) - 0.1;
 			ballMesh.y = 9;
 			ballMesh.z = 0.25;

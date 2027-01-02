@@ -95,6 +95,7 @@ RedGPU.init(
 			groundGeometry,
             createPBRMaterial('#557799')
 		);
+		groundMesh.receiveShadow = true;
 		scene.addChild(groundMesh);
 
 		// [KO] 정점 데이터 및 노멀 업데이트
@@ -153,6 +154,8 @@ RedGPU.init(
 					new RedGPU.Primitive.Sphere(redGPUContext, 0.5),
                     createPBRMaterial(getRandomColor())
 				);
+				sphereMesh.castShadow = true;
+				sphereMesh.receiveShadow = true;
 				sphereMesh.x = Math.random() * 10 - 5;
 				sphereMesh.y = 15 + i * 2;
 				sphereMesh.z = Math.random() * 10 - 5;

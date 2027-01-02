@@ -28,7 +28,6 @@ RedGPU.init(
 		// [KO] 3D 뷰 생성 및 설정
 		// [EN] Create and configure 3D view
 		const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-		view.axis = true;
         const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../assets/hdr/the_sky_is_on_fire_1k.hdr');
         view.ibl = ibl;
         view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
@@ -61,12 +60,14 @@ RedGPU.init(
 
 		// [KO] 정적 환경 구축 (50m 바닥 및 경사로)
 		// [EN] Build static environment (50m floor and ramp)
-        const createStaticBox = (x, y, z, w, h, d, color = '#232730', rx = 0, rz = 0) => {
+		const createStaticBox = (x, y, z, w, h, d, color = '#5c6474', rx = 0, rz = 0) => {
 			const mesh = new RedGPU.Display.Mesh(
 				redGPUContext,
 				new RedGPU.Primitive.Box(redGPUContext),
                 createPBRMaterial(color)
 			);
+			mesh.castShadow = true;
+			mesh.receiveShadow = true;
 			mesh.x = x;
 			mesh.y = y;
 			mesh.z = z;
@@ -83,7 +84,7 @@ RedGPU.init(
 			});
 		};
 
-        createStaticBox(0, -0.5, 0, 50, 1, 50, '#232730');
+		createStaticBox(0, -0.5, 0, 50, 1, 50, '#5c6474');
         createStaticBox(-12, 6, 0, 20, 1, 25, '#7a7a7a', 0, -25);
 
 		const activeObjects = [];
@@ -113,6 +114,8 @@ RedGPU.init(
 				geometry,
                 createPBRMaterial(color)
 			);
+			boxMesh.castShadow = true;
+			boxMesh.receiveShadow = true;
 			boxMesh.x = x;
 			boxMesh.y = y;
 			boxMesh.z = z;
