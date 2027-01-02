@@ -15,33 +15,44 @@ document.body.appendChild(canvas);
 RedGPU.init(
     canvas,
     (redGPUContext) => {
+        redGPUContext.backgroundColor.setColorByHEX('#0a0d14');
+
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
-        controller.distance = 25;
-        controller.tilt = -20;
+        controller.distance = 14;
+        controller.tilt = -12;
 
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
         redGPUContext.addView(view);
 
+        const directionalLight = new RedGPU.Light.DirectionalLight();
+        directionalLight.intensity = 1.6;
+        scene.lightManager.addDirectionalLight(directionalLight);
+
         const ibl = new RedGPU.Resource.IBL(
             redGPUContext,
-            '../../../assets/hdr/the_sky_is_on_fire_1k.hdr',
-            15000
+            '../../../assets/hdr/the_sky_is_on_fire_1k.hdr'
         );
+        ibl.intensityMultiplier = 0.65;
         view.ibl = ibl;
-        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
-        view.skybox.blur = 0.7;
-        view.grid = true;
+        const skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        skybox.blur = 0.9;
+        view.skybox = skybox;
 
-        const {emitter, emitterOrigin} = createParticleScene(redGPUContext, scene);
+        const {emitter, emitterOrigin, outerRing, innerRing} = createParticleScene(redGPUContext, scene);
         const motionState = {moveOrigin: true};
 
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
+            outerRing.rotationX = time * 0.06;
+            outerRing.rotationY = time * 0.09;
+            innerRing.rotationY = -time * 0.11;
+            innerRing.rotationZ = time * 0.07;
+
             if (motionState.moveOrigin) {
-                emitterOrigin.x = Math.sin(time * 0.0015) * 4;
-                emitterOrigin.y = 3 + Math.cos(time * 0.002) * 1.5;
-                emitterOrigin.z = Math.cos(time * 0.0015) * 4;
+                emitterOrigin.x = Math.sin(time * 0.0016) * 3.4;
+                emitterOrigin.y = 1.6 + Math.cos(time * 0.0022) * 1.1;
+                emitterOrigin.z = Math.cos(time * 0.0016) * 3.4;
             }
         });
 
@@ -53,22 +64,60 @@ RedGPU.init(
 );
 
 const createParticleScene = (redGPUContext, scene) => {
+    const coreMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+    coreMaterial.baseColorFactor = [0.45, 0.88, 1.0, 1.0];
+    coreMaterial.metallicFactor = 0.6;
+    coreMaterial.roughnessFactor = 0.15;
+    coreMaterial.emissiveFactor = [0.22, 0.78, 1.0];
+
+    const ringMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+    ringMaterial.baseColorFactor = [0.78, 0.84, 0.94, 1.0];
+    ringMaterial.metallicFactor = 0.92;
+    ringMaterial.roughnessFactor = 0.18;
+
     const emitterOrigin = new RedGPU.Display.Mesh(
         redGPUContext,
-        new RedGPU.Primitive.Sphere(redGPUContext, 0.35),
-        new RedGPU.Material.ColorMaterial(redGPUContext, '#ff4444')
+        new RedGPU.Primitive.Sphere(redGPUContext, 0.14, 24, 24),
+        coreMaterial
     );
-    emitterOrigin.y = 3;
+    emitterOrigin.y = 1.6;
     scene.addChild(emitterOrigin);
+
+    const innerRing = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Torus(redGPUContext, 0.46, 0.028, 96, 24),
+        ringMaterial
+    );
+    emitterOrigin.addChild(innerRing);
+
+    const outerRing = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Torus(redGPUContext, 0.64, 0.022, 96, 24),
+        ringMaterial
+    );
+    emitterOrigin.addChild(outerRing);
 
     const emitter = new RedGPU.Display.ParticleEmitter(redGPUContext, {maxParticles: 5000});
     emitter.geometry = new RedGPU.Primitive.Box(redGPUContext);
-    emitter.emission.rate = 300;
+    emitter.emission.rate = 1200;
+    emitter.lifetimeRange = [1.0, 2.2];
+    emitter.speedRange = [2.2, 5.2];
+    emitter.startSizeRange = [0.16, 0.44];
+    emitter.endSizeRange = [0.02, 0.08];
+    emitter.gravity = [0, -3.2, 0];
+    emitter.drag = 0.35;
     emitter.material.diffuseTexture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/particle/particle2.png');
+    emitter.colorOverLifetime.setGradient([
+        {time: 0.0, color: [1.0, 0.96, 0.82, 1.0]},
+        {time: 0.25, color: [1.0, 0.62, 0.18, 0.95]},
+        {time: 0.7, color: [0.95, 0.22, 0.06, 0.55]},
+        {time: 1.0, color: [0.35, 0.05, 0.02, 0.0]},
+    ]);
+    emitter.colorOverLifetime.enabled = true;
 
     emitterOrigin.addChild(emitter);
 
-    return {emitter, emitterOrigin};
+    return {emitter, emitterOrigin, outerRing, innerRing};
 };
 
 const renderTestPane = (redGPUContext, emitter, motionState) => {
