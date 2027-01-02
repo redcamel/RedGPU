@@ -1,4 +1,5 @@
 import convertHexToRgb from "../../../color/convertHexToRgb";
+import convertSrgbToLinear from "../../../color/convertSrgbToLinear";
 import LinePoint from "./LinePoint";
 
 /**
@@ -75,7 +76,12 @@ class LinePointWithInOut {
         colorAlpha: number
     ) {
         const [r, g, b] = convertHexToRgb(color, true);
-        const colorRGBA: [number, number, number, number] = [r / 255, g / 255, b / 255, colorAlpha];
+        const colorRGBA: [number, number, number, number] = [
+            convertSrgbToLinear(r),
+            convertSrgbToLinear(g),
+            convertSrgbToLinear(b),
+            colorAlpha
+        ];
         this.inLinePoint = new LinePoint(inX, inY, inZ, colorRGBA);
         this.linePoint = new LinePoint(x, y, z, colorRGBA);
         this.outLinePoint = new LinePoint(outX, outY, outZ, colorRGBA);

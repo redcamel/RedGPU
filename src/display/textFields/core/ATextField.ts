@@ -149,6 +149,7 @@ class ATextField extends Mesh<TextFieldMaterial> {
     #textureCvs: OffscreenCanvas | HTMLCanvasElement;
     #textureCtx: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
     #svg: SVGSVGElement | null;
+    #htmlHost: HTMLDivElement | null = null;
     #htmlElement: HTMLDivElement | null;
     #textureImg: HTMLImageElement;
     #text: string = ''
@@ -290,7 +291,13 @@ class ATextField extends Mesh<TextFieldMaterial> {
                 URL.revokeObjectURL(prevSrc);
             }
         }
-        if (this.#htmlElement) {
+        if (this.#htmlHost) {
+            if (this.#htmlHost.parentNode) {
+                this.#htmlHost.parentNode.removeChild(this.#htmlHost);
+            }
+            this.#htmlHost = null;
+            this.#htmlElement = null;
+        } else if (this.#htmlElement) {
             if (this.#htmlElement.parentNode) {
                 this.#htmlElement.parentNode.removeChild(this.#htmlElement);
             }
@@ -320,15 +327,15 @@ class ATextField extends Mesh<TextFieldMaterial> {
 
     #getRenderHtmlSize() {
         if (!this.#htmlElement) {
-            return {width: 2, height: 2, extraTop: 3, extraRight: 3, extraBottom: 3, extraLeft: 3};
+            return {width: 2, height: 2, extraTop: 4, extraRight: 4, extraBottom: 4, extraLeft: 4};
         }
         const rect = this.#htmlElement.getBoundingClientRect();
-        let extraLeft = 3, extraRight = 3, extraTop = 3, extraBottom = 3;
+        const extraLeft = 4, extraRight = 4, extraTop = 4, extraBottom = 4;
         const renderedWidth = rect.width + extraLeft + extraRight;
         const renderedHeight = rect.height + extraTop + extraBottom;
         return {
-            width: Math.ceil(renderedWidth) & ~1,
-            height: Math.ceil(renderedHeight) & ~1,
+            width: (Math.ceil(renderedWidth) + 1) & ~1,
+            height: (Math.ceil(renderedHeight) + 1) & ~1,
             extraTop,
             extraRight,
             extraBottom,
@@ -344,6 +351,8 @@ class ATextField extends Mesh<TextFieldMaterial> {
         const {width, height, extraTop, extraRight, extraBottom, extraLeft} = this.#getRenderHtmlSize();
         foreignObject.setAttribute('width', width.toString());
         foreignObject.setAttribute('height', height.toString());
+        foreignObject.style.boxSizing = 'border-box';
+        foreignObject.style.overflow = 'visible';
         foreignObject.style.padding = `${extraTop}px ${extraRight}px ${extraBottom}px ${extraLeft}px`;
         svg.setAttribute('width', width.toString());
         svg.setAttribute('height', height.toString());
@@ -471,8 +480,17 @@ class ATextField extends Mesh<TextFieldMaterial> {
 
     #setHtmlElement(): HTMLDivElement {
         const htmlElement = document.createElement('div');
-        htmlElement.style.cssText = TEXT_CONTAINER_STYLE + ';position:absolute;top:200px;left:0;visibility:hidden;text-rendering:optimizeLegibility';
-        document.body.appendChild(htmlElement);
+        htmlElement.style.cssText = TEXT_CONTAINER_STYLE + ';position:absolute;top:0;left:0;visibility:hidden;text-rendering:optimizeLegibility';
+        if (typeof htmlElement.attachShadow === 'function') {
+            const host = document.createElement('div');
+            host.style.cssText = 'all:initial;position:fixed;top:0;left:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none';
+            const shadow = host.attachShadow({mode: 'open'});
+            shadow.appendChild(htmlElement);
+            document.body.appendChild(host);
+            this.#htmlHost = host;
+        } else {
+            document.body.appendChild(htmlElement);
+        }
         return htmlElement;
     }
 
@@ -481,10 +499,12 @@ class ATextField extends Mesh<TextFieldMaterial> {
         svg.setAttribute('xmlns', "http://www.w3.org/2000/svg");
         svg.setAttribute('text-rendering', 'optimizeLegibility');
         svg.style.cssText = 'position:absolute;top:0px;left:0px;z-index:1;margin:0;padding:0;overflow:visible;background:transparent';
+        const docLang = document.documentElement?.lang;
+        const langAttr = docLang ? ` lang="${docLang.replace(/"/g, '&quot;')}"` : '';
         svg.innerHTML = `
             <rect x="0" y="0" width="100%" height="100%" fill="rgba(0, 0, 0, 0)" />
             <foreignObject  width="100%" height="100%" style="margin:0;padding:0;" overflow="visible">
-			    <div xmlns="http://www.w3.org/1999/xhtml" style="${TEXT_CONTAINER_STYLE}"></div>
+			    <div xmlns="http://www.w3.org/1999/xhtml"${langAttr} style="${TEXT_CONTAINER_STYLE}"></div>
 			</foreignObject>`;
         return svg;
     }
