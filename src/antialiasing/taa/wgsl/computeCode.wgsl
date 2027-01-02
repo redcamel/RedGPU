@@ -60,10 +60,21 @@
     let currentRGB = currentRGBA.rgb;
     let currentAlpha = currentRGBA.a;
 
-    // Output reconstructed current frame directly on the first frame or when 3x3 neighborhood has zero alpha (reactiveTrans == 1.0)
-    if (!hasHistoryFrame || currentAlpha == 0.0) {
-        let finalHDR_RGB = select(inverse_tonemap(currentRGB), vec3<f32>(0.0), all(currentRGB == vec3<f32>(0.0)));
-        textureStore(outputTexture, pixelCoord, vec4<f32>(finalHDR_RGB, currentAlpha));
+    // Early out when 3x3 neighborhood has zero alpha (pure empty transparent background)
+    if (currentAlpha == 0.0) {
+        textureStore(outputTexture, pixelCoord, vec4<f32>(0.0, 0.0, 0.0, 0.0));
+        return;
+    }
+
+    let centerVelocity = textureLoad(gBufferMotionVector, pixelCoord, 0).xy;
+    let isCenterOverlay = centerVelocity.x > OVERLAY_MOTION_SENTINEL_THRESHOLD;
+    let centerRGBA = s_color[localCoord.y][localCoord.x];
+
+    // Early out on first frame / resize reset or foreground unjittered overlays (skipping 3x3 depth dilation & dilated velocity fetch)
+    if (!hasHistoryFrame || isCenterOverlay) {
+        let outRGBA = select(currentRGBA, centerRGBA, isCenterOverlay);
+        let finalHDR_RGB = select(inverse_tonemap(outRGBA.rgb), vec3<f32>(0.0), all(outRGBA.rgb == vec3<f32>(0.0)));
+        textureStore(outputTexture, pixelCoord, vec4<f32>(finalHDR_RGB, outRGBA.a));
         return;
     }
 
@@ -90,16 +101,23 @@
     if (d_bl < closestDepth) { closestDepth = d_bl; closestCoord = clamp(pixelCoord + vec2<i32>(-1,  1), vec2<i32>(0), c_max); }
     if (d_br < closestDepth) { closestDepth = d_br; closestCoord = clamp(pixelCoord + vec2<i32>( 1,  1), vec2<i32>(0), c_max); }
 
-    let centerVelocity = textureLoad(gBufferMotionVector, pixelCoord, 0).xy;
-    let velocity = textureLoad(gBufferMotionVector, closestCoord, 0).xy;
+    let dilatedVelocity = textureLoad(gBufferMotionVector, closestCoord, 0).xy;
 
-    // Bypass history accumulation for foreground unjittered overlays (center pixel) or pure unjittered sky background (dilated closest depth)
-    if (centerVelocity.x > OVERLAY_MOTION_SENTINEL_THRESHOLD || velocity.x > SKY_MOTION_SENTINEL_THRESHOLD) {
-        let centerRGBA = s_color[localCoord.y][localCoord.x];
+    let isDilatedOverlay = dilatedVelocity.x > OVERLAY_MOTION_SENTINEL_THRESHOLD;
+    let isCenterSky = centerVelocity.x > SKY_MOTION_SENTINEL_THRESHOLD;
+    let isDilatedSky = dilatedVelocity.x > SKY_MOTION_SENTINEL_THRESHOLD && !isDilatedOverlay;
+
+    // Bypass history accumulation for pure unjittered sky background, or sky/empty background adjacent only to an unjittered overlay
+    if (isDilatedSky || (isDilatedOverlay && (isCenterSky || centerRGBA.a == 0.0))) {
         let finalHDR_RGB = select(inverse_tonemap(centerRGBA.rgb), vec3<f32>(0.0), all(centerRGBA.rgb == vec3<f32>(0.0)));
         textureStore(outputTexture, pixelCoord, vec4<f32>(finalHDR_RGB, centerRGBA.a));
         return;
     }
+
+    // If a foreground unjittered overlay (e.g. Line3D, TextField3D) won closest-depth dilation for a neighboring 3D mesh pixel,
+    // fall back to the mesh pixel's own coordinate and velocity so neighboring 3D geometry keeps full TAA accumulation
+    let velocityCoord = select(closestCoord, pixelCoord, isDilatedOverlay);
+    let velocity = select(dilatedVelocity, centerVelocity, isDilatedOverlay);
 
     // 4. Reproject to previous frame UV and resolve history via Catmull-Rom sampling and YCoCg ray-box clipping
     let currentUnjitteredUV = (vec2<f32>(pixelCoord) + 0.5 - jitterOffsetPix) / screenSize;
@@ -121,7 +139,7 @@
         let motionLen = length(velocity * screenSize);
         let motionSoft = smoothstep(0.0, 1.0, motionLen);
 
-        let velVariance = calculate_velocity_variance(gBufferMotionVector, closestCoord, velocity, screenSize);
+        let velVariance = calculate_velocity_variance(gBufferMotionVector, velocityCoord, velocity, screenSize);
         let clippedYCoCg = clip_history_ray_box_ycocg(historyYCoCg, currentYCoCg, stats, motionSoft, velVariance);
         let clippedAlpha = clamp(historyAlpha, stats.minAlpha, stats.maxAlpha);
         let clippedHistoryRGB = YCoCgToRgb(clippedYCoCg);

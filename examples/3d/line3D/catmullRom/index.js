@@ -21,6 +21,10 @@ RedGPU.init(
 
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        const skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        skybox.blur = 0.85;
+        view.skybox = skybox;
         view.grid = true;
         redGPUContext.addView(view);
 
@@ -36,7 +40,7 @@ RedGPU.init(
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, () => {
         });
-        renderTestPane(redGPUContext);
+        renderTestPane(redGPUContext, view, skybox);
     },
     (failReason) => {
         console.error('Initialization failed:', failReason);
@@ -105,10 +109,11 @@ function rainbowHex(t) {
     return RedGPU.Color.convertRgbToHex(r, g, b);
 }
 
-const renderTestPane = (redGPUContext) => {
+const renderTestPane = (redGPUContext, view, skybox) => {
     new RedGPUExampleHelper(redGPUContext, {
         gui: (pane) => {
             const debugOptions = {
+                showBackground: true,
                 showDebugPoints: false,
                 tension: redGPUContext.viewList[0].scene.children[0].tension,
                 tolerance: redGPUContext.viewList[0].scene.children[0].tolerance,
@@ -192,6 +197,10 @@ const renderTestPane = (redGPUContext) => {
                 });
             });
             const debugFolder = pane.addFolder({title: "Debug Options"});
+            debugFolder.addBinding(debugOptions, "showBackground")
+                .on("change", (ev) => {
+                    view.skybox = ev.value ? skybox : null;
+                });
             debugFolder.addBinding(debugOptions, "showDebugPoints")
                 .on("change", (ev) => {
                     updateDebugVisible()

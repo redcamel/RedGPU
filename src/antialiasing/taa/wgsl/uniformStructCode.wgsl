@@ -27,7 +27,7 @@ struct NeighborhoodStats {
     maxColor: vec3<f32>,
     maxAlpha: f32, // 12B + 4B = 16B
     mean: vec3<f32>,
-    meanAlpha: f32, // 12B + 4B = 16B
+    translucency: f32, // 12B + 4B = 16B
     stdDev: vec3<f32>,
     pad0: f32, // 16-byte tail alignment
 };
@@ -57,7 +57,7 @@ fn calculate_neighborhood_stats_ycocg_lds(localCoord: vec2<i32>) -> Neighborhood
     var m2 = firstYCoCg * firstYCoCg;
     var minC = firstYCoCg;
     var maxC = firstYCoCg;
-    var sumAlpha = firstAlpha;
+    var sumTranslucency = select(0.0, 1.0 - firstAlpha, firstAlpha > 0.001 && firstAlpha < 0.999);
     var minA = firstAlpha;
     var maxA = firstAlpha;
 
@@ -72,7 +72,7 @@ fn calculate_neighborhood_stats_ycocg_lds(localCoord: vec2<i32>) -> Neighborhood
         m2 += colorYCoCg * colorYCoCg;
         minC = min(minC, colorYCoCg);
         maxC = max(maxC, colorYCoCg);
-        sumAlpha += alpha;
+        sumTranslucency += select(0.0, 1.0 - alpha, alpha > 0.001 && alpha < 0.999);
         minA = min(minA, alpha);
         maxA = max(maxA, alpha);
     }
@@ -85,7 +85,7 @@ fn calculate_neighborhood_stats_ycocg_lds(localCoord: vec2<i32>) -> Neighborhood
     stats.maxColor = maxC;
     stats.minAlpha = minA;
     stats.maxAlpha = maxA;
-    stats.meanAlpha = sumAlpha / sampleCount;
+    stats.translucency = sumTranslucency / sampleCount;
     stats.pad0 = 0.0;
 
     return stats;
@@ -187,9 +187,10 @@ fn calculate_velocity_variance(tex: texture_2d<f32>, centerCoord: vec2<i32>, cen
     return sqrt(varSq * 0.25);
 }
 
-// Increases current-frame blend weight in translucent regions where motion vectors may not match
+// Increases current-frame blend weight only for genuinely translucent pixels (0 < alpha < 1),
+// avoiding false triggers on opaque-vs-transparent-background silhouettes such as thin Line3D strokes
 fn get_reactive_transparency_weight(stats: NeighborhoodStats) -> f32 {
-    return saturate(1.0 - stats.meanAlpha);
+    return saturate(stats.translucency);
 }
 
 // Karis reversible luminance-weighted tone map to suppress HDR fireflies during temporal filtering
