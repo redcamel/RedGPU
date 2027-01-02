@@ -25,7 +25,6 @@ RedGPU.init(
 
 		const scene = new RedGPU.Display.Scene();
 		const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-		view.grid = true;
 		redGPUContext.addView(view);
 
 		const physicsEngine = new RapierPhysics();
@@ -35,8 +34,11 @@ RedGPU.init(
 		const directionalLight = new RedGPU.Light.DirectionalLight();
 		scene.lightManager.addDirectionalLight(directionalLight);
 
-		const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr');
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../assets/hdr/the_sky_is_on_fire_1k.hdr');
 		view.ibl = ibl;
+        const skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        skybox.blur = 0.9;
+        view.skybox = skybox;
 
 		const SPACING = 10;
 		const GRID_SIZE = 3;
@@ -44,10 +46,14 @@ RedGPU.init(
 
 		// [KO] 바닥 생성 (50m x 50m)
 		// [EN] Create ground (50m x 50m)
+        const groundMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+        groundMaterial.baseColorFactor = [0.12, 0.14, 0.18, 1.0];
+        groundMaterial.metallicFactor = 0.1;
+        groundMaterial.roughnessFactor = 0.85;
 		const ground = new RedGPU.Display.Mesh(
 			redGPUContext,
 			new RedGPU.Primitive.Box(redGPUContext),
-            new RedGPU.Material.PhongMaterial(redGPUContext, '#666666')
+            groundMaterial
 		);
 		ground.y = -0.5;
 		ground.scaleX = 50;
@@ -86,18 +92,27 @@ RedGPU.init(
 		}
 
 		const activeBalls = [];
-        const getRandomColor = () => {
-            const r = Math.floor(Math.random() * 255).toString(16).padStart(2, '0');
-            const g = Math.floor(Math.random() * 255).toString(16).padStart(2, '0');
-            const b = Math.floor(Math.random() * 255).toString(16).padStart(2, '0');
-            return `#${r}${g}${b}`;
-        };
+        const ballPalette = [
+            [0.92, 0.32, 0.28, 1.0],
+            [0.94, 0.66, 0.22, 1.0],
+            [0.24, 0.76, 0.58, 1.0],
+            [0.24, 0.58, 0.94, 1.0],
+            [0.64, 0.42, 0.92, 1.0],
+            [0.92, 0.88, 0.82, 1.0],
+        ];
+        const ballMaterials = ballPalette.map((color) => {
+            const mat = new RedGPU.Material.PBRMaterial(redGPUContext);
+            mat.baseColorFactor = color;
+            mat.metallicFactor = 0.25;
+            mat.roughnessFactor = 0.3;
+            return mat;
+        });
 
 		const createBall = () => {
 			const ball = new RedGPU.Display.Mesh(
 				redGPUContext,
 				ballGeo,
-                new RedGPU.Material.PhongMaterial(redGPUContext, getRandomColor())
+                ballMaterials[Math.floor(Math.random() * ballMaterials.length)]
 			);
 			const gridIdxX = Math.floor(Math.random() * GRID_SIZE) - 1; 
 			const gridIdxZ = Math.floor(Math.random() * GRID_SIZE) - 1; 

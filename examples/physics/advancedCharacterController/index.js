@@ -42,11 +42,23 @@ RedGPU.init(
 				return `#${f(0)}${f(8)}${f(4)}`;
 			};
 
+        const hexToLinearRGBA = (hex) => {
+            const clean = hex.replace('#', '');
+            const r = Math.pow(parseInt(clean.slice(0, 2), 16) / 255, 2.2);
+            const g = Math.pow(parseInt(clean.slice(2, 4), 16) / 255, 2.2);
+            const b = Math.pow(parseInt(clean.slice(4, 6), 16) / 255, 2.2);
+            return [r, g, b, 1.0];
+        };
+
 		const createBlock = (x, y, z, sx, sy, sz, color = '#666666', rx = 0, ry = 0, rz = 0) => {
+            const material = new RedGPU.Material.PBRMaterial(redGPUContext);
+            material.baseColorFactor = hexToLinearRGBA(color);
+            material.metallicFactor = color === '#5a6578' ? 0.1 : 0.18;
+            material.roughnessFactor = color === '#5a6578' ? 0.85 : 0.42;
 			const mesh = new RedGPU.Display.Mesh(
 				redGPUContext,
 				new RedGPU.Primitive.Box(redGPUContext),
-                new RedGPU.Material.PhongMaterial(redGPUContext, color)
+                material
 			);
 			mesh.x = x;
 			mesh.y = y;
@@ -114,10 +126,14 @@ RedGPU.init(
 
 		// [KO] 캐릭터용 물리 구동 캡슐 생성 (씬에 추가하지 않고 물리 바디로만 동작)
 		// [EN] Create physics-driven capsule for character (operates as physics body without adding to scene)
+        const charMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+        charMaterial.baseColorFactor = [0.92, 0.94, 0.98, 1.0];
+        charMaterial.metallicFactor = 0.15;
+        charMaterial.roughnessFactor = 0.28;
 		const charMesh = new RedGPU.Display.Mesh(
 			redGPUContext,
 			new RedGPU.Primitive.Capsule(redGPUContext, 0.3, 1.2),
-			new RedGPU.Material.PhongMaterial(redGPUContext)
+            charMaterial
 		);
 		charMesh.y = 5;
 
@@ -201,15 +217,16 @@ RedGPU.init(
 		controller.maxTilt = -5;
 
 		const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-		view.grid = true;
 		redGPUContext.addView(view);
 
 		// [KO] IBL 및 스카이박스 설정
 		// [EN] Setup IBL and SkyBox
-		const iblUrl = '../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr';
+        const iblUrl = '../../assets/hdr/the_sky_is_on_fire_1k.hdr';
 		const ibl = new RedGPU.Resource.IBL(redGPUContext, iblUrl, 10000);
 		view.ibl = ibl;
-		view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        const skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        skybox.blur = 0.88;
+        view.skybox = skybox;
 
 		const keyboardBuffer = redGPUContext.keyboardKeyBuffer;
 
