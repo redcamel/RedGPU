@@ -1459,37 +1459,46 @@ export const ExampleList: ExampleListType = [
                         name: 'LOD',
                         list: [
                             {
-                                name: 'InstancingMesh GPU LOD',
-                                path: '3d/lod/InstanceMeshGPULOD',
-                                description: {
-                                    ko: 'InstancingMesh에 GPU 기반 LOD를 적용해 수만 개의 객체를 최적화합니다.',
-                                    en: 'Optimizes tens of thousands of InstancingMesh instances using GPU-driven LOD.'
-                                },
+                                name: 'InstancingMesh',
+                                list: [
+                                    {
+                                        name: 'InstancingMesh GPU LOD',
+                                        path: '3d/lod/InstanceMeshGPULOD',
+                                        description: {
+                                            ko: 'InstancingMesh에 GPU 기반 LOD를 적용해 수만 개의 객체를 최적화합니다.',
+                                            en: 'Optimizes tens of thousands of InstancingMesh instances using GPU-driven LOD.'
+                                        },
+                                    },
+                                    {
+                                        name: 'InstancingMesh Multi-Material GPU LOD',
+                                        path: '3d/lod/InstanceMeshGPULOD_material',
+                                        description: {
+                                            ko: 'InstancingMesh에서 거리별로 지오메트리와 재질을 함께 전환합니다.',
+                                            en: 'GPU-driven LOD switching both geometry and material by distance on InstancingMesh.'
+                                        },
+                                    },
+                                ]
                             },
                             {
-                                name: 'InstancingMesh Multi-Material GPU LOD',
-                                path: '3d/lod/InstanceMeshGPULOD_material',
-                                description: {
-                                    ko: 'InstancingMesh에서 거리별로 지오메트리와 재질을 함께 전환합니다.',
-                                    en: 'GPU-driven LOD switching both geometry and material by distance on InstancingMesh.'
-                                },
-                            },
-                            {
-                                name: 'Mesh CPU LOD',
-                                path: '3d/lod/MeshCPULOD',
-                                description: {
-                                    ko: '수천 개의 개별 Mesh 객체에 거리별 CPU LOD를 적용해 성능을 최적화합니다.',
-                                    en: 'Optimizes thousands of individual Meshes using distance-based CPU LOD.'
-                                },
-                            },
-
-                            {
-                                name: 'Mesh Multi-Material CPU LOD',
-                                path: '3d/lod/MeshCPULOD_material',
-                                description: {
-                                    ko: '개별 Mesh에서 거리에 따라 지오메트리와 재질을 함께 전환하는 CPU LOD입니다.',
-                                    en: 'CPU-driven LOD switching both geometry and material on individual Meshes.'
-                                },
+                                name: 'Mesh',
+                                list: [
+                                    {
+                                        name: 'Mesh CPU LOD',
+                                        path: '3d/lod/MeshCPULOD',
+                                        description: {
+                                            ko: '수천 개의 개별 Mesh 객체에 거리별 CPU LOD를 적용해 성능을 최적화합니다.',
+                                            en: 'Optimizes thousands of individual Meshes using distance-based CPU LOD.'
+                                        },
+                                    },
+                                    {
+                                        name: 'Mesh Multi-Material CPU LOD',
+                                        path: '3d/lod/MeshCPULOD_material',
+                                        description: {
+                                            ko: '개별 Mesh에서 거리에 따라 지오메트리와 재질을 함께 전환하는 CPU LOD입니다.',
+                                            en: 'CPU-driven LOD switching both geometry and material on individual Meshes.'
+                                        },
+                                    },
+                                ]
                             },
                         ]
                     },
