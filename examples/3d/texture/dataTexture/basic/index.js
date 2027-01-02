@@ -5,8 +5,8 @@ import RedGPUExampleHelper from "@redgpu/example-helper";
  * [KO] DataTexture - Basic (프로시저럴 생성 & 리사이즈) 예제
  * [EN] DataTexture - Basic (Procedural Generation & Resize) Example
  *
- * [KO] 이미지 파일 없이 순수 Uint8Array로 DataTexture를 생성하고 resize()로 해상도를 실시간 전환합니다.
- * [EN] Creates a DataTexture directly from a pure Uint8Array without image files and dynamically changes resolution with resize().
+ * [KO] 이미지 파일 없이 순수 Uint8Array로 DataTexture를 생성하고 BitmapMaterial · PhongMaterial · PBRMaterial 3종에 동시 바인딩하여 resize()와 필터 전환을 비교합니다.
+ * [EN] Creates a DataTexture directly from a pure Uint8Array and binds it simultaneously to BitmapMaterial, PhongMaterial, and PBRMaterial to compare resize() and sampler filter modes.
  */
 
 const canvas = document.createElement('canvas');
@@ -16,19 +16,28 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
-        controller.distance = 8;
-        controller.tilt = -22;
-        controller.pan = 24;
+        controller.distance = 10.4;
+        controller.tilt = -14;
+        controller.pan = 0;
+        controller.centerY = -0.15;
 
         const scene = new RedGPU.Display.Scene();
-        scene.lightManager.addDirectionalLight(new RedGPU.Light.DirectionalLight([-1, -2, -1]));
+        const directionalLight = new RedGPU.Light.DirectionalLight();
+        directionalLight.direction = [-0.6, -1.0, -0.8];
+        directionalLight.intensity = 1.6;
+        scene.lightManager.addDirectionalLight(directionalLight);
 
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 0.9;
         redGPUContext.addView(view);
 
         const state = {
             pattern: 'Checker LUT',
             resolution: 128,
+            filter: 'linear',
             cells: 8,
             rotate: true,
         };
@@ -50,27 +59,59 @@ RedGPU.init(
             }
         );
 
-        // [KO] 동일한 DataTexture를 BitmapMaterial과 PBRMaterial에 각각 바인딩
-        // [EN] Bind the same DataTexture to both BitmapMaterial and PBRMaterial
-        const box = new RedGPU.Display.Mesh(
+        // [KO] 동일한 DataTexture를 BitmapMaterial · PhongMaterial · PBRMaterial에 동시 바인딩
+        // [EN] Bind the same DataTexture to BitmapMaterial, PhongMaterial, and PBRMaterial simultaneously
+        const bitmapMat = new RedGPU.Material.BitmapMaterial(redGPUContext, dataTexture);
+        const bitmapMesh = new RedGPU.Display.Mesh(
             redGPUContext,
-            new RedGPU.Primitive.Box(redGPUContext, 2.6, 2.6, 2.6),
-            new RedGPU.Material.BitmapMaterial(redGPUContext, dataTexture)
+            new RedGPU.Primitive.Box(redGPUContext, 2.2, 2.2, 2.2),
+            bitmapMat
         );
-        box.x = -1.9;
-        scene.addChild(box);
+        bitmapMesh.setPosition(-3.4, 0.2, 0);
+        scene.addChild(bitmapMesh);
 
-        const sphereMat = new RedGPU.Material.PBRMaterial(redGPUContext);
-        sphereMat.baseColorTexture = dataTexture;
-        sphereMat.roughnessFactor = 0.35;
+        const sphereGeo = new RedGPU.Primitive.Sphere(redGPUContext, 1.35, 48, 48);
 
-        const sphere = new RedGPU.Display.Mesh(
-            redGPUContext,
-            new RedGPU.Primitive.Sphere(redGPUContext, 1.55, 48, 48),
-            sphereMat
-        );
-        sphere.x = 2.0;
-        scene.addChild(sphere);
+        const phongMat = new RedGPU.Material.PhongMaterial(redGPUContext);
+        phongMat.diffuseTexture = dataTexture;
+        phongMat.shininess = 48;
+        const phongMesh = new RedGPU.Display.Mesh(redGPUContext, sphereGeo, phongMat);
+        phongMesh.setPosition(0, 0.2, 0);
+        scene.addChild(phongMesh);
+
+        const pbrMat = new RedGPU.Material.PBRMaterial(redGPUContext);
+        pbrMat.baseColorTexture = dataTexture;
+        pbrMat.metallicFactor = 0.25;
+        pbrMat.roughnessFactor = 0.28;
+        const pbrMesh = new RedGPU.Display.Mesh(redGPUContext, sphereGeo, pbrMat);
+        pbrMesh.setPosition(3.4, 0.2, 0);
+        scene.addChild(pbrMesh);
+
+        const addLabel = (title, x) => {
+            const label = new RedGPU.Display.TextField3D(
+                redGPUContext,
+                `<b style="color:#ffffff">${title}</b>`
+            );
+            label.fontFamily = 'sans-serif';
+            label.fontSize = 17;
+            label.background = 'transparent';
+            label.usePixelSize = true;
+            label.setPosition(x, -1.95, 0);
+            scene.addChild(label);
+        };
+
+        addLabel('BitmapMaterial', -3.4);
+        addLabel('PhongMaterial', 0);
+        addLabel('PBRMaterial', 3.4);
+
+        const applyFilter = () => {
+            bitmapMat.diffuseTextureSampler.magFilter = state.filter;
+            bitmapMat.diffuseTextureSampler.minFilter = state.filter;
+            phongMat.diffuseTextureSampler.magFilter = state.filter;
+            phongMat.diffuseTextureSampler.minFilter = state.filter;
+            pbrMat.baseColorTextureSampler.magFilter = state.filter;
+            pbrMat.baseColorTextureSampler.minFilter = state.filter;
+        };
 
         // [KO] 해상도나 패턴 변경 시 새 배열을 채워 dataTexture.resize()로 반영
         // [EN] Refill buffer and apply via dataTexture.resize() when resolution or pattern changes
@@ -83,16 +124,19 @@ RedGPU.init(
             dataTexture.resize(size, size, pixels);
         };
 
+        let prevTime = 0;
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
+            const dt = prevTime ? Math.min((time - prevTime) * 0.001, 0.1) : 0;
+            prevTime = time;
             if (state.rotate) {
-                const sec = time * 0.001;
-                box.rotationY = sec * 24;
-                sphere.rotationY = -sec * 20;
+                bitmapMesh.rotationY += dt * 24;
+                phongMesh.rotationY += dt * 20;
+                pbrMesh.rotationY -= dt * 20;
             }
         });
 
-        renderTestPane(redGPUContext, state, rebuild);
+        renderTestPane(redGPUContext, state, rebuild, applyFilter);
     },
     (failReason) => {
         console.error('Initialization failed:', failReason);
@@ -131,7 +175,7 @@ const fillProceduralPixels = (pixels, size, pattern, cells) => {
     }
 };
 
-const renderTestPane = (redGPUContext, state, onRebuild) => {
+const renderTestPane = (redGPUContext, state, onRebuild, onFilterChange) => {
     new RedGPUExampleHelper(redGPUContext, {
         gui: (pane) => {
             const folder = pane.addFolder({title: 'DataTexture Basic', expanded: true});
@@ -150,6 +194,12 @@ const renderTestPane = (redGPUContext, state, onRebuild) => {
                     '256 x 256': 256,
                 },
             }).on('change', onRebuild);
+            folder.addBinding(state, 'filter', {
+                options: {
+                    linear: 'linear',
+                    nearest: 'nearest',
+                },
+            }).on('change', onFilterChange);
             folder.addBinding(state, 'cells', {min: 2, max: 16, step: 1}).on('change', onRebuild);
             folder.addBinding(state, 'rotate');
         },

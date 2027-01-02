@@ -16,11 +16,21 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
-        controller.distance = 8.5;
-        controller.tilt = -20;
+        controller.distance = 10.5;
+        controller.tilt = -12;
+        controller.pan = 16;
 
         const scene = new RedGPU.Display.Scene();
+        const directionalLight = new RedGPU.Light.DirectionalLight();
+        directionalLight.direction = [-0.6, -1.0, -0.8];
+        directionalLight.intensity = 1.6;
+        scene.lightManager.addDirectionalLight(directionalLight);
+
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 0.9;
         redGPUContext.addView(view);
 
         const state = {
@@ -30,8 +40,8 @@ RedGPU.init(
             animate: true,
         };
 
-        // [KO] 1. 사전 할당된 픽셀 버퍼와 DataTexture 생성
-        // [EN] 1. Create a pre-allocated pixel buffer and DataTexture
+        // [KO] 사전 할당된 픽셀 버퍼와 DataTexture 생성
+        // [EN] Create a pre-allocated pixel buffer and DataTexture
         let textureSize = state.resolution;
         let pixels = new Uint8Array(textureSize * textureSize * 4);
 
@@ -43,9 +53,22 @@ RedGPU.init(
             {format: 'rgba8unorm'}
         );
 
-        const material = new RedGPU.Material.BitmapMaterial(redGPUContext, dataTexture);
-        material.useDoubleSide = true;
+        // [KO] 다크 메탈릭 디스플레이 베젤 프레임
+        // [EN] Dark metallic display bezel frame
+        const bezelMat = new RedGPU.Material.PBRMaterial(redGPUContext);
+        bezelMat.baseColorFactor = [0.10, 0.11, 0.14, 1.0];
+        bezelMat.metallicFactor = 0.85;
+        bezelMat.roughnessFactor = 0.28;
 
+        const bezel = new RedGPU.Display.Mesh(
+            redGPUContext,
+            new RedGPU.Primitive.Box(redGPUContext, 6.36, 6.36, 0.18),
+            bezelMat
+        );
+        bezel.z = -0.11;
+        scene.addChild(bezel);
+
+        const material = new RedGPU.Material.BitmapMaterial(redGPUContext, dataTexture);
         const plane = new RedGPU.Display.Mesh(
             redGPUContext,
             new RedGPU.Primitive.Plane(redGPUContext, 6, 6),
@@ -53,8 +76,8 @@ RedGPU.init(
         );
         scene.addChild(plane);
 
-        // [KO] 2. 매 프레임 수치 배열을 채우고 updateData()로 제자리 업로드
-        // [EN] 2. Fill the numeric pixel buffer each frame and upload in-place via updateData()
+        // [KO] 매 프레임 수치 배열을 채우고 updateData()로 제자리 업로드
+        // [EN] Fill the numeric pixel buffer each frame and upload in-place via updateData()
         const updateFrame = (elapsedSeconds) => {
             fillDynamicPixels(pixels, textureSize, state.mode, elapsedSeconds);
             dataTexture.updateData(pixels, 0, 0, textureSize, textureSize);
@@ -66,7 +89,7 @@ RedGPU.init(
 
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
-            const deltaTime = previousTime ? (time - previousTime) * 0.001 : 0;
+            const deltaTime = previousTime ? Math.min((time - previousTime) * 0.001, 0.1) : 0;
             previousTime = time;
 
             if (state.animate) {
@@ -93,9 +116,11 @@ RedGPU.init(
 const fillDynamicPixels = (pixels, size, mode, elapsedSeconds) => {
     const invSize = 1 / size;
     const center1X = 0.5 + Math.cos(elapsedSeconds * 0.9) * 0.28;
-    const center1Y = 0.5 + Math.sin(elapsedSeconds * 1.1) * 0.28;
-    const center2X = 0.5 + Math.cos(elapsedSeconds * -1.3 + 2.1) * 0.30;
-    const center2Y = 0.5 + Math.sin(elapsedSeconds * 0.7 + 1.2) * 0.25;
+    const center1Y = 0.5 + Math.sin(elapsedSeconds * 1.1) * 0.26;
+    const center2X = 0.5 + Math.cos(elapsedSeconds * -1.2 + 2.2) * 0.28;
+    const center2Y = 0.5 + Math.sin(elapsedSeconds * 0.8 + 2.4) * 0.26;
+    const center3X = 0.5 + Math.cos(elapsedSeconds * 0.7 + 4.3) * 0.24;
+    const center3Y = 0.5 + Math.sin(elapsedSeconds * -1.0 + 4.1) * 0.24;
 
     for (let y = 0; y < size; y++) {
         const v = y * invSize;
@@ -105,17 +130,33 @@ const fillDynamicPixels = (pixels, size, mode, elapsedSeconds) => {
             const pixelOffset = (rowOffset + x) * 4;
 
             if (mode === 'Thermal Heatmap') {
-                const distSq1 = (u - center1X) ** 2 + (v - center1Y) ** 2;
-                const distSq2 = (u - center2X) ** 2 + (v - center2Y) ** 2;
-                const heat = Math.min(1, Math.exp(-distSq1 * 24) * 0.9 + Math.exp(-distSq2 * 28) * 0.85);
+                const d1 = (u - center1X) ** 2 + (v - center1Y) ** 2;
+                const d2 = (u - center2X) ** 2 + (v - center2Y) ** 2;
+                const d3 = (u - center3X) ** 2 + (v - center3Y) ** 2;
+                const heat = Math.min(
+                    1,
+                    Math.exp(-d1 * 28) * 0.92 + Math.exp(-d2 * 30) * 0.85 + Math.exp(-d3 * 34) * 0.78
+                );
 
                 pixels[pixelOffset] = Math.min(255, (heat * 420) | 0);
                 pixels[pixelOffset + 1] = Math.min(255, Math.max(0, ((heat - 0.35) * 400) | 0));
-                pixels[pixelOffset + 2] = Math.min(255, heat < 0.35 ? (40 + heat * 320) | 0 : Math.max(0, ((heat - 0.78) * 1100) | 0));
+                pixels[pixelOffset + 2] = Math.min(
+                    255,
+                    heat < 0.35 ? (36 + heat * 320) | 0 : Math.max(0, ((heat - 0.78) * 1100) | 0)
+                );
             } else {
-                const radius1 = Math.hypot(u - center1X, v - center1Y);
-                const radius2 = Math.hypot(u - center2X, v - center2Y);
-                const wave = Math.min(1, Math.max(0, (Math.sin(radius1 * 42 - elapsedSeconds * 5) + Math.sin(radius2 * 42 - elapsedSeconds * 4.2)) * 0.25 + 0.5));
+                const r1 = Math.hypot(u - center1X, v - center1Y);
+                const r2 = Math.hypot(u - center2X, v - center2Y);
+                const r3 = Math.hypot(u - center3X, v - center3Y);
+                const wave = Math.min(
+                    1,
+                    Math.max(
+                        0,
+                        (Math.sin(r1 * 40 - elapsedSeconds * 5) +
+                            Math.sin(r2 * 40 - elapsedSeconds * 4.2) +
+                            Math.sin(r3 * 36 - elapsedSeconds * 3.6)) * 0.18 + 0.5
+                    )
+                );
 
                 pixels[pixelOffset] = (wave * 70) | 0;
                 pixels[pixelOffset + 1] = (90 + wave * 165) | 0;

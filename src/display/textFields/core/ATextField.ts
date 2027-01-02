@@ -356,11 +356,10 @@ class ATextField extends Mesh<TextFieldMaterial> {
         foreignObject.style.padding = `${extraTop}px ${extraRight}px ${extraBottom}px ${extraLeft}px`;
         svg.setAttribute('width', width.toString());
         svg.setAttribute('height', height.toString());
+        this.#latestImgRequestVersion = requestVersion;
         this.#textureImg.src =
             "data:image/svg+xml;charset=utf-8," +
             encodeURIComponent(svg.outerHTML);
-
-        this.#latestImgRequestVersion = requestVersion;
     }
 
     #setImgElement(): HTMLImageElement {

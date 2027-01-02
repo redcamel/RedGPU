@@ -5,8 +5,8 @@ import RedGPUExampleHelper from "@redgpu/example-helper";
  * [KO] DataTexture - Partial Update (부분 영역 갱신) 예제
  * [EN] DataTexture - Partial Update (Sub-Region Upload) Example
  *
- * [KO] 전체 텍스처를 다시 올리지 않고 변경된 사각형 영역만 updateData(patch, x, y, width, height)로 부분 업로드합니다.
- * [EN] Uploads only the modified rectangular sub-region via updateData(patch, x, y, width, height) instead of re-uploading the entire texture.
+ * [KO] 전체 텍스처를 다시 올리지 않고 변경된 사각형 영역만 updateData(patch, x, y, width, height)로 부분 업로드합니다. 평면 클릭으로도 원하는 위치에 직접 패치를 찍을 수 있습니다.
+ * [EN] Uploads only the modified rectangular sub-region via updateData(patch, x, y, width, height). You can also click the surface to stamp a patch directly at the clicked UV position.
  */
 
 const canvas = document.createElement('canvas');
@@ -16,11 +16,21 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
-        controller.distance = 8.5;
-        controller.tilt = -20;
+        controller.distance = 10.5;
+        controller.tilt = -12;
+        controller.pan = -16;
 
         const scene = new RedGPU.Display.Scene();
+        const directionalLight = new RedGPU.Light.DirectionalLight();
+        directionalLight.direction = [-0.6, -1.0, -0.8];
+        directionalLight.intensity = 1.6;
+        scene.lightManager.addDirectionalLight(directionalLight);
+
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        view.ibl = ibl;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 0.9;
         redGPUContext.addView(view);
 
         const state = {
@@ -28,8 +38,8 @@ RedGPU.init(
             autoPatch: true,
         };
 
-        // [KO] 1. 전체 배경 텍스처(256x256)와 부분 패치용 버퍼 생성
-        // [EN] 1. Create the full base texture (256x256) and a small patch buffer
+        // [KO] 전체 배경 텍스처(256x256)와 부분 패치용 버퍼 생성
+        // [EN] Create the full base texture (256x256) and a small patch buffer
         const TEXTURE_SIZE = 256;
         const basePixels = createBaseGridPixels(TEXTURE_SIZE);
         let patchPixels = new Uint8Array(state.patchSize * state.patchSize * 4);
@@ -42,9 +52,22 @@ RedGPU.init(
             {format: 'rgba8unorm'}
         );
 
-        const material = new RedGPU.Material.BitmapMaterial(redGPUContext, dataTexture);
-        material.useDoubleSide = true;
+        // [KO] 다크 메탈릭 디스플레이 베젤 프레임
+        // [EN] Dark metallic display bezel frame
+        const bezelMat = new RedGPU.Material.PBRMaterial(redGPUContext);
+        bezelMat.baseColorFactor = [0.10, 0.11, 0.14, 1.0];
+        bezelMat.metallicFactor = 0.85;
+        bezelMat.roughnessFactor = 0.28;
 
+        const bezel = new RedGPU.Display.Mesh(
+            redGPUContext,
+            new RedGPU.Primitive.Box(redGPUContext, 6.36, 6.36, 0.18),
+            bezelMat
+        );
+        bezel.z = -0.11;
+        scene.addChild(bezel);
+
+        const material = new RedGPU.Material.BitmapMaterial(redGPUContext, dataTexture);
         const plane = new RedGPU.Display.Mesh(
             redGPUContext,
             new RedGPU.Primitive.Plane(redGPUContext, 6, 6),
@@ -52,8 +75,8 @@ RedGPU.init(
         );
         scene.addChild(plane);
 
-        // [KO] 2. 지정한 (u, v) 위치의 작은 사각형 영역만 updateData()로 부분 업로드
-        // [EN] 2. Upload only the small rectangular patch at (u, v) via updateData()
+        // [KO] 지정한 (u, v) 위치의 작은 사각형 영역만 updateData()로 부분 업로드
+        // [EN] Upload only the small rectangular patch at (u, v) via updateData()
         let hueStep = 0;
         const stampPatch = (u, v) => {
             const patchSize = state.patchSize;
@@ -66,22 +89,40 @@ RedGPU.init(
             const startY = Math.min(TEXTURE_SIZE - patchSize, Math.max(0, Math.floor(v * TEXTURE_SIZE - patchSize * 0.5)));
 
             fillPatchPixels(patchPixels, patchSize, hueStep);
-            hueStep += 0.08;
+            hueStep += 0.16;
 
             dataTexture.updateData(patchPixels, startX, startY, patchSize, patchSize);
         };
+
+        plane.addListener('down', (e) => {
+            const u = e.uv ? e.uv[0] : (e.localX / 6 + 0.5);
+            const v = e.uv ? e.uv[1] : (0.5 - e.localY / 6);
+            stampPatch(u, v);
+        });
 
         const clearTexture = () => {
             dataTexture.updateData(basePixels, 0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
         };
 
+        let prevTime = 0;
+        let elapsed = 0;
+        let stampAcc = 0;
+        const STAMP_INTERVAL = 1 / 20;
+
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
+            const dt = prevTime ? Math.min((time - prevTime) * 0.001, 0.1) : 0;
+            prevTime = time;
+
             if (state.autoPatch) {
-                const seconds = time * 0.001;
-                const u = 0.5 + Math.cos(seconds * 1.4) * 0.34;
-                const v = 0.5 + Math.sin(seconds * 2.1) * 0.34;
-                stampPatch(u, v);
+                elapsed += dt;
+                stampAcc += dt;
+                if (stampAcc >= STAMP_INTERVAL) {
+                    stampAcc %= STAMP_INTERVAL;
+                    const u = 0.5 + Math.cos(elapsed * 1.4) * 0.34;
+                    const v = 0.5 + Math.sin(elapsed * 2.1) * 0.34;
+                    stampPatch(u, v);
+                }
             }
         });
 
