@@ -1497,11 +1497,11 @@ export const ExampleList: ExampleListType = [
                         name: 'Indirect Draw',
                         list: [
                             {
-                                name: 'GPU Indirect Draw',
+                                name: 'GPU Indirect Draw Test',
                                 path: '3d/indirectDrawTest',
                                 description: {
-                                    ko: `GPU 간접 드로우(drawIndexedIndirect) 버퍼 기반 렌더링을 시연하는 예제입니다.`,
-                                    en: `Demonstrates GPU indirect drawing using drawIndexedIndirect buffers.`
+                                    ko: `GPU 간접 드로우(Indirect Draw) 파이프라인에서 Mesh · InstancingMesh · GLTF · Particle 등 모든 3D 객체 타입의 통합 렌더링을 검증하는 테스트 예제입니다.`,
+                                    en: `Integration test verifying that all 3D object types (Mesh, InstancingMesh, GLTF, Particle, etc.) render cleanly together in the GPU Indirect Draw pipeline.`
                                 },
                             }
                         ]

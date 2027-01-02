@@ -479,6 +479,8 @@ class ATextField extends Mesh<TextFieldMaterial> {
 
     #setHtmlElement(): HTMLDivElement {
         const htmlElement = document.createElement('div');
+        const docLang = document.documentElement?.lang;
+        if (docLang) htmlElement.lang = docLang;
         htmlElement.style.cssText = TEXT_CONTAINER_STYLE + ';position:absolute;top:0;left:0;visibility:hidden;text-rendering:optimizeLegibility';
         if (typeof htmlElement.attachShadow === 'function') {
             const host = document.createElement('div');
