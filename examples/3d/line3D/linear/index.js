@@ -16,8 +16,9 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
-        controller.distance = 30;
-
+        controller.distance = 28;
+        controller.tilt = -26;
+        controller.centerY = 1.8;
 
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
@@ -25,17 +26,17 @@ RedGPU.init(
         const skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
         skybox.blur = 0.85;
         view.skybox = skybox;
-        view.grid = true;
         redGPUContext.addView(view);
 
-        const gap = 10;
-        createSampleLine3D("basicColor = '#ffffff'", view, 35, -gap, -gap, "#ffffff");
-        createSampleLine3D("basicColor = '#ff0000'", view, 35, -gap, gap, "#ff0000");
-        createSampleLine3D("basicColor = '#00ff00'", view, 35, gap, -gap, "#00ff00");
-        createSampleLine3D("basicColor = '#0000ff'", view, 35, gap, gap, "#0000ff");
-        createSampleLine3D("custom pointColor", view, 35, 0, 0, "#ffffff", true);
-        createSampleLine3D("custom pointColor", view, 25, -gap * 2, 0, "#ffffff", true);
-        createSampleLine3D("custom pointColor", view, 10, gap * 2, 0, "#ffffff", true);
+        // [KO] 앞줄: 무지개 정점 밀도 비교(25 / 35 히어로 / 10), 뒷줄: 단색 4종 비교
+        // [EN] Front row: rainbow point-density comparison (25 / 35 hero / 10), back row: 4 solid baseColor samples
+        createSampleLine3D("custom pointColor", view, 35, 0, 5.5, "#ffffff", true, 1.05);
+        createSampleLine3D("custom pointColor", view, 25, -10.5, 5.5, "#ffffff", true, 0.85);
+        createSampleLine3D("custom pointColor", view, 10, 10.5, 5.5, "#ffffff", true, 0.85);
+        createSampleLine3D("baseColor = '#ffffff'", view, 35, -12, -5.5, "#ffffff", false, 0.78);
+        createSampleLine3D("baseColor = '#ff5252'", view, 35, -4, -5.5, "#ff5252", false, 0.78);
+        createSampleLine3D("baseColor = '#4ade80'", view, 35, 4, -5.5, "#4ade80", false, 0.78);
+        createSampleLine3D("baseColor = '#38bdf8'", view, 35, 12, -5.5, "#38bdf8", false, 0.78);
 
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, () => {
@@ -47,12 +48,12 @@ RedGPU.init(
     }
 );
 
-function createSampleLine3D(title, view, pointsPerLayer, posX, posZ, baseColor, useRainbowColor = false) {
+function createSampleLine3D(title, view, pointsPerLayer, posX, posZ, baseColor, useRainbowColor = false, scale = 1.0) {
     const {scene, redGPUContext} = view;
 
     const layers = 7;
-    const radiusBase = 5;
-    const heightBase = 3;
+    const radiusBase = 3.2 * scale;
+    const heightBase = 2.0 * scale;
 
     // [KO] 다중 색상 레이어로 직선 포인트 추가
     // [EN] Add linear line points across multiple colored layers
@@ -65,14 +66,15 @@ function createSampleLine3D(title, view, pointsPerLayer, posX, posZ, baseColor, 
 
         if (layer === 0) {
             const label = new RedGPU.Display.TextField3D(redGPUContext);
-            label.text = `${title}<br/><span style="color:#dc631d">point num : ${pointsPerLayer}</span>`;
-            label.fontSize = 32;
-            label.color = baseColor
+            label.text = `${title}<br/><span style="color:rgba(255,255,255,0.68)">point num : ${pointsPerLayer}</span>`;
+            label.fontSize = 34;
+            label.color = baseColor;
             label.useBillboard = true;
+            label.y = 1.2 * scale;
             line3D.addChild(label);
         }
 
-        const radius = radiusBase + layer * 0.5;
+        const radius = radiusBase + layer * 0.32 * scale;
         const height = radiusBase + heightBase * ((radius - radiusBase) / radiusBase);
         const color = rainbowHex(layer / (layers - 1));
 
@@ -80,13 +82,9 @@ function createSampleLine3D(title, view, pointsPerLayer, posX, posZ, baseColor, 
             const t = (i / pointsPerLayer) * Math.PI;
             const x = Math.cos(t) * radius;
             const y = Math.sin(t) * height;
-            const z = Math.sin(t * 2) * 2 + t;
+            const z = (Math.sin(t * 2) * 1.1 + (t - Math.PI * 0.5) * 0.55) * scale;
 
-            if (useRainbowColor) {
-                line3D.addPoint(x, y, z, color);
-            } else {
-                line3D.addPoint(x, y, z, baseColor);
-            }
+            line3D.addPoint(x, y, z, useRainbowColor ? color : baseColor);
         }
 
         line3D.x = posX;
@@ -106,58 +104,56 @@ function rainbowHex(t) {
 const renderTestPane = (redGPUContext, view, skybox) => {
     new RedGPUExampleHelper(redGPUContext, {
         gui: (pane) => {
-            const debugOptions = {
+            const options = {
                 showBackground: true,
-                showDebugPoints: false
+                showDebugPoints: false,
+                opacity: 1.0
             };
-            const lineObjects = [];
-            redGPUContext.viewList[0].scene.children.forEach((child) => {
-                if (child instanceof RedGPU.Display.Line3D) {
-                    lineObjects.push(child);
-                }
-            });
+
+            const lineObjects = view.scene.children.filter(
+                (child) => child instanceof RedGPU.Display.Line3D
+            );
+
             // [KO] 디버그 포인트 마커 생성
             // [EN] Create debug point markers
-            const debugPoints = []
-            const debugGeometry = new RedGPU.Primitive.Box(redGPUContext, 0.05, 0.05, 0.05)
-            const debugMaterial = new RedGPU.Material.ColorMaterial(redGPUContext, "#FF5733")
-            lineObjects.forEach((line3D) => {
-                line3D.originalPoints.forEach((point) => {
-                    if (point instanceof RedGPU.Display.TextField3D) return;
+            const debugPoints = [];
+            const debugGeometry = new RedGPU.Primitive.Box(redGPUContext, 0.06, 0.06, 0.06);
+            const debugMaterial = new RedGPU.Material.ColorMaterial(redGPUContext, "#FF5733");
 
-                    const debugMesh = new RedGPU.Display.Mesh(
-                        redGPUContext,
-                        debugGeometry,
-                        debugMaterial
-                    );
-
-                    debugMesh.setPosition(...point.linePoint.position);
+            for (let i = 0; i < lineObjects.length; i++) {
+                const line3D = lineObjects[i];
+                const points = line3D.originalPoints;
+                for (let j = 0; j < points.length; j++) {
+                    const debugMesh = new RedGPU.Display.Mesh(redGPUContext, debugGeometry, debugMaterial);
+                    debugMesh.setPosition(...points[j].linePoint.position);
                     debugMesh.setScale(0);
                     line3D.addChild(debugMesh);
                     debugPoints.push(debugMesh);
-                });
-            });
+                }
+            }
+
+            const updateDebugVisible = () => {
+                const scale = options.showDebugPoints ? 1 : 0;
+                for (let i = 0; i < debugPoints.length; i++) {
+                    debugPoints[i].setScale(scale);
+                }
+            };
 
             const debugFolder = pane.addFolder({title: "Debug Options"});
-            debugFolder.addBinding(debugOptions, "showBackground")
+            debugFolder.addBinding(options, "showBackground")
                 .on("change", (ev) => {
                     view.skybox = ev.value ? skybox : null;
                 });
-            debugFolder.addBinding(debugOptions, "showDebugPoints")
-                .on("change", (ev) => {
-                    updateDebugVisible()
-                });
+            debugFolder.addBinding(options, "showDebugPoints")
+                .on("change", updateDebugVisible);
 
-            const updateDebugVisible = () => {
-                lineObjects.forEach((line3D) => {
-                    debugPoints.forEach((debugPoint) => {
-                        if (!(debugPoint instanceof RedGPU.Display.TextField3D)) {
-                            debugPoint.setScale(debugOptions.showDebugPoints ? 1 : 0);
-                        }
-                    });
+            const parameterFolder = pane.addFolder({title: "Line Parameters"});
+            parameterFolder.addBinding(options, "opacity", {min: 0.1, max: 1.0, step: 0.05})
+                .on("change", (ev) => {
+                    for (let i = 0; i < lineObjects.length; i++) {
+                        lineObjects[i].material.opacity = ev.value;
+                    }
                 });
-            }
-            updateDebugVisible()
         }
     });
 };

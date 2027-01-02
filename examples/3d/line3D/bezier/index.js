@@ -16,8 +16,9 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
-        controller.distance = 30;
-
+        controller.distance = 27;
+        controller.tilt = -28;
+        controller.centerY = 1.8;
 
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
@@ -25,17 +26,17 @@ RedGPU.init(
         const skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
         skybox.blur = 0.85;
         view.skybox = skybox;
-        view.grid = true;
         redGPUContext.addView(view);
 
-        const gap = 10;
-        createSampleLine3D("basicColor = '#ffffff'", view, 10, -gap, -gap, "#ffffff");
-        createSampleLine3D("basicColor = '#ff0000'", view, 10, -gap, gap, "#ff0000");
-        createSampleLine3D("basicColor = '#00ff00'", view, 10, gap, -gap, "#00ff00");
-        createSampleLine3D("basicColor = '#0000ff'", view, 10, gap, gap, "#0000ff");
-        createSampleLine3D("custom pointColor", view, 10, 0, 0, "#ffffff", true);
-        createSampleLine3D("custom pointColor", view, 5, -gap * 2, 0, "#ffffff", true);
-        createSampleLine3D("custom pointColor", view, 3, gap * 2, 0, "#ffffff", true);
+        // [KO] 앞줄: 무지개 제어점 밀도 비교(5 / 10 히어로 / 3), 뒷줄: 단색 4종 비교
+        // [EN] Front row: rainbow control-point comparison (5 / 10 hero / 3), back row: 4 solid baseColor samples
+        createSampleLine3D("custom pointColor", view, 10, 0, 5.2, "#ffffff", true, 1.05);
+        createSampleLine3D("custom pointColor", view, 5, -9.8, 5.2, "#ffffff", true, 0.86);
+        createSampleLine3D("custom pointColor", view, 3, 9.8, 5.2, "#ffffff", true, 0.86);
+        createSampleLine3D("baseColor = '#ffffff'", view, 10, -11.4, -5.2, "#ffffff", false, 0.78);
+        createSampleLine3D("baseColor = '#ff5252'", view, 10, -3.8, -5.2, "#ff5252", false, 0.78);
+        createSampleLine3D("baseColor = '#4ade80'", view, 10, 3.8, -5.2, "#4ade80", false, 0.78);
+        createSampleLine3D("baseColor = '#38bdf8'", view, 10, 11.4, -5.2, "#38bdf8", false, 0.78);
 
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, () => {
@@ -47,66 +48,60 @@ RedGPU.init(
     }
 );
 
-function createSampleLine3D(title, view, pointsPerLayer, posX, posZ, baseColor, useRainbowColor = false) {
+function createSampleLine3D(title, view, pointsPerLayer, posX, posZ, baseColor, useRainbowColor = false, scale = 1.0) {
     const {scene, redGPUContext} = view;
-    posZ -= 4
     const line3D = new RedGPU.Display.Line3D(
         redGPUContext,
         RedGPU.Display.LINE_TYPE.BEZIER,
         baseColor
     );
+
     const label = new RedGPU.Display.TextField3D(redGPUContext);
-    label.text = `${title}<br/><span style="color:#dc631d">point num: ${pointsPerLayer}</span>`;
-    label.fontSize = 42;
-    label.color = baseColor
+    label.text = `${title}<br/><span style="color:rgba(255,255,255,0.68)">point num : ${pointsPerLayer}</span>`;
+    label.fontSize = 34;
+    label.color = baseColor;
     label.useBillboard = true;
-    label.z = 4
+    label.y = 3.6 * scale;
     line3D.addChild(label);
 
-    function generatePoints(pointsPerLayer) {
-        const controlPoints = [];
-        const radius = 5;
-        const step = (Math.PI * 2) / pointsPerLayer;
+    const radius = 3.4 * scale;
+    const step = (Math.PI * 2) / pointsPerLayer;
+    const handleLen = (radius * step) * 0.36;
 
-        for (let i = 0; i < pointsPerLayer; i++) {
-            const angle = step * i;
+    // [KO] 폐루프 3D 제어점 및 접선 기반 In/Out 핸들로 부드러운 Bezier 곡선 생성
+    // [EN] Build smooth closed 3D Bezier curve from control points and tangent-aligned In/Out handles
+    for (let i = 0; i <= pointsPerLayer; i++) {
+        const angle = step * (i % pointsPerLayer);
 
-            const x = Math.cos(angle) * radius;
-            const y = Math.sin(angle) * radius;
-            const z = Math.sin(angle / 2) * radius;
+        const x = Math.cos(angle) * radius;
+        const y = (Math.sin(angle * 2) * 1.4 + 2.0) * scale;
+        const z = Math.sin(angle) * radius;
 
-            const inX = x - Math.cos(angle - step / 3) * 1.5;
-            const inY = y - Math.sin(angle - step / 3) * 1.5;
-            const inZ = z - Math.sin((angle - step / 3) / 2) * 1.2;
+        const tx = -Math.sin(angle) * handleLen;
+        const ty = Math.cos(angle * 2) * 1.4 * scale * step * 0.7;
+        const tz = Math.cos(angle) * handleLen;
 
-            const outX = x + Math.cos(angle + step / 3) * 1.5;
-            const outY = y + Math.sin(angle + step / 3) * 1.5;
-            const outZ = z + Math.sin((angle + step / 3) / 2) * 1.2;
+        const inX = x - tx;
+        const inY = y - ty;
+        const inZ = z - tz;
 
-            controlPoints.push({x, y, z, inX, inY, inZ, outX, outY, outZ});
-        }
+        const outX = x + tx;
+        const outY = y + ty;
+        const outZ = z + tz;
 
-        return controlPoints;
-    }
-
-    const controlPoints = generatePoints(pointsPerLayer);
-    // [KO] 제어점 기반 Bezier 곡선 생성
-    // [EN] Build Bezier curve from control points
-    controlPoints.forEach((point, idx) => {
-        const pointColor = useRainbowColor ? rainbowHex(idx / (controlPoints.length - 1)) : baseColor;
+        const pointColor = useRainbowColor ? rainbowHex(i / pointsPerLayer) : baseColor;
         line3D.addPoint(
-            point.x, point.y, point.z,
+            x, y, z,
             pointColor, 1,
-            point.inX, point.inY, point.inZ,
-            point.outX, point.outY, point.outZ
+            inX, inY, inZ,
+            outX, outY, outZ
         );
-    });
+    }
 
     line3D.x = posX;
     line3D.z = posZ;
 
     scene.addChild(line3D);
-
 }
 
 function rainbowHex(t) {
@@ -119,124 +114,101 @@ function rainbowHex(t) {
 const renderTestPane = (redGPUContext, view, skybox) => {
     new RedGPUExampleHelper(redGPUContext, {
         gui: (pane) => {
-            const debugOptions = {
+            const lineObjects = view.scene.children.filter(
+                (child) => child instanceof RedGPU.Display.Line3D
+            );
+            const firstLine = lineObjects[0];
+            const options = {
                 showBackground: true,
                 showDebugPoints: false,
-                tolerance: redGPUContext.viewList[0].scene.children[0].tolerance,
-                distance: redGPUContext.viewList[0].scene.children[0].distance
+                tolerance: firstLine.tolerance,
+                distance: firstLine.distance,
+                opacity: 1.0
             };
 
-            const lineObjects = [];
-            redGPUContext.viewList[0].scene.children.forEach((child) => {
-                lineObjects.push(child);
-            });
-            // [KO] 제어점 및 핸들 디버그 마커 생성
-            // [EN] Create debug markers for control points and handles
-            const debugPoints = []
-            const debugGeometry = new RedGPU.Primitive.Sphere(redGPUContext, 0.2)
-            const debugGeometryInOut = new RedGPU.Primitive.Box(redGPUContext, 0.1, 0.1, 0.1)
-            const debugMaterial = new RedGPU.Material.ColorMaterial(redGPUContext, "#FF5733")
-            const debugMaterialIn = new RedGPU.Material.ColorMaterial(redGPUContext, "#FF5733")
-            const debugMaterialOut = new RedGPU.Material.ColorMaterial(redGPUContext, "#3399ff")
-            lineObjects.forEach((line3D) => {
-                line3D.originalPoints.forEach((point) => {
-                    if (point instanceof RedGPU.Display.TextField3D) return;
+            // [KO] 제어점 및 In/Out 탄젠트 핸들 디버그 마커 생성
+            // [EN] Create debug markers for control points and In/Out tangent handles
+            const debugPoints = [];
+            const debugGeometry = new RedGPU.Primitive.Sphere(redGPUContext, 0.2);
+            const debugGeometryInOut = new RedGPU.Primitive.Box(redGPUContext, 0.12, 0.12, 0.12);
+            const debugMaterial = new RedGPU.Material.ColorMaterial(redGPUContext, "#FF5733");
+            const debugMaterialIn = new RedGPU.Material.ColorMaterial(redGPUContext, "#FF5733");
+            const debugMaterialOut = new RedGPU.Material.ColorMaterial(redGPUContext, "#3399ff");
 
-                    const debugMesh = new RedGPU.Display.Mesh(
-                        redGPUContext,
-                        debugGeometry,
-                        debugMaterial
-                    );
+            for (let i = 0; i < lineObjects.length; i++) {
+                const line3D = lineObjects[i];
+                const points = line3D.originalPoints;
+                for (let j = 0; j < points.length; j++) {
+                    const point = points[j];
 
+                    const debugMesh = new RedGPU.Display.Mesh(redGPUContext, debugGeometry, debugMaterial);
                     debugMesh.setPosition(...point.linePoint.position);
                     debugMesh.setScale(0);
                     line3D.addChild(debugMesh);
                     debugPoints.push(debugMesh);
 
-                    {
-                        const debugMeshIn = new RedGPU.Display.Mesh(
-                            redGPUContext,
-                            debugGeometryInOut,
-                            debugMaterialIn
-                        );
+                    const debugMeshIn = new RedGPU.Display.Mesh(redGPUContext, debugGeometryInOut, debugMaterialIn);
+                    debugMeshIn.setPosition(...point.inLinePoint.position);
+                    debugMeshIn.setScale(0);
+                    line3D.addChild(debugMeshIn);
+                    debugPoints.push(debugMeshIn);
 
-                        debugMeshIn.setPosition(...point.inLinePoint.position);
-                        debugMeshIn.setScale(0);
-                        line3D.addChild(debugMeshIn);
-                        debugPoints.push(debugMeshIn);
+                    const subLineIn = new RedGPU.Display.Line3D(redGPUContext, RedGPU.Display.LINE_TYPE.LINEAR, '#aaaaaa');
+                    subLineIn.addPoint(...point.linePoint.position);
+                    subLineIn.addPoint(...point.inLinePoint.position);
+                    subLineIn.setScale(0);
+                    line3D.addChild(subLineIn);
+                    debugPoints.push(subLineIn);
 
-                        const subLine = new RedGPU.Display.Line3D(
-                            redGPUContext,
-                            RedGPU.Display.LINE_TYPE.LINEAR,
-                            '#888'
-                        );
+                    const debugMeshOut = new RedGPU.Display.Mesh(redGPUContext, debugGeometryInOut, debugMaterialOut);
+                    debugMeshOut.setPosition(...point.outLinePoint.position);
+                    debugMeshOut.setScale(0);
+                    line3D.addChild(debugMeshOut);
+                    debugPoints.push(debugMeshOut);
 
-                        subLine.addPoint(...point.linePoint.position)
-                        subLine.addPoint(...point.inLinePoint.position)
-                        line3D.addChild(subLine);
-                        debugPoints.push(subLine);
-                    }
+                    const subLineOut = new RedGPU.Display.Line3D(redGPUContext, RedGPU.Display.LINE_TYPE.LINEAR, '#aaaaaa');
+                    subLineOut.addPoint(...point.linePoint.position);
+                    subLineOut.addPoint(...point.outLinePoint.position);
+                    subLineOut.setScale(0);
+                    line3D.addChild(subLineOut);
+                    debugPoints.push(subLineOut);
+                }
+            }
 
-                    {
-                        const debugMeshOut = new RedGPU.Display.Mesh(
-                            redGPUContext,
-                            debugGeometryInOut,
-                            debugMaterialOut
-                        );
+            const updateDebugVisible = () => {
+                const scale = options.showDebugPoints ? 1 : 0;
+                for (let i = 0; i < debugPoints.length; i++) {
+                    debugPoints[i].setScale(scale);
+                }
+            };
 
-                        debugMeshOut.setPosition(...point.outLinePoint.position);
-                        debugMeshOut.setScale(0);
-                        line3D.addChild(debugMeshOut);
-                        debugPoints.push(debugMeshOut);
-
-                        const subLine = new RedGPU.Display.Line3D(
-                            redGPUContext,
-                            RedGPU.Display.LINE_TYPE.LINEAR,
-                            '#888'
-                        );
-
-                        subLine.addPoint(...point.linePoint.position)
-                        subLine.addPoint(...point.outLinePoint.position)
-                        line3D.addChild(subLine);
-                        debugPoints.push(subLine);
-                    }
-                });
-            });
             const debugFolder = pane.addFolder({title: "Debug Options"});
-            debugFolder.addBinding(debugOptions, "showBackground")
+            debugFolder.addBinding(options, "showBackground")
                 .on("change", (ev) => {
                     view.skybox = ev.value ? skybox : null;
                 });
-            debugFolder.addBinding(debugOptions, "showDebugPoints")
-                .on("change", (ev) => {
-                    updateDebugVisible()
-                });
+            debugFolder.addBinding(options, "showDebugPoints")
+                .on("change", updateDebugVisible);
 
             const parameterFolder = pane.addFolder({title: "Line Parameters"});
-
-            parameterFolder.addBinding(debugOptions, "tolerance", {min: 0.0, max: 1, step: 0.001})
+            parameterFolder.addBinding(options, "tolerance", {min: 0.001, max: 1.0, step: 0.001})
                 .on("change", (ev) => {
-                    lineObjects.forEach((line3D) => {
-                        line3D.tolerance = ev.value;
-                    });
+                    for (let i = 0; i < lineObjects.length; i++) {
+                        lineObjects[i].tolerance = ev.value;
+                    }
                 });
-
-            parameterFolder.addBinding(debugOptions, "distance", {min: 0.0, max: 1, step: 0.001})
+            parameterFolder.addBinding(options, "distance", {min: 0.001, max: 1.0, step: 0.001})
                 .on("change", (ev) => {
-                    lineObjects.forEach((line3D) => {
-                        line3D.distance = ev.value;
-                    });
+                    for (let i = 0; i < lineObjects.length; i++) {
+                        lineObjects[i].distance = ev.value;
+                    }
                 });
-            const updateDebugVisible = () => {
-                lineObjects.forEach((line3D) => {
-                    debugPoints.forEach((debugPoint) => {
-                        if (!(debugPoint instanceof RedGPU.Display.TextField3D)) {
-                            debugPoint.setScale(debugOptions.showDebugPoints ? 1 : 0);
-                        }
-                    });
+            parameterFolder.addBinding(options, "opacity", {min: 0.1, max: 1.0, step: 0.05})
+                .on("change", (ev) => {
+                    for (let i = 0; i < lineObjects.length; i++) {
+                        lineObjects[i].material.opacity = ev.value;
+                    }
                 });
-            }
-            updateDebugVisible()
         }
     });
 };

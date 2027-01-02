@@ -16,8 +16,9 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
-        controller.distance = 30;
-
+        controller.distance = 29;
+        controller.tilt = -25;
+        controller.centerY = 2.8;
 
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
@@ -25,17 +26,17 @@ RedGPU.init(
         const skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
         skybox.blur = 0.85;
         view.skybox = skybox;
-        view.grid = true;
         redGPUContext.addView(view);
 
-        const gap = 10;
-        createSampleLine3D("basicColor = '#ffffff'", view, 5, -gap, -gap, "#ffffff");
-        createSampleLine3D("basicColor = '#ff0000'", view, 5, -gap, gap, "#ff0000");
-        createSampleLine3D("basicColor = '#00ff00'", view, 5, gap, -gap, "#00ff00");
-        createSampleLine3D("basicColor = '#0000ff'", view, 5, gap, gap, "#0000ff");
-        createSampleLine3D("custom pointColor", view, 20, 0, 0, "#ffffff", true);
-        createSampleLine3D("custom pointColor", view, 10, -gap * 2, 0, "#ffffff", true);
-        createSampleLine3D("custom pointColor", view, 3, gap * 2, 0, "#ffffff", true);
+        // [KO] 앞줄: 무지개 제어점 밀도 비교(10 / 16 히어로 / 5), 뒷줄: 단색 4종 수직 3D 헬릭스 타워
+        // [EN] Front row: rainbow point-density comparison (10 / 16 hero / 5), back row: 4 solid vertical 3D helix towers
+        createSampleLine3D("custom pointColor", view, 16, 0, 5.0, "#ffffff", true, 1.08);
+        createSampleLine3D("custom pointColor", view, 10, -9.0, 5.0, "#ffffff", true, 0.88);
+        createSampleLine3D("custom pointColor", view, 5, 9.0, 5.0, "#ffffff", true, 0.88);
+        createSampleLine3D("baseColor = '#ffffff'", view, 12, -10.5, -5.0, "#ffffff", false, 0.8);
+        createSampleLine3D("baseColor = '#ff5252'", view, 12, -3.5, -5.0, "#ff5252", false, 0.8);
+        createSampleLine3D("baseColor = '#4ade80'", view, 12, 3.5, -5.0, "#4ade80", false, 0.8);
+        createSampleLine3D("baseColor = '#38bdf8'", view, 12, 10.5, -5.0, "#38bdf8", false, 0.8);
 
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, () => {
@@ -47,7 +48,7 @@ RedGPU.init(
     }
 );
 
-function createSampleLine3D(title, view, pointsPerLayer, posX, posZ, baseColor, useRainbowColor = false) {
+function createSampleLine3D(title, view, pointsPerLayer, posX, posZ, baseColor, useRainbowColor = false, scale = 1.0) {
     const {scene, redGPUContext} = view;
 
     const line3D = new RedGPU.Display.Line3D(
@@ -55,51 +56,35 @@ function createSampleLine3D(title, view, pointsPerLayer, posX, posZ, baseColor, 
         RedGPU.Display.LINE_TYPE.CATMULL_ROM,
         baseColor
     );
+
+    const height = 5.6 * scale;
     const label = new RedGPU.Display.TextField3D(redGPUContext);
-    label.text = `${title}<br/><span style="color:#dc631d">point num: ${pointsPerLayer}</span>`;
-    label.fontSize = 42;
+    label.text = `${title}<br/><span style="color:rgba(255,255,255,0.68)">point num : ${pointsPerLayer}</span>`;
+    label.fontSize = 34;
     label.color = baseColor;
     label.useBillboard = true;
-
+    label.y = height + 1.0;
     line3D.addChild(label);
 
-    function generatePoints(pointsPerLayer) {
-        const controlPoints = [];
-        const radius = 5;
-        const stepHeight = 0.3;
+    // [KO] CATMULL_ROM은 별도 탄젠트 핸들 없이 3D 제어점만으로 수직 나선 스플라인을 생성
+    // [EN] CATMULL_ROM builds a vertical 3D helix spline directly from control points without tangent handles
+    const turns = 2.25;
+    for (let i = 0; i <= pointsPerLayer; i++) {
+        const t = i / pointsPerLayer;
+        const angle = Math.PI * 2 * turns * t;
+        const radius = (2.8 - t * 1.1) * scale;
+        const x = Math.cos(angle) * radius;
+        const y = 0.5 + t * height;
+        const z = Math.sin(angle) * radius;
 
-        for (let i = 0; i < pointsPerLayer; i++) {
-            const angle = (Math.PI * 2) * (i / pointsPerLayer);
-            const x = Math.cos(angle) * (radius + i * 0.2);
-            const y = stepHeight * i;
-            const z = Math.sin(angle) * (radius - i * 0.1);
-
-            // [KO] CATMULL_ROM은 in/out 핸들 없이 기본 좌표만 추가
-            // [EN] CATMULL_ROM only uses base coordinates without in/out handles
-            controlPoints.push({x, y, z});
-        }
-
-        return controlPoints;
+        const pointColor = useRainbowColor ? rainbowHex(t) : baseColor;
+        line3D.addPoint(x, y, z, pointColor, 1);
     }
-
-    const controlPoints = generatePoints(pointsPerLayer);
-    // [KO] 제어점 기반 Catmull-Rom 곡선 생성
-    // [EN] Build Catmull-Rom spline from control points
-    controlPoints.forEach((point, idx) => {
-        const pointColor = useRainbowColor ? rainbowHex(idx / (controlPoints.length - 1)) : baseColor;
-        line3D.addPoint(
-            point.x, point.y, point.z,
-            pointColor, 1,
-            point.inX, point.inY, point.inZ,
-            point.outX, point.outY, point.outZ
-        );
-    });
 
     line3D.x = posX;
     line3D.z = posZ;
 
     scene.addChild(line3D);
-
 }
 
 function rainbowHex(t) {
@@ -112,131 +97,77 @@ function rainbowHex(t) {
 const renderTestPane = (redGPUContext, view, skybox) => {
     new RedGPUExampleHelper(redGPUContext, {
         gui: (pane) => {
-            const debugOptions = {
+            const lineObjects = view.scene.children.filter(
+                (child) => child instanceof RedGPU.Display.Line3D
+            );
+            const firstLine = lineObjects[0];
+            const options = {
                 showBackground: true,
                 showDebugPoints: false,
-                tension: redGPUContext.viewList[0].scene.children[0].tension,
-                tolerance: redGPUContext.viewList[0].scene.children[0].tolerance,
-                distance: redGPUContext.viewList[0].scene.children[0].distance
+                tension: firstLine.tension,
+                tolerance: firstLine.tolerance,
+                distance: firstLine.distance,
+                opacity: 1.0
             };
 
-            const lineObjects = [];
-            redGPUContext.viewList[0].scene.children.forEach((child) => {
-                lineObjects.push(child);
-            });
-            // [KO] 제어점 디버그 마커 생성
-            // [EN] Create debug markers for control points
-            const debugPoints = []
-            const debugGeometry = new RedGPU.Primitive.Sphere(redGPUContext, 0.2)
-            const debugGeometryInOut = new RedGPU.Primitive.Box(redGPUContext, 0.1, 0.1, 0.1)
-            const debugMaterial = new RedGPU.Material.ColorMaterial(redGPUContext, "#FF5733")
-            const debugMaterialIn = new RedGPU.Material.ColorMaterial(redGPUContext, "#FF5733")
-            const debugMaterialOut = new RedGPU.Material.ColorMaterial(redGPUContext, "#3399ff")
-            lineObjects.forEach((line3D) => {
-                line3D.originalPoints.forEach((point) => {
-                    if (point instanceof RedGPU.Display.TextField3D) return;
+            // [KO] Catmull-Rom 제어점 디버그 마커 생성 (In/Out 핸들 없음)
+            // [EN] Create debug markers for Catmull-Rom control points (no In/Out handles)
+            const debugPoints = [];
+            const debugGeometry = new RedGPU.Primitive.Sphere(redGPUContext, 0.22);
+            const debugMaterial = new RedGPU.Material.ColorMaterial(redGPUContext, "#FF5733");
 
-                    const debugMesh = new RedGPU.Display.Mesh(
-                        redGPUContext,
-                        debugGeometry,
-                        debugMaterial
-                    );
-
-                    debugMesh.setPosition(...point.linePoint.position);
+            for (let i = 0; i < lineObjects.length; i++) {
+                const line3D = lineObjects[i];
+                const points = line3D.originalPoints;
+                for (let j = 0; j < points.length; j++) {
+                    const debugMesh = new RedGPU.Display.Mesh(redGPUContext, debugGeometry, debugMaterial);
+                    debugMesh.setPosition(...points[j].linePoint.position);
                     debugMesh.setScale(0);
                     line3D.addChild(debugMesh);
                     debugPoints.push(debugMesh);
+                }
+            }
 
-                    {
-                        const debugMeshIn = new RedGPU.Display.Mesh(
-                            redGPUContext,
-                            debugGeometryInOut,
-                            debugMaterialIn
-                        );
+            const updateDebugVisible = () => {
+                const scale = options.showDebugPoints ? 1 : 0;
+                for (let i = 0; i < debugPoints.length; i++) {
+                    debugPoints[i].setScale(scale);
+                }
+            };
 
-                        debugMeshIn.setPosition(...point.inLinePoint.position);
-                        debugMeshIn.setScale(0);
-                        line3D.addChild(debugMeshIn);
-                        debugPoints.push(debugMeshIn);
-
-                        const subLine = new RedGPU.Display.Line3D(
-                            redGPUContext,
-                            RedGPU.Display.LINE_TYPE.LINEAR,
-                            '#888'
-                        );
-
-                        subLine.addPoint(...point.linePoint.position)
-                        subLine.addPoint(...point.inLinePoint.position)
-                        line3D.addChild(subLine);
-                        debugPoints.push(subLine);
-                    }
-
-                    {
-                        const debugMeshOut = new RedGPU.Display.Mesh(
-                            redGPUContext,
-                            debugGeometryInOut,
-                            debugMaterialOut
-                        );
-
-                        debugMeshOut.setPosition(...point.outLinePoint.position);
-                        debugMeshOut.setScale(0);
-                        line3D.addChild(debugMeshOut);
-                        debugPoints.push(debugMeshOut);
-
-                        const subLine = new RedGPU.Display.Line3D(
-                            redGPUContext,
-                            RedGPU.Display.LINE_TYPE.LINEAR,
-                            '#888'
-                        );
-
-                        subLine.addPoint(...point.linePoint.position)
-                        subLine.addPoint(...point.outLinePoint.position)
-                        line3D.addChild(subLine);
-                        debugPoints.push(subLine);
-                    }
-                });
-            });
             const debugFolder = pane.addFolder({title: "Debug Options"});
-            debugFolder.addBinding(debugOptions, "showBackground")
+            debugFolder.addBinding(options, "showBackground")
                 .on("change", (ev) => {
                     view.skybox = ev.value ? skybox : null;
                 });
-            debugFolder.addBinding(debugOptions, "showDebugPoints")
-                .on("change", (ev) => {
-                    updateDebugVisible()
-                });
+            debugFolder.addBinding(options, "showDebugPoints")
+                .on("change", updateDebugVisible);
 
             const parameterFolder = pane.addFolder({title: "Line Parameters"});
-            parameterFolder.addBinding(debugOptions, "tension", {min: 0.0, max: 3, step: 0.1})
+            parameterFolder.addBinding(options, "tension", {min: 0.0, max: 3.0, step: 0.1})
                 .on("change", (ev) => {
-                    lineObjects.forEach((line3D) => {
-                        line3D.tension = ev.value;
-                    });
+                    for (let i = 0; i < lineObjects.length; i++) {
+                        lineObjects[i].tension = ev.value;
+                    }
                 });
-
-            parameterFolder.addBinding(debugOptions, "tolerance", {min: 0.0, max: 1, step: 0.001})
+            parameterFolder.addBinding(options, "tolerance", {min: 0.001, max: 1.0, step: 0.001})
                 .on("change", (ev) => {
-                    lineObjects.forEach((line3D) => {
-                        line3D.tolerance = ev.value;
-                    });
+                    for (let i = 0; i < lineObjects.length; i++) {
+                        lineObjects[i].tolerance = ev.value;
+                    }
                 });
-
-            parameterFolder.addBinding(debugOptions, "distance", {min: 0.0, max: 1, step: 0.001})
+            parameterFolder.addBinding(options, "distance", {min: 0.001, max: 1.0, step: 0.001})
                 .on("change", (ev) => {
-                    lineObjects.forEach((line3D) => {
-                        line3D.distance = ev.value;
-                    });
+                    for (let i = 0; i < lineObjects.length; i++) {
+                        lineObjects[i].distance = ev.value;
+                    }
                 });
-            const updateDebugVisible = () => {
-                lineObjects.forEach((line3D) => {
-                    debugPoints.forEach((debugPoint) => {
-                        if (!(debugPoint instanceof RedGPU.Display.TextField3D)) {
-                            debugPoint.setScale(debugOptions.showDebugPoints ? 1 : 0);
-                        }
-                    });
+            parameterFolder.addBinding(options, "opacity", {min: 0.1, max: 1.0, step: 0.05})
+                .on("change", (ev) => {
+                    for (let i = 0; i < lineObjects.length; i++) {
+                        lineObjects[i].material.opacity = ev.value;
+                    }
                 });
-            }
-            updateDebugVisible()
         }
     });
 };
