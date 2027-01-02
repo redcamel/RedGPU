@@ -631,19 +631,19 @@ class CommandEncoderManager extends RedGPUObject {
     }
 
     #processDeferredDestroys(): number {
-        const len = this.#deferredDestroyList.length;
-        if (len > 0) {
-            let i = 0;
-            for (i; i < len; i++) {
-                try {
-                    this.#deferredDestroyList[i].destroy();
-                } catch (e) {
-                    console.warn("⚠️ 지연 자원 소멸 실패:", e);
-                }
+        let i = 0;
+        while (i < this.#deferredDestroyList.length) {
+            try {
+                this.#deferredDestroyList[i].destroy();
+            } catch (e) {
+                console.warn("⚠️ 지연 자원 소멸 실패:", e);
             }
+            i++;
+        }
+        if (i > 0) {
             this.#deferredDestroyList.length = 0;
         }
-        return len;
+        return i;
     }
 
     async #submitImmediate(label: string, executor: (encoder: GPUCommandEncoder) => void): Promise<void> {

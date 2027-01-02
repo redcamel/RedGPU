@@ -544,11 +544,19 @@ class RedGPUContext extends RedGPUContextViewContainer {
             this.#drawBufferManager = null;
         }
 
+        // [KO] 1단계: 뷰·드로우버퍼 파기 중 예약된 지연 소멸 리소스를 ResourceManager가 살아있는 상태에서 우선 정리
+        // [EN] Phase 1: Flush deferred destroys queued during view/buffer teardown while ResourceManager is still active
+        this.#commandEncoderManager?.resetAll?.();
+
+        // [KO] 2단계: ResourceManager 관리 리소스 일괄 파기 (내부에서 CommandEncoderManager에 추가 지연 소멸을 예약할 수 있음)
+        // [EN] Phase 2: Destroy all managed resources (may queue raw GPU resources into CommandEncoderManager)
         if (this.#resourceManager) {
             this.#resourceManager.destroy();
             this.#resourceManager = null;
         }
 
+        // [KO] 3단계: 2단계에서 예약된 원시 GPUBuffer/GPUTexture 지연 소멸까지 완전 플러시 후 CommandEncoderManager 최종 파기
+        // [EN] Phase 3: Flush remaining raw GPU resources queued during Phase 2 and destroy CommandEncoderManager
         if (this.#commandEncoderManager) {
             this.#commandEncoderManager.destroy();
             this.#commandEncoderManager = null;

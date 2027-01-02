@@ -399,8 +399,8 @@ class View3D extends AView {
 
     set skybox(value: SkyBox | null) {
         const {resourceManager} = this.redGPUContext
-        const prevTexture = this.#skybox?.texture
-        const newTexture = value?.texture
+        const prevTexture = this.#skybox && !this.#skybox.destroyed ? this.#skybox.texture : null
+        const newTexture = value && !value.destroyed ? value.texture : null
         if (prevTexture && prevTexture !== newTexture) this.#manageIBLResourceState(resourceManager, prevTexture.cacheKey, false);
         this.#skybox = value;
     }
@@ -521,8 +521,14 @@ class View3D extends AView {
         }
 
         if (this.#skybox) {
-            this.#skybox.destroy();
+            const skybox = this.#skybox;
             this.skybox = null;
+            skybox.destroy();
+        }
+
+        if (this.#skyAtmosphere) {
+            this.#skyAtmosphere.destroy();
+            this.#skyAtmosphere = null;
         }
 
         if (this.#emptySkyAtmosphereCubeArrayTexture) {

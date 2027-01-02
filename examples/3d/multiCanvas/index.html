@@ -135,18 +135,17 @@
                 flex-direction: column;
             }
 
+            #containerA {
+                border-right: none;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            }
+
             #containerA .control-panel {
-                top: auto;
-                bottom: 16px;
-                left: 16px;
-                transform: none;
+                top: 70px;
             }
 
             #containerB .control-panel {
-                top: 16px;
-                bottom: auto;
-                left: 16px;
-                transform: none;
+                top: 14px;
             }
         }
 
@@ -161,41 +160,50 @@
             overflow: hidden;
         }
 
+        #containerA {
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
         .control-panel {
             position: absolute;
-            top: 50%;
+            top: 84px;
             left: 50%;
-            transform: translate(-50%, -50%);
-            padding: 10px 16px;
-            background: rgba(20, 20, 25, 0.7);
+            transform: translateX(-50%);
+            padding: 8px 14px;
+            background: rgba(16, 16, 22, 0.72);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
             border-radius: 12px;
             display: flex;
-            gap: 14px;
+            gap: 12px;
             align-items: center;
+            white-space: nowrap;
             z-index: 10;
-            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
-            transition: all 0.3s ease;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+            transition: background 0.25s ease, border-color 0.25s ease;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #34d399;
+            box-shadow: 0 0 8px rgba(52, 211, 153, 0.75);
+            flex-shrink: 0;
+            transition: background 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .canvas-container.destroyed .status-dot {
+            background: #ef4444;
+            box-shadow: 0 0 8px rgba(239, 68, 68, 0.65);
         }
 
         @media (max-width: 480px) {
             .control-panel {
                 padding: 6px 10px;
-                gap: 6px;
-                width: auto;
-                max-width: 90%;
-            }
-
-            #containerA .control-panel {
-                bottom: 12px;
-                left: 12px;
-            }
-
-            #containerB .control-panel {
-                top: 12px;
-                left: 12px;
+                gap: 8px;
+                max-width: 92%;
             }
 
             .control-panel strong {
@@ -319,20 +327,22 @@
 
     <div class="canvas-container" id="containerA">
         <div class="control-panel">
-            <strong>Canvas A (Red Torus Knot)</strong>
+            <span class="status-dot"></span>
+            <strong>Canvas A · Context 1</strong>
             <button id="btnDestroyA">Destroy</button>
             <button id="btnCreateA" style="display: none;">Recreate</button>
         </div>
-        <div class="status-msg" id="statusA" style="display: none;"> Context A Destroyed</div>
+        <div class="status-msg" id="statusA" style="display: none;">Context A Destroyed</div>
     </div>
 
     <div class="canvas-container" id="containerB">
         <div class="control-panel">
-            <strong>Canvas B (Blue Torus Knot)</strong>
+            <span class="status-dot"></span>
+            <strong>Canvas B · Context 2</strong>
             <button id="btnDestroyB">Destroy</button>
             <button id="btnCreateB" style="display: none;">Recreate</button>
         </div>
-        <div class="status-msg" id="statusB" style="display: none;"> Context B Destroyed</div>
+        <div class="status-msg" id="statusB" style="display: none;">Context B Destroyed</div>
     </div>
 </div>
 </body>
