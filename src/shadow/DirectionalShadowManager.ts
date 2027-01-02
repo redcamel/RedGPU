@@ -50,7 +50,7 @@ class DirectionalShadowManager {
     #shadowDepthTextureSize: number = 2048;
     #bias: number = 0.00015;
     #strength: number = 0.9;
-    #maxShadowDistance: number = 200;
+    #maxShadowDistance: number = 100;
     #cascadeCount: number = 4;
 
     #shadowDepthTexture: GPUTexture | null = null;
@@ -201,8 +201,8 @@ class DirectionalShadowManager {
     }
 
     /**
-     * [KO] 직사광 그림자가 도달할 수 있는 최대 가시거리(`1` 이상, 기본값: `200`m)를 반환하거나 설정합니다.
-     * [EN] Gets or sets the maximum shadow distance (`1` or greater, default: `200`m).
+     * [KO] 직사광 그림자가 도달할 수 있는 최대 가시거리(`1` 이상, 기본값: `100`m)를 반환하거나 설정합니다.
+     * [EN] Gets or sets the maximum shadow distance (`1` or greater, default: `100`m).
      *
      * @returns
      * [KO] 최대 그림자 가시거리 (m)
@@ -303,7 +303,7 @@ class DirectionalShadowManager {
         const directionalLights = lightManager?.directionalLights;
 
         const cascadeCount = Math.min(4, Math.max(1, this.#cascadeCount || 3));
-        const maxDist = this.#maxShadowDistance ?? 200.0;
+        const maxDist = this.#maxShadowDistance ?? 100.0;
         const textureSize = this.#shadowDepthTextureSize || 2048;
 
         const splitDepths = this.#cascadeSplitDepths;
@@ -555,7 +555,7 @@ class DirectionalShadowManager {
         const horizLen = Math.sqrt(shadowDirX * shadowDirX + shadowDirZ * shadowDirZ);
 
         const clampedLy = Math.max(Math.abs(lightDir[1]), 0.15);
-        const maxDist = this.#maxShadowDistance ?? 200.0;
+        const maxDist = this.#maxShadowDistance ?? 100.0;
         const shadowExtension = Math.min((2.0 * casterRadius) / clampedLy, maxDist);
 
         let normShadowDirX = 0;
