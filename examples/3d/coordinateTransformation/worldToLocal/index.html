@@ -110,29 +110,58 @@
     <style>
         .coord-box {
             position: absolute;
-            color: #fff;
-            font-size: 12px;
-            padding: 10px;
-            min-width: 200px;
-            font-family: monospace;
-            border-radius: 4px;
+            color: #e2e8f0;
+            font-size: 11px;
+            line-height: 1.45;
+            padding: 8px 10px;
+            min-width: 195px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            background: rgba(15, 20, 32, 0.84);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 8px;
+            backdrop-filter: blur(8px);
             pointer-events: none;
-            z-index: 1000;
+            z-index: 10;
+            transform: translate(-50%, 42px);
+        }
+
+        .coord-box-title {
+            font-weight: 700;
+            margin-bottom: 4px;
+            font-size: 12px;
         }
 
         .coord-box-parent {
-            background: rgba(255, 107, 107, 0.9);
-            border: 2px solid #ff6b6b;
+            border-left: 3px solid #f87171;
+            transform: translate(-50%, 72px);
+        }
+
+        .coord-box-parent .coord-box-title {
+            color: #fca5a5;
         }
 
         .coord-box-l2w {
-            background: rgba(78, 205, 196, 0.9);
-            border: 2px solid #4ecdc4;
+            border-left: 3px solid #34d399;
+        }
+
+        .coord-box-l2w .coord-box-title {
+            color: #6ee7b7;
         }
 
         .coord-box-w2l {
-            background: rgba(0, 136, 255, 0.9);
-            border: 2px solid #0088ff;
+            border-left: 3px solid #38bdf8;
+        }
+
+        .coord-box-w2l .coord-box-title {
+            color: #7dd3fc;
+        }
+
+        .coord-box-acc {
+            margin-top: 4px;
+            padding-top: 4px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: #4ade80;
+            font-size: 10px;
         }
     </style>
     <script type="importmap">

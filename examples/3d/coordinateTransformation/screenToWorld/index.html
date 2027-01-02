@@ -112,20 +112,49 @@
         .info-panel {
             position: absolute;
             top: 68px;
-            right: 16px;
-            color: #333;
-            font-size: 12px;
-            padding: 16px;
-            min-width: 280px;
-            max-width: 320px;
-            font-family: system-ui, -apple-system, sans-serif;
-            background: rgba(255, 255, 255, 0.95);
-            border: 1px solid rgba(0, 0, 0, 0.1);
-            border-radius: 8px;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
-            z-index: 1000;
+            left: 16px;
+            color: #e2e8f0;
+            font-size: 11px;
+            padding: 12px 14px;
+            min-width: 230px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            background: rgba(15, 20, 32, 0.84);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 10px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+            z-index: 10;
             backdrop-filter: blur(10px);
-            line-height: 1.4;
+            line-height: 1.5;
+            pointer-events: none;
+        }
+
+        .info-title {
+            font-weight: 700;
+            font-size: 12px;
+            color: #7dd3fc;
+            margin-bottom: 6px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .info-key {
+            color: #94a3b8;
+        }
+
+        .info-val {
+            color: #f8fafc;
+        }
+
+        .info-hint {
+            margin-top: 8px;
+            padding-top: 6px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: #94a3b8;
+            font-size: 10px;
         }
     </style>
     <script type="importmap">

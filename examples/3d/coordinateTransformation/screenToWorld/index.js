@@ -9,205 +9,210 @@ import RedGPUExampleHelper from "@redgpu/example-helper";
  * [EN] Demonstrates how to transform 2D screen coordinates (like mouse coordinates) into 3D world coordinates.
  */
 
+const MAX_MARKERS = 20;
+
 const canvas = document.createElement('canvas');
 document.body.appendChild(canvas);
 
 RedGPU.init(
     canvas,
     (redGPUContext) => {
-        // 1. [KO] 카메라 컨트롤러 설정
-        // [EN] Setup Camera Controller
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
         controller.distance = 15;
-        controller.tilt = -45;
+        controller.tilt = -38;
+        controller.speedDistance = 0.3;
 
-        // 2. [KO] 씬 및 뷰 구성
-        // [EN] Configure Scene and View
         const scene = new RedGPU.Display.Scene();
+        const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
+        scene.lightManager.addDirectionalLight(directionalLight);
+        scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#c8dff8', '#1e2433', 18000);
+
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr', 30000);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
         view.ibl = ibl;
-        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
-        view.skybox.blur = 1.0;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 0.88;
         view.grid = true;
         redGPUContext.addView(view);
 
-        // 3. [KO] 데모 요소 설정 (타겟 메시, 마우스 이벤트, 정보 표시 UI)
-        // [EN] Setup Demo Elements (Target Mesh, Mouse Events, Info UI)
-        const demo = setupSimpleDemo(redGPUContext, scene, view);
+        createReferenceStage(redGPUContext, scene);
+        const demo = setupDemo(redGPUContext, scene, view);
 
-        // 4. [KO] 조명 설정
-        // [EN] Setup Lighting
-        setupLighting(scene);
-
-        // 5. [KO] 렌더러 생성 및 루프 시작
-        // [EN] Create Renderer and Start Loop
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
-            // [KO] 정보 표시 UI 업데이트
-            // [EN] Update Info Display UI
             updateInfoDisplay(demo);
         });
 
-        // 6. [KO] 테스트용 GUI 렌더링
-        // [EN] Render Test GUI
-        renderTestPane(redGPUContext);
+        renderTestPane(redGPUContext, demo);
     },
     (failReason) => {
         console.error('Initialization failed:', failReason);
     }
 );
 
-const renderTestPane = (redGPUContext) => {
-    new RedGPUExampleHelper(redGPUContext);
+const createReferenceStage = (redGPUContext, scene) => {
+    const ringMat = new RedGPU.Material.PBRMaterial(redGPUContext);
+    ringMat.baseColorFactor = [0.34, 0.42, 0.56, 1.0];
+    ringMat.metallicFactor = 0.65;
+    ringMat.roughnessFactor = 0.32;
+
+    const ring = new RedGPU.Display.Mesh(
+        redGPUContext,
+        new RedGPU.Primitive.Torus(redGPUContext, 4.5, 0.08, 16, 48),
+        ringMat
+    );
+    ring.y = 0.08;
+    scene.addChild(ring);
+
+    const postGeo = new RedGPU.Primitive.Cylinder(redGPUContext, 0.18, 0.24, 1.0, 16);
+    const coords = [[4.5, 0], [-4.5, 0], [0, 4.5], [0, -4.5]];
+    coords.forEach(([x, z]) => {
+        const post = new RedGPU.Display.Mesh(redGPUContext, postGeo, ringMat);
+        post.setPosition(x, 0.5, z);
+        scene.addChild(post);
+    });
 };
 
-function setupSimpleDemo(redGPUContext, scene, view) {
-    // [KO] 타겟 메시 생성 (빨간색 PBR 구체)
-    // [EN] Create target mesh (red PBR sphere)
-    const material = new RedGPU.Material.PBRMaterial(redGPUContext);
-    material.baseColorFactor = [0.92, 0.32, 0.32, 1.0];
-    material.metallicFactor = 0.65;
-    material.roughnessFactor = 0.22;
+const setupDemo = (redGPUContext, scene, view) => {
+    const targetMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+    targetMaterial.baseColorFactor = [0.94, 0.32, 0.30, 1.0];
+    targetMaterial.metallicFactor = 0.72;
+    targetMaterial.roughnessFactor = 0.2;
 
     const targetMesh = new RedGPU.Display.Mesh(
         redGPUContext,
-        new RedGPU.Primitive.Sphere(redGPUContext, 0.8, 32, 32),
-        material
+        new RedGPU.Primitive.Sphere(redGPUContext, 0.72, 32, 32),
+        targetMaterial
     );
+    targetMesh.y = 0.72;
     scene.addChild(targetMesh);
 
-    // [KO] 정보 표시용 오버레이 UI 생성
-    // [EN] Create information display overlay UI
-    const infoDisplay = createInfoDisplay();
+    // [KO] 클릭 위치 마커 풀(Zero-GC 재사용)
+    // [EN] Pooled click markers for zero-GC placement
+    const markerGeo = new RedGPU.Primitive.Sphere(redGPUContext, 0.32, 20, 20);
+    const markerMat = new RedGPU.Material.PBRMaterial(redGPUContext);
+    markerMat.baseColorFactor = [0.22, 0.78, 0.56, 1.0];
+    markerMat.metallicFactor = 0.68;
+    markerMat.roughnessFactor = 0.22;
 
-    // [KO] 마우스 데이터 상태 객체
-    // [EN] Mouse data state object
+    const markerPool = [];
+    for (let i = 0; i < MAX_MARKERS; i++) {
+        const marker = new RedGPU.Display.Mesh(redGPUContext, markerGeo, markerMat);
+        marker.visible = false;
+        scene.addChild(marker);
+        markerPool.push(marker);
+    }
+    let markerCursor = 0;
+
+    const clearMarkers = () => {
+        for (let i = 0; i < MAX_MARKERS; i++) markerPool[i].visible = false;
+        markerCursor = 0;
+    };
+
     const mouseData = {
-        screen: {x: 0, y: 0},
-        world: {x: 0, y: 0, z: 0},
-        isInCanvas: false
+        screenX: 0,
+        screenY: 0,
+        worldX: 0,
+        worldY: 0.72,
+        worldZ: 0,
+        downX: 0,
+        downY: 0,
+        markerCount: 0
     };
 
-    // [KO] 마우스 이벤트 리스너 등록
-    // [EN] Register mouse event listeners
-    setupMouseEvents(canvas, view, targetMesh, mouseData);
-
-    return {
-        targetMesh,
-        infoDisplay,
-        mouseData,
-        view
-    };
-}
-
-function setupMouseEvents(canvas, view, targetMesh, mouseData) {
-    canvas.addEventListener('mousemove', (event) => {
+    canvas.addEventListener('pointermove', (event) => {
         const rect = canvas.getBoundingClientRect();
+        mouseData.screenX = event.clientX - rect.left;
+        mouseData.screenY = event.clientY - rect.top;
 
-        // [KO] 마우스의 화면 좌표 계산 (CSS 픽셀)
-        // [EN] Calculate mouse screen coordinates (CSS pixels)
-        mouseData.screen.x = event.clientX - rect.left;
-        mouseData.screen.y = event.clientY - rect.top;
-        mouseData.isInCanvas = true;
-
-        // [KO] 🌍 Screen to World 변환 수행
-        // [EN] 🌍 Perform Screen to World transformation
-        const worldCoords = view.screenToWorld(mouseData.screen.x, mouseData.screen.y);
-
-        mouseData.world.x = worldCoords[0];
-        mouseData.world.y = worldCoords[1];
-        mouseData.world.z = worldCoords[2];
-
-        // [KO] 타겟 메시를 변환된 월드 좌표로 이동
-        // [EN] Move target mesh to the transformed world coordinates
+        const worldCoords = view.screenToWorld(mouseData.screenX, mouseData.screenY);
+        mouseData.worldX = worldCoords[0];
+        mouseData.worldY = worldCoords[1];
+        mouseData.worldZ = worldCoords[2];
         targetMesh.setPosition(worldCoords[0], worldCoords[1], worldCoords[2]);
     });
 
-    canvas.addEventListener('mouseleave', () => {
-        mouseData.isInCanvas = false;
+    canvas.addEventListener('pointerdown', (event) => {
+        mouseData.downX = event.clientX;
+        mouseData.downY = event.clientY;
     });
 
-    canvas.addEventListener('mouseenter', () => {
-        mouseData.isInCanvas = true;
+    canvas.addEventListener('pointerup', (event) => {
+        const dist = Math.hypot(event.clientX - mouseData.downX, event.clientY - mouseData.downY);
+        if (dist > 5) return;
+        const marker = markerPool[markerCursor % MAX_MARKERS];
+        marker.setPosition(mouseData.worldX, mouseData.worldY, mouseData.worldZ);
+        marker.visible = true;
+        markerCursor++;
+        mouseData.markerCount = Math.min(markerCursor, MAX_MARKERS);
     });
-}
 
-function createInfoDisplay() {
-    const infoDisplay = document.createElement('div');
-    infoDisplay.className = 'info-panel';
-    document.body.appendChild(infoDisplay);
-    return infoDisplay;
-}
+    const infoPanel = createInfoDisplay();
 
-function updateInfoDisplay(demo) {
-    const {targetMesh, mouseData, view} = demo;
-    const devicePixelRatio = window.devicePixelRatio || 1;
+    return {targetMesh, infoPanel, mouseData, view, clearMarkers};
+};
 
-    // [KO] World to Screen 역변환 수행 (검증용)
-    // [EN] Perform World to Screen reverse transformation (for validation)
-    const targetScreenPoint = targetMesh.getScreenPoint(view);
+const createInfoDisplay = () => {
+    const panel = document.createElement('div');
+    panel.className = 'info-panel';
 
-    demo.infoDisplay.innerHTML = `
-        <div style="border-bottom: 1px solid #eee; padding-bottom: 12px; margin-bottom: 12px;">
-            <div style="font-weight: 600; margin-bottom: 8px; color: #2563eb;">
-                🖱️ Mouse Information
-            </div>
-            <div style="display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; font-size: 11px;">
-                <span style="color: #6b7280;">CSS Pixel:</span>
-                <span style=" color: #dc2626;">(${mouseData.screen.x.toFixed(0)}, ${mouseData.screen.y.toFixed(0)})</span>
-                
-                <span style="color: #6b7280;">Device Pixel:</span>
-                <span style=" color: #dc2626;">(${(mouseData.screen.x * devicePixelRatio).toFixed(0)}, ${(mouseData.screen.y * devicePixelRatio).toFixed(0)})</span>
-                
-                <span style="color: #6b7280;">World Coord:</span>
-                <span style=" color: #059669;">(${mouseData.world.x.toFixed(2)}, ${mouseData.world.y.toFixed(2)}, ${mouseData.world.z.toFixed(2)})</span>
-                
-                <span style="color: #6b7280;">Status:</span>
-                <span style="color: ${mouseData.isInCanvas ? '#059669' : '#dc2626'};">
-                    ${mouseData.isInCanvas ? '✅ Inside Canvas' : '❌ Outside Canvas'}
-                </span>
-            </div>
-        </div>
-        
-        <div style="border-bottom: 1px solid #eee; padding-bottom: 12px; margin-bottom: 12px;">
-            <div style="font-weight: 600; margin-bottom: 8px; color: #dc2626;">
-                🎯 Target Mesh
-            </div>
-            <div style="display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; font-size: 11px;">
-                <span style="color: #6b7280;">World Position:</span>
-                <span style=" color: #059669;">(${targetMesh.x.toFixed(2)}, ${targetMesh.y.toFixed(2)}, ${targetMesh.z.toFixed(2)})</span>
-                
-                <span style="color: #6b7280;">Screen Position:</span>
-                <span style=" color: #dc2626;">(${targetScreenPoint[0].toFixed(1)}, ${targetScreenPoint[1].toFixed(1)})</span>
-            </div>
-        </div>
-        
-        <div style="border-bottom: 1px solid #eee; padding-bottom: 12px; margin-bottom: 12px;">
-            <div style="font-weight: 600; margin-bottom: 8px; color: #7c3aed;">
-                🖥️ Display Information
-            </div>
-            <div style="display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; font-size: 11px;">
-                <span style="color: #6b7280;">Device Pixel Ratio:</span>
-                <span style="">${devicePixelRatio}x</span>
-                
-                <span style="color: #6b7280;">Canvas Size:</span>
-                <span style="">${canvas.width} × ${canvas.height}</span>
-                
-                <span style="color: #6b7280;">ViewPort Size:</span>
-                <span style="">${view.pixelRectArray[2]} × ${view.pixelRectArray[3]}</span>
-            </div>
-        </div>
-        
-        <div style="font-size: 10px; color: #6b7280; text-align: center; line-height: 1.5;">
-            💡 Move your mouse to control the red sphere<br>
-            ScreenToWorld transformation applied in real-time
-        </div>
-    `;
-}
+    const title = document.createElement('div');
+    title.className = 'info-title';
+    title.textContent = 'Screen → World';
+    panel.appendChild(title);
 
-function setupLighting(scene) {
-    const directionalLight = new RedGPU.Light.DirectionalLight([-1, -1.5, -1], '#fff7eb', 80000);
-    scene.lightManager.addDirectionalLight(directionalLight);
-    scene.lightManager.hemisphereLight = new RedGPU.Light.HemisphereLight('#c8dff8', '#1e2433', 18000);
-}
+    const makeRow = (label) => {
+        const row = document.createElement('div');
+        row.className = 'info-row';
+        const k = document.createElement('span');
+        k.className = 'info-key';
+        k.textContent = label;
+        const v = document.createElement('span');
+        v.className = 'info-val';
+        row.appendChild(k);
+        row.appendChild(v);
+        panel.appendChild(row);
+        return v;
+    };
+
+    const screenVal = makeRow('Screen (CSS)');
+    const worldVal = makeRow('World');
+    const roundTripVal = makeRow('getScreenPoint');
+    const markerVal = makeRow('Pinned Markers');
+
+    const hint = document.createElement('div');
+    hint.className = 'info-hint';
+    hint.textContent = 'Move mouse to track · Click to pin marker';
+    panel.appendChild(hint);
+
+    document.body.appendChild(panel);
+    return {screenVal, worldVal, roundTripVal, markerVal};
+};
+
+const updateInfoDisplay = (demo) => {
+    const {targetMesh, infoPanel, mouseData, view} = demo;
+    const screenPt = targetMesh.getScreenPoint(view);
+    infoPanel.screenVal.textContent = `(${mouseData.screenX.toFixed(0)}, ${mouseData.screenY.toFixed(0)})`;
+    infoPanel.worldVal.textContent = `(${mouseData.worldX.toFixed(2)}, ${mouseData.worldY.toFixed(2)}, ${mouseData.worldZ.toFixed(2)})`;
+    infoPanel.roundTripVal.textContent = `(${screenPt[0].toFixed(0)}, ${screenPt[1].toFixed(0)})`;
+    infoPanel.markerVal.textContent = `${mouseData.markerCount} / ${MAX_MARKERS}`;
+};
+
+const renderTestPane = (redGPUContext, demo) => {
+    new RedGPUExampleHelper(redGPUContext, {
+        gui: (pane) => {
+            pane.addButton({title: 'Clear Markers'}).on('click', () => {
+                demo.clearMarkers();
+                demo.mouseData.markerCount = 0;
+            });
+            pane.addButton({title: 'Reset'}).on('click', () => {
+                demo.clearMarkers();
+                demo.mouseData.markerCount = 0;
+                demo.mouseData.worldX = 0;
+                demo.mouseData.worldY = 0.72;
+                demo.mouseData.worldZ = 0;
+                demo.targetMesh.setPosition(0, 0.72, 0);
+            });
+        }
+    });
+};
