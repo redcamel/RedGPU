@@ -71,4 +71,41 @@ describe('CommandEncoderManager', () => {
             list: ['SkyLight CubeMap Copy', 'unlabeled']
         });
     });
+
+    it('flushes chained addDeferredDestroy() calls enqueued while processing deferred destroys', () => {
+        const mockContext: any = {
+            isRedGPUContext: true,
+            gpuDevice: {
+                createCommandEncoder: vi.fn(),
+                queue: {submit: vi.fn()},
+            },
+        };
+
+        const manager = new CommandEncoderManager(mockContext);
+        const destroyOrder: string[] = [];
+
+        const rawGpuTexture = {
+            destroy: vi.fn(() => {
+                destroyOrder.push('rawGpuTexture');
+            }),
+        };
+        const wrapperTexture = {
+            destroy: vi.fn(() => {
+                destroyOrder.push('wrapperTexture');
+                manager.addDeferredDestroy(rawGpuTexture);
+            }),
+        };
+
+        manager.addDeferredDestroy(wrapperTexture);
+        manager.resetAll();
+
+        expect(wrapperTexture.destroy).toHaveBeenCalledTimes(1);
+        expect(rawGpuTexture.destroy).toHaveBeenCalledTimes(1);
+        expect(destroyOrder).toEqual(['wrapperTexture', 'rawGpuTexture']);
+
+        // 두 번째 resetAll() 시 중복 호출되지 않아야 함
+        manager.resetAll();
+        expect(wrapperTexture.destroy).toHaveBeenCalledTimes(1);
+        expect(rawGpuTexture.destroy).toHaveBeenCalledTimes(1);
+    });
 });

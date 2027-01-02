@@ -60,6 +60,8 @@ export interface TopBarConfig {
     antialiasing?: boolean;
     bloom?: boolean;
     ssao?: boolean;
+    axis?: boolean;
+    grid?: boolean;
 }
 
 export interface GuiConfig {
@@ -117,6 +119,7 @@ export interface ExampleHelperState {
     setShowSettingsPanel: (value: boolean) => void;
     setShowCompareLabel: (value: boolean) => void;
     addTopBarRightAction: (action: TopBarAction) => void;
+    removeTopBarRightAction: (id: string) => void;
     setGuiConfig: (config: GuiConfig | null) => void;
     setIsNarrow: (value: boolean) => void;
     setDescriptionOccupiedHeight: (value: number) => void;
@@ -153,6 +156,9 @@ export const useExampleHelperStore = create<ExampleHelperState>((set) => ({
         const filtered = state.topBarRightActions.filter(a => a.id !== action.id);
         return {topBarRightActions: [...filtered, action]};
     }),
+    removeTopBarRightAction: (id) => set((state) => ({
+        topBarRightActions: state.topBarRightActions.filter(a => a.id !== id)
+    })),
     setGuiConfig: (config: GuiConfig | null) => {
         set({guiConfig: config, showSettingsPanel: hasGuiPanels(config), showCompareLabel: true});
     },

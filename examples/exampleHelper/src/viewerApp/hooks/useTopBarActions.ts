@@ -9,6 +9,7 @@ import {AxisIcon, DebugIcon, GridIcon, SettingIcon} from '../../common/component
 export const useTopBarActions = () => {
     const redGPUContext = useExampleHelperStore((state: ExampleHelperState) => state.redGPUContext);
     const addTopBarRightAction = useExampleHelperStore((state: ExampleHelperState) => state.addTopBarRightAction);
+    const removeTopBarRightAction = useExampleHelperStore((state: ExampleHelperState) => state.removeTopBarRightAction);
     const guiConfig = useExampleHelperStore((state: ExampleHelperState) => state.guiConfig);
     const showSettingsPanel = useExampleHelperStore((state: ExampleHelperState) => state.showSettingsPanel);
     const setShowSettingsPanel = useExampleHelperStore((state: ExampleHelperState) => state.setShowSettingsPanel);
@@ -32,35 +33,46 @@ export const useTopBarActions = () => {
     // Register Dynamic Buttons
     useEffect(() => {
         if (redGPUContext) {
+            const showAxis = guiConfig?.topBar?.axis !== false;
+            const showGrid = guiConfig?.topBar?.grid !== false;
+
             // AXIS Toggle
-            addTopBarRightAction({
-                id: 'axis-toggle',
-                label: 'AXIS',
-                icon: (React.createElement(AxisIcon, {color: axisActive ? "#fdb48d" : "#ccc", size: 20})),
-                isActive: axisActive,
-                onClick: () => {
-                    const nextValue = !axisActive;
-                    redGPUContext.viewList.forEach((view: any) => {
-                        if ('axis' in view) view.axis = nextValue;
-                    });
-                    setAxisActive(nextValue);
-                }
-            });
+            if (showAxis) {
+                addTopBarRightAction({
+                    id: 'axis-toggle',
+                    label: 'AXIS',
+                    icon: (React.createElement(AxisIcon, {color: axisActive ? "#fdb48d" : "#ccc", size: 20})),
+                    isActive: axisActive,
+                    onClick: () => {
+                        const nextValue = !axisActive;
+                        redGPUContext.viewList.forEach((view: any) => {
+                            if ('axis' in view) view.axis = nextValue;
+                        });
+                        setAxisActive(nextValue);
+                    }
+                });
+            } else {
+                removeTopBarRightAction('axis-toggle');
+            }
 
             // GRID Toggle
-            addTopBarRightAction({
-                id: 'grid-toggle',
-                label: 'GRID',
-                icon: (React.createElement(GridIcon, {color: gridActive ? "#fdb48d" : "#ccc", size: 16})),
-                isActive: gridActive,
-                onClick: () => {
-                    const nextValue = !gridActive;
-                    redGPUContext.viewList.forEach((view: any) => {
-                        if ('grid' in view) view.grid = nextValue;
-                    });
-                    setGridActive(nextValue);
-                }
-            });
+            if (showGrid) {
+                addTopBarRightAction({
+                    id: 'grid-toggle',
+                    label: 'GRID',
+                    icon: (React.createElement(GridIcon, {color: gridActive ? "#fdb48d" : "#ccc", size: 16})),
+                    isActive: gridActive,
+                    onClick: () => {
+                        const nextValue = !gridActive;
+                        redGPUContext.viewList.forEach((view: any) => {
+                            if ('grid' in view) view.grid = nextValue;
+                        });
+                        setGridActive(nextValue);
+                    }
+                });
+            } else {
+                removeTopBarRightAction('grid-toggle');
+            }
 
             // DEBUG Toggle
             addTopBarRightAction({
@@ -90,7 +102,7 @@ export const useTopBarActions = () => {
                 });
             }
         }
-    }, [redGPUContext, axisActive, gridActive, debugActive, showSettingsPanel, guiConfig, addTopBarRightAction, setShowSettingsPanel]);
+    }, [redGPUContext, axisActive, gridActive, debugActive, showSettingsPanel, guiConfig, addTopBarRightAction, removeTopBarRightAction, setShowSettingsPanel]);
 
     return {
         setDebugActive
