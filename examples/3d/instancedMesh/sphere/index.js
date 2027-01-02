@@ -20,32 +20,42 @@ RedGPU.init(
 
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        view.grid = true;
         redGPUContext.addView(view);
 
-        scene.lightManager.addDirectionalLight(new RedGPU.Light.DirectionalLight());
+        const directionalLight = new RedGPU.Light.DirectionalLight();
+        directionalLight.intensity = 1.8;
+        scene.lightManager.addDirectionalLight(directionalLight);
 
         const ibl = new RedGPU.Resource.IBL(
             redGPUContext,
-            '../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr'
+            '../../../assets/hdr/Cannon_Exterior.hdr'
         );
         view.ibl = ibl;
-        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        const skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        skybox.blur = 0.9;
+        view.skybox = skybox;
 
         const material = new RedGPU.Material.PBRMaterial(redGPUContext);
-        material.baseColorFactor = [0.85, 0.72, 0.45, 1.0];
-        material.metallicFactor = 0.85;
-        material.roughnessFactor = 0.22;
+        material.baseColorFactor = [0.86, 0.93, 1.0, 1.0];
+        material.metallicFactor = 0.9;
+        material.roughnessFactor = 0.14;
 
         // [KO] 대량 Sphere 인스턴스 렌더링을 위한 InstancingMesh 생성 및 초기화
         // [EN] Create and initialize InstancingMesh for massive Sphere instance rendering
         const {mesh, initializeInstances} = createInstancedTest(redGPUContext, scene, material);
+        const state = {animate: true};
 
+        let lastTime = 0;
         const renderer = new RedGPU.Renderer();
         renderer.start(redGPUContext, (time) => {
+            const deltaTime = lastTime ? Math.min(time - lastTime, 50) : 0;
+            lastTime = time;
+            if (state.animate) {
+                mesh.rotationY += deltaTime * 0.005;
+            }
         });
 
-        renderTestPane(redGPUContext, view, mesh, initializeInstances);
+        renderTestPane(redGPUContext, view, mesh, initializeInstances, state);
     },
     (failReason) => {
         console.error('Initialization failed:', failReason);
@@ -66,30 +76,29 @@ const createInstancedTest = (redGPUContext, scene, material) => {
     );
     scene.addChild(mesh);
 
+    let initializedCount = 0;
+
     const initializeInstances = () => {
-        for (let i = 0; i < mesh.instanceCount; i++) {
+        const targetCount = mesh.instanceCount;
+        if (targetCount <= initializedCount) return;
+
+        for (let i = initializedCount; i < targetCount; i++) {
             const child = mesh.instanceChildren[i];
-            if (child.x === 0 && child.y === 0 && child.z === 0) {
-                child.setPosition(
-                    Math.random() * 900 - 450,
-                    Math.random() * 900 - 450,
-                    Math.random() * 900 - 450
-                );
-                child.setScale(Math.random() * 2 + 1);
-                child.setRotation(
-                    Math.random() * 360,
-                    Math.random() * 360,
-                    Math.random() * 360
-                );
-            }
+            child.setPosition(
+                Math.random() * 900 - 450,
+                Math.random() * 900 - 450,
+                Math.random() * 900 - 450
+            );
+            child.setScale(Math.random() * 2 + 1);
         }
+        initializedCount = targetCount;
     };
 
     initializeInstances();
     return {mesh, initializeInstances};
 };
 
-const renderTestPane = (redGPUContext, view, mesh, initializeInstances) => {
+const renderTestPane = (redGPUContext, view, mesh, initializeInstances, state) => {
     new RedGPUExampleHelper(redGPUContext, {
         gui: (pane) => {
             const folder = pane.addFolder({title: 'InstancingMesh', expanded: true});
@@ -106,6 +115,7 @@ const renderTestPane = (redGPUContext, view, mesh, initializeInstances) => {
                 readonly: true,
                 format: (v) => `${Math.floor(v).toLocaleString()}`
             });
+            folder.addBinding(state, 'animate');
 
             const statsFolder = pane.addFolder({title: 'Statistics', expanded: true});
             statsFolder.addBinding(view.renderViewStateData.renderResults, 'numDrawCalls', {
