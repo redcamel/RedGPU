@@ -5,8 +5,8 @@ import RedGPUExampleHelper from "@redgpu/example-helper";
  * [KO] VideoTexture - 비디오 파일 재생 예제
  * [EN] VideoTexture - Video File Playback Example
  *
- * [KO] 공개 CC0 비디오 URL 또는 로컬 비디오 파일을 VideoTexture로 3D 미디어월 스크린에 실시간 재생합니다.
- * [EN] Plays a public CC0 video URL or local video file on a 3D media wall using VideoTexture.
+ * [KO] 공개 CC0 비디오 URL 또는 로컬 비디오 파일을 VideoTexture로 3면 3D 미디어월 스크린에 실시간 재생합니다.
+ * [EN] Plays a public CC0 video URL or local video file on a 3-panel 3D media wall using VideoTexture.
  */
 
 const SAMPLE_VIDEO_URL = 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm';
@@ -18,20 +18,36 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
-        controller.distance = 8.5;
-        controller.tilt = -10;
-        controller.centerY = 1.75;
+        controller.distance = 11.5;
+        controller.tilt = -12;
+        controller.centerY = 1.65;
 
+        redGPUContext.backgroundColor.setColorByHEX('#0b101d');
         const scene = new RedGPU.Display.Scene();
-        scene.useBackgroundColor = true;
-        scene.backgroundColor.setColorByHEX('#0b101d');
 
-        const light = new RedGPU.Light.DirectionalLight([-1, -2, -1]);
-        scene.lightManager.addDirectionalLight(light);
+        const directionalLight = new RedGPU.Light.DirectionalLight();
+        directionalLight.direction = [-0.5, -1.0, -0.7];
+        directionalLight.intensity = 1.8;
+        scene.lightManager.addDirectionalLight(directionalLight);
 
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        view.grid = true;
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
+        ibl.intensityMultiplier = 0.35;
+        view.ibl = ibl;
         redGPUContext.addView(view);
+
+        // [KO] 다크 스튜디오 무대 바닥
+        // [EN] Dark studio stage floor
+        const floorMat = new RedGPU.Material.PBRMaterial(redGPUContext);
+        floorMat.baseColorFactor = [0.06, 0.08, 0.12, 1.0];
+        floorMat.metallicFactor = 0.25;
+        floorMat.roughnessFactor = 0.45;
+        const floor = new RedGPU.Display.Mesh(
+            redGPUContext,
+            new RedGPU.Primitive.Ground(redGPUContext, 32, 32),
+            floorMat
+        );
+        scene.addChild(floor);
 
         // [KO] 비디오 URL로 VideoTexture 생성 및 3면 3D 미디어월 스크린에 바인딩
         // [EN] Create VideoTexture from a video URL and bind it to a 3-panel 3D media wall
@@ -42,7 +58,10 @@ RedGPU.init(
         const video = videoTexture.video;
 
         const screenMaterial = new RedGPU.Material.BitmapMaterial(redGPUContext, videoTexture);
-        const bezelMaterial = new RedGPU.Material.PhongMaterial(redGPUContext, '#1e293b');
+        const bezelMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
+        bezelMaterial.baseColorFactor = [0.14, 0.17, 0.23, 1.0];
+        bezelMaterial.metallicFactor = 0.85;
+        bezelMaterial.roughnessFactor = 0.28;
 
         const panels = [
             {x: 0, z: 0, rotY: 0, w: 4.8, h: 2.7},
@@ -52,13 +71,13 @@ RedGPU.init(
 
         panels.forEach(({x, z, rotY, w, h}) => {
             const group = new RedGPU.Display.Group3D(redGPUContext);
-            group.setPosition(x, h * 0.5 + 0.4, z);
+            group.setPosition(x, h * 0.5 + 0.35, z);
             group.rotationY = rotY;
             scene.addChild(group);
 
             const bezel = new RedGPU.Display.Mesh(
                 redGPUContext,
-                new RedGPU.Primitive.Box(redGPUContext, w + 0.25, h + 0.25, 0.18),
+                new RedGPU.Primitive.Box(redGPUContext, w + 0.26, h + 0.26, 0.18),
                 bezelMaterial
             );
             group.addChild(bezel);
@@ -73,7 +92,7 @@ RedGPU.init(
         });
 
         const renderer = new RedGPU.Renderer();
-        renderer.start(redGPUContext, (time) => {
+        renderer.start(redGPUContext, () => {
         });
 
         renderTestPane(redGPUContext, videoTexture, screenMaterial, video);
@@ -90,21 +109,13 @@ const renderTestPane = (redGPUContext, videoTexture, screenMaterial, video) => {
     fileInput.style.display = 'none';
     document.body.appendChild(fileInput);
 
-    const ALLOWED_VIDEO_TYPES = new Set([
-        'video/mp4',
-        'video/webm',
-        'video/ogg',
-        'video/quicktime',
-    ]);
     let currentObjectUrl = null;
 
-    fileInput.addEventListener('change', async () => {
+    fileInput.addEventListener('change', () => {
         const file = fileInput.files?.[0];
         if (!file || !file.type.startsWith('video/')) return;
-        const mimeType = ALLOWED_VIDEO_TYPES.has(file.type) ? file.type : 'video/mp4';
-        const buffer = await file.arrayBuffer();
         if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
-        currentObjectUrl = URL.createObjectURL(new Blob([buffer], {type: mimeType}));
+        currentObjectUrl = URL.createObjectURL(file);
         video.src = currentObjectUrl;
         video.play().catch(() => {
         });
@@ -114,6 +125,7 @@ const renderTestPane = (redGPUContext, videoTexture, screenMaterial, video) => {
         gui: (pane) => {
             const folder = pane.addFolder({title: 'VideoTexture', expanded: true});
             folder.addBinding(videoTexture, 'autoUpdate');
+            folder.addBinding(video, 'playbackRate', {min: 0.25, max: 2.0, step: 0.05});
             folder.addBinding(screenMaterial, 'opacity', {min: 0, max: 1, step: 0.01});
             folder.addButton({title: 'Play / Pause'}).on('click', () => {
                 if (video.paused) video.play().catch(() => {
