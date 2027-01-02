@@ -29,7 +29,6 @@ RedGPU.init(
         view.ibl = ibl;
         view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
         view.skybox.blur = 1.0;
-		view.grid = true;
 		redGPUContext.addView(view);
 
 		// [KO] 물리 엔진 초기화 및 설정

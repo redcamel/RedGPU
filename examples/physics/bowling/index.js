@@ -29,7 +29,6 @@ RedGPU.init(
 		// [KO] 3D 뷰 설정: 그리드 활성화 (미터 단위 확인용)
 		// [EN] 3D view setup: Enable grid (for verifying meter units)
 		const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-		view.grid = true;
         const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../assets/hdr/the_sky_is_on_fire_1k.hdr');
         view.ibl = ibl;
         view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);

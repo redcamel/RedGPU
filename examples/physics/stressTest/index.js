@@ -26,7 +26,6 @@ RedGPU.init(
 		// [KO] 3D 뷰 설정: 물리적 스케일(1유닛 = 1미터) 인지를 돕기 위해 그리드 활성화
 		// [EN] 3D view setup: Enable grid to help perceive physical scale (1 unit = 1 meter)
 		const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-		view.grid = true;
         const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../assets/hdr/the_sky_is_on_fire_1k.hdr');
         view.ibl = ibl;
         view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
