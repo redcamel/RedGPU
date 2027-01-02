@@ -16,20 +16,22 @@ RedGPU.init(
     canvas,
     (redGPUContext) => {
         const controller = new RedGPU.Camera.OrbitController(redGPUContext);
-        controller.distance = 10;
+        controller.distance = 15.5;
+        controller.tilt = -24;
+        controller.centerY = 0.85;
         controller.speedDistance = 0.5;
 
         const scene = new RedGPU.Display.Scene();
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
-        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/Cannon_Exterior.hdr', 35000);
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
         view.ibl = ibl;
-        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture, ibl.luminance);
-        view.skybox.blur = 0.5;
+        view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
+        view.skybox.blur = 0.9;
         view.grid = true;
         redGPUContext.addView(view);
 
-        // [KO] 스프라이트 시트 정보 및 SpriteSheet3D 생성
-        // [EN] Create SpriteSheetInfo and SpriteSheet3D instances
+        // [KO] 스프라이트 시트 정보 및 중앙 히어로 SpriteSheet3D 생성
+        // [EN] Create SpriteSheetInfo and center hero SpriteSheet3D
         const spriteSheetInfo = new RedGPU.Display.SpriteSheetInfo(
             redGPUContext,
             '../../../assets/spriteSheet/spriteSheet.png',
@@ -37,47 +39,52 @@ RedGPU.init(
         );
 
         const mainSpriteSheet = new RedGPU.Display.SpriteSheet3D(redGPUContext, spriteSheetInfo);
+        mainSpriteSheet.worldSize = 2.0;
+        mainSpriteSheet.y = 1.0;
         scene.addChild(mainSpriteSheet);
 
-        // [KO] 추가 인스턴스들을 원형으로 배치
-        // [EN] Arrange additional instances in a circle
-        const spriteCount = 10;
-        const circleRadius = 5;
+        // [KO] 주변 8개 SpriteSheet3D를 360° 원형으로 바닥 위 배치
+        // [EN] Arrange 8 surrounding SpriteSheet3D instances in a 360-degree ring above the floor
+        const spriteCount = 8;
+        const circleRadius = 5.8;
 
         for (let i = 0; i < spriteCount; i++) {
-            const angle = (i / spriteCount) * Math.PI * 2;
+            const angle = (i / spriteCount) * Math.PI * 2 + Math.PI / spriteCount;
             const instance = new RedGPU.Display.SpriteSheet3D(redGPUContext, spriteSheetInfo);
-            instance.x = Math.cos(angle) * circleRadius;
-            instance.z = Math.sin(angle) * circleRadius;
+            instance.worldSize = 1.25;
+            instance.setPosition(
+                Math.cos(angle) * circleRadius,
+                0.65,
+                Math.sin(angle) * circleRadius
+            );
             scene.addChild(instance);
         }
 
         const renderer = new RedGPU.Renderer();
-        renderer.start(redGPUContext, (time) => {
+        renderer.start(redGPUContext, () => {
         });
 
-        renderTestPane(redGPUContext, scene);
+        renderTestPane(redGPUContext, scene, mainSpriteSheet);
     },
     (failReason) => {
         console.error('Initialization failed:', failReason);
     }
 );
 
-const renderTestPane = (redGPUContext, scene) => {
+const renderTestPane = (redGPUContext, scene, target) => {
     new RedGPUExampleHelper(redGPUContext, {
         gui: (pane) => {
             const folder = pane.addFolder({title: 'SpriteSheet3D', expanded: true});
-            const target = scene.children.find(c => c instanceof RedGPU.Display.SpriteSheet3D);
+            const sprites = scene.children.filter((c) => c instanceof RedGPU.Display.SpriteSheet3D);
 
             const updateAll = (key, value) => {
-                scene.children.forEach(c => {
-                    if (c instanceof RedGPU.Display.SpriteSheet3D) {
-                        if (key === 'play') c.play();
-                        else if (key === 'pause') c.pause();
-                        else if (key === 'stop') c.stop();
-                        else c[key] = value;
-                    }
-                });
+                for (let i = 0; i < sprites.length; i++) {
+                    const c = sprites[i];
+                    if (key === 'play') c.play();
+                    else if (key === 'pause') c.pause();
+                    else if (key === 'stop') c.stop();
+                    else c[key] = value;
+                }
             };
 
             folder.addBinding(target, 'useBillboard').on('change', (evt) => {
@@ -90,15 +97,19 @@ const renderTestPane = (redGPUContext, scene) => {
             });
 
             const pixelSizeBinding = folder.addBinding(target, 'pixelSize', {
-                min: 1, max: 1024, step: 1
+                min: 16, max: 512, step: 1
             }).on('change', (evt) => {
                 updateAll('pixelSize', evt.value);
             });
 
             const worldSizeBinding = folder.addBinding(target, 'worldSize', {
-                min: 0.1, max: 10, step: 0.1
+                min: 0.2, max: 5.0, step: 0.1
             }).on('change', (evt) => {
-                updateAll('worldSize', evt.value);
+                const ratio = evt.value / 2.0;
+                target.worldSize = evt.value;
+                for (let i = 1; i < sprites.length; i++) {
+                    sprites[i].worldSize = Math.max(0.2, 1.25 * ratio);
+                }
             });
 
             folder.addBlade({view: 'separator'});
@@ -114,23 +125,21 @@ const renderTestPane = (redGPUContext, scene) => {
                 min: 0, max: 14, step: 1
             }).on('change', (evt) => updateAll('endIndex', evt.value));
 
-            const btnFolder = folder.addFolder({title: 'Actions'});
-            ['Play', 'Pause', 'Stop'].forEach(title => {
+            const btnFolder = folder.addFolder({title: 'Actions', expanded: true});
+            ['Play', 'Pause', 'Stop'].forEach((title) => {
                 btnFolder.addButton({title}).on('click', () => updateAll(title.toLowerCase()));
             });
             btnFolder.addButton({title: 'Play Reverse'}).on('click', () => {
                 const from = target.endIndex;
                 const to = target.startIndex;
-                scene.children.forEach(c => {
-                    if (c instanceof RedGPU.Display.SpriteSheet3D) {
-                        c.play(from, to);
-                    }
-                });
+                for (let i = 0; i < sprites.length; i++) {
+                    sprites[i].play(from, to);
+                }
                 pane.refresh();
             });
 
-            const monitor = pane.addFolder({title: 'Status Monitoring', expanded: true});
-            ['state', 'currentIndex', 'startIndex', 'endIndex', 'totalFrame', 'segmentW', 'segmentH'].forEach(key => {
+            const monitor = pane.addFolder({title: 'Status Monitoring', expanded: false});
+            ['state', 'currentIndex', 'startIndex', 'endIndex', 'totalFrame', 'segmentW', 'segmentH'].forEach((key) => {
                 monitor.addBinding(target, key, {readonly: true, interval: 100});
             });
 

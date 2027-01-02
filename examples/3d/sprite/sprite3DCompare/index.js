@@ -38,7 +38,7 @@ RedGPU.init(
         const texture = new RedGPU.Resource.BitmapTexture(redGPUContext, '../../../assets/2d/crystal_badge.webp');
         const spriteMaterial = new RedGPU.Material.BitmapMaterial(redGPUContext, texture);
 
-        const refGeo = new RedGPU.Primitive.Box(redGPUContext, 1.6, 1.6, 1.6);
+        const refGeo = new RedGPU.Primitive.Box(redGPUContext, 2, 2, 2);
         const refMaterial = new RedGPU.Material.PBRMaterial(redGPUContext);
         refMaterial.baseColorFactor = [0.82, 0.85, 0.90, 1.0];
         refMaterial.metallicFactor = 0.55;
@@ -56,19 +56,19 @@ RedGPU.init(
             const xOffset = xOffsets[i];
 
             const spriteWorld = new RedGPU.Display.Sprite3D(redGPUContext, spriteMaterial);
-            spriteWorld.worldSize = 1.6;
-            spriteWorld.setPosition(-xOffset, 0.8, z);
+            spriteWorld.worldSize = 2.0;
+            spriteWorld.setPosition(-xOffset, 1.0, z);
             scene.addChild(spriteWorld);
             worldSprites.push(spriteWorld);
 
             const refBox = new RedGPU.Display.Mesh(redGPUContext, refGeo, refMaterial);
-            refBox.setPosition(0, 0.8, z);
+            refBox.setPosition(0, 1.0, z);
             scene.addChild(refBox);
 
             const spritePixel = new RedGPU.Display.Sprite3D(redGPUContext, spriteMaterial);
             spritePixel.usePixelSize = true;
             spritePixel.pixelSize = 72;
-            spritePixel.setPosition(xOffset, 0.8, z);
+            spritePixel.setPosition(xOffset, 1.0, z);
             scene.addChild(spritePixel);
             pixelSprites.push(spritePixel);
         }
@@ -87,7 +87,7 @@ RedGPU.init(
         };
 
         addHeader('World Size', 'Scales with Distance', -6.4, '#ff6b6b');
-        addHeader('Standard Mesh', '1.6m Reference Box', 0, '#ffffff');
+        addHeader('Standard Mesh', '2m Reference Box', 0, '#ffffff');
         addHeader('Pixel Size', 'Fixed Screen Pixels', 6.4, '#38bdf8');
 
         const renderer = new RedGPU.Renderer();
