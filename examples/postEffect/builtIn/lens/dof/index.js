@@ -39,7 +39,7 @@ RedGPU.init(
         controller.tilt = defaultTarget.tilt;
 
         const scene = new RedGPU.Display.Scene();
-        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr');
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
 
         const viewNormal = new RedGPU.Display.View3D(redGPUContext, scene, controller);
         viewNormal.ibl = ibl;
@@ -89,11 +89,28 @@ RedGPU.init(
     }
 );
 
+const hexToLinearRGB = (hex) => {
+    const clean = hex.replace('#', '');
+    const r = parseInt(clean.slice(0, 2), 16) / 255;
+    const g = parseInt(clean.slice(2, 4), 16) / 255;
+    const b = parseInt(clean.slice(4, 6), 16) / 255;
+    return [Math.pow(r, 2.2), Math.pow(g, 2.2), Math.pow(b, 2.2)];
+};
+
+const createPBRMaterial = (redGPUContext, hex, metallic = 0.2, roughness = 0.35, emissiveScale = 0) => {
+    const material = new RedGPU.Material.PBRMaterial(redGPUContext);
+    const [r, g, b] = hexToLinearRGB(hex);
+    material.baseColorFactor = [r, g, b, 1];
+    material.metallicFactor = metallic;
+    material.roughnessFactor = roughness;
+    if (emissiveScale > 0) {
+        material.emissiveFactor = [r * emissiveScale, g * emissiveScale, b * emissiveScale];
+    }
+    return material;
+};
+
 const setupOpticalBenchScene = (redGPUContext, scene) => {
-    const groundMaterial = new RedGPU.Material.PhongMaterial(redGPUContext);
-    groundMaterial.color.setColorByHEX('#0a0b0e');
-    groundMaterial.specularStrength = 0.7;
-    groundMaterial.shininess = 100;
+    const groundMaterial = createPBRMaterial(redGPUContext, '#181c24', 0.25, 0.28);
     const ground = new RedGPU.Display.Mesh(
         redGPUContext,
         new RedGPU.Primitive.Ground(redGPUContext, 120, 120),
@@ -106,18 +123,16 @@ const setupOpticalBenchScene = (redGPUContext, scene) => {
     // [EN] 1. Optical Depth Ruler: Floor scale bars every 0.5m (3.0m–25.0m depth) to inspect the in-focus band and CoC transition
     const majorBarGeo = new RedGPU.Primitive.Box(redGPUContext, 3.8, 0.035, 0.1);
     const minorBarGeo = new RedGPU.Primitive.Box(redGPUContext, 2.2, 0.02, 0.055);
-    const minorBarMat = new RedGPU.Material.PhongMaterial(redGPUContext);
-    minorBarMat.color.setColorByHEX('#4a5260');
+    const minorBarMat = createPBRMaterial(redGPUContext, '#586274', 0.2, 0.45);
     const zoneColors = ['#e62e00', '#f07800', '#e6b800', '#00a844', '#0055e6'];
+    const majorBarMaterials = zoneColors.map((hex) => createPBRMaterial(redGPUContext, hex, 0.15, 0.3, 0.35));
 
     for (let step = 0; step <= 44; step++) {
         const depthFromCam = 3.0 + step * 0.5;
         const z = 10.0 - depthFromCam;
         if (step % 2 === 0) {
             const colorIdx = Math.floor(step / 8) % zoneColors.length;
-            const majorMat = new RedGPU.Material.PhongMaterial(redGPUContext);
-            majorMat.color.setColorByHEX(zoneColors[colorIdx]);
-            const bar = new RedGPU.Display.Mesh(redGPUContext, majorBarGeo, majorMat);
+            const bar = new RedGPU.Display.Mesh(redGPUContext, majorBarGeo, majorBarMaterials[colorIdx]);
             bar.setPosition(0, -1.58, z);
             scene.addChild(bar);
         } else {
@@ -163,6 +178,7 @@ const setupOpticalBenchScene = (redGPUContext, scene) => {
     // [EN] 3. Multi-depth Bokeh Archway: Visualizes circular/polygonal highlight bokeh discs driven by bladeCount and bokehBrightness
     const bokehOrbGeo = new RedGPU.Primitive.Sphere(redGPUContext, 0.22, 16, 16);
     const bokehPalette = ['#e65c00', '#d91400', '#e6a800', '#0055e6', '#00a838'];
+    const bokehMaterials = bokehPalette.map((hex) => createPBRMaterial(redGPUContext, hex, 0.15, 0.12, 1.35));
 
     for (let archIdx = 0; archIdx < 4; archIdx++) {
         const archZ = -5.5 - archIdx * 5.0;
@@ -175,11 +191,7 @@ const setupOpticalBenchScene = (redGPUContext, scene) => {
             const posX = Math.cos(theta) * archRadius;
             const posY = -1.2 + Math.sin(theta) * (archRadius * 0.82);
 
-            const mat = new RedGPU.Material.PhongMaterial(redGPUContext);
-            mat.color.setColorByHEX(bokehPalette[(archIdx * 3 + j) % bokehPalette.length]);
-            mat.specularStrength = 0.9;
-            mat.shininess = 128;
-
+            const mat = bokehMaterials[(archIdx * 3 + j) % bokehMaterials.length];
             const orb = new RedGPU.Display.Mesh(redGPUContext, bokehOrbGeo, mat);
             orb.setPosition(posX, posY, archZ);
             orb.setScale(0.65 + (archIdx % 3) * 0.22);

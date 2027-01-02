@@ -21,7 +21,7 @@ RedGPU.init(
         controller.tilt = -10;
 
         const scene = new RedGPU.Display.Scene();
-        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr');
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
 
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
         view.ibl = ibl;
@@ -50,6 +50,24 @@ RedGPU.init(
     }
 );
 
+const hexToLinearRGBA = (hex) => {
+    const clean = hex.replace('#', '');
+    return [
+        Math.pow(parseInt(clean.slice(0, 2), 16) / 255, 2.2),
+        Math.pow(parseInt(clean.slice(2, 4), 16) / 255, 2.2),
+        Math.pow(parseInt(clean.slice(4, 6), 16) / 255, 2.2),
+        1.0
+    ];
+};
+
+const createPBRMaterial = (redGPUContext, hex, metallic = 0.3, roughness = 0.32) => {
+    const mat = new RedGPU.Material.PBRMaterial(redGPUContext);
+    mat.baseColorFactor = hexToLinearRGBA(hex);
+    mat.metallicFactor = metallic;
+    mat.roughnessFactor = roughness;
+    return mat;
+};
+
 const createTestScene = (redGPUContext, scene) => {
     new RedGPU.GLTFLoader(
         redGPUContext,
@@ -57,46 +75,55 @@ const createTestScene = (redGPUContext, scene) => {
         (result) => {
             const mainMesh = scene.addChild(result.resultMesh);
             mainMesh.setScale(2);
+            mainMesh.children.forEach((child) => {
+                child.castShadow = true;
+                child.receiveShadow = true;
+            });
         }
     );
 
     const colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7', '#DDA0DD'];
+    const propMaterials = colors.map((hex) => createPBRMaterial(redGPUContext, hex, 0.3, 0.32));
+    const sphereGeo = new RedGPU.Primitive.Sphere(redGPUContext, 0.5, 16, 16);
+    const boxGeo = new RedGPU.Primitive.Box(redGPUContext, 1, 1, 1);
+    const cylinderGeo = new RedGPU.Primitive.Cylinder(redGPUContext, 0.5, 2, 12);
 
     for (let i = 0; i < 6; i++) {
         const angle = (Math.PI * 2 * i) / 6;
         const radius = 7;
-        const sphere = new RedGPU.Primitive.Sphere(redGPUContext, 0.5, 16, 16);
-        const material = new RedGPU.Material.PhongMaterial(redGPUContext, colors[i]);
-        const mesh = new RedGPU.Display.Mesh(redGPUContext, sphere, material);
+        const mesh = new RedGPU.Display.Mesh(redGPUContext, sphereGeo, propMaterials[i]);
         mesh.setPosition(Math.cos(angle) * radius, Math.sin(i * 0.5) * 2, Math.sin(angle) * radius);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
         scene.addChild(mesh);
     }
 
     for (let i = 0; i < 8; i++) {
         const angle = (Math.PI * 2 * i) / 8;
         const radius = 17;
-        const box = new RedGPU.Primitive.Box(redGPUContext, 1, 1, 1);
-        const material = new RedGPU.Material.PhongMaterial(redGPUContext, colors[i % colors.length]);
-        const mesh = new RedGPU.Display.Mesh(redGPUContext, box, material);
+        const mesh = new RedGPU.Display.Mesh(redGPUContext, boxGeo, propMaterials[i % propMaterials.length]);
         mesh.setPosition(Math.cos(angle) * radius, Math.sin(i * 0.8) * 3, Math.sin(angle) * radius);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
         scene.addChild(mesh);
     }
 
     for (let i = 0; i < 10; i++) {
         const angle = (Math.PI * 2 * i) / 10;
         const radius = 30;
-        const cylinder = new RedGPU.Primitive.Cylinder(redGPUContext, 0.5, 2, 12);
-        const material = new RedGPU.Material.PhongMaterial(redGPUContext, colors[i % colors.length]);
-        const mesh = new RedGPU.Display.Mesh(redGPUContext, cylinder, material);
+        const mesh = new RedGPU.Display.Mesh(redGPUContext, cylinderGeo, propMaterials[i % propMaterials.length]);
         mesh.setPosition(Math.cos(angle) * radius, (i % 3) * 2 - 2, Math.sin(angle) * radius);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
         scene.addChild(mesh);
     }
 
     const groundPlane = new RedGPU.Primitive.Plane(redGPUContext, 200, 200, 1, 1);
-    const groundMaterial = new RedGPU.Material.PhongMaterial(redGPUContext, '#5a6e5a');
+    const groundMaterial = createPBRMaterial(redGPUContext, '#586674', 0.08, 0.88);
     const groundMesh = new RedGPU.Display.Mesh(redGPUContext, groundPlane, groundMaterial);
     groundMesh.rotationX = -90;
     groundMesh.y = -3;
+    groundMesh.receiveShadow = true;
     scene.addChild(groundMesh);
 };
 

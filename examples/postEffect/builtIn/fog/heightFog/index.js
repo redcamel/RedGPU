@@ -22,12 +22,11 @@ RedGPU.init(
         controller.pan = 25;
 
         const scene = new RedGPU.Display.Scene();
-        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../../assets/hdr/2k/the_sky_is_on_fire_2k.hdr');
+        const ibl = new RedGPU.Resource.IBL(redGPUContext, '../../../../assets/hdr/the_sky_is_on_fire_1k.hdr');
 
         const view = new RedGPU.Display.View3D(redGPUContext, scene, controller);
         view.ibl = ibl;
         view.skybox = new RedGPU.Display.SkyBox(redGPUContext, ibl.environmentTexture);
-        view.grid = true;
         redGPUContext.addView(view);
 
         // [KO] HeightFog 이펙트 활성화 및 초기 고도 구간(baseHeight ~ baseHeight + height) 설정
@@ -60,31 +59,53 @@ RedGPU.init(
     }
 );
 
+const hexToLinearRGB = (hex) => {
+    const clean = hex.replace('#', '');
+    return [
+        Math.pow(parseInt(clean.slice(0, 2), 16) / 255, 2.2),
+        Math.pow(parseInt(clean.slice(2, 4), 16) / 255, 2.2),
+        Math.pow(parseInt(clean.slice(4, 6), 16) / 255, 2.2)
+    ];
+};
+
+const createPBRMaterial = (redGPUContext, hex, metallic = 0.2, roughness = 0.55) => {
+    const mat = new RedGPU.Material.PBRMaterial(redGPUContext);
+    const rgb = hexToLinearRGB(hex);
+    mat.baseColorFactor = [rgb[0], rgb[1], rgb[2], 1.0];
+    mat.metallicFactor = metallic;
+    mat.roughnessFactor = roughness;
+    return mat;
+};
+
 const createHeightFogTestScene = (redGPUContext, scene) => {
     // [KO] 1. 고도 기준면 확인용 3단 계단식 분지 지형 (Y = -8 심연 바닥, Y = -4 중간 단상, Y = 0 기준 대지)
     // [EN] 1. 3-tier stepped basin terrain for altitude reference (Y = -8 deep floor, Y = -4 mid terrace, Y = 0 base ground)
     const deepFloorGeom = new RedGPU.Primitive.Ground(redGPUContext, 160, 160, 1, 1);
-    const deepFloorMat = new RedGPU.Material.PhongMaterial(redGPUContext, '#243038');
+    const deepFloorMat = createPBRMaterial(redGPUContext, '#243038', 0.08, 0.88);
     const deepFloorMesh = new RedGPU.Display.Mesh(redGPUContext, deepFloorGeom, deepFloorMat);
     deepFloorMesh.y = -8;
+    deepFloorMesh.receiveShadow = true;
     scene.addChild(deepFloorMesh);
 
+    const terraceMidMat = createPBRMaterial(redGPUContext, '#34495e', 0.12, 0.78);
+    const terraceTopMat = createPBRMaterial(redGPUContext, '#4a607a', 0.15, 0.72);
     const terracePositions = [
-        {x: -22, z: -22, w: 28, d: 28, y: -4, color: '#34495e'},
-        {x: 22, z: -22, w: 28, d: 28, y: -4, color: '#34495e'},
-        {x: -22, z: 22, w: 28, d: 28, y: -4, color: '#34495e'},
-        {x: 22, z: 22, w: 28, d: 28, y: -4, color: '#34495e'},
-        {x: -36, z: 0, w: 24, d: 80, y: 0, color: '#4a607a'},
-        {x: 36, z: 0, w: 24, d: 80, y: 0, color: '#4a607a'},
-        {x: 0, z: -36, w: 50, d: 24, y: 0, color: '#4a607a'}
+        {x: -22, z: -22, w: 28, d: 28, y: -4, mat: terraceMidMat},
+        {x: 22, z: -22, w: 28, d: 28, y: -4, mat: terraceMidMat},
+        {x: -22, z: 22, w: 28, d: 28, y: -4, mat: terraceMidMat},
+        {x: 22, z: 22, w: 28, d: 28, y: -4, mat: terraceMidMat},
+        {x: -36, z: 0, w: 24, d: 80, y: 0, mat: terraceTopMat},
+        {x: 36, z: 0, w: 24, d: 80, y: 0, mat: terraceTopMat},
+        {x: 0, z: -36, w: 50, d: 24, y: 0, mat: terraceTopMat}
     ];
 
     terracePositions.forEach((item) => {
         const slabHeight = item.y - (-8);
         const geom = new RedGPU.Primitive.Box(redGPUContext, item.w, slabHeight, item.d);
-        const mat = new RedGPU.Material.PhongMaterial(redGPUContext, item.color);
-        const mesh = new RedGPU.Display.Mesh(redGPUContext, geom, mat);
+        const mesh = new RedGPU.Display.Mesh(redGPUContext, geom, item.mat);
         mesh.setPosition(item.x, -8 + slabHeight * 0.5, item.z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
         scene.addChild(mesh);
     });
 
@@ -103,26 +124,36 @@ const createHeightFogTestScene = (redGPUContext, scene) => {
 
     const segmentHeight = 2;
     const bandGeom = new RedGPU.Primitive.Cylinder(redGPUContext, 1.08, 1.08, 0.18, 16);
-    const bandZeroMat = new RedGPU.Material.PhongMaterial(redGPUContext, '#00e5ff');
-    bandZeroMat.emissiveColor.setColorByHEX('#00e5ff');
+    const bandZeroMat = createPBRMaterial(redGPUContext, '#00e5ff', 0.3, 0.25);
+    bandZeroMat.emissiveFactor = [0.0, 0.85, 1.0];
     bandZeroMat.emissiveStrength = 1.8;
 
-    const bandStepMat = new RedGPU.Material.PhongMaterial(redGPUContext, '#ffd166');
-    bandStepMat.emissiveColor.setColorByHEX('#ffaa00');
+    const bandStepMat = createPBRMaterial(redGPUContext, '#ffd166', 0.3, 0.25);
+    bandStepMat.emissiveFactor = [1.0, 0.65, 0.1];
     bandStepMat.emissiveStrength = 1.2;
+
+    const segMatAboveEven = createPBRMaterial(redGPUContext, '#d8e2dc', 0.35, 0.35);
+    const segMatAboveOdd = createPBRMaterial(redGPUContext, '#9db4c0', 0.35, 0.38);
+    const segMatBelowEven = createPBRMaterial(redGPUContext, '#5c6b73', 0.25, 0.55);
+    const segMatBelowOdd = createPBRMaterial(redGPUContext, '#3d474d', 0.25, 0.6);
+
+    const beaconMat = createPBRMaterial(redGPUContext, '#ff6b6b', 0.25, 0.2);
+    beaconMat.emissiveFactor = [1.0, 0.25, 0.25];
+    beaconMat.emissiveStrength = 2.2;
 
     towerSpecs.forEach((tower) => {
         const segGeom = new RedGPU.Primitive.Cylinder(redGPUContext, tower.radius, tower.radius, segmentHeight - 0.08, 16);
         for (let y = -8; y < tower.topY; y += segmentHeight) {
             const isAboveZero = y >= 0;
             const isEvenStep = ((y + 8) / segmentHeight) % 2 === 0;
-            const segColor = isAboveZero
-                ? (isEvenStep ? '#d8e2dc' : '#9db4c0')
-                : (isEvenStep ? '#5c6b73' : '#3d474d');
+            const segMat = isAboveZero
+                ? (isEvenStep ? segMatAboveEven : segMatAboveOdd)
+                : (isEvenStep ? segMatBelowEven : segMatBelowOdd);
 
-            const segMat = new RedGPU.Material.PhongMaterial(redGPUContext, segColor);
             const segMesh = new RedGPU.Display.Mesh(redGPUContext, segGeom, segMat);
             segMesh.setPosition(tower.x, y + segmentHeight * 0.5, tower.z);
+            segMesh.castShadow = true;
+            segMesh.receiveShadow = true;
             scene.addChild(segMesh);
 
             const levelY = y + segmentHeight;
@@ -139,9 +170,6 @@ const createHeightFogTestScene = (redGPUContext, scene) => {
         }
 
         const beaconGeom = new RedGPU.Primitive.Sphere(redGPUContext, tower.radius * 0.55, 16, 16);
-        const beaconMat = new RedGPU.Material.PhongMaterial(redGPUContext, '#ff6b6b');
-        beaconMat.emissiveColor.setColorByHEX('#ff4d4d');
-        beaconMat.emissiveStrength = 2.5;
         const beaconMesh = new RedGPU.Display.Mesh(redGPUContext, beaconGeom, beaconMat);
         beaconMesh.setPosition(tower.x, tower.topY + tower.radius * 0.6, tower.z);
         scene.addChild(beaconMesh);
@@ -160,9 +188,11 @@ const createHeightFogTestScene = (redGPUContext, scene) => {
         const y = -6 + i * 2;
         const angle = i * 0.48;
         const radius = 6.5;
-        const mat = new RedGPU.Material.PhongMaterial(redGPUContext, palette[i]);
+        const mat = createPBRMaterial(redGPUContext, palette[i], 0.35, 0.25);
         const mesh = new RedGPU.Display.Mesh(redGPUContext, markerSphereGeom, mat);
         mesh.setPosition(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
         scene.addChild(mesh);
     }
 };
