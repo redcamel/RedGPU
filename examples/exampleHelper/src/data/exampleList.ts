@@ -2676,29 +2676,29 @@ export const ExampleList: ExampleListType = [
         name: 'PostEffect',
         list: [
             {
-                name: 'Tone Mapping & Antialiasing',
-                list: [
-                    {
-                        name: 'Tone Mapping (4-Mode Compare)',
-                        path: 'postEffect/toneMapping',
-                        description: {
-                            ko: `동일한 HDR PBR 씬을 2×2 멀티뷰로 분할해 4종 톤 매핑(KHRONOS_PBR_NEUTRAL, ACES_FILMIC_HILL, ACES_FILMIC_NARKOWICZ, LINEAR)을 실시간 비교합니다.`,
-                            en: `Compares all 4 tone mapping modes (KHRONOS_PBR_NEUTRAL, ACES_FILMIC_HILL, ACES_FILMIC_NARKOWICZ, LINEAR) side by side in a 2×2 multi-view HDR PBR scene.`
-                        }
-                    },
-                    {
-                        name: 'Antialiasing (NONE · FXAA · MSAA · TAA)',
-                        path: 'postEffect/antialiasing',
-                        description: {
-                            ko: `고대비 체커보드, 가는 금속 격자, 회전하는 고광택 링으로 NONE·FXAA·MSAA·TAA 안티앨리어싱 품질과 스페큘러 반짝임 차이를 실시간 비교합니다.`,
-                            en: `Compares NONE, FXAA, MSAA, and TAA anti-aliasing quality and specular shimmering on a high-contrast checkerboard, thin metallic fence, and rotating glossy rings.`
-                        }
-                    },
-                ]
-            },
-            {
                 name: 'BuiltInEffect',
                 list: [
+                    {
+                        name: 'Tone Mapping & Antialiasing',
+                        list: [
+                            {
+                                name: 'Tone Mapping (4-Mode Compare)',
+                                path: 'postEffect/toneMapping',
+                                description: {
+                                    ko: `동일한 HDR PBR 씬을 2×2 멀티뷰로 분할해 4종 톤 매핑(KHRONOS_PBR_NEUTRAL, ACES_FILMIC_HILL, ACES_FILMIC_NARKOWICZ, LINEAR)을 실시간 비교합니다.`,
+                                    en: `Compares all 4 tone mapping modes (KHRONOS_PBR_NEUTRAL, ACES_FILMIC_HILL, ACES_FILMIC_NARKOWICZ, LINEAR) side by side in a 2×2 multi-view HDR PBR scene.`
+                                }
+                            },
+                            {
+                                name: 'Antialiasing (NONE · FXAA · MSAA · TAA)',
+                                path: 'postEffect/antialiasing',
+                                description: {
+                                    ko: `고대비 체커보드, 가는 금속 격자, 회전하는 고광택 링으로 NONE·FXAA·MSAA·TAA 안티앨리어싱 품질과 스페큘러 반짝임 차이를 실시간 비교합니다.`,
+                                    en: `Compares NONE, FXAA, MSAA, and TAA anti-aliasing quality and specular shimmering on a high-contrast checkerboard, thin metallic fence, and rotating glossy rings.`
+                                }
+                            },
+                        ]
+                    },
                     {
                         name: 'Screen Space',
                         list: [
