@@ -1035,7 +1035,7 @@ export const ExampleList: ExampleListType = [
                                 },
                             },
                             {
-                                name: 'SkyAtmosphere LUT Generator',
+                                name: 'SkyAtmosphere LUT Visualizer',
                                 path: '3d/skyAtmosphere/generator',
                                 description: {
                                     ko: '대기 산란 계산에 사용되는 투과율·하늘 뷰 등 내부 LUT를 시각화합니다.',
