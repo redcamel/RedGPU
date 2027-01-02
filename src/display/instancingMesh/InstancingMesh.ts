@@ -161,6 +161,10 @@ class InstancingMesh<TMaterial extends ABaseMaterial = ABaseMaterial> extends Me
 
     #displacementScale: number = 0;
     #useDisplacementTexture: boolean = false;
+    #prevGroupModelMatrix: Float32Array = new Float32Array(16);
+    #hasPrevGroupModelMatrix: boolean = false;
+    #needUpdatePrevGroupMatrix: boolean = false;
+    #lastMotionUpdateTimestamp: number = -1;
 
     #cullingComputePipeline: GPUComputePipeline | null;
     #cullingBindGroup: GPUBindGroup | null;
@@ -252,7 +256,7 @@ class InstancingMesh<TMaterial extends ABaseMaterial = ABaseMaterial> extends Me
      * [EN] Hardware-limited maximum instance count
      */
     static getLimitSize(redGPUContext: RedGPUContext): number {
-        const headSize = 192;
+        const headSize = 256;
         const perInstanceSize = (16 + 16 + 1) * 4;
 
         const SAFE_MAX_SIZE = 134217728 * 4;
@@ -429,7 +433,7 @@ class InstancingMesh<TMaterial extends ABaseMaterial = ABaseMaterial> extends Me
         const {pipeline, shadowPipeline} = gpuRenderInfo;
         const {view, renderResults, renderBundleResults} = renderViewStateData
         this.#updateDisplacementUniforms();
-        this.#updateInstanceUniforms();
+        this.#updateInstanceUniforms(renderViewStateData, shadowRender);
         const fragmentUniformBindGroup = this.material?.gpuRenderInfo?.fragmentUniformBindGroup ?? null;
         const presentationFormat = navigator.gpu.getPreferredCanvasFormat();
         const srgbFormat: GPUTextureFormat = getPreferredSrgbFormat(presentationFormat);
@@ -558,7 +562,7 @@ class InstancingMesh<TMaterial extends ABaseMaterial = ABaseMaterial> extends Me
         }
     }
 
-    #updateInstanceUniforms(): void {
+    #updateInstanceUniforms(renderViewStateData: RenderViewStateData, shadowRender: boolean): void {
         const gpuRenderInfo = this.gpuRenderInfo;
         if (!gpuRenderInfo?.vertexUniformBuffer || !gpuRenderInfo.vertexUniformInfo) return;
         const {vertexUniformBuffer, vertexUniformInfo} = gpuRenderInfo;
@@ -624,6 +628,50 @@ class InstancingMesh<TMaterial extends ABaseMaterial = ABaseMaterial> extends Me
                 TEMP_GROUP_NORMAL_MATRIX,
             );
         }
+
+        if (
+            !shadowRender &&
+            members.prevInstanceGroupModelMatrix !== undefined &&
+            this.#lastMotionUpdateTimestamp !== renderViewStateData.timestamp
+        ) {
+            this.#lastMotionUpdateTimestamp = renderViewStateData.timestamp;
+            const prevOffset = members.prevInstanceGroupModelMatrix.uniformOffset;
+            if (!this.#hasPrevGroupModelMatrix) {
+                mat4.copy(this.#prevGroupModelMatrix, this.modelMatrix);
+                vertexUniformBuffer.dataViewF32.set(this.#prevGroupModelMatrix, prevOffset / 4);
+                gpuDevice.queue.writeBuffer(
+                    vertexUniformBuffer.gpuBuffer,
+                    prevOffset,
+                    this.#prevGroupModelMatrix.buffer,
+                    this.#prevGroupModelMatrix.byteOffset,
+                    this.#prevGroupModelMatrix.byteLength,
+                );
+                this.#hasPrevGroupModelMatrix = true;
+                this.#needUpdatePrevGroupMatrix = false;
+            } else if (this.dirtyTransform) {
+                vertexUniformBuffer.dataViewF32.set(this.#prevGroupModelMatrix, prevOffset / 4);
+                gpuDevice.queue.writeBuffer(
+                    vertexUniformBuffer.gpuBuffer,
+                    prevOffset,
+                    this.#prevGroupModelMatrix.buffer,
+                    this.#prevGroupModelMatrix.byteOffset,
+                    this.#prevGroupModelMatrix.byteLength,
+                );
+                mat4.copy(this.#prevGroupModelMatrix, this.modelMatrix);
+                this.#needUpdatePrevGroupMatrix = true;
+            } else if (this.#needUpdatePrevGroupMatrix) {
+                vertexUniformBuffer.dataViewF32.set(this.#prevGroupModelMatrix, prevOffset / 4);
+                gpuDevice.queue.writeBuffer(
+                    vertexUniformBuffer.gpuBuffer,
+                    prevOffset,
+                    this.#prevGroupModelMatrix.buffer,
+                    this.#prevGroupModelMatrix.byteOffset,
+                    this.#prevGroupModelMatrix.byteLength,
+                );
+                this.#needUpdatePrevGroupMatrix = false;
+            }
+        }
+
         if (this.dirtyInstanceMeshObject3D || this.dirtyInstanceNum) {
             gpuDevice.queue.writeBuffer(
                 vertexUniformBuffer.gpuBuffer,
@@ -968,6 +1016,8 @@ class InstancingMesh<TMaterial extends ABaseMaterial = ABaseMaterial> extends Me
             prevBuffer.destroy();
         }
         gpuRenderInfo.vertexUniformBuffer = newBuffer;
+        this.#needUpdatePrevGroupMatrix = true;
+        this.#lastMotionUpdateTimestamp = -1;
     }
 
     #injectInstanceCount(source: string, headSource: string = '', inputSource: string = '', outputSource: string = '', shadowSource: string = ''): string {

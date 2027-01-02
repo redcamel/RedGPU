@@ -4,6 +4,7 @@
 
 struct InstanceUniforms {
     instanceGroupModelMatrix: mat4x4<f32>,
+    prevInstanceGroupModelMatrix: mat4x4<f32>,
     instanceGroupNormalModelMatrix: mat4x4<f32>,
     useDisplacementTexture: u32,
     displacementScale: f32,

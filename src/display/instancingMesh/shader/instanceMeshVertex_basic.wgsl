@@ -40,12 +40,14 @@ fn main(inputData: InputData) -> VertexOutput {
         position = u_modelMatrix * vec4<f32>(displacedPosition, 1.0);
     }
 
-    // [KO] 최종 클립 좌표 계산 (카메라 상대적 고정밀 변환)
-    // [EN] Calculate final clip coordinates (Camera-relative high-precision transform)
+    // [KO] 최종 클립 좌표 및 모션 벡터 계산 (카메라 상대적 고정밀 변환)
+    // [EN] Calculate final clip coordinates and motion vector (Camera-relative high-precision transform)
     let worldPositionVec4 = u_instanceGroupModelMatrix * position;
     let relPos = worldPositionVec4.xyz - u_cameraPosition;
     let viewPos = (systemUniforms.camera.viewMatrix * vec4<f32>(relPos, 0.0)).xyz;
     output.position = systemUniforms.projection.projectionMatrix * vec4<f32>(viewPos, 1.0);
+    output.currentClipPos = systemUniforms.projection.noneJitterProjectionMatrix * vec4<f32>(viewPos, 1.0);
+    output.prevClipPos = systemUniforms.projection.prevNoneJitterProjectionViewMatrix * (instanceUniforms.prevInstanceGroupModelMatrix * position);
     output.vertexPosition = worldPositionVec4.xyz;
 
     // [KO] 노말 변환
